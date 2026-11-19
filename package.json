@@ -1,0 +1,23 @@
+{
+  "name": "wcag-accessibility-auditor",
+  "version": "1.0.0",
+  "description": "Validador de acessibilidade web (Bookmarklet e Console Script) para WCAG 2.1/2.2 Nível A e Contraste Mínimo 1.4.3",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsx scripts/build.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/jsdom": "^21.1.7",
+    "esbuild": "^0.24.2",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
