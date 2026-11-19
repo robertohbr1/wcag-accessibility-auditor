@@ -26,6 +26,11 @@ export interface BoundingBox {
   bottom: number;
 }
 
+export interface IssueFixExample {
+  before: string;
+  after: string;
+}
+
 export interface ContrastMeasurement {
   elementSelector: string;
   elementSnippet: string;
@@ -39,6 +44,9 @@ export interface ContrastMeasurement {
   isLargeText: boolean;
   passed: boolean;
   needsManualReview?: boolean;
+  suggestedForegroundHex?: string;
+  suggestedContrastRatio?: number;
+  sourceType?: 'text' | 'placeholder';
   box: BoundingBox;
   elementRef?: Element;
 }
@@ -80,15 +88,42 @@ export interface AuditIssue {
   ruleId: string;
   wcagCriterion: string;
   wcagLevel: WcagLevel;
+  wcagUrl?: string;
   category: AuditCategory;
   severity: IssueSeverity;
   title: string;
   description: string;
   recommendation: string;
+  fixExample?: IssueFixExample;
+  suggestedColorHex?: string;
   selector: string;
   snippet: string;
   box?: BoundingBox;
   elementRef?: Element;
+}
+
+export interface GroupedIssueBucket {
+  ruleId: string;
+  wcagCriterion: string;
+  wcagLevel: WcagLevel;
+  wcagUrl?: string;
+  category: AuditCategory;
+  severity: IssueSeverity;
+  title: string;
+  recommendation: string;
+  issues: AuditIssue[];
+}
+
+export interface AuditComparisonResult {
+  baselineAuditedAtIso: string;
+  currentAuditedAtIso: string;
+  baselineUrl: string;
+  currentUrl: string;
+  resolvedIssues: AuditIssue[];
+  newIssues: AuditIssue[];
+  persistingIssues: AuditIssue[];
+  errorDelta: number;
+  warningDelta: number;
 }
 
 export interface AuditSummary {
@@ -105,6 +140,38 @@ export interface AuditSummary {
   meetsMinimumWcagAPlusContrast: boolean;
 }
 
+export type LinearReadingStatus = 'spoken' | 'aria-hidden';
+
+export type LinearReadingKind =
+  'landmark' | 'heading' | 'text' | 'interactive' | 'image' | 'decorative';
+
+export interface LinearReadingNode {
+  order: number;
+  status: LinearReadingStatus;
+  kind: LinearReadingKind;
+  text: string;
+  role: string;
+  selector: string;
+  snippet: string;
+  box: BoundingBox;
+  elementRef?: Element;
+}
+
+export type ManualCheckStatus = 'pending' | 'pass' | 'fail' | 'not-applicable';
+
+export interface ManualCheckItem {
+  id: string;
+  wcagCriterion: string;
+  wcagLevel: WcagLevel;
+  title: string;
+  guidance: string;
+  status: ManualCheckStatus;
+  notes: string;
+}
+
+export type VisionSimulationMode =
+  'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+
 export interface AuditReport {
   url: string;
   pageTitle: string;
@@ -115,10 +182,13 @@ export interface AuditReport {
   keyboardStops: KeyboardStopItem[];
   contrastMeasurements: ContrastMeasurement[];
   screenReaderItems: ScreenReaderItem[];
+  linearReadingFlow?: LinearReadingNode[];
+  manualChecklist?: ManualCheckItem[];
 }
 
 export interface OverlayVisibilityState {
   showKeyboardOrder: boolean;
   showIssueHighlights: boolean;
   showScreenReaderBadges: boolean;
+  showLandmarksAndHeadings?: boolean;
 }

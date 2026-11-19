@@ -94,6 +94,32 @@ function renderScreenReaderBadges(doc: Document, canvas: HTMLElement, report: Au
   }
 }
 
+function renderLandmarksAndHeadings(doc: Document, canvas: HTMLElement, report: AuditReport): void {
+  for (const item of report.screenReaderItems) {
+    if (item.category !== 'landmark' && item.category !== 'heading') {
+      continue;
+    }
+    if (item.box.width === 0 && item.box.height === 0) {
+      continue;
+    }
+
+    const isLandmark = item.category === 'landmark';
+    const box = createOverlayElement(doc, 'div', isLandmark ? 'landmark-box' : 'heading-box');
+    box.style.left = `${item.box.left}px`;
+    box.style.top = `${item.box.top}px`;
+    box.style.width = `${Math.max(item.box.width, 20)}px`;
+    box.style.height = `${Math.max(item.box.height, 20)}px`;
+
+    const labelText = isLandmark
+      ? `${item.role}${item.accessibleName ? `: ${item.accessibleName}` : ''}`
+      : `H${item.headingLevel ?? '?'}`;
+    box.appendChild(
+      createOverlayElement(doc, 'span', isLandmark ? 'landmark-tag' : 'heading-tag', labelText),
+    );
+    canvas.appendChild(box);
+  }
+}
+
 /**
  * Controla a camada visual desenhada sobre a página auditada dentro do Shadow DOM.
  */
@@ -137,6 +163,9 @@ export class VisualOverlayRenderer {
     }
     if (visibility.showScreenReaderBadges) {
       renderScreenReaderBadges(this.doc, this.canvas, report);
+    }
+    if (visibility.showLandmarksAndHeadings) {
+      renderLandmarksAndHeadings(this.doc, this.canvas, report);
     }
     if (this.spotlightElement) {
       this.appendSpotlightBox(getElementBoundingBox(this.spotlightElement, this.win));

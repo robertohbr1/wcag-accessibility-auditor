@@ -1,3 +1,5 @@
+import { findElementByIdInRoot, isElementNode } from './dom-traverser';
+
 function isInsideSectioningContent(element: Element): boolean {
   return Boolean(element.closest('article, aside, nav, section'));
 }
@@ -89,7 +91,7 @@ function collectSubtreeText(node: Node, doc: Document, visited: Set<Element>): s
   if (node.nodeType === 3) {
     return node.textContent || '';
   }
-  if (!(node instanceof Element)) {
+  if (!isElementNode(node)) {
     return '';
   }
   if (node.getAttribute('aria-hidden') === 'true') {
@@ -136,11 +138,16 @@ function resolveLabelledByText(element: Element, doc: Document, visited: Set<Ele
   const parts: string[] = [];
 
   for (const id of tokens) {
-    const refElement = doc.getElementById(id);
+    const refElement = findElementByIdInRoot(element, id, doc);
     if (!refElement || visited.has(refElement)) {
       continue;
     }
-    const labelText = computeAccessibleNameInternal(refElement, doc, visited, true);
+    const labelText = computeAccessibleNameInternal(
+      refElement,
+      refElement.ownerDocument || doc,
+      visited,
+      true,
+    );
     if (labelText) {
       parts.push(labelText);
     }
@@ -176,7 +183,12 @@ function resolveNativeFormLabel(element: Element, doc: Document, visited: Set<El
   }
 
   if (element.id) {
-    const explicitLabels = Array.from(doc.querySelectorAll('label[for]')).filter(
+    const rootNode = element.getRootNode();
+    const queryRoot =
+      rootNode && 'querySelectorAll' in rootNode
+        ? (rootNode as Document | ShadowRoot)
+        : element.ownerDocument || doc;
+    const explicitLabels = Array.from(queryRoot.querySelectorAll('label[for]')).filter(
       (label) => label.getAttribute('for') === element.id,
     );
     if (explicitLabels.length > 0) {
@@ -194,7 +206,7 @@ function resolveNativeFormLabel(element: Element, doc: Document, visited: Set<El
   if (wrappingLabel) {
     const cloneParts: string[] = [];
     for (const child of Array.from(wrappingLabel.childNodes)) {
-      if (child === element || (child instanceof Element && child.contains(element))) {
+      if (child === element || (isElementNode(child) && child.contains(element))) {
         continue;
       }
       cloneParts.push(collectSubtreeText(child, doc, visited));

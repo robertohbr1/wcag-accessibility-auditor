@@ -1,11 +1,28 @@
 import {
+  createDefaultManualChecklist,
+  summarizeManualChecklist,
+} from '../analyzers/manual-checklist';
+import { compareAuditReports, parseAuditReportJson } from '../exporters/report-comparison';
+import {
   serializeReportToCsv,
   serializeReportToHtml,
   serializeReportToJson,
   triggerReportDownload,
 } from '../exporters/report-exporter';
-import { AuditReport, OverlayVisibilityState } from '../types/audit';
+import {
+  AuditComparisonResult,
+  AuditReport,
+  ManualCheckItem,
+  ManualCheckStatus,
+  OverlayVisibilityState,
+  VisionSimulationMode,
+} from '../types/audit';
 import { VisualOverlayRenderer } from './overlay-renderer';
+import {
+  LinearFlowFilter,
+  renderLinearReadingContent,
+  renderManualChecklistTab,
+} from './panel-checklist-renderer';
 import {
   IssueFilter,
   renderContrastTabContent,
@@ -13,13 +30,15 @@ import {
   renderKeyboardTabContent,
   renderScreenReaderTabContent,
 } from './panel-list-renderer';
+import { buildComparisonBanner, buildPanelToolbar } from './panel-toolbar-builder';
 
-type PanelTab = 'issues' | 'keyboard' | 'contrast' | 'screen-reader';
+type PanelTab = 'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'manual';
 
 interface PanelCallbacks {
   onRevalidate: () => void;
   onClose: () => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
+  onVisionModeChange: (mode: VisionSimulationMode) => void;
 }
 
 function createEl<K extends keyof HTMLElementTagNameMap>(
@@ -38,25 +57,9 @@ function createEl<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
-function createOverlayToggle(
-  doc: Document,
-  labelText: string,
-  checked: boolean,
-  onChange: (isChecked: boolean) => void,
-): HTMLLabelElement {
-  const label = createEl(doc, 'label', 'toggle-label');
-  const checkbox = createEl(doc, 'input');
-  checkbox.type = 'checkbox';
-  checkbox.checked = checked;
-  checkbox.addEventListener('change', () => onChange(checkbox.checked));
-  label.appendChild(checkbox);
-  label.appendChild(doc.createTextNode(labelText));
-  return label;
-}
-
 /**
  * Gerencia o painel lateral interativo no Shadow DOM para navegar por falhas,
- * ordem de teclado, medições de contraste e prévia de leitor de tela.
+ * ordem de teclado, medições de contraste, fluxo de leitor de tela e checklist manual.
  */
 export class AuditorPanelRenderer {
   private readonly doc: Document;
@@ -66,8 +69,15 @@ export class AuditorPanelRenderer {
   private readonly bodyEl: HTMLElement;
   private activeTab: PanelTab = 'issues';
   private activeFilter: IssueFilter = 'all';
+  private linearFlowFilter: LinearFlowFilter = 'components';
+  private groupIssuesByRule = false;
   private isMinimized = false;
   private currentReport: AuditReport | null = null;
+  private baselineReport: AuditReport | null = null;
+  private comparisonResult: AuditComparisonResult | null = null;
+  private comparisonError: string | null = null;
+  private manualChecklistState: ManualCheckItem[] = createDefaultManualChecklist();
+  private visionMode: VisionSimulationMode = 'none';
   private visibilityState: OverlayVisibilityState;
 
   constructor(
@@ -97,10 +107,10 @@ export class AuditorPanelRenderer {
     const header = createEl(this.doc, 'div', 'panel-header');
     const titleGroup = createEl(this.doc, 'div', 'panel-title-group');
     titleGroup.appendChild(
-      createEl(this.doc, 'h2', 'panel-title', 'Validador WCAG A + Contraste v1.4'),
+      createEl(this.doc, 'h2', 'panel-title', 'Validador WCAG A + Contraste v1.8'),
     );
     titleGroup.appendChild(
-      createEl(this.doc, 'span', 'panel-subtitle', 'Teclado · Contraste 1.4.3 · Leitor de Tela'),
+      createEl(this.doc, 'span', 'panel-subtitle', 'Teclado · Contraste · Leitor · Manual'),
     );
 
     const actions = createEl(this.doc, 'div', 'header-actions');
@@ -143,19 +153,79 @@ export class AuditorPanelRenderer {
     );
   }
 
+  private buildExportableReport(report: AuditReport): AuditReport {
+    return {
+      ...report,
+      manualChecklist: this.manualChecklistState.map((item) => ({ ...item })),
+    };
+  }
+
   /**
    * Atualiza o conteúdo do painel com um novo relatório de auditoria.
    */
   public render(report: AuditReport): void {
     this.currentReport = report;
+    if (this.baselineReport) {
+      this.comparisonResult = compareAuditReports(this.baselineReport, report);
+    }
+
     this.bodyEl.innerHTML = '';
-
     this.bodyEl.appendChild(this.buildStatusStrip(report));
-    this.bodyEl.appendChild(this.buildToolbar(report));
-    this.bodyEl.appendChild(this.buildTabs(report));
 
+    if (this.comparisonError || this.comparisonResult) {
+      this.bodyEl.appendChild(
+        buildComparisonBanner(this.doc, this.comparisonResult, this.comparisonError, () => {
+          this.baselineReport = null;
+          this.comparisonResult = null;
+          this.comparisonError = null;
+          if (this.currentReport) {
+            this.render(this.currentReport);
+          }
+        }),
+      );
+    }
+
+    this.bodyEl.appendChild(
+      buildPanelToolbar(this.doc, this.visibilityState, this.visionMode, {
+        onRevalidate: () => this.callbacks.onRevalidate(),
+        onExportHtml: () =>
+          triggerReportDownload(
+            this.buildFilename('html'),
+            serializeReportToHtml(this.buildExportableReport(report)),
+            'text/html;charset=utf-8',
+            this.doc,
+          ),
+        onExportCsv: () =>
+          triggerReportDownload(
+            this.buildFilename('csv'),
+            serializeReportToCsv(report),
+            'text/csv;charset=utf-8',
+            this.doc,
+          ),
+        onExportJson: () =>
+          triggerReportDownload(
+            this.buildFilename('json'),
+            serializeReportToJson(this.buildExportableReport(report)),
+            'application/json;charset=utf-8',
+            this.doc,
+          ),
+        onCompareFile: (file) => void this.handleCompareFileSelected(file, report),
+        onVisibilityChange: (nextState) => {
+          this.visibilityState = nextState;
+          this.callbacks.onVisibilityChange(nextState);
+        },
+        onVisionModeChange: (mode) => {
+          this.visionMode = mode;
+          this.callbacks.onVisionModeChange(mode);
+        },
+      }),
+    );
+
+    this.bodyEl.appendChild(this.buildTabs(report));
     if (this.activeTab === 'issues') {
       this.bodyEl.appendChild(this.buildIssueFilterBar(report));
+    } else if (this.activeTab === 'screen-reader') {
+      this.bodyEl.appendChild(this.buildLinearFilterBar(report));
     }
 
     const scrollArea = createEl(this.doc, 'div', 'list-scroll');
@@ -173,85 +243,19 @@ export class AuditorPanelRenderer {
     return strip;
   }
 
-  private buildToolbar(report: AuditReport): HTMLElement {
-    const toolbar = createEl(this.doc, 'div', 'toolbar');
-
-    const row1 = createEl(this.doc, 'div', 'toolbar-row');
-    const revalidateBtn = createEl(this.doc, 'button', 'action-btn', 'Revalidar Página');
-    revalidateBtn.type = 'button';
-    revalidateBtn.addEventListener('click', () => this.callbacks.onRevalidate());
-    row1.appendChild(revalidateBtn);
-
-    const exportHtmlBtn = createEl(this.doc, 'button', 'secondary-btn', 'Exportar HTML');
-    exportHtmlBtn.type = 'button';
-    exportHtmlBtn.addEventListener('click', () =>
-      triggerReportDownload(
-        this.buildFilename('html'),
-        serializeReportToHtml(report),
-        'text/html;charset=utf-8',
-        this.doc,
-      ),
-    );
-
-    const exportCsvBtn = createEl(this.doc, 'button', 'secondary-btn', 'CSV');
-    exportCsvBtn.type = 'button';
-    exportCsvBtn.addEventListener('click', () =>
-      triggerReportDownload(
-        this.buildFilename('csv'),
-        serializeReportToCsv(report),
-        'text/csv;charset=utf-8',
-        this.doc,
-      ),
-    );
-
-    const exportJsonBtn = createEl(this.doc, 'button', 'secondary-btn', 'JSON');
-    exportJsonBtn.type = 'button';
-    exportJsonBtn.addEventListener('click', () =>
-      triggerReportDownload(
-        this.buildFilename('json'),
-        serializeReportToJson(report),
-        'application/json;charset=utf-8',
-        this.doc,
-      ),
-    );
-
-    row1.appendChild(exportHtmlBtn);
-    row1.appendChild(exportCsvBtn);
-    row1.appendChild(exportJsonBtn);
-
-    const row2 = createEl(this.doc, 'div', 'toolbar-row');
-    row2.appendChild(
-      createOverlayToggle(this.doc, 'Ordem Tab', this.visibilityState.showKeyboardOrder, (val) => {
-        this.visibilityState.showKeyboardOrder = val;
-        this.callbacks.onVisibilityChange({ ...this.visibilityState });
-      }),
-    );
-    row2.appendChild(
-      createOverlayToggle(
-        this.doc,
-        'Destaques Erro',
-        this.visibilityState.showIssueHighlights,
-        (val) => {
-          this.visibilityState.showIssueHighlights = val;
-          this.callbacks.onVisibilityChange({ ...this.visibilityState });
-        },
-      ),
-    );
-    row2.appendChild(
-      createOverlayToggle(
-        this.doc,
-        'Leitor de Tela',
-        this.visibilityState.showScreenReaderBadges,
-        (val) => {
-          this.visibilityState.showScreenReaderBadges = val;
-          this.callbacks.onVisibilityChange({ ...this.visibilityState });
-        },
-      ),
-    );
-
-    toolbar.appendChild(row1);
-    toolbar.appendChild(row2);
-    return toolbar;
+  private async handleCompareFileSelected(file: File, report: AuditReport): Promise<void> {
+    try {
+      const rawText = await file.text();
+      const baseline = parseAuditReportJson(rawText);
+      this.baselineReport = baseline;
+      this.comparisonError = null;
+      this.comparisonResult = compareAuditReports(baseline, report);
+    } catch (err) {
+      this.baselineReport = null;
+      this.comparisonResult = null;
+      this.comparisonError = err instanceof Error ? err.message : String(err);
+    }
+    this.render(report);
   }
 
   private buildFilename(ext: string): string {
@@ -262,12 +266,14 @@ export class AuditorPanelRenderer {
   private buildTabs(report: AuditReport): HTMLElement {
     const tabs = createEl(this.doc, 'div', 'tabs');
     tabs.setAttribute('role', 'tablist');
+    const manualSummary = summarizeManualChecklist(this.manualChecklistState);
 
     const definitions: Array<{ id: PanelTab; label: string }> = [
       { id: 'issues', label: `Problemas (${report.summary.totalIssues})` },
       { id: 'keyboard', label: `Teclado (${report.summary.totalFocusableElements})` },
       { id: 'contrast', label: `Contraste (${report.summary.totalContrastChecks})` },
       { id: 'screen-reader', label: `Leitor (${report.summary.totalScreenReaderItems})` },
+      { id: 'manual', label: `Manual (${manualSummary.passed}/${manualSummary.total})` },
     ];
 
     for (const def of definitions) {
@@ -318,7 +324,68 @@ export class AuditorPanelRenderer {
       bar.appendChild(pill);
     }
 
+    const groupPill = createEl(
+      this.doc,
+      'button',
+      `filter-pill ${this.groupIssuesByRule ? 'active' : ''}`,
+      'Agrupar por regra',
+    );
+    groupPill.type = 'button';
+    groupPill.setAttribute('aria-pressed', String(this.groupIssuesByRule));
+    groupPill.addEventListener('click', () => {
+      this.groupIssuesByRule = !this.groupIssuesByRule;
+      if (this.currentReport) {
+        this.render(this.currentReport);
+      }
+    });
+    bar.appendChild(groupPill);
+
     return bar;
+  }
+
+  private buildLinearFilterBar(report: AuditReport): HTMLElement {
+    const bar = createEl(this.doc, 'div', 'filter-bar');
+    const nodes = report.linearReadingFlow || [];
+    const hiddenCount = nodes.filter((n) => n.status === 'aria-hidden').length;
+
+    const options: Array<{ id: LinearFlowFilter; label: string }> = [
+      { id: 'components', label: `Componentes (${report.screenReaderItems.length})` },
+      { id: 'linear-all', label: `Fluxo Linear (${nodes.length})` },
+      { id: 'linear-hidden', label: `Só aria-hidden (${hiddenCount})` },
+    ];
+
+    for (const opt of options) {
+      const pill = createEl(
+        this.doc,
+        'button',
+        `filter-pill ${this.linearFlowFilter === opt.id ? 'active' : ''}`,
+        opt.label,
+      );
+      pill.type = 'button';
+      pill.addEventListener('click', () => {
+        this.linearFlowFilter = opt.id;
+        if (this.currentReport) {
+          this.render(this.currentReport);
+        }
+      });
+      bar.appendChild(pill);
+    }
+
+    return bar;
+  }
+
+  private updateManualItem(
+    itemId: string,
+    nextStatus: ManualCheckStatus,
+    nextNotes: string,
+    shouldRerender: boolean,
+  ): void {
+    this.manualChecklistState = this.manualChecklistState.map((item) =>
+      item.id === itemId ? { ...item, status: nextStatus, notes: nextNotes } : item,
+    );
+    if (shouldRerender && this.currentReport) {
+      this.render(this.currentReport);
+    }
   }
 
   private populateListArea(container: HTMLElement, report: AuditReport): void {
@@ -328,7 +395,14 @@ export class AuditorPanelRenderer {
     ): void => this.overlay.focusElement(el, box);
 
     if (this.activeTab === 'issues') {
-      renderIssuesTabContent(this.doc, container, report, this.activeFilter, focusHandler);
+      renderIssuesTabContent(
+        this.doc,
+        container,
+        report,
+        this.activeFilter,
+        focusHandler,
+        this.groupIssuesByRule,
+      );
       return;
     }
     if (this.activeTab === 'keyboard') {
@@ -339,6 +413,25 @@ export class AuditorPanelRenderer {
       renderContrastTabContent(this.doc, container, report, focusHandler);
       return;
     }
-    renderScreenReaderTabContent(this.doc, container, report, focusHandler);
+    if (this.activeTab === 'manual') {
+      renderManualChecklistTab(
+        this.doc,
+        container,
+        this.manualChecklistState,
+        (id, st, notes, rr) => this.updateManualItem(id, st, notes, rr),
+      );
+      return;
+    }
+    if (this.linearFlowFilter === 'components') {
+      renderScreenReaderTabContent(this.doc, container, report, focusHandler);
+      return;
+    }
+    renderLinearReadingContent(
+      this.doc,
+      container,
+      report.linearReadingFlow || [],
+      this.linearFlowFilter,
+      focusHandler,
+    );
   }
 }

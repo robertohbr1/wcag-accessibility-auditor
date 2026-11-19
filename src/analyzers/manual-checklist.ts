@@ -1,0 +1,117 @@
+import { ManualCheckItem } from '../types/audit';
+
+export interface ManualChecklistSummary {
+  total: number;
+  passed: number;
+  failed: number;
+  notApplicable: number;
+  pending: number;
+}
+
+const DEFAULT_MANUAL_ITEMS: ReadonlyArray<Omit<ManualCheckItem, 'status' | 'notes'>> = [
+  {
+    id: 'manual-keyboard-flow',
+    wcagCriterion: '2.1.1 / 2.1.2',
+    wcagLevel: 'A',
+    title: 'Navegação integral apenas pelo teclado',
+    guidance:
+      'Percorra toda a página usando Tab, Shift+Tab, Enter, Espaço, Setas e Esc sem depender do mouse e sem ficar preso em modais ou menus.',
+  },
+  {
+    id: 'manual-focus-visible',
+    wcagCriterion: '2.4.7',
+    wcagLevel: 'AA',
+    title: 'Foco visível nítido em todos os controles',
+    guidance:
+      'Confirme visualmente que cada botão, link, aba e campo exibe um anel de foco bem visível ao receber foco pelo teclado.',
+  },
+  {
+    id: 'manual-screen-reader',
+    wcagCriterion: '1.3.1 / 4.1.2',
+    wcagLevel: 'A',
+    title: 'Teste prático com leitor de tela (NVDA / VoiceOver)',
+    guidance:
+      'Valide se os anúncios são claros, sem repetição desnecessária de ícones decorativos ou leitura duplicada de títulos.',
+  },
+  {
+    id: 'manual-reading-order',
+    wcagCriterion: '1.3.2',
+    wcagLevel: 'A',
+    title: 'Ordem lógica de leitura e revisão de aria-hidden="true"',
+    guidance:
+      'Revise a sub-aba Fluxo Linear confirmando se a sequência falada faz sentido e se nada informativo foi marcado com aria-hidden="true".',
+  },
+  {
+    id: 'manual-zoom-reflow',
+    wcagCriterion: '1.4.4 / 1.4.10',
+    wcagLevel: 'AA',
+    title: 'Zoom 200% e Refluxo em 400% (320px)',
+    guidance:
+      'Amplie a tela para 200% e 400% verificando que não há textos cortados, botões sobrepostos ou barra de rolagem horizontal.',
+  },
+  {
+    id: 'manual-dynamic-live',
+    wcagCriterion: '4.1.3',
+    wcagLevel: 'AA',
+    title: 'Mensagens dinâmicas anunciadas automaticamente',
+    guidance:
+      'Ao enviar formulários ou disparar alertas/toasts, confirme se a atualização usa role="status", role="alert" ou aria-live.',
+  },
+  {
+    id: 'manual-alt-quality',
+    wcagCriterion: '1.1.1',
+    wcagLevel: 'A',
+    title: 'Qualidade semântica de textos alternativos',
+    guidance:
+      'Avalie se o atributo alt de imagens informativas, gráficos e banners descreve o propósito real (não apenas nomes genéricos).',
+  },
+  {
+    id: 'manual-color-alone',
+    wcagCriterion: '1.4.1',
+    wcagLevel: 'A',
+    title: 'Independência de cor com Simulador de Daltonismo',
+    guidance:
+      'Ative os modos Protanopia/Deuteranopia/Acromatopsia no painel e confirme que erros, gráficos e status continuam legíveis por texto ou ícone.',
+  },
+];
+
+/**
+ * Cria a lista padrão de verificações manuais guiadas para complementar a auditoria automatizada.
+ */
+export function createDefaultManualChecklist(): ManualCheckItem[] {
+  return DEFAULT_MANUAL_ITEMS.map((item) => ({
+    ...item,
+    status: 'pending',
+    notes: '',
+  }));
+}
+
+/**
+ * Consolida a contagem de itens aprovados, reprovados, não aplicáveis e pendentes do checklist manual.
+ */
+export function summarizeManualChecklist(items: ManualCheckItem[]): ManualChecklistSummary {
+  let passed = 0;
+  let failed = 0;
+  let notApplicable = 0;
+  let pending = 0;
+
+  for (const item of items) {
+    if (item.status === 'pass') {
+      passed += 1;
+    } else if (item.status === 'fail') {
+      failed += 1;
+    } else if (item.status === 'not-applicable') {
+      notApplicable += 1;
+    } else {
+      pending += 1;
+    }
+  }
+
+  return {
+    total: items.length,
+    passed,
+    failed,
+    notApplicable,
+    pending,
+  };
+}

@@ -1,4 +1,13 @@
 import { AUDITOR_HOST_ID, BoundingBox } from '../types/audit';
+import { computeAccessibleName } from './accessible-name';
+import {
+  findElementByIdInRoot,
+  getComposedParentElement,
+  getFrameOffsetInTopWindow,
+  getOwnerWindow,
+  isElementNode,
+  isShadowRootNode,
+} from './dom-traverser';
 
 /**
  * Verifica se um nó pertence à interface do próprio validador para evitar poluir os resultados.
@@ -6,10 +15,10 @@ import { AUDITOR_HOST_ID, BoundingBox } from '../types/audit';
 export function isInsideAuditorHost(node: Node | null): boolean {
   let current: Node | null = node;
   while (current !== null) {
-    if (current instanceof Element && current.id === AUDITOR_HOST_ID) {
+    if (isElementNode(current) && current.id === AUDITOR_HOST_ID) {
       return true;
     }
-    current = current.parentNode;
+    current = current.parentNode || (isShadowRootNode(current) ? current.host : null);
   }
   return false;
 }
@@ -25,14 +34,15 @@ export function escapeCssIdentifier(identifier: string): string {
 }
 
 /**
- * Calcula o BoundingBox absoluto em coordenadas do documento (considerando scroll atual).
+ * Calcula o BoundingBox absoluto em coordenadas do documento (considerando iframes de mesma origem e scroll atual).
  */
 export function getElementBoundingBox(element: Element, win: Window): BoundingBox {
   const rect = element.getBoundingClientRect();
+  const frameOffset = getFrameOffsetInTopWindow(element, win);
   const scrollX = win.scrollX || 0;
   const scrollY = win.scrollY || 0;
-  const top = rect.top + scrollY;
-  const left = rect.left + scrollX;
+  const top = rect.top + frameOffset.y + scrollY;
+  const left = rect.left + frameOffset.x + scrollX;
   return {
     top,
     left,
@@ -84,7 +94,8 @@ export function isElementVisible(element: Element, win: Window): boolean {
     return false;
   }
 
-  const ownStyle = win.getComputedStyle(element);
+  const ownerWin = getOwnerWindow(element, win);
+  const ownStyle = ownerWin.getComputedStyle(element);
   if (ownStyle.visibility === 'hidden' || ownStyle.visibility === 'collapse') {
     return false;
   }
@@ -94,11 +105,12 @@ export function isElementVisible(element: Element, win: Window): boolean {
     if (current.hasAttribute('hidden') || current.hasAttribute('inert')) {
       return false;
     }
-    const style = win.getComputedStyle(current);
+    const currentWin = getOwnerWindow(current, ownerWin);
+    const style = currentWin.getComputedStyle(current);
     if (style.display === 'none' || parseFloat(style.opacity) === 0) {
       return false;
     }
-    current = current.parentElement;
+    current = getComposedParentElement(current);
   }
 
   if (
@@ -202,16 +214,19 @@ function isOffscreenOrClippedNode(
  * Evita falsos positivos de contraste em skip-links ocultos até receberem foco.
  */
 export function isVisuallyClippedSrOnly(element: Element, win: Window): boolean {
+  const ownerWin = getOwnerWindow(element, win);
   const body = element.ownerDocument.body;
   const bodyRect = body ? body.getBoundingClientRect() : null;
   const hasActiveLayoutEngine = Boolean(bodyRect && (bodyRect.width > 0 || bodyRect.height > 0));
 
   let current: Element | null = element;
   while (current !== null && current.tagName !== 'BODY' && current.tagName !== 'HTML') {
-    if (isOffscreenOrClippedNode(current, win, hasActiveLayoutEngine)) {
+    if (
+      isOffscreenOrClippedNode(current, getOwnerWindow(current, ownerWin), hasActiveLayoutEngine)
+    ) {
       return true;
     }
-    current = current.parentElement;
+    current = getComposedParentElement(current);
   }
   return false;
 }
@@ -223,6 +238,7 @@ export function isHiddenFromScreenReader(element: Element, win: Window): boolean
   if (isInsideAuditorHost(element)) {
     return true;
   }
+  const ownerWin = getOwnerWindow(element, win);
   let current: Element | null = element;
   while (current !== null) {
     if (
@@ -232,7 +248,7 @@ export function isHiddenFromScreenReader(element: Element, win: Window): boolean
     ) {
       return true;
     }
-    const style = win.getComputedStyle(current);
+    const style = getOwnerWindow(current, ownerWin).getComputedStyle(current);
     if (
       style.display === 'none' ||
       style.visibility === 'hidden' ||
@@ -240,19 +256,57 @@ export function isHiddenFromScreenReader(element: Element, win: Window): boolean
     ) {
       return true;
     }
-    current = current.parentElement;
+    current = getComposedParentElement(current);
   }
   return isHiddenInsideClosedDetails(element);
 }
 
 /**
- * Gera um seletor CSS único e legível para localizar o elemento auditado no DOM.
+ * Indica se o componente ou algum ancestral está explicitamente desabilitado (WCAG 1.4.3 / 1.4.11).
  */
-export function buildUniqueSelector(element: Element): string {
-  const doc = element.ownerDocument;
-  if (element.id) {
+export function isInactiveUiComponent(element: Element): boolean {
+  if (element.hasAttribute('disabled') || element.closest('[aria-disabled="true"]')) {
+    return true;
+  }
+  const disabledFieldset = element.closest('fieldset[disabled]');
+  if (!disabledFieldset) {
+    return false;
+  }
+  const firstLegend = disabledFieldset.querySelector(':scope > legend');
+  return !(firstLegend && firstLegend.contains(element));
+}
+
+/**
+ * Resolve o nome acessível fornecido explicitamente pelo autor (`aria-labelledby`, `aria-label` ou `title`),
+ * sem herdar texto de filhos internos (usado em landmarks, iframes, grupos e diálogos).
+ */
+export function resolveAuthorAccessibleName(element: Element, doc: Document): string {
+  const rawLabelledBy = (element.getAttribute('aria-labelledby') || '').trim();
+  if (rawLabelledBy) {
+    const parts = rawLabelledBy
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((id) => findElementByIdInRoot(element, id, doc))
+      .filter((el): el is HTMLElement => el !== null)
+      .map((el) => computeAccessibleName(el, el.ownerDocument || doc))
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts.join(' ').replace(/\s+/g, ' ').trim();
+    }
+  }
+
+  const ariaLabel = (element.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+  if (ariaLabel) {
+    return ariaLabel;
+  }
+
+  return (element.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+}
+
+function buildLocalSelector(element: Element, root: Node): string {
+  if (element.id && 'querySelectorAll' in root) {
     const idSelector = `#${escapeCssIdentifier(element.id)}`;
-    if (doc.querySelectorAll(idSelector).length === 1) {
+    if ((root as Document | ShadowRoot).querySelectorAll(idSelector).length === 1) {
       return idSelector;
     }
   }
@@ -265,21 +319,45 @@ export function buildUniqueSelector(element: Element): string {
       segments.unshift(`#${escapeCssIdentifier(current.id)}`);
       break;
     }
-    const parent: Element | null = current.parentElement;
-    if (!parent) {
+    const parentContainer: Element | ShadowRoot | null =
+      current.parentElement || (isShadowRootNode(current.parentNode) ? current.parentNode : null);
+    if (!parentContainer) {
       segments.unshift(tag);
       break;
     }
-    const sameTagSiblings = Array.from(parent.children).filter(
+    const sameTagSiblings = Array.from(parentContainer.children).filter(
       (sibling) => sibling.tagName === current?.tagName,
     );
     const nthIndex = sameTagSiblings.indexOf(current) + 1;
     const segment = sameTagSiblings.length > 1 ? `${tag}:nth-of-type(${nthIndex})` : tag;
     segments.unshift(segment);
-    current = parent;
+    current = current.parentElement;
   }
 
   return segments.join(' > ') || element.tagName.toLowerCase();
+}
+
+/**
+ * Gera um seletor CSS único e legível (suportando limites `>>>` de Shadow DOM e `>>` de iframe).
+ */
+export function buildUniqueSelector(element: Element): string {
+  const root = element.getRootNode();
+  const localSelector = buildLocalSelector(element, root);
+
+  if (isShadowRootNode(root)) {
+    return `${buildUniqueSelector(root.host)} >>> ${localSelector}`;
+  }
+
+  try {
+    const frameEl = element.ownerDocument?.defaultView?.frameElement;
+    if (frameEl) {
+      return `${buildUniqueSelector(frameEl)} >> ${localSelector}`;
+    }
+  } catch {
+    // frameElement cross-origin não acessível
+  }
+
+  return localSelector;
 }
 
 /**

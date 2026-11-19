@@ -1,13 +1,19 @@
+import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
   buildUniqueSelector,
   getElementBoundingBox,
   isElementVisible,
+  isInactiveUiComponent,
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
-import { AuditIssue, ContrastMeasurement, RgbaColor } from '../types/audit';
+import { AuditIssue, BoundingBox, ContrastMeasurement, RgbaColor } from '../types/audit';
 import { BackgroundImageLookup } from './background-image-sampler';
-import { resolveEffectiveBackground, resolveEffectiveElementOpacity } from './background-resolver';
+import {
+  BackgroundResolution,
+  resolveEffectiveBackground,
+  resolveEffectiveElementOpacity,
+} from './background-resolver';
 import {
   blendColors,
   computeContrastRatio,
@@ -17,11 +23,30 @@ import {
   rgbaToHex,
   tryParseCssColor,
 } from './color-math';
+import { suggestAccessibleForegroundColor } from './color-suggestions';
+import { checkInlineLinkColorDistinction } from './link-distinction-rule';
+import { analyzeNonTextContrast } from './non-text-contrast-rule';
 
-const INLINE_TEXT_CONTAINER_TAGS = new Set(['P', 'LI', 'TD', 'TH', 'BLOCKQUOTE', 'DD']);
-const INTERACTIVE_SKIP_TAGS = new Set(['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA']);
-const EXCLUDED_PROSE_ANCESTORS =
-  'nav, header, footer, [role="navigation"], [role="banner"], [role="contentinfo"], [role="menu"], [role="menubar"], [role="toolbar"]';
+const NON_TEXT_INPUT_TYPES = new Set([
+  'hidden',
+  'submit',
+  'button',
+  'reset',
+  'image',
+  'checkbox',
+  'radio',
+  'range',
+  'color',
+  'file',
+]);
+const NON_CONCRETE_COLOR_KEYWORDS = new Set([
+  '',
+  'initial',
+  'inherit',
+  'unset',
+  'revert',
+  'revert-layer',
+]);
 
 function getDirectTextContent(element: Element): string {
   const chunks: string[] = [];
@@ -48,94 +73,219 @@ function getDirectTextContent(element: Element): string {
   return '';
 }
 
-function hasNonColorLinkDistinction(link: Element, parent: Element, win: Window): boolean {
-  const linkStyle = win.getComputedStyle(link);
-  const parentStyle = win.getComputedStyle(parent);
+interface ContrastCheckContext {
+  element: Element;
+  selector: string;
+  snippet: string;
+  box: BoundingBox;
+  rawSample: string;
+  sourceType: 'text' | 'placeholder';
+  effectiveFg: RgbaColor;
+  bgResolution: BackgroundResolution;
+  fontSizePx: number;
+  fontWeight: number;
+  issueCounter: { value: number };
+}
 
-  const textDecoration = linkStyle.textDecorationLine || linkStyle.textDecoration || '';
-  if (textDecoration.includes('underline') || textDecoration.includes('overline')) {
+function evaluateContrastSample(ctx: ContrastCheckContext): {
+  measurement: ContrastMeasurement;
+  issue: AuditIssue | null;
+} {
+  const largeText = isLargeScaleText(ctx.fontSizePx, ctx.fontWeight);
+  const requiredRatio = getRequiredContrastRatio(ctx.fontSizePx, ctx.fontWeight);
+  const ratio = computeContrastRatio(ctx.effectiveFg, ctx.bgResolution.color);
+  const roundedRatio = Math.round(ratio * 100) / 100;
+  const passed = ratio >= requiredRatio;
+  const needsManualReview = !passed && ctx.bgResolution.hasUnreadableBackgroundImage;
+
+  const foregroundHex = rgbaToHex(blendColors(ctx.effectiveFg, ctx.bgResolution.color));
+  const backgroundHex = rgbaToHex(ctx.bgResolution.color);
+  const suggestion =
+    !passed && !needsManualReview
+      ? suggestAccessibleForegroundColor(ctx.effectiveFg, ctx.bgResolution.color, requiredRatio)
+      : null;
+
+  const textSample =
+    ctx.sourceType === 'placeholder'
+      ? `[placeholder] ${ctx.rawSample.slice(0, 46)}`
+      : ctx.rawSample.slice(0, 60);
+
+  const measurement: ContrastMeasurement = {
+    elementSelector: ctx.selector,
+    elementSnippet: ctx.snippet,
+    textSample,
+    foregroundHex,
+    backgroundHex,
+    contrastRatio: roundedRatio,
+    requiredRatio,
+    fontSizePx: Math.round(ctx.fontSizePx * 10) / 10,
+    fontWeight: ctx.fontWeight,
+    isLargeText: largeText,
+    passed,
+    needsManualReview,
+    suggestedForegroundHex: suggestion?.hex,
+    suggestedContrastRatio: suggestion?.contrastRatio,
+    sourceType: ctx.sourceType,
+    box: ctx.box,
+    elementRef: ctx.element,
+  };
+
+  if (needsManualReview) {
+    ctx.issueCounter.value += 1;
+    return {
+      measurement,
+      issue: {
+        id: `contrast-${ctx.issueCounter.value}`,
+        ruleId: 'color-contrast-image-manual',
+        wcagCriterion: '1.4.3 Contraste (Mínimo)',
+        wcagLevel: 'AA',
+        category: 'contrast',
+        severity: 'warning',
+        title: 'Verificação manual de contraste (imagem de fundo)',
+        description: `O fundo usa imagem CSS cujos pixels não puderam ser lidos no navegador (ex.: bloqueio CORS). Texto ${foregroundHex} (${ctx.fontSizePx.toFixed(1)}px, mínimo ${requiredRatio.toFixed(1)}:1). Amostra: "${ctx.rawSample.slice(0, 50)}".`,
+        recommendation: `Confirme visualmente se o contraste sobre a imagem de fundo atinge pelo menos ${requiredRatio.toFixed(1)}:1.`,
+        selector: ctx.selector,
+        snippet: ctx.snippet,
+        box: ctx.box,
+        elementRef: ctx.element,
+      },
+    };
+  }
+
+  if (passed) {
+    return { measurement, issue: null };
+  }
+
+  ctx.issueCounter.value += 1;
+  const textScaleLabel = largeText
+    ? `Texto grande (${ctx.fontSizePx.toFixed(1)}px, peso ${ctx.fontWeight})`
+    : `Texto normal (${ctx.fontSizePx.toFixed(1)}px, peso ${ctx.fontWeight})`;
+  const isPlaceholder = ctx.sourceType === 'placeholder';
+  const bgNote = ctx.bgResolution.hasBackgroundImage ? ' (com imagem/gradiente de fundo)' : '';
+
+  const recommendation = isPlaceholder
+    ? suggestion
+      ? `Ajuste a cor do ::placeholder de ${foregroundHex} para ${suggestion.hex} com opacity: 1 (atinge ${suggestion.contrastRatio.toFixed(2)}:1 sobre ${backgroundHex}).`
+      : `Ajuste a cor do ::placeholder (${foregroundHex}) com opacity: 1 para atingir pelo menos ${requiredRatio.toFixed(1)}:1 sobre ${backgroundHex}.`
+    : suggestion
+      ? `Ajuste a cor do texto de ${foregroundHex} para ${suggestion.hex} (atinge ${suggestion.contrastRatio.toFixed(2)}:1 sobre ${backgroundHex}) ou ajuste o fundo para atingir pelo menos ${requiredRatio.toFixed(1)}:1.`
+      : `Ajuste a cor do texto (${foregroundHex}) ou do fundo (${backgroundHex}) para atingir pelo menos ${requiredRatio.toFixed(1)}:1.`;
+
+  const cssPropPrefix = isPlaceholder ? `${ctx.selector}::placeholder { color:` : 'color:';
+  const cssPropSuffix = isPlaceholder ? 'opacity: 1; }' : '';
+  const fixExample = suggestion
+    ? {
+        before: `${cssPropPrefix} ${foregroundHex}; /* ${roundedRatio.toFixed(2)}:1 sobre ${backgroundHex} */${isPlaceholder ? ' }' : ''}`,
+        after:
+          `${cssPropPrefix} ${suggestion.hex}; ${cssPropSuffix} /* ${suggestion.contrastRatio.toFixed(2)}:1 — aprovado (>= ${requiredRatio.toFixed(1)}:1) */`.replace(
+            /\s+\/\*/,
+            ' /*',
+          ),
+      }
+    : undefined;
+
+  return {
+    measurement,
+    issue: {
+      id: `contrast-${ctx.issueCounter.value}`,
+      ruleId: isPlaceholder ? 'color-contrast-placeholder' : 'color-contrast-minimum',
+      wcagCriterion: '1.4.3 Contraste (Mínimo)',
+      wcagLevel: 'AA',
+      category: 'contrast',
+      severity: ctx.bgResolution.hasBackgroundImage ? 'warning' : 'error',
+      title: isPlaceholder
+        ? `Contraste insuficiente no placeholder (${roundedRatio.toFixed(2)}:1 — mínimo ${requiredRatio.toFixed(1)}:1)`
+        : `Contraste insuficiente (${roundedRatio.toFixed(2)}:1 — mínimo ${requiredRatio.toFixed(1)}:1)`,
+      description: `${isPlaceholder ? `Placeholder (${textScaleLabel})` : textScaleLabel} com cor ${foregroundHex} sobre fundo ${backgroundHex}${bgNote}. Amostra: "${ctx.rawSample.slice(0, 50)}".`,
+      recommendation,
+      fixExample,
+      suggestedColorHex: suggestion?.hex,
+      selector: ctx.selector,
+      snippet: ctx.snippet,
+      box: ctx.box,
+      elementRef: ctx.element,
+    },
+  };
+}
+
+function isPlaceholderEligibleElement(element: Element): boolean {
+  if (element.tagName === 'TEXTAREA') {
     return true;
   }
-
-  const borderBottomWidth = parseFloat(linkStyle.borderBottomWidth) || 0;
-  if (borderBottomWidth > 0 && linkStyle.borderBottomStyle !== 'none') {
-    return true;
+  if (element.tagName !== 'INPUT') {
+    return false;
   }
-
-  const linkWeight = parseFontWeightNumber(linkStyle.fontWeight);
-  const parentWeight = parseFontWeightNumber(parentStyle.fontWeight);
-  return Math.abs(linkWeight - parentWeight) >= 200;
+  const type = ((element as HTMLInputElement).type || 'text').toLowerCase();
+  return !NON_TEXT_INPUT_TYPES.has(type);
 }
 
-function isInlineTextContainer(parent: Element): boolean {
-  return (
-    !parent.closest(EXCLUDED_PROSE_ANCESTORS) && INLINE_TEXT_CONTAINER_TAGS.has(parent.tagName)
-  );
-}
-
-function collectNonLinkProseText(node: Node): string {
-  if (node.nodeType === 3) {
-    return node.textContent || '';
-  }
-  if (!(node instanceof Element) || INTERACTIVE_SKIP_TAGS.has(node.tagName)) {
-    return '';
-  }
-  return Array.from(node.childNodes).map(collectNonLinkProseText).join(' ');
-}
-
-function checkInlineLinkColorDistinction(
+function evaluatePlaceholderContrast(
   element: Element,
   win: Window,
   selector: string,
   snippet: string,
+  box: BoundingBox,
+  imageLookup: BackgroundImageLookup | undefined,
   issueCounter: { value: number },
-): AuditIssue | null {
-  if (element.tagName !== 'A' || !element.hasAttribute('href')) {
+): { measurement: ContrastMeasurement; issue: AuditIssue | null } | null {
+  if (!isPlaceholderEligibleElement(element)) {
     return null;
   }
-  const parent = element.parentElement;
-  if (!parent || !isInlineTextContainer(parent)) {
+  const placeholder = (element.getAttribute('placeholder') || '').trim();
+  if (!placeholder) {
     return null;
   }
-
-  const linkText = (element.textContent || '').trim();
-  const nonLinkProse = collectNonLinkProseText(parent).replace(/[\s|•/\\\-·[\]()]+/g, '');
-  if (nonLinkProse.length < 15) {
-    return null;
-  }
-
-  if (hasNonColorLinkDistinction(element, parent, win)) {
+  const fieldValue = (element as HTMLInputElement | HTMLTextAreaElement).value || '';
+  if (fieldValue.trim() !== '') {
     return null;
   }
 
-  const linkColor = tryParseCssColor(win.getComputedStyle(element).color);
-  const parentColor = tryParseCssColor(win.getComputedStyle(parent).color);
-  if (!linkColor || !parentColor) {
+  const ownerWin = getOwnerWindow(element, win);
+  let placeholderStyle: CSSStyleDeclaration;
+  try {
+    placeholderStyle = ownerWin.getComputedStyle(element, '::placeholder');
+  } catch {
     return null;
   }
 
-  const linkVsTextRatio = computeContrastRatio(linkColor, parentColor);
-  if (linkVsTextRatio >= 3.0) {
+  const rawColorStr = (placeholderStyle.color || '').trim().toLowerCase();
+  if (NON_CONCRETE_COLOR_KEYWORDS.has(rawColorStr)) {
+    return null;
+  }
+  const rawPlaceholderFg = tryParseCssColor(rawColorStr);
+  if (!rawPlaceholderFg || rawPlaceholderFg.a <= 0) {
     return null;
   }
 
-  issueCounter.value += 1;
-  return {
-    id: `contrast-link-${issueCounter.value}`,
-    ruleId: 'link-color-distinction',
-    wcagCriterion: '1.4.1 Uso da Cor',
-    wcagLevel: 'A',
-    category: 'contrast',
-    severity: 'error',
-    title: 'Link em bloco de texto diferenciado apenas por cor insuficiente',
-    description: `O link "${linkText.slice(0, 40)}" não possui sublinhado e tem contraste de apenas ${linkVsTextRatio.toFixed(2)}:1 em relação ao texto ao redor (mínimo exigido: 3.0:1).`,
-    recommendation:
-      'Adicione sublinhado (text-decoration: underline) ao link ou garanta contraste >= 3.0:1 entre a cor do link e o texto ao redor, além de indicador visual no :hover/:focus.',
+  const placeholderOpacityRaw = parseFloat(placeholderStyle.opacity);
+  const placeholderOpacity =
+    !Number.isNaN(placeholderOpacityRaw) && placeholderOpacityRaw < 1
+      ? Math.max(0, placeholderOpacityRaw)
+      : 1;
+  const effectiveOpacity = resolveEffectiveElementOpacity(element, win) * placeholderOpacity;
+  const effectiveFg: RgbaColor = {
+    ...rawPlaceholderFg,
+    a: rawPlaceholderFg.a * effectiveOpacity,
+  };
+
+  const hostStyle = ownerWin.getComputedStyle(element);
+  const fontSizePx = parseFloat(placeholderStyle.fontSize || hostStyle.fontSize) || 16;
+  const fontWeight = parseFontWeightNumber(placeholderStyle.fontWeight || hostStyle.fontWeight);
+  const bgResolution = resolveEffectiveBackground(element, win, imageLookup);
+
+  return evaluateContrastSample({
+    element,
     selector,
     snippet,
-    box: getElementBoundingBox(element, win),
-    elementRef: element,
-  };
+    box,
+    rawSample: placeholder,
+    sourceType: 'placeholder',
+    effectiveFg,
+    bgResolution,
+    fontSizePx,
+    fontWeight,
+    issueCounter,
+  });
 }
 
 export interface ContrastAuditResult {
@@ -156,19 +306,52 @@ export function analyzePageContrast(
   const measurements: ContrastMeasurement[] = [];
   const issueCounter = { value: 0 };
 
-  const allElements = Array.from(doc.body ? doc.body.querySelectorAll('*') : []);
+  const allElements = collectAuditableElements(doc);
 
   for (const element of allElements) {
-    if (!isElementVisible(element, win) || isVisuallyClippedSrOnly(element, win)) {
+    if (
+      !isElementVisible(element, win) ||
+      isVisuallyClippedSrOnly(element, win) ||
+      isInactiveUiComponent(element)
+    ) {
       continue;
     }
 
     const textSample = getDirectTextContent(element);
+    const mayHavePlaceholder =
+      isPlaceholderEligibleElement(element) &&
+      Boolean((element.getAttribute('placeholder') || '').trim());
+    if (!textSample && !mayHavePlaceholder) {
+      continue;
+    }
+
+    const selector = buildUniqueSelector(element);
+    const snippet = buildElementSnippet(element);
+    const box = getElementBoundingBox(element, win);
+
+    if (mayHavePlaceholder) {
+      const placeholderOutcome = evaluatePlaceholderContrast(
+        element,
+        win,
+        selector,
+        snippet,
+        box,
+        imageLookup,
+        issueCounter,
+      );
+      if (placeholderOutcome) {
+        measurements.push(placeholderOutcome.measurement);
+        if (placeholderOutcome.issue) {
+          issues.push(placeholderOutcome.issue);
+        }
+      }
+    }
+
     if (!textSample) {
       continue;
     }
 
-    const style = win.getComputedStyle(element);
+    const style = getOwnerWindow(element, win).getComputedStyle(element);
     const rawFg = tryParseCssColor(style.color);
     if (!rawFg) {
       continue;
@@ -176,9 +359,6 @@ export function analyzePageContrast(
 
     const fontSizePx = parseFloat(style.fontSize) || 16;
     const fontWeight = parseFontWeightNumber(style.fontWeight);
-    const largeText = isLargeScaleText(fontSizePx, fontWeight);
-    const requiredRatio = getRequiredContrastRatio(fontSizePx, fontWeight);
-
     const bgResolution = resolveEffectiveBackground(element, win, imageLookup);
     const effectiveOpacity = resolveEffectiveElementOpacity(element, win);
     const effectiveFg: RgbaColor = {
@@ -186,73 +366,22 @@ export function analyzePageContrast(
       a: rawFg.a * effectiveOpacity,
     };
 
-    const ratio = computeContrastRatio(effectiveFg, bgResolution.color);
-    const roundedRatio = Math.round(ratio * 100) / 100;
-    const passed = ratio >= requiredRatio;
-    const needsManualReview = !passed && bgResolution.hasUnreadableBackgroundImage;
-
-    const selector = buildUniqueSelector(element);
-    const snippet = buildElementSnippet(element);
-    const box = getElementBoundingBox(element, win);
-
-    const foregroundHex = rgbaToHex(blendColors(effectiveFg, bgResolution.color));
-    const backgroundHex = rgbaToHex(bgResolution.color);
-
-    measurements.push({
-      elementSelector: selector,
-      elementSnippet: snippet,
-      textSample: textSample.slice(0, 60),
-      foregroundHex,
-      backgroundHex,
-      contrastRatio: roundedRatio,
-      requiredRatio,
-      fontSizePx: Math.round(fontSizePx * 10) / 10,
-      fontWeight,
-      isLargeText: largeText,
-      passed,
-      needsManualReview,
+    const textOutcome = evaluateContrastSample({
+      element,
+      selector,
+      snippet,
       box,
-      elementRef: element,
+      rawSample: textSample,
+      sourceType: 'text',
+      effectiveFg,
+      bgResolution,
+      fontSizePx,
+      fontWeight,
+      issueCounter,
     });
-
-    if (needsManualReview) {
-      issueCounter.value += 1;
-      issues.push({
-        id: `contrast-${issueCounter.value}`,
-        ruleId: 'color-contrast-image-manual',
-        wcagCriterion: '1.4.3 Contraste (Mínimo)',
-        wcagLevel: 'AA',
-        category: 'contrast',
-        severity: 'warning',
-        title: 'Verificação manual de contraste (imagem de fundo)',
-        description: `O fundo usa imagem CSS cujos pixels não puderam ser lidos no navegador (ex.: bloqueio CORS). Texto ${foregroundHex} (${fontSizePx.toFixed(1)}px, mínimo ${requiredRatio.toFixed(1)}:1). Amostra: "${textSample.slice(0, 50)}".`,
-        recommendation: `Confirme visualmente se o contraste sobre a imagem de fundo atinge pelo menos ${requiredRatio.toFixed(1)}:1.`,
-        selector,
-        snippet,
-        box,
-        elementRef: element,
-      });
-    } else if (!passed) {
-      issueCounter.value += 1;
-      const textScaleLabel = largeText
-        ? `Texto grande (${fontSizePx.toFixed(1)}px, peso ${fontWeight})`
-        : `Texto normal (${fontSizePx.toFixed(1)}px, peso ${fontWeight})`;
-
-      issues.push({
-        id: `contrast-${issueCounter.value}`,
-        ruleId: 'color-contrast-minimum',
-        wcagCriterion: '1.4.3 Contraste (Mínimo)',
-        wcagLevel: 'AA',
-        category: 'contrast',
-        severity: bgResolution.hasBackgroundImage ? 'warning' : 'error',
-        title: `Contraste insuficiente (${roundedRatio.toFixed(2)}:1 — mínimo ${requiredRatio.toFixed(1)}:1)`,
-        description: `${textScaleLabel} com cor ${foregroundHex} sobre fundo ${backgroundHex}${bgResolution.hasBackgroundImage ? ' (com imagem/gradiente de fundo)' : ''}. Amostra: "${textSample.slice(0, 50)}".`,
-        recommendation: `Ajuste a cor do texto (${foregroundHex}) ou do fundo (${backgroundHex}) para atingir pelo menos ${requiredRatio.toFixed(1)}:1.`,
-        selector,
-        snippet,
-        box,
-        elementRef: element,
-      });
+    measurements.push(textOutcome.measurement);
+    if (textOutcome.issue) {
+      issues.push(textOutcome.issue);
     }
 
     const linkDistinctionIssue = checkInlineLinkColorDistinction(
@@ -266,6 +395,8 @@ export function analyzePageContrast(
       issues.push(linkDistinctionIssue);
     }
   }
+
+  issues.push(...analyzeNonTextContrast(allElements, win, imageLookup, issueCounter));
 
   return { issues, measurements };
 }

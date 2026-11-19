@@ -208,7 +208,10 @@ function parsePercentFraction(token: string, rawColor: string): number {
   return Math.max(0, Math.min(1, pct / 100));
 }
 
-function hslToRgba(hDeg: number, s: number, l: number, a: number): RgbaColor {
+/**
+ * Converte valores HSL (`hDeg` em [0, 360), `s` e `l` em [0, 1]) e alfa para `RgbaColor`.
+ */
+export function hslToRgba(hDeg: number, s: number, l: number, a: number): RgbaColor {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((hDeg / 60) % 2) - 1));
   const m = l - c / 2;

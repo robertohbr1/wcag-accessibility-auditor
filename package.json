@@ -1,13 +1,15 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "1.0.0",
-  "description": "Validador de acessibilidade web (Bookmarklet e Console Script) para WCAG 2.1/2.2 Nível A e Contraste Mínimo 1.4.3",
+  "version": "1.8.0",
+  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2 Nível A e AA, Shadow DOM/iframes, Fluxo Linear, Daltonismo, Checklist Manual e CLI/CI)",
   "private": true,
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsx scripts/build.ts",
+    "audit:file": "tsx scripts/audit-cli.ts audit",
+    "audit:compare": "tsx scripts/audit-cli.ts compare",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

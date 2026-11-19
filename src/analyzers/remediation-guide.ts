@@ -1,0 +1,293 @@
+import { AuditIssue, IssueFixExample } from '../types/audit';
+
+const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
+
+const WCAG_SLUGS: Record<string, string> = {
+  '1.1.1': 'non-text-content',
+  '1.2.1': 'audio-only-and-video-only-prerecorded',
+  '1.2.2': 'captions-prerecorded',
+  '1.3.1': 'info-and-relationships',
+  '1.3.5': 'identify-input-purpose',
+  '1.4.1': 'use-of-color',
+  '1.4.3': 'contrast-minimum',
+  '1.4.4': 'resize-text',
+  '1.4.11': 'non-text-contrast',
+  '2.1.1': 'keyboard',
+  '2.1.2': 'no-keyboard-trap',
+  '2.4.1': 'bypass-blocks',
+  '2.4.2': 'page-titled',
+  '2.4.3': 'focus-order',
+  '2.4.4': 'link-purpose-in-context',
+  '2.4.7': 'focus-visible',
+  '2.5.3': 'label-in-name',
+  '2.5.8': 'target-size-minimum',
+  '3.1.1': 'language-of-page',
+  '3.3.1': 'error-identification',
+  '3.3.2': 'labels-or-instructions',
+  '3.3.3': 'error-suggestion',
+  '4.1.2': 'name-role-value',
+};
+
+type FixExampleBuilder = (issue: AuditIssue) => IssueFixExample;
+
+function fallbackSnippet(issue: AuditIssue, fallback: string): string {
+  return issue.snippet && issue.snippet.trim() ? issue.snippet.trim() : fallback;
+}
+
+const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
+  'color-contrast-minimum': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="color: #94a3b8;">Texto</p>'),
+    after: issue.suggestedColorHex
+      ? `/* Ajuste o CSS de ${issue.selector}: */\ncolor: ${issue.suggestedColorHex};`
+      : '/* Ajuste a cor do texto ou fundo para atingir >= 4.5:1 (3.0:1 se texto grande) */\ncolor: #334155;',
+  }),
+  'color-contrast-placeholder': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="text" placeholder="Digite aqui">'),
+    after: `${issue.selector}::placeholder { color: ${issue.suggestedColorHex || '#595959'}; opacity: 1; }`,
+  }),
+  'color-contrast-image-manual': (issue) => ({
+    before: fallbackSnippet(issue, '<div class="banner">Texto sobre imagem</div>'),
+    after:
+      '.banner { position: relative; }\n.banner::before { content: ""; background: rgba(15, 23, 42, 0.72); }\n.banner-texto { color: #ffffff; position: relative; }',
+  }),
+  'link-color-distinction': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/normas" style="text-decoration: none;">link</a>'),
+    after: 'a { text-decoration: underline; text-underline-offset: 2px; }',
+  }),
+  'anchor-without-href': (issue) => ({
+    before: fallbackSnippet(issue, '<a onclick="abrir()">Abrir</a>'),
+    after:
+      '<button type="button" onclick="abrir()">Abrir</button> <!-- ou adicione href="/destino" -->',
+  }),
+  'interactive-role-not-focusable': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="button">Confirmar</div>'),
+    after:
+      '<button type="button">Confirmar</button> <!-- ou adicione tabindex="0" + Enter/Space -->',
+  }),
+  'bypass-blocks-missing': () => ({
+    before: '<header>...</header>\n<div class="conteudo">...</div>',
+    after:
+      '<a class="sr-only-focusable" href="#conteudo">Ir para o conteúdo principal</a>\n<header>...</header>\n<main id="conteudo">...</main>',
+  }),
+  'focus-order-visual-jump': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div class="reverse-row"><button>B</button><button>A</button></div>',
+    ),
+    after:
+      '<!-- Reordene o HTML na sequência visual (A antes de B) e evite row-reverse / order -->',
+  }),
+  'positive-tabindex': (issue) => {
+    const before = fallbackSnippet(issue, '<button tabindex="2">Avançar</button>');
+    return {
+      before,
+      after: before.replace(/tabindex="\d+"/i, 'tabindex="0"'),
+    };
+  },
+  'focus-outline-suppressed': (issue) => ({
+    before: `${issue.selector}:focus { outline: none; }`,
+    after: `${issue.selector}:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }`,
+  }),
+  'document-title-missing': () => ({
+    before: '<head><title></title></head>',
+    after: '<head><title>Portal de RH — Intranet Corporativa</title></head>',
+  }),
+  'html-lang-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<html>'),
+    after: '<html lang="pt-BR">',
+  }),
+  'duplicate-accessibility-id': (issue) => ({
+    before: '<label for="campo-cpf">CPF</label>\n<input id="campo-cpf">\n<input id="campo-cpf">',
+    after: `<!-- Garanta IDs únicos para ${issue.selector}: -->\n<label for="campo-cpf-1">CPF</label>\n<input id="campo-cpf-1">\n<input id="campo-cpf-2">`,
+  }),
+  'focusable-aria-hidden': (issue) => ({
+    before: fallbackSnippet(issue, '<div aria-hidden="true"><button>Salvar</button></div>'),
+    after: '<div inert><button>Salvar</button></div> <!-- ou remova aria-hidden="true" -->',
+  }),
+  'img-alt-missing': (issue) => {
+    const before = fallbackSnippet(issue, '<img src="foto.png">');
+    const injectedAlt = before.startsWith('<img')
+      ? before.replace(/^<img\b/i, '<img alt="Descrição objetiva da imagem"')
+      : '<img src="foto.png" alt="Descrição objetiva" /> <!-- ou alt="" se decorativa -->';
+    return {
+      before,
+      after: injectedAlt,
+    };
+  },
+  'role-img-name-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<svg role="img"></svg>'),
+    after:
+      '<svg role="img" aria-label="Descrição do ícone"></svg> <!-- ou aria-hidden="true" se decorativo -->',
+  }),
+  'link-name-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/perfil"><svg></svg></a>'),
+    after: '<a href="/perfil" aria-label="Abrir perfil"><svg aria-hidden="true"></svg></a>',
+  }),
+  'link-generic-text': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/manual.pdf">Clique aqui</a>'),
+    after: '<a href="/manual.pdf">Baixar manual de normas (PDF)</a>',
+  }),
+  'heading-empty': (issue) => ({
+    before: fallbackSnippet(issue, '<h2></h2>'),
+    after: '<h2>Título descritivo da seção</h2> <!-- ou remova a tag vazia -->',
+  }),
+  'heading-order-skip': (issue) => ({
+    before: fallbackSnippet(issue, '<h1>Portal</h1>\n<h3>Subseção</h3>'),
+    after: '<h1>Portal</h1>\n<h2>Subseção</h2>',
+  }),
+  'form-control-label-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="text" placeholder="Matrícula">'),
+    after:
+      '<label for="campo-id">Matrícula</label>\n<input id="campo-id" type="text" placeholder="Ex.: 12345">',
+  }),
+  'button-name-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<button type="button"><svg></svg></button>'),
+    after:
+      '<button type="button" aria-label="Fechar janela"><svg aria-hidden="true"></svg></button>',
+  }),
+  'table-missing-headers': () => ({
+    before:
+      '<table><tr><td>Nome</td><td>Cargo</td></tr><tr><td>Ana</td><td>Analista</td></tr></table>',
+    after:
+      '<table><thead><tr><th scope="col">Nome</th><th scope="col">Cargo</th></tr></thead><tbody><tr><td>Ana</td><td>Analista</td></tr></tbody></table>',
+  }),
+  'broken-aria-reference': (issue) => ({
+    before: fallbackSnippet(issue, '<label for="id-inexistente">Nome</label>'),
+    after: '<label for="campo-nome">Nome</label>\n<input id="campo-nome" type="text">',
+  }),
+  'invalid-aria-role': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="botao">Enviar</div>'),
+    after: '<button type="button">Enviar</button> <!-- ou role="button" válido -->',
+  }),
+  'invalid-aria-attribute': (issue) => ({
+    before: fallbackSnippet(issue, '<div aria-hiden="true">...</div>'),
+    after: '<div aria-hidden="true">...</div> <!-- use apenas atributos WAI-ARIA 1.2 válidos -->',
+  }),
+  'aria-required-attr-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="checkbox" tabindex="0">Aceito</div>'),
+    after: '<input type="checkbox" id="aceito"> <!-- ou adicione aria-checked="false" -->',
+  }),
+  'label-in-name-mismatch': (issue) => ({
+    before: fallbackSnippet(issue, '<button aria-label="Enviar">Salvar</button>'),
+    after: '<button aria-label="Salvar documento">Salvar</button>',
+  }),
+  'decorative-svg-missing-aria-hidden': (issue) => ({
+    before: fallbackSnippet(issue, '<svg viewBox="0 0 16 16"></svg>'),
+    after: '<svg aria-hidden="true" focusable="false" viewBox="0 0 16 16"></svg>',
+  }),
+  'icon-font-missing-aria-hidden': (issue) => ({
+    before: fallbackSnippet(issue, '<i class="fa fa-trash"></i>'),
+    after: '<i class="fa fa-trash" aria-hidden="true"></i>',
+  }),
+  'decorative-separator-missing-aria-hidden': (issue) => ({
+    before: fallbackSnippet(issue, '<span>/</span>'),
+    after: '<span aria-hidden="true">/</span>',
+  }),
+  'redundant-title-attribute': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/manual" title="Manual">Manual</a>'),
+    after: '<a href="/manual">Manual</a>',
+  }),
+  'viewport-zoom-disabled': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<meta name="viewport" content="width=device-width, user-scalable=no">',
+    ),
+    after: '<meta name="viewport" content="width=device-width, initial-scale=1">',
+  }),
+  'iframe-title-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<iframe src="/painel"></iframe>'),
+    after: '<iframe src="/painel" title="Painel de indicadores"></iframe>',
+  }),
+  'media-captions-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<video src="treinamento.mp4" controls></video>'),
+    after:
+      '<video src="treinamento.mp4" controls><track kind="captions" src="legendas.vtt" srclang="pt-BR" label="Português"></video>',
+  }),
+  'radio-checkbox-group-missing-fieldset': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="radio" name="plano" value="a"> Plano A'),
+    after:
+      '<fieldset><legend>Escolha o plano</legend><label><input type="radio" name="plano" value="a"> Plano A</label></fieldset>',
+  }),
+  'aria-invalid-missing-error-message': (issue) => ({
+    before: fallbackSnippet(issue, '<input id="cpf" aria-invalid="true">'),
+    after:
+      '<input id="cpf" aria-invalid="true" aria-describedby="cpf-erro">\n<span id="cpf-erro">Informe um CPF válido.</span>',
+  }),
+  'page-missing-h1': () => ({
+    before: '<main><h2>Seção inicial</h2>...</main>',
+    after: '<main><h1>Título Principal da Página</h1><h2>Seção inicial</h2>...</main>',
+  }),
+  'multiple-main-landmarks': (issue) => ({
+    before: fallbackSnippet(issue, '<main>Bloco secundário</main>'),
+    after: '<section aria-label="Bloco secundário">...</section>',
+  }),
+  'duplicate-landmark-missing-label': (issue) => ({
+    before: fallbackSnippet(issue, '<nav>...</nav>'),
+    after: '<nav aria-label="Navegação secundária">...</nav>',
+  }),
+  'clickable-element-not-focusable': (issue) => ({
+    before: fallbackSnippet(issue, '<div onclick="abrir()">Abrir</div>'),
+    after: '<button type="button" onclick="abrir()">Abrir</button>',
+  }),
+  'dialog-missing-label': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="dialog" aria-modal="true">...</div>'),
+    after:
+      '<div role="dialog" aria-modal="true" aria-labelledby="modal-titulo"><h2 id="modal-titulo">Confirmação</h2>...</div>',
+  }),
+  'dialog-missing-modal-trap': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="dialog" aria-label="Aviso">Texto</div>'),
+    after:
+      '<div role="dialog" aria-modal="true" aria-label="Aviso"><p>Texto</p><button type="button">Fechar</button></div>',
+  }),
+  'target-size-minimum': (issue) => ({
+    before: fallbackSnippet(issue, '<button class="icon-sm">×</button> /* < 24×24px */'),
+    after: `${issue.selector} { min-width: 24px; min-height: 24px; padding: 4px; }`,
+  }),
+  'non-text-contrast-border': (issue) => ({
+    before: `${issue.selector} { border-color: #cbd5e1; }`,
+    after: `${issue.selector} { border-color: ${issue.suggestedColorHex || '#767676'}; }`,
+  }),
+  'non-text-contrast-icon': (issue) => ({
+    before: `${issue.selector} { fill: #cbd5e1; }`,
+    after: `${issue.selector} { fill: ${issue.suggestedColorHex || '#767676'}; }`,
+  }),
+};
+
+/**
+ * Resolve a URL oficial da documentação W3C Understanding WCAG 2.2 a partir do código do critério (ex.: "1.4.3").
+ */
+export function resolveWcagReferenceUrl(wcagCriterion: string): string | undefined {
+  const match = wcagCriterion.match(/\b(\d+\.\d+\.\d+)\b/);
+  if (!match) {
+    return undefined;
+  }
+  const slug = WCAG_SLUGS[match[1]];
+  if (!slug) {
+    return undefined;
+  }
+  return `${WCAG_UNDERSTANDING_BASE}/${slug}.html`;
+}
+
+/**
+ * Gera um exemplo prático Antes/Depois para o `ruleId` de uma falha ou aviso de acessibilidade.
+ */
+export function buildIssueFixExample(issue: AuditIssue): IssueFixExample | undefined {
+  const builder = FIX_EXAMPLE_BUILDERS[issue.ruleId];
+  if (!builder) {
+    return undefined;
+  }
+  return builder(issue);
+}
+
+/**
+ * Enriquece um `AuditIssue` com `wcagUrl` e `fixExample` sem sobrescrever exemplos específicos já preenchidos.
+ */
+export function enrichIssueWithRemediation(issue: AuditIssue): AuditIssue {
+  const wcagUrl = issue.wcagUrl ?? resolveWcagReferenceUrl(issue.wcagCriterion);
+  const fixExample = issue.fixExample ?? buildIssueFixExample(issue);
+  return {
+    ...issue,
+    wcagUrl,
+    fixExample,
+  };
+}

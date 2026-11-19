@@ -385,4 +385,88 @@ describe('contrast-analyzer', () => {
     expect(result.issues[0].severity).toBe('warning');
     expect(result.issues[0].ruleId).toBe('color-contrast-image-manual');
   });
+
+  it('populates suggested hex color and concrete fixExample on failing contrast', () => {
+    document.body.style.backgroundColor = '#ffffff';
+    document.body.innerHTML = `
+      <p id="weak-text" style="color: #94a3b8; font-size: 14px; background-color: #ffffff;">Texto fraco</p>
+    `;
+
+    const result = analyzePageContrast(document, window);
+    const measurement = result.measurements.find((m) => m.elementSelector === '#weak-text');
+    const issue = result.issues.find((i) => i.selector === '#weak-text');
+
+    expect(measurement?.passed).toBe(false);
+    expect(measurement?.sourceType).toBe('text');
+    expect(measurement?.suggestedForegroundHex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(measurement?.suggestedContrastRatio).toBeGreaterThanOrEqual(4.5);
+
+    expect(issue?.suggestedColorHex).toBe(measurement?.suggestedForegroundHex);
+    expect(issue?.fixExample?.before).toContain('#94A3B8');
+    expect(issue?.fixExample?.after).toContain(measurement?.suggestedForegroundHex || '');
+  });
+
+  it('exempts disabled, aria-disabled, and fieldset[disabled] controls per WCAG 1.4.3', () => {
+    document.body.style.backgroundColor = '#ffffff';
+    document.body.innerHTML = `
+      <button id="disabled-btn" disabled style="color: #cbd5e1; background-color: #ffffff;">Desabilitado</button>
+      <div aria-disabled="true">
+        <span id="aria-disabled-span" style="color: #cbd5e1; background-color: #ffffff;">Inativo ARIA</span>
+      </div>
+      <fieldset disabled>
+        <legend id="fieldset-legend" style="color: #cbd5e1; background-color: #ffffff;">Legenda ativa</legend>
+        <button id="fieldset-btn" style="color: #cbd5e1; background-color: #ffffff;">Botão no fieldset</button>
+      </fieldset>
+    `;
+
+    const result = analyzePageContrast(document, window);
+    const measuredSelectors = result.measurements.map((m) => m.elementSelector);
+
+    expect(measuredSelectors).not.toContain('#disabled-btn');
+    expect(measuredSelectors).not.toContain('#aria-disabled-span');
+    expect(measuredSelectors).not.toContain('#fieldset-btn');
+    expect(measuredSelectors).toContain('#fieldset-legend');
+  });
+
+  it('evaluates ::placeholder contrast when pseudo-element style is available', () => {
+    document.body.style.backgroundColor = '#ffffff';
+    document.body.innerHTML = `
+      <input id="cpf-input" type="text" placeholder="Digite seu CPF" style="color: #0f172a; background-color: #ffffff; font-size: 14px;">
+    `;
+
+    const originalGetComputedStyle = window.getComputedStyle.bind(window);
+    window.getComputedStyle = ((el: Element, pseudoElt?: string | null): CSSStyleDeclaration => {
+      const base = originalGetComputedStyle(el);
+      if (el.id === 'cpf-input' && pseudoElt === '::placeholder') {
+        return {
+          color: 'rgb(180, 180, 180)',
+          opacity: '1',
+          fontSize: '14px',
+          fontWeight: '400',
+        } as unknown as CSSStyleDeclaration;
+      }
+      return base;
+    }) as typeof window.getComputedStyle;
+
+    try {
+      const result = analyzePageContrast(document, window);
+      const placeholderMeasurement = result.measurements.find(
+        (m) => m.elementSelector === '#cpf-input' && m.sourceType === 'placeholder',
+      );
+      const placeholderIssue = result.issues.find(
+        (i) => i.ruleId === 'color-contrast-placeholder' && i.selector === '#cpf-input',
+      );
+
+      expect(placeholderMeasurement).toBeDefined();
+      expect(placeholderMeasurement?.passed).toBe(false);
+      expect(placeholderMeasurement?.suggestedForegroundHex).toMatch(/^#[0-9A-F]{6}$/);
+      expect(placeholderIssue).toBeDefined();
+      expect(placeholderIssue?.suggestedColorHex).toBe(
+        placeholderMeasurement?.suggestedForegroundHex,
+      );
+      expect(placeholderIssue?.fixExample?.after).toContain('::placeholder');
+    } finally {
+      window.getComputedStyle = originalGetComputedStyle;
+    }
+  });
 });

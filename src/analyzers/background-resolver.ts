@@ -1,3 +1,4 @@
+import { getComposedParentElement, getOwnerWindow } from '../dom/dom-traverser';
 import { isInsideAuditorHost } from '../dom/element-inspector';
 import { RgbaColor } from '../types/audit';
 import { BackgroundImageLookup, extractBackgroundImageUrls } from './background-image-sampler';
@@ -57,15 +58,16 @@ function collectVisualStackAndAncestors(element: Element, win: Window): Element[
   let cursor: Element | null = element;
   while (cursor !== null) {
     domAncestors.push(cursor);
-    cursor = cursor.parentElement;
+    cursor = getComposedParentElement(cursor);
   }
 
+  const ownerWin = getOwnerWindow(element, win);
   const hasVisibleBox = targetRect.width > 0 && targetRect.height > 0;
   const insideViewport =
     centerX >= 0 &&
     centerY >= 0 &&
-    centerX <= (win.innerWidth || 1024) &&
-    centerY <= (win.innerHeight || 768);
+    centerX <= (ownerWin.innerWidth || 1024) &&
+    centerY <= (ownerWin.innerHeight || 768);
 
   if (hasVisibleBox && insideViewport && typeof doc.elementsFromPoint === 'function') {
     const stack = doc.elementsFromPoint(centerX, centerY);
@@ -115,10 +117,11 @@ function resolveFullBleedPseudoBackground(
   win: Window,
   imageLookup?: BackgroundImageLookup,
 ): RgbaColor | null {
-  if ((win.navigator?.userAgent || '').includes('jsdom')) {
+  const ownerWin = getOwnerWindow(element, win);
+  if ((ownerWin.navigator?.userAgent || '').includes('jsdom')) {
     return null;
   }
-  const ps = win.getComputedStyle(element, pseudoName);
+  const ps = ownerWin.getComputedStyle(element, pseudoName);
   if (
     !ps.content ||
     ps.content === 'none' ||
@@ -241,7 +244,7 @@ export function resolveEffectiveBackground(
   };
 
   for (const current of chain) {
-    const style = win.getComputedStyle(current);
+    const style = getOwnerWindow(current, win).getComputedStyle(current);
     const rawOp = parseFloat(style.opacity);
     const op = !Number.isNaN(rawOp) && rawOp < 1 ? rawOp : 1;
 
@@ -315,11 +318,11 @@ export function resolveEffectiveElementOpacity(element: Element, win: Window): n
   let opacity = 1;
   let current: Element | null = element;
   while (current !== null) {
-    const parsed = parseFloat(win.getComputedStyle(current).opacity);
+    const parsed = parseFloat(getOwnerWindow(current, win).getComputedStyle(current).opacity);
     if (!Number.isNaN(parsed) && parsed < 1) {
       opacity *= parsed;
     }
-    current = current.parentElement;
+    current = getComposedParentElement(current);
   }
   return Math.max(0, Math.min(1, opacity));
 }

@@ -34,4 +34,23 @@ describe('audit-runner integration', () => {
     expect(report.summary.totalFocusableElements).toBe(3);
     expect(report.contrastMeasurements.some((m) => m.textSample === 'Ignorado')).toBe(false);
   });
+
+  it('enriches every detected issue with official wcagUrl and before/after fixExample', () => {
+    document.body.innerHTML = `
+      <main>
+        <p style="color: #94a3b8; background-color: #ffffff; font-size: 14px;">Baixo contraste</p>
+        <img id="sem-alt" src="logo.png">
+        <a id="sem-href">Ação sem href</a>
+      </main>
+    `;
+
+    const report = runAccessibilityAudit(document, window);
+
+    expect(report.issues.length).toBeGreaterThanOrEqual(3);
+    for (const issue of report.issues) {
+      expect(issue.wcagUrl).toMatch(/^https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\//);
+      expect(issue.fixExample?.before).toBeTruthy();
+      expect(issue.fixExample?.after).toBeTruthy();
+    }
+  });
 });

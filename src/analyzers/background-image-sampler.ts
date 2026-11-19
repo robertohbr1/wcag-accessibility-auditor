@@ -1,3 +1,4 @@
+import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
 import { isInsideAuditorHost } from '../dom/element-inspector';
 import { RgbaColor } from '../types/audit';
 
@@ -145,7 +146,7 @@ function collectStyleUrlsFromElement(
   uniqueUrls: Set<string>,
   supportsPseudo: boolean,
 ): void {
-  const style = win.getComputedStyle(element);
+  const style = getOwnerWindow(element, win).getComputedStyle(element);
   for (const rawUrl of extractBackgroundImageUrls(style.backgroundImage)) {
     uniqueUrls.add(normalizeImageUrl(rawUrl, baseUri));
   }
@@ -153,7 +154,7 @@ function collectStyleUrlsFromElement(
     return;
   }
   for (const pseudo of ['::before', '::after'] as const) {
-    const ps = win.getComputedStyle(element, pseudo);
+    const ps = getOwnerWindow(element, win).getComputedStyle(element, pseudo);
     if (!ps.content || ps.content === 'none' || ps.content === 'normal') {
       continue;
     }
@@ -175,13 +176,14 @@ export async function preloadBackgroundImageSamples(
   const uniqueUrls = new Set<string>();
   const baseUri = doc.baseURI || win.location?.href || '';
   const supportsPseudo = !(win.navigator?.userAgent || '').includes('jsdom');
-  const elements = doc.body ? Array.from(doc.body.querySelectorAll('*')) : [];
+  const elements = collectAuditableElements(doc);
 
   for (const element of [doc.documentElement, doc.body, ...elements]) {
     if (!element || isInsideAuditorHost(element)) {
       continue;
     }
-    collectStyleUrlsFromElement(element, win, baseUri, uniqueUrls, supportsPseudo);
+    const elementBaseUri = element.ownerDocument?.baseURI || baseUri;
+    collectStyleUrlsFromElement(element, win, elementBaseUri, uniqueUrls, supportsPseudo);
   }
 
   const samples = new Map<string, BackgroundImageSample>();

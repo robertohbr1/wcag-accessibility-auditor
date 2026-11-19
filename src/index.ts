@@ -3,6 +3,7 @@ import { AUDITOR_HOST_ID, AuditReport, OverlayVisibilityState } from './types/au
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
 import { AUDITOR_SHADOW_STYLES } from './ui/styles';
+import { VisionSimulatorController } from './ui/vision-simulator';
 
 interface ActiveAuditorHandle {
   teardown: () => void;
@@ -48,9 +49,11 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     showKeyboardOrder: true,
     showIssueHighlights: true,
     showScreenReaderBadges: false,
+    showLandmarksAndHeadings: false,
   };
 
   const overlay = new VisualOverlayRenderer(doc, win, shadowRoot);
+  const visionSimulator = new VisionSimulatorController(doc);
   let latestReport: AuditReport | undefined;
   let auditGeneration = 0;
   let isDisposed = false;
@@ -83,6 +86,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   const teardown = (): void => {
     isDisposed = true;
     auditGeneration += 1;
+    visionSimulator.dispose();
     win.removeEventListener('scroll', onScroll, true);
     win.removeEventListener('resize', onResize);
     if (resizeTimer) {
@@ -103,6 +107,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         overlay.render(latestReport, visibilityState);
       }
     },
+    onVisionModeChange: (mode) => visionSimulator.apply(mode),
   });
 
   win.addEventListener('scroll', onScroll, true);

@@ -1,12 +1,13 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
+import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
   buildUniqueSelector,
   getElementBoundingBox,
   isElementVisible,
-  isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { AuditIssue, BoundingBox, KeyboardStopItem } from '../types/audit';
+import { analyzeInteractionRules, hasUtilityFocusOutlineSuppression } from './interaction-rules';
 
 const INTERACTIVE_ROLES = new Set([
   'link',
@@ -130,6 +131,10 @@ function detectSpatialOrderAnomaly(
   return null;
 }
 
+function isCssStyleRule(rule: CSSRule): rule is CSSStyleRule {
+  return 'selectorText' in rule && 'style' in rule;
+}
+
 function collectOutlineSuppressionSelectors(doc: Document): string[] {
   const selectors: string[] = [];
   for (const sheet of Array.from(doc.styleSheets)) {
@@ -141,17 +146,21 @@ function collectOutlineSuppressionSelectors(doc: Document): string[] {
       continue;
     }
     for (const rule of Array.from(rules)) {
-      if (!(rule instanceof CSSStyleRule)) {
+      if (!isCssStyleRule(rule)) {
         continue;
       }
       if (!rule.selectorText.includes(':focus')) {
         continue;
       }
+      const outlineColor = (rule.style.outlineColor || '').trim().toLowerCase();
+      const isTransparentOutline =
+        outlineColor === 'transparent' || /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/i.test(outlineColor);
       const hasZeroOutline =
         rule.style.outline === 'none' ||
         rule.style.outline === '0' ||
         rule.style.outlineStyle === 'none' ||
-        rule.style.outlineWidth === '0px';
+        rule.style.outlineWidth === '0px' ||
+        isTransparentOutline;
       const hasAlternativeIndicator =
         Boolean(rule.style.boxShadow && rule.style.boxShadow !== 'none') ||
         Boolean(rule.style.borderColor);
@@ -206,7 +215,7 @@ function checkUnreachableInteractiveElements(
       const hasActionOrContent =
         Boolean((element.textContent || '').trim()) ||
         element.hasAttribute('onclick') ||
-        win.getComputedStyle(element).cursor === 'pointer';
+        getOwnerWindow(element, win).getComputedStyle(element).cursor === 'pointer';
 
       if (!hasActionOrContent) {
         continue;
@@ -321,9 +330,7 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
   const stops: KeyboardStopItem[] = [];
   const issueCounter = { value: 0 };
 
-  const allElements = Array.from(doc.body ? doc.body.querySelectorAll('*') : []).filter(
-    (el) => !isInsideAuditorHost(el),
-  );
+  const allElements = collectAuditableElements(doc);
 
   const tabbableEntries: Array<{ element: Element; tabIndex: number; domOrder: number }> = [];
   allElements.forEach((element, domOrder) => {
@@ -347,11 +354,10 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
     const snippet = buildElementSnippet(element);
     const box = getElementBoundingBox(element, win);
     const role = computeAccessibleRole(element);
-    const accessibleName = computeAccessibleName(element, doc);
-    const hasFocusIndicatorWarning = matchesSuppressedFocusRule(
-      element,
-      focusOutlineSuppressionSelectors,
-    );
+    const accessibleName = computeAccessibleName(element, element.ownerDocument || doc);
+    const hasFocusIndicatorWarning =
+      matchesSuppressedFocusRule(element, focusOutlineSuppressionSelectors) ||
+      hasUtilityFocusOutlineSuppression(element);
 
     const stop: KeyboardStopItem = {
       order: index + 1,
@@ -444,6 +450,8 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
   if (bypassIssue) {
     issues.push(bypassIssue);
   }
+
+  issues.push(...analyzeInteractionRules(doc, win, allElements, issueCounter));
 
   return { issues, stops };
 }

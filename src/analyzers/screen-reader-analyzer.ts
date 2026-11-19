@@ -1,18 +1,21 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
+import { collectAuditableElements } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
   buildUniqueSelector,
   getElementBoundingBox,
   isHiddenFromScreenReader,
-  isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { AuditIssue, ScreenReaderCategory, ScreenReaderItem } from '../types/audit';
+import { analyzeAriaValidationRules } from './aria-validation-rules';
+import { analyzeDecorativeAndRedundancyRules } from './decorative-and-redundancy-rules';
 import {
   checkDocumentLevelRequirements,
   checkDuplicateReferencedIds,
   checkFocusableAriaHiddenConflict,
   validateScreenReaderItem,
 } from './screen-reader-rules';
+import { analyzeSemanticsAndMediaRules } from './semantics-media-rules';
 
 const ROLE_LABELS_PT: Record<string, string> = {
   main: 'Conteúdo Principal (main)',
@@ -144,9 +147,7 @@ export function analyzeScreenReaderSupport(doc: Document, win: Window): ScreenRe
 
   const items: ScreenReaderItem[] = [];
   const previousHeadingLevel: { value: number | null } = { value: null };
-  const bodyElements = Array.from(doc.body ? doc.body.querySelectorAll('*') : []).filter(
-    (el) => !isInsideAuditorHost(el),
-  );
+  const bodyElements = collectAuditableElements(doc);
 
   for (const element of bodyElements) {
     const hiddenFocusConflict = checkFocusableAriaHiddenConflict(element, win, issueCounter);
@@ -168,7 +169,7 @@ export function analyzeScreenReaderSupport(doc: Document, win: Window): ScreenRe
       continue;
     }
 
-    const accessibleName = computeAccessibleName(element, doc);
+    const accessibleName = computeAccessibleName(element, element.ownerDocument || doc);
     const headingLevel = category === 'heading' ? resolveHeadingLevel(element) : undefined;
     const selector = buildUniqueSelector(element);
     const snippet = buildElementSnippet(element);
@@ -201,6 +202,12 @@ export function analyzeScreenReaderSupport(doc: Document, win: Window): ScreenRe
       elementRef: element,
     });
   }
+
+  issues.push(
+    ...analyzeAriaValidationRules(doc, win, bodyElements, issueCounter),
+    ...analyzeDecorativeAndRedundancyRules(doc, win, bodyElements, issueCounter),
+    ...analyzeSemanticsAndMediaRules(doc, win, bodyElements, issueCounter),
+  );
 
   return { issues, items };
 }

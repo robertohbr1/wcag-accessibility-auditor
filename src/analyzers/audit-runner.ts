@@ -1,7 +1,11 @@
+import { collectAuditableElements } from '../dom/dom-traverser';
 import { AuditIssue, AuditReport, AuditSummary } from '../types/audit';
 import { BackgroundImageLookup, preloadBackgroundImageSamples } from './background-image-sampler';
 import { analyzePageContrast } from './contrast-analyzer';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
+import { buildLinearReadingFlow } from './linear-reading-analyzer';
+import { createDefaultManualChecklist } from './manual-checklist';
+import { enrichIssueWithRemediation } from './remediation-guide';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
 
 function sortIssuesBySeverity(issues: AuditIssue[]): AuditIssue[] {
@@ -69,12 +73,15 @@ export function runAccessibilityAudit(
   const keyboardResult = analyzeKeyboardNavigation(doc, win);
   const contrastResult = analyzePageContrast(doc, win, imageLookup);
   const screenReaderResult = analyzeScreenReaderSupport(doc, win);
+  const auditableElements = collectAuditableElements(doc);
+  const linearReadingFlow = buildLinearReadingFlow(doc, win, auditableElements);
+  const manualChecklist = createDefaultManualChecklist();
 
   const combinedIssues = sortIssuesBySeverity([
     ...keyboardResult.issues,
     ...contrastResult.issues,
     ...screenReaderResult.issues,
-  ]);
+  ]).map(enrichIssueWithRemediation);
 
   const passedContrastChecks = contrastResult.measurements.filter((m) => m.passed).length;
 
@@ -96,6 +103,8 @@ export function runAccessibilityAudit(
     keyboardStops: keyboardResult.stops,
     contrastMeasurements: contrastResult.measurements,
     screenReaderItems: screenReaderResult.items,
+    linearReadingFlow,
+    manualChecklist,
   };
 }
 
