@@ -1,6 +1,7 @@
 import { AUDITOR_HOST_ID, VisionSimulationMode } from '../types/audit';
 
 export const VISION_FILTERS_SVG_ID = 'wcag-vision-filters';
+export const REDUCED_MOTION_STYLE_ID = 'wcag-reduced-motion-sim';
 
 export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   none: 'Visão Normal',
@@ -8,13 +9,22 @@ export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   deuteranopia: 'Deuteranopia (verde)',
   tritanopia: 'Tritanopia (azul)',
   achromatopsia: 'Acromatopsia (P&B)',
+  'low-vision-blur': 'Baixa Visão (desfoque)',
+  'low-contrast': 'Baixo Contraste',
 };
 
-const SIMULATION_MATRICES: Record<Exclude<VisionSimulationMode, 'none'>, string> = {
+type ColorDeficiencyMode = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+
+const SIMULATION_MATRICES: Record<ColorDeficiencyMode, string> = {
   protanopia: '0.567 0.433 0 0 0 0.558 0.442 0 0 0 0 0.242 0.758 0 0 0 0 0 1 0',
   deuteranopia: '0.625 0.375 0 0 0 0.700 0.300 0 0 0 0 0.300 0.700 0 0 0 0 0 1 0',
   tritanopia: '0.950 0.050 0 0 0 0 0.433 0.567 0 0 0 0.475 0.525 0 0 0 0 0 1 0',
   achromatopsia: '0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0 0 0 1 0',
+};
+
+const CSS_VISION_FILTERS: Partial<Record<VisionSimulationMode, string>> = {
+  'low-vision-blur': 'blur(2.5px) contrast(0.85)',
+  'low-contrast': 'contrast(0.55) brightness(1.1)',
 };
 
 /**
@@ -71,11 +81,16 @@ export class VisionSimulatorController {
       this.reset();
       return;
     }
-    if (!this.doc.body || !this.ensureFilterSvgElement()) {
+    if (!this.doc.body) {
       return;
     }
 
-    const filterCss = `url(#wcag-sim-${mode})`;
+    const cssFilter = CSS_VISION_FILTERS[mode];
+    if (!cssFilter && !this.ensureFilterSvgElement()) {
+      return;
+    }
+
+    const filterCss = cssFilter || `url(#wcag-sim-${mode})`;
     for (const child of Array.from(this.doc.body.children)) {
       if (child.id === AUDITOR_HOST_ID || child.id === VISION_FILTERS_SVG_ID) {
         continue;
@@ -92,6 +107,29 @@ export class VisionSimulatorController {
   }
 
   /**
+   * Ativa ou desativa a prévia de redução de movimento (pausando animações/transições CSS da página).
+   */
+  public setReducedMotionPreview(enabled: boolean): void {
+    const existing = this.doc.getElementById(REDUCED_MOTION_STYLE_ID);
+    if (!enabled) {
+      existing?.remove();
+      return;
+    }
+    if (existing) {
+      return;
+    }
+    const styleEl = this.doc.createElement('style');
+    styleEl.id = REDUCED_MOTION_STYLE_ID;
+    styleEl.textContent =
+      `body *:not(#${AUDITOR_HOST_ID}):not(#${AUDITOR_HOST_ID} *),` +
+      `body *:not(#${AUDITOR_HOST_ID}):not(#${AUDITOR_HOST_ID} *)::before,` +
+      `body *:not(#${AUDITOR_HOST_ID}):not(#${AUDITOR_HOST_ID} *)::after{` +
+      'animation-duration:0.001ms!important;animation-iteration-count:1!important;' +
+      'transition-duration:0.001ms!important;scroll-behavior:auto!important}';
+    (this.doc.head || this.doc.documentElement).appendChild(styleEl);
+  }
+
+  /**
    * Restaura o valor original de `style.filter` em todos os elementos alterados pela simulação.
    */
   public reset(): void {
@@ -102,10 +140,11 @@ export class VisionSimulatorController {
   }
 
   /**
-   * Remove os filtros aplicados e descarta o `<svg>` de definições injetado na página.
+   * Remove os filtros aplicados e descarta os elementos auxiliares injetados na página.
    */
   public dispose(): void {
     this.reset();
+    this.setReducedMotionPreview(false);
     const svg = this.doc.getElementById(VISION_FILTERS_SVG_ID);
     if (svg) {
       svg.remove();

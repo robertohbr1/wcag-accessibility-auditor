@@ -6,9 +6,16 @@ import {
   getElementBoundingBox,
   isHiddenFromScreenReader,
 } from '../dom/element-inspector';
-import { AuditIssue, ScreenReaderCategory, ScreenReaderItem } from '../types/audit';
+import {
+  AuditIssue,
+  AuditRunOptions,
+  ScreenReaderCategory,
+  ScreenReaderItem,
+} from '../types/audit';
 import { analyzeAriaValidationRules } from './aria-validation-rules';
+import { analyzeContentAndMediaQualityRules } from './content-media-quality-rules';
 import { analyzeDecorativeAndRedundancyRules } from './decorative-and-redundancy-rules';
+import { analyzeFormsAndStatusRules } from './forms-status-rules';
 import {
   checkDocumentLevelRequirements,
   checkDuplicateReferencedIds,
@@ -138,16 +145,24 @@ export interface ScreenReaderAuditResult {
  * Simula a leitura sequencial de componentes por leitores de tela e valida critérios WCAG Nível A
  * (1.1.1, 1.3.1, 2.4.2, 2.4.4, 3.1.1, 3.3.2 e 4.1.2).
  */
-export function analyzeScreenReaderSupport(doc: Document, win: Window): ScreenReaderAuditResult {
+export function analyzeScreenReaderSupport(
+  doc: Document,
+  win: Window,
+  options?: AuditRunOptions,
+): ScreenReaderAuditResult {
+  const isScoped = Boolean(options?.scopeRoot);
   const issueCounter = { value: 0 };
   const issues: AuditIssue[] = [
-    ...checkDocumentLevelRequirements(doc, win, issueCounter),
+    ...(isScoped ? [] : checkDocumentLevelRequirements(doc, win, issueCounter)),
     ...checkDuplicateReferencedIds(doc, win, issueCounter),
   ];
 
   const items: ScreenReaderItem[] = [];
   const previousHeadingLevel: { value: number | null } = { value: null };
-  const bodyElements = collectAuditableElements(doc);
+  const bodyElements = collectAuditableElements(doc, {
+    scopeRoot: options?.scopeRoot,
+    excludedSelectors: options?.excludedSelectors,
+  });
 
   for (const element of bodyElements) {
     const hiddenFocusConflict = checkFocusableAriaHiddenConflict(element, win, issueCounter);
@@ -206,7 +221,9 @@ export function analyzeScreenReaderSupport(doc: Document, win: Window): ScreenRe
   issues.push(
     ...analyzeAriaValidationRules(doc, win, bodyElements, issueCounter),
     ...analyzeDecorativeAndRedundancyRules(doc, win, bodyElements, issueCounter),
-    ...analyzeSemanticsAndMediaRules(doc, win, bodyElements, issueCounter),
+    ...analyzeSemanticsAndMediaRules(doc, win, bodyElements, issueCounter, isScoped),
+    ...analyzeFormsAndStatusRules(doc, win, bodyElements, issueCounter),
+    ...analyzeContentAndMediaQualityRules(doc, win, bodyElements, issueCounter, options),
   );
 
   return { issues, items };

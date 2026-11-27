@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "1.8.0",
-  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2 Nível A e AA, Shadow DOM/iframes, Fluxo Linear, Daltonismo, Checklist Manual e CLI/CI)",
+  "version": "1.10.0",
+  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2 Nível A e AA, Linguagem Simples/Sem Gênero/Clareza, Shadow DOM/iframes, Fluxo Linear, Daltonismo, Checklist Manual e CLI/CI)",
   "private": true,
   "type": "module",
   "scripts": {

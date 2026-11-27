@@ -1,5 +1,10 @@
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
-import { AuditIssue, AuditReport, ManualCheckStatus } from '../types/audit';
+import {
+  AuditIssue,
+  AuditReport,
+  ManualCheckStatus,
+  PlainLanguageFindingKind,
+} from '../types/audit';
 import { groupIssuesByRule } from './report-comparison';
 
 /**
@@ -228,6 +233,48 @@ function renderManualChecklistSection(report: AuditReport): string {
   );
 }
 
+const LANG_KIND_LABELS: Record<PlainLanguageFindingKind, string> = {
+  'plain-language': 'Linguagem Simples',
+  'gender-neutral': 'Sem Gênero',
+  'ambiguous-text': 'Texto Dúbio',
+};
+
+function renderPlainLanguageSection(report: AuditReport): string {
+  const findings = report.plainLanguageFindings;
+  if (!findings || findings.length === 0) {
+    return '';
+  }
+  const rows = findings
+    .map((item) => {
+      const scoreBadge =
+        item.readabilityScore !== undefined
+          ? `<br><small>Flesch PT-BR: ${item.readabilityScore}/100</small>`
+          : '';
+      return (
+        `<tr data-lang-kind="${escapeHtml(item.kind)}">` +
+        `<td><span class="badge badge-warning">${escapeHtml(LANG_KIND_LABELS[item.kind])}</span>${scoreBadge}</td>` +
+        `<td>${escapeHtml(item.reasons.join(' '))}</td>` +
+        `<td class="fix-before">${escapeHtml(item.currentText)}</td>` +
+        `<td class="fix-after">${escapeHtml(item.suggestedText)}</td>` +
+        `<td><code>${escapeHtml(item.selector)}</code></td></tr>`
+      );
+    })
+    .join('');
+
+  return (
+    `<h2>6. Análise de Linguagem Simples, Sem Gênero e Clareza (${findings.length})</h2>` +
+    `<div class="filter-controls">` +
+    `<div class="filter-group">Tipo: ` +
+    `<button type="button" class="flt-btn" data-lang-filter="all" aria-pressed="true">Todos</button>` +
+    `<button type="button" class="flt-btn" data-lang-filter="plain-language" aria-pressed="false">Linguagem Simples</button>` +
+    `<button type="button" class="flt-btn" data-lang-filter="gender-neutral" aria-pressed="false">Sem Gênero</button>` +
+    `<button type="button" class="flt-btn" data-lang-filter="ambiguous-text" aria-pressed="false">Texto Dúbio</button></div>` +
+    `</div>` +
+    `<table><thead><tr><th>Tipo</th><th>Motivos</th><th>Versão Atual</th><th>Versão Sugerida</th><th>Seletor</th></tr></thead>` +
+    `<tbody id="lang-findings-body">${rows}</tbody></table>`
+  );
+}
+
 const REPORT_HTML_STYLE =
   'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1e293b;background:#f8fafc;margin:0;padding:24px;line-height:1.5}' +
   '.container{max-width:1240px;margin:0 auto;background:#fff;padding:28px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)}' +
@@ -253,7 +300,7 @@ const REPORT_HTML_STYLE =
 
 const REPORT_INTERACTIVE_SCRIPT =
   '(function(){' +
-  'var sev="all",cat="all",cStatus="all",lStatus="all",grouped=false;' +
+  'var sev="all",cat="all",cStatus="all",lStatus="all",langKind="all",grouped=false;' +
   'function setPressed(sel,attr,val){document.querySelectorAll(sel).forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute(attr)===val?"true":"false");});}' +
   'function applyIssueFilters(){document.querySelectorAll("#issues-detailed-body tr[data-severity]").forEach(function(r){' +
   'var okS=sev==="all"||r.getAttribute("data-severity")===sev;' +
@@ -263,6 +310,8 @@ const REPORT_INTERACTIVE_SCRIPT =
   'r.hidden=!(cStatus==="all"||r.getAttribute("data-status")===cStatus);});}' +
   'function applyLinearFilters(){document.querySelectorAll("#linear-flow-body tr[data-linear-status]").forEach(function(r){' +
   'r.hidden=!(lStatus==="all"||r.getAttribute("data-linear-status")===lStatus);});}' +
+  'function applyLangFilters(){document.querySelectorAll("#lang-findings-body tr[data-lang-kind]").forEach(function(r){' +
+  'r.hidden=!(langKind==="all"||r.getAttribute("data-lang-kind")===langKind);});}' +
   'document.querySelectorAll("[data-issue-sev]").forEach(function(btn){btn.addEventListener("click",function(){' +
   'sev=btn.getAttribute("data-issue-sev")||"all";setPressed("[data-issue-sev]","data-issue-sev",sev);applyIssueFilters();});});' +
   'document.querySelectorAll("[data-issue-cat]").forEach(function(btn){btn.addEventListener("click",function(){' +
@@ -271,6 +320,8 @@ const REPORT_INTERACTIVE_SCRIPT =
   'cStatus=btn.getAttribute("data-contrast-filter")||"all";setPressed("[data-contrast-filter]","data-contrast-filter",cStatus);applyContrastFilters();});});' +
   'document.querySelectorAll("[data-linear-filter]").forEach(function(btn){btn.addEventListener("click",function(){' +
   'lStatus=btn.getAttribute("data-linear-filter")||"all";setPressed("[data-linear-filter]","data-linear-filter",lStatus);applyLinearFilters();});});' +
+  'document.querySelectorAll("[data-lang-filter]").forEach(function(btn){btn.addEventListener("click",function(){' +
+  'langKind=btn.getAttribute("data-lang-filter")||"all";setPressed("[data-lang-filter]","data-lang-filter",langKind);applyLangFilters();});});' +
   'var gBtn=document.getElementById("toggle-group-btn");' +
   'if(gBtn){gBtn.addEventListener("click",function(){grouped=!grouped;gBtn.setAttribute("aria-pressed",String(grouped));' +
   'var d=document.getElementById("issues-detailed-wrap"),g=document.getElementById("issues-grouped-wrap");' +
@@ -311,7 +362,8 @@ export function buildInteractiveHtmlReport(report: AuditReport): string {
     `<button type="button" class="flt-btn" data-issue-cat="all" aria-pressed="true">Todas</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="keyboard" aria-pressed="false">Teclado</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="contrast" aria-pressed="false">Contraste</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">Leitor</button></div>` +
+    `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">Leitor</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">Linguagem</button></div>` +
     `<button type="button" id="toggle-group-btn" class="flt-btn" aria-pressed="false">Agrupar por regra</button>` +
     `</div>` +
     `<div id="issues-detailed-wrap"><table><thead><tr><th>Severidade</th><th>Área</th><th>Critério WCAG</th><th>Problema</th><th>Solução / Recomendação</th><th>Seletor</th></tr></thead>` +
@@ -336,6 +388,7 @@ export function buildInteractiveHtmlReport(report: AuditReport): string {
     `<tbody>${renderScreenReaderTableRows(report)}</tbody></table>` +
     renderLinearReadingSection(report) +
     renderManualChecklistSection(report) +
+    renderPlainLanguageSection(report) +
     `<script>${REPORT_INTERACTIVE_SCRIPT}</script>` +
     `</div></body></html>`
   );

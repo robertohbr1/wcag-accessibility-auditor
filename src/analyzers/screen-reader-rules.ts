@@ -7,7 +7,7 @@ import {
 } from '../dom/element-inspector';
 import { AuditIssue, ScreenReaderCategory } from '../types/audit';
 
-const GENERIC_LINK_TEXTS = new Set([
+export const GENERIC_LINK_TEXTS = new Set([
   'clique aqui',
   'saiba mais',
   'leia mais',

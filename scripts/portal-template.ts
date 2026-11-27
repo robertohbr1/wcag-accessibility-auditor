@@ -12,7 +12,7 @@ function escapeHtmlText(raw: string): string {
 
 /**
  * Gera o portal HTML local (`dist/index.html`) com Bookmarklet, Script de Console/Snippets
- * e ambiente de demonstração completo cobrindo WCAG A/AA, `aria-hidden` e Shadow DOM (`v1.8`).
+ * e ambiente de demonstração completo cobrindo WCAG A/AA, `aria-hidden`, Shadow DOM e Linguagem Simples (`v1.10`).
  */
 export function buildPortalHtml(consoleBundle: string, bookmarkletHref: string): string {
   const safeConsoleText = escapeHtmlText(consoleBundle);
@@ -24,7 +24,7 @@ export function buildPortalHtml(consoleBundle: string, bookmarkletHref: string):
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade Corporativa v1.8 — WCAG Nível A + AA</title>
+  <title>Validador de Acessibilidade Corporativa v1.10 — WCAG A/AA + Linguagem Simples</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -64,8 +64,8 @@ export function buildPortalHtml(consoleBundle: string, bookmarkletHref: string):
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade Web v1.8 — Sites Internos</h1>
-      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>ordem de teclado (Tab)</strong>, <strong>contraste por fonte + 1.4.11</strong>, <strong>leitor de tela + WAI-ARIA + Shadow DOM/iframes</strong>, <strong>simulador de daltonismo</strong> e <strong>checklist manual</strong>.</p>
+      <h1>Validador de Acessibilidade Web v1.10 — Sites Internos</h1>
+      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>ordem de teclado (Tab + Rastreador ao Vivo)</strong>, <strong>contraste + 1.4.11 + Espaçamento 1.4.12</strong>, <strong>leitor de tela + WAI-ARIA + Shadow DOM/slots</strong>, <strong>Linguagem Simples / Sem Gênero / Clareza</strong>, <strong>inspetor conta-gotas</strong>, <strong>simuladores visuais</strong> e <strong>checklist manual persistente</strong>.</p>
     </div>
   </header>
 
@@ -90,7 +90,7 @@ export function buildPortalHtml(consoleBundle: string, bookmarkletHref: string):
     </div>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v1.8)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v1.10)</h2>
       <p>Clique no botão abaixo para executar o validador ao vivo nesta própria página e inspecionar falhas propositais e exemplos aprovados em todas as categorias.</p>
       <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
 
@@ -157,8 +157,27 @@ export function buildPortalHtml(consoleBundle: string, bookmarkletHref: string):
         <a href="#ferias">Férias</a>
       </nav>
 
-      <h3>4. Web Component (Shadow DOM aberto)</h3>
+      <h3>4. Web Component (Shadow DOM aberto) e Regras WCAG 2.1/2.2</h3>
+      <div class="demo-row">
+        <div>
+          <label for="campo-email-sem-ac">E-mail corporativo (sem autocomplete 1.3.5)</label>
+          <input id="campo-email-sem-ac" type="email" placeholder="nome@empresa.local">
+        </div>
+        <a href="https://intranet.local/politica" target="_blank">Política externa (target="_blank" sem aviso)</a>
+        <a href="#cartao-aninhado">Abrir cartão <button type="button" class="btn">Ação aninhada (4.1.2)</button></a>
+        <div class="toast" style="padding: 6px 10px; background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 6px;">Toast visível sem aria-live (4.1.3)</div>
+        <img alt="IMG_001.png" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='36'%3E%3Crect width='64' height='36' fill='%230f766e'/%3E%3C/svg%3E" width="64" height="36">
+      </div>
       <div id="demo-shadow-widget" class="shadow-demo-box"></div>
+
+      <h3>5. Linguagem Simples, Sem Gênero e Textos Dúbios</h3>
+      <div class="demo-row" style="display: grid; gap: 8px;">
+        <p>Outrossim, faz-se mister efetuar o pagamento da solicitação doravante.</p>
+        <p>O aluno deve aguardar o avaliador.</p>
+        <p>Erro no servidor web de autenticação.</p>
+        <p>Não deixe de enviar o mesmo em tempo hábil.</p>
+        <p>Clique em Salvar para guardar seu pedido.</p>
+      </div>
     </section>
   </main>
 

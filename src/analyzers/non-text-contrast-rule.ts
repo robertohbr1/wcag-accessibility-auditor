@@ -1,4 +1,4 @@
-import { getOwnerWindow } from '../dom/dom-traverser';
+import { getOwnerWindow, isElementNode } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
   buildUniqueSelector,
@@ -6,6 +6,7 @@ import {
   isElementVisible,
   isHiddenFromScreenReader,
   isInactiveUiComponent,
+  isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
 import { AuditIssue, RgbaColor } from '../types/audit';
 import { BackgroundImageLookup } from './background-image-sampler';
@@ -114,16 +115,51 @@ function resolveSvgIconColor(svg: Element, style: CSSStyleDeclaration): RgbaColo
   return resolveToken(fillRaw) || resolveToken(strokeRaw);
 }
 
+function hostHasVisibleTextOutsideSvg(node: Node, win: Window): boolean {
+  for (const child of Array.from(node.childNodes)) {
+    if (child.nodeType === 3) {
+      if ((child.textContent || '').trim()) {
+        return true;
+      }
+      continue;
+    }
+    if (!isElementNode(child)) {
+      continue;
+    }
+    if (
+      child.tagName.toLowerCase() === 'svg' ||
+      child.getAttribute('aria-hidden') === 'true' ||
+      !isElementVisible(child, win) ||
+      isVisuallyClippedSrOnly(child, win)
+    ) {
+      continue;
+    }
+    if (hostHasVisibleTextOutsideSvg(child, win)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function checkSvgIconContrast(
   element: Element,
   win: Window,
   imageLookup: BackgroundImageLookup | undefined,
   issueCounter: { value: number },
 ): AuditIssue | null {
-  if (element.tagName.toLowerCase() !== 'svg' || isHiddenFromScreenReader(element, win)) {
+  if (element.tagName.toLowerCase() !== 'svg') {
     return null;
   }
-  if (!element.closest('button, a[href], [role="button"], [role="link"]')) {
+  const interactiveHost = element.closest('button, a[href], [role="button"], [role="link"]');
+  if (!interactiveHost || isHiddenFromScreenReader(interactiveHost, win)) {
+    return null;
+  }
+  // SVG marcado com aria-hidden="true" só é decorativo quando o botão/link tem outro texto visível;
+  // em botões somente-ícone (com aria-label), o ícone é o indicador visual funcional (WCAG 1.4.11).
+  if (
+    isHiddenFromScreenReader(element, win) &&
+    hostHasVisibleTextOutsideSvg(interactiveHost, win)
+  ) {
     return null;
   }
 

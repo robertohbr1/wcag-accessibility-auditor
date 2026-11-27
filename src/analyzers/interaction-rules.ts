@@ -1,4 +1,4 @@
-import { getOwnerWindow } from '../dom/dom-traverser';
+import { getOwnerWindow, isInertElement } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
   buildUniqueSelector,
@@ -76,7 +76,11 @@ function checkClickableWithoutKeyboard(
 
   for (const element of allElements) {
     const tag = element.tagName.toLowerCase();
-    if (!NON_INTERACTIVE_CLICK_TAGS.has(tag) || !isElementVisible(element, win)) {
+    if (
+      !NON_INTERACTIVE_CLICK_TAGS.has(tag) ||
+      !isElementVisible(element, win) ||
+      isInertElement(element)
+    ) {
       continue;
     }
 
@@ -212,7 +216,7 @@ interface TargetEntry {
 }
 
 function isTargetInactive(el: Element): boolean {
-  if (el.hasAttribute('disabled') || el.closest('[aria-disabled="true"]')) {
+  if (el.hasAttribute('disabled') || el.closest('[aria-disabled="true"]') || isInertElement(el)) {
     return true;
   }
   const fieldset = el.closest('fieldset[disabled]');

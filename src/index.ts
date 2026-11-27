@@ -1,8 +1,13 @@
 import { runAccessibilityAuditAsync } from './analyzers/audit-runner';
 import { AUDITOR_HOST_ID, AuditReport, OverlayVisibilityState } from './types/audit';
+import { ElementPickerController } from './ui/element-picker';
+import { FocusLiveTrackerController } from './ui/focus-live-tracker';
+import { LiveColorPreviewController } from './ui/live-color-preview';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
+import { SpaMutationWatcher } from './ui/spa-mutation-watcher';
 import { AUDITOR_SHADOW_STYLES } from './ui/styles';
+import { TextSpacingSimulatorController } from './ui/text-spacing-simulator';
 import { VisionSimulatorController } from './ui/vision-simulator';
 
 interface ActiveAuditorHandle {
@@ -54,21 +59,44 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
 
   const overlay = new VisualOverlayRenderer(doc, win, shadowRoot);
   const visionSimulator = new VisionSimulatorController(doc);
+  const focusTracker = new FocusLiveTrackerController(doc, win, shadowRoot, (el) =>
+    overlay.highlightLiveFocus(el),
+  );
+  const textSpacing = new TextSpacingSimulatorController(doc, win);
+  const elementPicker = new ElementPickerController(doc, win, (box) =>
+    overlay.highlightHoverBox(box),
+  );
+  const colorPreview = new LiveColorPreviewController(doc);
+
+  let activeScopeRoot: Element | undefined;
+  let reducedMotionEnabled = false;
   let latestReport: AuditReport | undefined;
   let auditGeneration = 0;
   let isDisposed = false;
 
   const revalidate = async (): Promise<AuditReport> => {
+    if (activeScopeRoot && !activeScopeRoot.isConnected) {
+      activeScopeRoot = undefined;
+    }
     const currentGen = ++auditGeneration;
-    const report = await runAccessibilityAuditAsync(doc, win);
+    const report = await runAccessibilityAuditAsync(doc, win, { scopeRoot: activeScopeRoot });
     if (isDisposed || currentGen !== auditGeneration) {
       return report;
     }
     latestReport = report;
     overlay.render(latestReport, visibilityState);
     panel.render(latestReport);
+    panel.announce(
+      `Auditoria concluída: ${report.summary.errorCount} erro(s) e ${report.summary.warningCount} aviso(s).`,
+    );
     return latestReport;
   };
+
+  const spaWatcher = new SpaMutationWatcher(doc, () => {
+    if (!isDisposed) {
+      void revalidate();
+    }
+  });
 
   const onScroll = (): void => overlay.syncScrollOffset();
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -87,6 +115,11 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     isDisposed = true;
     auditGeneration += 1;
     visionSimulator.dispose();
+    focusTracker.dispose();
+    textSpacing.dispose();
+    elementPicker.dispose();
+    colorPreview.dispose();
+    spaWatcher.dispose();
     win.removeEventListener('scroll', onScroll, true);
     win.removeEventListener('resize', onResize);
     if (resizeTimer) {
@@ -108,6 +141,86 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       }
     },
     onVisionModeChange: (mode) => visionSimulator.apply(mode),
+    onTogglePicker: () => {
+      if (elementPicker.isActive()) {
+        elementPicker.stop();
+        panel.setToolbarState({ pickerActive: false });
+        panel.announce('Modo inspetor cancelado.');
+        return;
+      }
+      panel.setToolbarState({ pickerActive: true });
+      panel.announce('Modo inspetor ativo: clique em um elemento da página.');
+      elementPicker.start(
+        (summary) => {
+          panel.setToolbarState({ pickerActive: false });
+          panel.setInspectedElement(summary);
+          overlay.focusElement(summary.elementRef, summary.box);
+        },
+        () => {
+          panel.setToolbarState({ pickerActive: false });
+          panel.announce('Modo inspetor cancelado.');
+        },
+      );
+    },
+    onToggleFocusTracker: () => {
+      const next = !focusTracker.isEnabled();
+      focusTracker.setEnabled(next);
+      panel.setToolbarState({ focusTrackerEnabled: next });
+      panel.announce(
+        next ? 'Rastreador de foco ao vivo ativado.' : 'Rastreador de foco ao vivo desativado.',
+      );
+    },
+    onToggleTextSpacing: () => {
+      if (textSpacing.isActive()) {
+        textSpacing.reset();
+        overlay.highlightClippedElements([]);
+        panel.setToolbarState({ textSpacingEnabled: false, clippedCount: 0 });
+        panel.announce('Simulação de espaçamento de texto desativada.');
+        return;
+      }
+      const clipped = textSpacing.apply();
+      overlay.highlightClippedElements(clipped);
+      panel.setToolbarState({ textSpacingEnabled: true, clippedCount: clipped.length });
+      panel.announce(
+        clipped.length > 0
+          ? `Espaçamento WCAG 1.4.12 ativo: ${clipped.length} recorte(s) detectado(s).`
+          : 'Espaçamento WCAG 1.4.12 ativo sem recortes detectados.',
+      );
+    },
+    onToggleReducedMotion: () => {
+      reducedMotionEnabled = !reducedMotionEnabled;
+      visionSimulator.setReducedMotionPreview(reducedMotionEnabled);
+      panel.setToolbarState({ reducedMotionEnabled });
+      panel.announce(
+        reducedMotionEnabled
+          ? 'Prévia de redução de movimento ativada.'
+          : 'Prévia de redução de movimento desativada.',
+      );
+    },
+    onToggleSpaWatch: () => {
+      const next = !spaWatcher.isEnabled();
+      spaWatcher.setEnabled(next);
+      panel.setToolbarState({ spaWatchEnabled: next });
+      panel.announce(
+        next
+          ? 'Revalidação automática de SPA ativada.'
+          : 'Revalidação automática de SPA desativada.',
+      );
+    },
+    onToggleColorPreview: (element, ruleId, suggestedHex) => {
+      const active = colorPreview.togglePreview(element, ruleId, suggestedHex);
+      if (latestReport) {
+        panel.render(latestReport);
+      }
+      panel.announce(
+        active ? `Cor sugerida ${suggestedHex} aplicada para teste.` : 'Cor original restaurada.',
+      );
+    },
+    isColorPreviewActive: (element, ruleId) => colorPreview.isPreviewActive(element, ruleId),
+    onScopeChange: (element) => {
+      activeScopeRoot = element || undefined;
+      void revalidate();
+    },
   });
 
   win.addEventListener('scroll', onScroll, true);

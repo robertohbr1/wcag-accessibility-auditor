@@ -1,224 +1,27 @@
-import { groupIssuesByRule } from '../exporters/report-comparison';
-import { AuditCategory, AuditIssue, AuditReport, BoundingBox } from '../types/audit';
+import { AuditReport, BoundingBox, ManualCheckItem, ManualCheckStatus } from '../types/audit';
+import {
+  LinearFlowFilter,
+  renderLinearReadingContent,
+  renderManualChecklistTab,
+} from './panel-checklist-renderer';
+import { createUiElement, filterAuditIssues, IssueFilterState } from './panel-filter-bar';
+import {
+  appendColorSuggestion,
+  createColorPreviewButton,
+  IssueCardActionCallbacks,
+  renderDetailedIssuesList,
+  renderGroupedIssuesList,
+} from './panel-issue-card';
+import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
 
-export type IssueFilter = 'all' | AuditCategory;
+export type { IssueFilter } from './panel-filter-bar';
 
 type FocusTargetHandler = (element: Element | undefined, box?: BoundingBox) => void;
 
-function createEl<K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const el = doc.createElement(tag);
-  if (className) {
-    el.className = className;
-  }
-  if (text !== undefined) {
-    el.textContent = text;
-  }
-  return el;
-}
-
-function isSafeHttpsUrl(rawUrl: string | undefined): rawUrl is string {
-  return Boolean(rawUrl && /^https:\/\//i.test(rawUrl.trim()));
-}
-
-function fallbackCopyToClipboard(doc: Document, text: string, onDone: () => void): void {
-  try {
-    const textarea = doc.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', 'true');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    doc.body.appendChild(textarea);
-    textarea.select();
-    const ok = doc.execCommand('copy');
-    doc.body.removeChild(textarea);
-    if (ok) {
-      onDone();
-    }
-  } catch {
-    // Ambiente sem suporte a área de transferência
-  }
-}
-
-function copySelectorWithFeedback(doc: Document, btn: HTMLButtonElement, text: string): void {
-  const win = doc.defaultView;
-  const markCopied = (): void => {
-    btn.textContent = 'Copiado!';
-    setTimeout(() => {
-      btn.textContent = 'Copiar seletor';
-    }, 1500);
-  };
-
-  if (win?.navigator?.clipboard && typeof win.navigator.clipboard.writeText === 'function') {
-    win.navigator.clipboard
-      .writeText(text)
-      .then(markCopied)
-      .catch(() => fallbackCopyToClipboard(doc, text, markCopied));
-    return;
-  }
-  fallbackCopyToClipboard(doc, text, markCopied);
-}
-
-function appendColorSuggestion(
-  doc: Document,
-  parent: HTMLElement,
-  labelPrefix: string,
-  hex: string,
-  ratio?: number,
-): void {
-  const row = createEl(doc, 'div', 'card-desc suggested-chip');
-  const swatch = createEl(doc, 'span', 'color-swatch');
-  swatch.style.backgroundColor = hex;
-  const ratioText = ratio !== undefined ? ` (${ratio.toFixed(2)}:1)` : '';
-  row.appendChild(doc.createTextNode(`${labelPrefix} `));
-  row.appendChild(swatch);
-  row.appendChild(doc.createTextNode(` ${hex}${ratioText}`));
-  parent.appendChild(row);
-}
-
-function appendFixPreview(doc: Document, parent: HTMLElement, issue: AuditIssue): void {
-  if (!issue.fixExample) {
-    return;
-  }
-  const preview = createEl(doc, 'div', 'fix-preview');
-
-  const beforeRow = createEl(doc, 'div', 'fix-row fix-before');
-  beforeRow.appendChild(createEl(doc, 'strong', '', 'Antes: '));
-  beforeRow.appendChild(createEl(doc, 'code', '', issue.fixExample.before));
-
-  const afterRow = createEl(doc, 'div', 'fix-row fix-after');
-  afterRow.appendChild(createEl(doc, 'strong', '', 'Depois: '));
-  afterRow.appendChild(createEl(doc, 'code', '', issue.fixExample.after));
-
-  preview.appendChild(beforeRow);
-  preview.appendChild(afterRow);
-  parent.appendChild(preview);
-}
-
-function createWcagAnchor(doc: Document, url: string): HTMLAnchorElement {
-  const link = createEl(doc, 'a', 'wcag-link', 'WCAG ↗');
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  return link;
-}
-
-function renderDetailedIssuesList(
-  doc: Document,
-  container: HTMLElement,
-  filtered: AuditIssue[],
-  onFocusTarget: FocusTargetHandler,
-): void {
-  for (const issue of filtered) {
-    const card = createEl(doc, 'article', `item-card severity-${issue.severity}`);
-
-    const focusBtn = createEl(doc, 'button', 'card-focus-btn');
-    focusBtn.type = 'button';
-    focusBtn.addEventListener('click', () => onFocusTarget(issue.elementRef, issue.box));
-
-    const meta = createEl(doc, 'div', 'card-meta');
-    meta.appendChild(
-      createEl(
-        doc,
-        'span',
-        `pill pill-${issue.severity}`,
-        issue.severity === 'error' ? 'ERRO' : 'AVISO',
-      ),
-    );
-    meta.appendChild(createEl(doc, 'span', '', `${issue.wcagCriterion} (${issue.wcagLevel})`));
-
-    focusBtn.appendChild(meta);
-    focusBtn.appendChild(createEl(doc, 'div', 'card-title', issue.title));
-    focusBtn.appendChild(createEl(doc, 'div', 'card-desc', issue.description));
-    card.appendChild(focusBtn);
-
-    if (issue.snippet) {
-      card.appendChild(createEl(doc, 'code', 'card-snippet', issue.snippet));
-    }
-
-    card.appendChild(createEl(doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`));
-
-    if (issue.suggestedColorHex) {
-      appendColorSuggestion(doc, card, 'Cor sugerida:', issue.suggestedColorHex);
-    }
-    appendFixPreview(doc, card, issue);
-
-    const footer = createEl(doc, 'div', 'card-footer');
-    footer.appendChild(createEl(doc, 'code', 'card-code', issue.selector));
-
-    const actions = createEl(doc, 'div', 'card-footer-actions');
-    const copyBtn = createEl(doc, 'button', 'copy-btn', 'Copiar seletor');
-    copyBtn.type = 'button';
-    copyBtn.addEventListener('click', () => copySelectorWithFeedback(doc, copyBtn, issue.selector));
-    actions.appendChild(copyBtn);
-
-    if (isSafeHttpsUrl(issue.wcagUrl)) {
-      actions.appendChild(createWcagAnchor(doc, issue.wcagUrl));
-    }
-
-    footer.appendChild(actions);
-    card.appendChild(footer);
-    container.appendChild(card);
-  }
-}
-
-function renderGroupedIssuesList(
-  doc: Document,
-  container: HTMLElement,
-  filtered: AuditIssue[],
-  onFocusTarget: FocusTargetHandler,
-): void {
-  const buckets = groupIssuesByRule(filtered);
-  for (const bucket of buckets) {
-    const card = createEl(doc, 'article', `item-card severity-${bucket.severity}`);
-
-    const meta = createEl(doc, 'div', 'card-meta');
-    const leftGroup = createEl(doc, 'div', 'card-meta-badges');
-    leftGroup.appendChild(
-      createEl(
-        doc,
-        'span',
-        `pill pill-${bucket.severity}`,
-        bucket.severity === 'error' ? 'ERRO' : 'AVISO',
-      ),
-    );
-    leftGroup.appendChild(createEl(doc, 'span', 'pill pill-count', `${bucket.issues.length}×`));
-    meta.appendChild(leftGroup);
-
-    const rightGroup = createEl(doc, 'div', 'card-meta-badges');
-    rightGroup.appendChild(
-      createEl(doc, 'span', '', `${bucket.wcagCriterion} (${bucket.wcagLevel})`),
-    );
-    if (isSafeHttpsUrl(bucket.wcagUrl)) {
-      rightGroup.appendChild(createWcagAnchor(doc, bucket.wcagUrl));
-    }
-    meta.appendChild(rightGroup);
-
-    card.appendChild(meta);
-    card.appendChild(createEl(doc, 'div', 'card-title', bucket.title));
-    card.appendChild(createEl(doc, 'div', 'card-desc', `Ação: ${bucket.recommendation}`));
-
-    const sampleIssue = bucket.issues[0];
-    if (sampleIssue) {
-      appendFixPreview(doc, card, sampleIssue);
-    }
-
-    const chips = createEl(doc, 'div', 'selector-chips');
-    for (const item of bucket.issues) {
-      const chip = createEl(doc, 'button', 'selector-chip', item.selector);
-      chip.type = 'button';
-      chip.title = 'Localizar este elemento na página';
-      chip.addEventListener('click', () => onFocusTarget(item.elementRef, item.box));
-      chips.appendChild(chip);
-    }
-
-    card.appendChild(chips);
-    container.appendChild(card);
-  }
+export interface ContrastTabCallbacks {
+  onFocusTarget: FocusTargetHandler;
+  onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
+  isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
 }
 
 /**
@@ -228,27 +31,23 @@ export function renderIssuesTabContent(
   doc: Document,
   container: HTMLElement,
   report: AuditReport,
-  activeFilter: IssueFilter,
-  onFocusTarget: FocusTargetHandler,
-  groupByRule = false,
+  filterState: IssueFilterState,
+  callbacks: IssueCardActionCallbacks,
 ): void {
-  const filtered =
-    activeFilter === 'all'
-      ? report.issues
-      : report.issues.filter((issue) => issue.category === activeFilter);
+  const filtered = filterAuditIssues(report.issues, filterState);
 
   if (filtered.length === 0) {
     container.appendChild(
-      createEl(doc, 'div', 'empty-state', 'Nenhum problema encontrado neste filtro.'),
+      createUiElement(doc, 'div', 'empty-state', 'Nenhum problema encontrado neste filtro.'),
     );
     return;
   }
 
-  if (groupByRule) {
-    renderGroupedIssuesList(doc, container, filtered, onFocusTarget);
+  if (filterState.groupByRule) {
+    renderGroupedIssuesList(doc, container, filtered, callbacks);
     return;
   }
-  renderDetailedIssuesList(doc, container, filtered, onFocusTarget);
+  renderDetailedIssuesList(doc, container, filtered, callbacks);
 }
 
 /**
@@ -262,20 +61,20 @@ export function renderKeyboardTabContent(
 ): void {
   if (report.keyboardStops.length === 0) {
     container.appendChild(
-      createEl(doc, 'div', 'empty-state', 'Nenhum elemento focável via Tab foi encontrado.'),
+      createUiElement(doc, 'div', 'empty-state', 'Nenhum elemento focável via Tab foi encontrado.'),
     );
     return;
   }
 
   for (const stop of report.keyboardStops) {
     const severityClass = stop.hasOrderAnomaly ? 'severity-error' : 'severity-ok';
-    const card = createEl(doc, 'button', `item-card ${severityClass}`);
+    const card = createUiElement(doc, 'button', `item-card ${severityClass}`);
     card.type = 'button';
     card.addEventListener('click', () => onFocusTarget(stop.elementRef, stop.box));
 
-    const meta = createEl(doc, 'div', 'card-meta');
+    const meta = createUiElement(doc, 'div', 'card-meta');
     meta.appendChild(
-      createEl(
+      createUiElement(
         doc,
         'span',
         `pill ${stop.hasOrderAnomaly ? 'pill-error' : 'pill-ok'}`,
@@ -283,7 +82,7 @@ export function renderKeyboardTabContent(
       ),
     );
     meta.appendChild(
-      createEl(
+      createUiElement(
         doc,
         'span',
         '',
@@ -292,27 +91,27 @@ export function renderKeyboardTabContent(
     );
 
     card.appendChild(meta);
-    card.appendChild(createEl(doc, 'div', 'card-title', stop.accessibleName));
+    card.appendChild(createUiElement(doc, 'div', 'card-title', stop.accessibleName));
     if (stop.anomalyReason) {
-      card.appendChild(createEl(doc, 'div', 'card-desc', stop.anomalyReason));
+      card.appendChild(createUiElement(doc, 'div', 'card-desc', stop.anomalyReason));
     }
-    card.appendChild(createEl(doc, 'code', 'card-code', stop.selector));
+    card.appendChild(createUiElement(doc, 'code', 'card-code', stop.selector));
     container.appendChild(card);
   }
 }
 
 /**
- * Renderiza a lista de medições de contraste ordenando falhas primeiro.
+ * Renderiza a lista de medições de contraste ordenando falhas primeiro, com pré-visualização de cor sugerida.
  */
 export function renderContrastTabContent(
   doc: Document,
   container: HTMLElement,
   report: AuditReport,
-  onFocusTarget: FocusTargetHandler,
+  callbacks: ContrastTabCallbacks,
 ): void {
   if (report.contrastMeasurements.length === 0) {
     container.appendChild(
-      createEl(doc, 'div', 'empty-state', 'Nenhum texto visível medido nesta página.'),
+      createUiElement(doc, 'div', 'empty-state', 'Nenhum texto visível medido nesta página.'),
     );
     return;
   }
@@ -321,7 +120,7 @@ export function renderContrastTabContent(
     (a, b) => Number(a.passed) - Number(b.passed) || a.contrastRatio - b.contrastRatio,
   );
 
-  for (const item of sorted) {
+  sorted.forEach((item, index) => {
     const severityCls = item.passed
       ? 'severity-ok'
       : item.needsManualReview
@@ -339,19 +138,20 @@ export function renderContrastTabContent(
       ? `Texto ${item.foregroundHex} sobre imagem de fundo (verificação manual)`
       : `Texto ${item.foregroundHex} sobre fundo ${item.backgroundHex}`;
 
-    const card = createEl(doc, 'button', `item-card ${severityCls}`);
-    card.type = 'button';
-    card.addEventListener('click', () => onFocusTarget(item.elementRef, item.box));
+    const card = createUiElement(doc, 'article', `item-card ${severityCls}`);
+    const focusBtn = createUiElement(doc, 'button', 'card-focus-btn');
+    focusBtn.type = 'button';
+    focusBtn.addEventListener('click', () => callbacks.onFocusTarget(item.elementRef, item.box));
 
-    const meta = createEl(doc, 'div', 'card-meta');
-    const leftMeta = createEl(doc, 'div', 'card-meta-badges');
-    leftMeta.appendChild(createEl(doc, 'span', `pill ${pillCls}`, pillLabel));
+    const meta = createUiElement(doc, 'div', 'card-meta');
+    const leftMeta = createUiElement(doc, 'div', 'card-meta-badges');
+    leftMeta.appendChild(createUiElement(doc, 'span', `pill ${pillCls}`, pillLabel));
     if (item.sourceType === 'placeholder') {
-      leftMeta.appendChild(createEl(doc, 'span', 'pill pill-placeholder', 'placeholder'));
+      leftMeta.appendChild(createUiElement(doc, 'span', 'pill pill-placeholder', 'placeholder'));
     }
     meta.appendChild(leftMeta);
     meta.appendChild(
-      createEl(
+      createUiElement(
         doc,
         'span',
         '',
@@ -359,9 +159,10 @@ export function renderContrastTabContent(
       ),
     );
 
-    card.appendChild(meta);
-    card.appendChild(createEl(doc, 'div', 'card-title', `"${item.textSample}"`));
-    card.appendChild(createEl(doc, 'div', 'card-desc', bgLabel));
+    focusBtn.appendChild(meta);
+    focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', `"${item.textSample}"`));
+    focusBtn.appendChild(createUiElement(doc, 'div', 'card-desc', bgLabel));
+    card.appendChild(focusBtn);
 
     if (!item.passed && item.suggestedForegroundHex) {
       appendColorSuggestion(
@@ -373,9 +174,30 @@ export function renderContrastTabContent(
       );
     }
 
-    card.appendChild(createEl(doc, 'code', 'card-code', item.elementSelector));
+    const footer = createUiElement(doc, 'div', 'card-footer');
+    footer.appendChild(createUiElement(doc, 'code', 'card-code', item.elementSelector));
+
+    if (!item.passed && item.suggestedForegroundHex && item.elementRef) {
+      const ruleId =
+        item.sourceType === 'placeholder' ? 'color-contrast-placeholder' : 'color-contrast-minimum';
+      const previewBtn = createColorPreviewButton(
+        doc,
+        item.elementRef,
+        ruleId,
+        item.suggestedForegroundHex,
+        `preview-contrast-${index}`,
+        callbacks,
+      );
+      if (previewBtn) {
+        const actions = createUiElement(doc, 'div', 'card-footer-actions');
+        actions.appendChild(previewBtn);
+        footer.appendChild(actions);
+      }
+    }
+
+    card.appendChild(footer);
     container.appendChild(card);
-  }
+  });
 }
 
 /**
@@ -389,13 +211,13 @@ export function renderScreenReaderTabContent(
 ): void {
   if (report.screenReaderItems.length === 0) {
     container.appendChild(
-      createEl(doc, 'div', 'empty-state', 'Nenhum componente de leitor de tela detectado.'),
+      createUiElement(doc, 'div', 'empty-state', 'Nenhum componente de leitor de tela detectado.'),
     );
     return;
   }
 
   for (const item of report.screenReaderItems) {
-    const card = createEl(
+    const card = createUiElement(
       doc,
       'button',
       `item-card ${item.hasIssue ? 'severity-error' : 'severity-ok'}`,
@@ -403,20 +225,103 @@ export function renderScreenReaderTabContent(
     card.type = 'button';
     card.addEventListener('click', () => onFocusTarget(item.elementRef, item.box));
 
-    const meta = createEl(doc, 'div', 'card-meta');
+    const meta = createUiElement(doc, 'div', 'card-meta');
     meta.appendChild(
-      createEl(
+      createUiElement(
         doc,
         'span',
         `pill ${item.hasIssue ? 'pill-error' : 'pill-ok'}`,
         `#${item.order} ${item.category}`,
       ),
     );
-    meta.appendChild(createEl(doc, 'span', '', item.hasIssue ? 'Requer ajuste' : 'Legível'));
+    meta.appendChild(createUiElement(doc, 'span', '', item.hasIssue ? 'Requer ajuste' : 'Legível'));
 
     card.appendChild(meta);
-    card.appendChild(createEl(doc, 'div', 'card-title', item.announcementPreview));
-    card.appendChild(createEl(doc, 'code', 'card-code', item.selector));
+    card.appendChild(createUiElement(doc, 'div', 'card-title', item.announcementPreview));
+    card.appendChild(createUiElement(doc, 'code', 'card-code', item.selector));
     container.appendChild(card);
   }
+}
+
+export interface PanelTabBodyParams {
+  activeTab: 'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'manual';
+  linearFlowFilter: LinearFlowFilter;
+  plainLanguageFilter: PlainLanguageFilter;
+  issueFilters: IssueFilterState;
+  manualChecklistState: ManualCheckItem[];
+  onFocusTarget: FocusTargetHandler;
+  onMuteRule: (ruleId: string) => void;
+  onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
+  isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
+  onAnnounce: (msg: string) => void;
+  onUpdateManualItem: (
+    id: string,
+    status: ManualCheckStatus,
+    notes: string,
+    shouldRerender: boolean,
+  ) => void;
+}
+
+/**
+ * Despacha a renderização do conteúdo principal da aba ativa do painel.
+ */
+export function renderActivePanelTabContent(
+  doc: Document,
+  container: HTMLElement,
+  report: AuditReport,
+  params: PanelTabBodyParams,
+): void {
+  if (params.activeTab === 'issues') {
+    renderIssuesTabContent(doc, container, report, params.issueFilters, {
+      onFocusTarget: params.onFocusTarget,
+      onMuteRule: params.onMuteRule,
+      onToggleColorPreview: params.onToggleColorPreview,
+      isColorPreviewActive: params.isColorPreviewActive,
+      onAnnounce: params.onAnnounce,
+    });
+    return;
+  }
+  if (params.activeTab === 'keyboard') {
+    renderKeyboardTabContent(doc, container, report, params.onFocusTarget);
+    return;
+  }
+  if (params.activeTab === 'contrast') {
+    renderContrastTabContent(doc, container, report, {
+      onFocusTarget: params.onFocusTarget,
+      onToggleColorPreview: params.onToggleColorPreview,
+      isColorPreviewActive: params.isColorPreviewActive,
+    });
+    return;
+  }
+  if (params.activeTab === 'language') {
+    renderPlainLanguageTabContent(
+      doc,
+      container,
+      report.plainLanguageFindings || [],
+      params.plainLanguageFilter,
+      params.onFocusTarget,
+      params.onAnnounce,
+    );
+    return;
+  }
+  if (params.activeTab === 'manual') {
+    renderManualChecklistTab(
+      doc,
+      container,
+      params.manualChecklistState,
+      params.onUpdateManualItem,
+    );
+    return;
+  }
+  if (params.linearFlowFilter === 'components') {
+    renderScreenReaderTabContent(doc, container, report, params.onFocusTarget);
+    return;
+  }
+  renderLinearReadingContent(
+    doc,
+    container,
+    report.linearReadingFlow || [],
+    params.linearFlowFilter,
+    params.onFocusTarget,
+  );
 }

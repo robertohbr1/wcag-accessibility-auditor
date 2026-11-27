@@ -355,6 +355,7 @@ function checkLandmarksAndHeadingOne(
   win: Window,
   elements: Element[],
   issueCounter: { value: number },
+  isScoped = false,
 ): AuditIssue[] {
   const issues: AuditIssue[] = [];
   const mains: Element[] = [];
@@ -414,7 +415,7 @@ function checkLandmarksAndHeadingOne(
     ...validateUniqueLandmarkLabels(asides, 'complementar (<aside>)', doc, win, issueCounter),
   );
 
-  if (!hasH1 && (totalVisibleTextChars >= 20 || structuralCount >= 2)) {
+  if (!isScoped && !hasH1 && (totalVisibleTextChars >= 20 || structuralCount >= 2)) {
     const anchor = doc.body || doc.documentElement;
     issueCounter.value += 1;
     issues.push({
@@ -447,13 +448,14 @@ export function analyzeSemanticsAndMediaRules(
   win: Window,
   elements: Element[],
   issueCounter: { value: number },
+  isScoped = false,
 ): AuditIssue[] {
   return [
-    ...checkViewportZoomDisabled(doc, win, issueCounter),
+    ...(isScoped ? [] : checkViewportZoomDisabled(doc, win, issueCounter)),
     ...checkIframeTitles(doc, win, elements, issueCounter),
     ...checkMediaCaptionsAndTranscripts(win, elements, issueCounter),
     ...checkRadioCheckboxGroups(doc, win, elements, issueCounter),
     ...checkAriaInvalidErrorMessages(doc, win, elements, issueCounter),
-    ...checkLandmarksAndHeadingOne(doc, win, elements, issueCounter),
+    ...checkLandmarksAndHeadingOne(doc, win, elements, issueCounter, isScoped),
   ];
 }

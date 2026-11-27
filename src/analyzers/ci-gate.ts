@@ -5,6 +5,7 @@ export interface AuditGateOptions {
   maxErrors?: number;
   maxWarnings?: number;
   ignoredRuleIds?: string[];
+  excludedSelectors?: string[];
   baselineReport?: AuditReport;
   failOnNewIssues?: boolean;
 }
@@ -42,7 +43,18 @@ export function evaluateAuditGate(
   const ignoredRules = new Set(
     (options.ignoredRuleIds || []).map((rule) => rule.trim()).filter(Boolean),
   );
-  const filteredIssues = report.issues.filter((issue) => !ignoredRules.has(issue.ruleId));
+  const excludedSelectors = (options.excludedSelectors || [])
+    .map((sel) => sel.trim())
+    .filter(Boolean);
+
+  const isIssueIncluded = (issue: AuditIssue): boolean => {
+    if (ignoredRules.has(issue.ruleId)) {
+      return false;
+    }
+    return !excludedSelectors.some((sel) => issue.selector === sel || issue.selector.includes(sel));
+  };
+
+  const filteredIssues = report.issues.filter(isIssueIncluded);
   const ignoredIssuesCount = report.issues.length - filteredIssues.length;
 
   let effectiveErrorCount = 0;
@@ -59,7 +71,7 @@ export function evaluateAuditGate(
   if (options.baselineReport) {
     const filteredBaseline: AuditReport = {
       ...options.baselineReport,
-      issues: options.baselineReport.issues.filter((issue) => !ignoredRules.has(issue.ruleId)),
+      issues: options.baselineReport.issues.filter(isIssueIncluded),
     };
     const filteredCurrent: AuditReport = {
       ...report,

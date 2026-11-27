@@ -9,23 +9,36 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.3.1': 'info-and-relationships',
   '1.3.5': 'identify-input-purpose',
   '1.4.1': 'use-of-color',
+  '1.4.2': 'audio-control',
   '1.4.3': 'contrast-minimum',
   '1.4.4': 'resize-text',
+  '1.4.10': 'reflow',
   '1.4.11': 'non-text-contrast',
+  '1.4.12': 'text-spacing',
   '2.1.1': 'keyboard',
   '2.1.2': 'no-keyboard-trap',
+  '2.2.1': 'timing-adjustable',
+  '2.2.2': 'pause-stop-hide',
+  '2.3.3': 'animation-from-interactions',
   '2.4.1': 'bypass-blocks',
   '2.4.2': 'page-titled',
   '2.4.3': 'focus-order',
   '2.4.4': 'link-purpose-in-context',
   '2.4.7': 'focus-visible',
+  '2.4.11': 'focus-not-obscured-minimum',
   '2.5.3': 'label-in-name',
   '2.5.8': 'target-size-minimum',
   '3.1.1': 'language-of-page',
+  '3.1.2': 'language-of-parts',
+  '3.1.3': 'unusual-words',
+  '3.1.4': 'abbreviations',
+  '3.1.5': 'reading-level',
+  '3.2.5': 'change-on-request',
   '3.3.1': 'error-identification',
   '3.3.2': 'labels-or-instructions',
   '3.3.3': 'error-suggestion',
   '4.1.2': 'name-role-value',
+  '4.1.3': 'status-messages',
 };
 
 type FixExampleBuilder = (issue: AuditIssue) => IssueFixExample;
@@ -250,6 +263,93 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
   'non-text-contrast-icon': (issue) => ({
     before: `${issue.selector} { fill: #cbd5e1; }`,
     after: `${issue.selector} { fill: ${issue.suggestedColorHex || '#767676'}; }`,
+  }),
+  'focus-indicator-low-contrast': (issue) => ({
+    before: `${issue.selector}:focus-visible { outline: 2px solid #cbd5e1; }`,
+    after: `${issue.selector}:focus-visible { outline: 2px solid ${issue.suggestedColorHex || '#1d4ed8'}; outline-offset: 2px; }`,
+  }),
+  'invalid-aria-attribute-value': (issue) => ({
+    before: fallbackSnippet(issue, '<button aria-expanded="sim">Menu</button>'),
+    after: '<button aria-expanded="false">Menu</button>',
+  }),
+  'aria-required-parent-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<button role="tab">Aba 1</button>'),
+    after: '<div role="tablist"><button role="tab" aria-selected="true">Aba 1</button></div>',
+  }),
+  'nested-interactive-control': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/perfil"><button type="button">Editar</button></a>'),
+    after:
+      '<div class="card"><a href="/perfil">Ver perfil</a><button type="button">Editar</button></div>',
+  }),
+  'input-autocomplete-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<input id="email" type="email">'),
+    after: '<input id="email" type="email" autocomplete="email">',
+  }),
+  'status-message-missing-live-region': (issue) => ({
+    before: fallbackSnippet(issue, '<div class="toast">Alterações salvas.</div>'),
+    after: '<div class="toast" role="status" aria-live="polite">Alterações salvas.</div>',
+  }),
+  'inline-lang-invalid': (issue) => ({
+    before: fallbackSnippet(issue, '<span lang="english">Hello</span>'),
+    after: '<span lang="en">Hello</span>',
+  }),
+  'table-complex-missing-scope': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<table><thead><tr><th colspan="2">Vendas</th></tr></thead></table>',
+    ),
+    after:
+      '<table><thead><tr><th scope="colgroup" colspan="2">Vendas</th></tr><tr><th scope="col">Jan</th><th scope="col">Fev</th></tr></thead></table>',
+  }),
+  'media-autoplay-without-control': (issue) => ({
+    before: fallbackSnippet(issue, '<video src="promo.mp4" autoplay></video>'),
+    after: '<video src="promo.mp4" controls></video> <!-- ou autoplay muted controls -->',
+  }),
+  'meta-refresh-or-obsolete-motion': (issue) => ({
+    before: fallbackSnippet(issue, '<meta http-equiv="refresh" content="30">'),
+    after: '<!-- Remova meta refresh; use atualização manual ou botão de estender sessão -->',
+  }),
+  'img-alt-quality-suspect': (issue) => ({
+    before: fallbackSnippet(issue, '<img src="equipe.jpg" alt="IMG_001.jpg">'),
+    after: '<img src="equipe.jpg" alt="Equipe reunida na sala de treinamento">',
+  }),
+  'link-same-text-different-href': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/relatorio-2025">Relatório</a>'),
+    after: '<a href="/relatorio-2025">Relatório financeiro 2025</a>',
+  }),
+  'link-new-window-without-warning': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/manual" target="_blank">Manual</a>'),
+    after:
+      '<a href="/manual" target="_blank" rel="noopener noreferrer">Manual (abre em nova aba)</a>',
+  }),
+  'focus-obscured-by-fixed': (issue) => ({
+    before: `${issue.selector} { /* coberto pelo header fixo */ }`,
+    after: 'html { scroll-padding-top: 72px; } /* altura da barra fixa */',
+  }),
+  'reflow-horizontal-overflow': () => ({
+    before: '.container { width: 1280px; }',
+    after: '.container { max-width: 100%; width: 100%; box-sizing: border-box; }',
+  }),
+  'text-overflow-clipped': (issue) => ({
+    before: `${issue.selector} { height: 32px; overflow: hidden; }`,
+    after: `${issue.selector} { min-height: 32px; overflow: visible; }`,
+  }),
+  'animation-ignores-reduced-motion': (issue) => ({
+    before: `${issue.selector} { animation: pulse 2s infinite; }`,
+    after:
+      '@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }',
+  }),
+  'plain-language-complex-text': (issue) => ({
+    before: fallbackSnippet(issue, 'Outrossim, faz-se mister efetuar o pagamento.'),
+    after: 'Além disso, é necessário pagar.',
+  }),
+  'gender-neutral-language': (issue) => ({
+    before: fallbackSnippet(issue, 'O aluno deve aguardar o avaliador.'),
+    after: 'A pessoa estudante deve aguardar a pessoa avaliadora.',
+  }),
+  'ambiguous-text-clarity': (issue) => ({
+    before: fallbackSnippet(issue, 'Não deixe de enviar o mesmo em tempo hábil.'),
+    after: 'Lembre-se de enviar esse documento no prazo de 5 dias úteis.',
   }),
 };
 

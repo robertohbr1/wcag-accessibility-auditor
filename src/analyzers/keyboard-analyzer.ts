@@ -1,12 +1,18 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
-import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
+import { collectAuditableElements, getOwnerWindow, isInertElement } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
   buildUniqueSelector,
   getElementBoundingBox,
   isElementVisible,
 } from '../dom/element-inspector';
-import { AuditIssue, BoundingBox, KeyboardStopItem } from '../types/audit';
+import { AuditIssue, AuditRunOptions, BoundingBox, KeyboardStopItem } from '../types/audit';
+import { BackgroundImageLookup } from './background-image-sampler';
+import {
+  checkFocusIndicatorContrast,
+  collectFocusStyleRules,
+  matchesSuppressedFocusRule,
+} from './focus-style-inspector';
 import { analyzeInteractionRules, hasUtilityFocusOutlineSuppression } from './interaction-rules';
 
 const INTERACTIVE_ROLES = new Set([
@@ -23,7 +29,7 @@ const INTERACTIVE_ROLES = new Set([
 ]);
 
 function isNativelyDisabled(element: Element): boolean {
-  if (element.hasAttribute('disabled')) {
+  if (element.hasAttribute('disabled') || isInertElement(element)) {
     return true;
   }
   const fieldset = element.closest('fieldset[disabled]');
@@ -131,64 +137,6 @@ function detectSpatialOrderAnomaly(
   return null;
 }
 
-function isCssStyleRule(rule: CSSRule): rule is CSSStyleRule {
-  return 'selectorText' in rule && 'style' in rule;
-}
-
-function collectOutlineSuppressionSelectors(doc: Document): string[] {
-  const selectors: string[] = [];
-  for (const sheet of Array.from(doc.styleSheets)) {
-    let rules: CSSRuleList;
-    try {
-      rules = sheet.cssRules;
-    } catch {
-      // Folhas de estilo cross-origin bloqueiam leitura via cssRules por CORS
-      continue;
-    }
-    for (const rule of Array.from(rules)) {
-      if (!isCssStyleRule(rule)) {
-        continue;
-      }
-      if (!rule.selectorText.includes(':focus')) {
-        continue;
-      }
-      const outlineColor = (rule.style.outlineColor || '').trim().toLowerCase();
-      const isTransparentOutline =
-        outlineColor === 'transparent' || /rgba\([^)]*,\s*0(?:\.0+)?\s*\)/i.test(outlineColor);
-      const hasZeroOutline =
-        rule.style.outline === 'none' ||
-        rule.style.outline === '0' ||
-        rule.style.outlineStyle === 'none' ||
-        rule.style.outlineWidth === '0px' ||
-        isTransparentOutline;
-      const hasAlternativeIndicator =
-        Boolean(rule.style.boxShadow && rule.style.boxShadow !== 'none') ||
-        Boolean(rule.style.borderColor);
-      if (hasZeroOutline && !hasAlternativeIndicator) {
-        selectors.push(rule.selectorText);
-      }
-    }
-  }
-  return selectors;
-}
-
-function matchesSuppressedFocusRule(element: Element, focusSelectors: string[]): boolean {
-  for (const rawSelector of focusSelectors) {
-    const baseSelector = rawSelector
-      .split(',')
-      .map((part) => part.replace(/:focus-visible|:focus-within|:focus/g, '').trim() || '*')
-      .join(',');
-    try {
-      if (element.matches(baseSelector)) {
-        return true;
-      }
-    } catch {
-      continue;
-    }
-  }
-  return false;
-}
-
 function checkUnreachableInteractiveElements(
   allElements: Element[],
   win: Window,
@@ -197,7 +145,7 @@ function checkUnreachableInteractiveElements(
   const issues: AuditIssue[] = [];
 
   for (const element of allElements) {
-    if (!isElementVisible(element, win)) {
+    if (!isElementVisible(element, win) || isInertElement(element)) {
       continue;
     }
 
@@ -325,12 +273,20 @@ export interface KeyboardAuditResult {
  * Mapeia a ordem real de navegação por teclado (Tab) e identifica falhas de disposição visual,
  * tabindex positivo, controles inacessíveis e ausência de atalho de salto (WCAG 2.1.1, 2.4.1, 2.4.3).
  */
-export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardAuditResult {
+export function analyzeKeyboardNavigation(
+  doc: Document,
+  win: Window,
+  options?: AuditRunOptions,
+  imageLookup?: BackgroundImageLookup,
+): KeyboardAuditResult {
   const issues: AuditIssue[] = [];
   const stops: KeyboardStopItem[] = [];
   const issueCounter = { value: 0 };
 
-  const allElements = collectAuditableElements(doc);
+  const allElements = collectAuditableElements(doc, {
+    scopeRoot: options?.scopeRoot,
+    excludedSelectors: options?.excludedSelectors,
+  });
 
   const tabbableEntries: Array<{ element: Element; tabIndex: number; domOrder: number }> = [];
   allElements.forEach((element, domOrder) => {
@@ -345,7 +301,7 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
   });
 
   const sortedEntries = sortElementsInBrowserTabOrder(tabbableEntries);
-  const focusOutlineSuppressionSelectors = collectOutlineSuppressionSelectors(doc);
+  const focusStyleInspection = collectFocusStyleRules(doc);
   const isRtlDocument = (doc.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
 
   sortedEntries.forEach((entry, index) => {
@@ -356,7 +312,7 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
     const role = computeAccessibleRole(element);
     const accessibleName = computeAccessibleName(element, element.ownerDocument || doc);
     const hasFocusIndicatorWarning =
-      matchesSuppressedFocusRule(element, focusOutlineSuppressionSelectors) ||
+      matchesSuppressedFocusRule(element, focusStyleInspection.suppressedSelectors) ||
       hasUtilityFocusOutlineSuppression(element);
 
     const stop: KeyboardStopItem = {
@@ -438,6 +394,17 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
         box,
         elementRef: element,
       });
+    } else {
+      const focusContrastIssue = checkFocusIndicatorContrast(
+        element,
+        focusStyleInspection,
+        win,
+        imageLookup,
+        issueCounter,
+      );
+      if (focusContrastIssue) {
+        issues.push(focusContrastIssue);
+      }
     }
 
     stops.push(stop);
@@ -446,9 +413,11 @@ export function analyzeKeyboardNavigation(doc: Document, win: Window): KeyboardA
   const unreachableIssues = checkUnreachableInteractiveElements(allElements, win, issueCounter);
   issues.push(...unreachableIssues);
 
-  const bypassIssue = checkBypassBlocksMechanism(doc, win, stops, issueCounter);
-  if (bypassIssue) {
-    issues.push(bypassIssue);
+  if (!options?.scopeRoot) {
+    const bypassIssue = checkBypassBlocksMechanism(doc, win, stops, issueCounter);
+    if (bypassIssue) {
+      issues.push(bypassIssue);
+    }
   }
 
   issues.push(...analyzeInteractionRules(doc, win, allElements, issueCounter));

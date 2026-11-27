@@ -4,9 +4,9 @@
  */
 export const AUDITOR_HOST_ID = 'wcag-a11y-auditor-host';
 
-export type WcagLevel = 'A' | 'AA';
+export type WcagLevel = 'A' | 'AA' | 'AAA';
 
-export type AuditCategory = 'keyboard' | 'contrast' | 'screen-reader';
+export type AuditCategory = 'keyboard' | 'contrast' | 'screen-reader' | 'plain-language';
 
 export type IssueSeverity = 'error' | 'warning';
 
@@ -133,11 +133,30 @@ export interface AuditSummary {
   keyboardIssuesCount: number;
   contrastIssuesCount: number;
   screenReaderIssuesCount: number;
+  plainLanguageIssuesCount?: number;
   totalFocusableElements: number;
   totalContrastChecks: number;
   passedContrastChecks: number;
   totalScreenReaderItems: number;
+  totalPlainLanguageFindings?: number;
   meetsMinimumWcagAPlusContrast: boolean;
+}
+
+export type PlainLanguageFindingKind = 'plain-language' | 'gender-neutral' | 'ambiguous-text';
+
+export interface PlainLanguageFinding {
+  id: string;
+  kind: PlainLanguageFindingKind;
+  ruleId: string;
+  title: string;
+  reasons: string[];
+  currentText: string;
+  suggestedText: string;
+  readabilityScore?: number;
+  selector: string;
+  snippet: string;
+  box: BoundingBox;
+  elementRef?: Element;
 }
 
 export type LinearReadingStatus = 'spoken' | 'aria-hidden';
@@ -170,13 +189,65 @@ export interface ManualCheckItem {
 }
 
 export type VisionSimulationMode =
-  'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+  | 'none'
+  | 'protanopia'
+  | 'deuteranopia'
+  | 'tritanopia'
+  | 'achromatopsia'
+  | 'low-vision-blur'
+  | 'low-contrast';
+
+export type PanelDockPosition = 'right' | 'left' | 'bottom';
+
+export interface AuditRunOptions {
+  scopeRoot?: Element;
+  excludedSelectors?: string[];
+  ignoredRuleIds?: string[];
+}
+
+export interface InspectedElementSummary {
+  selector: string;
+  snippet: string;
+  tagName: string;
+  accessibleName: string;
+  role: string;
+  ariaAttributes: Array<{ name: string; value: string }>;
+  tabIndex: number | null;
+  isFocusable: boolean;
+  box: BoundingBox;
+  contrastRatio?: number;
+  requiredRatio?: number;
+  foregroundHex?: string;
+  backgroundHex?: string;
+  elementRef: Element;
+}
+
+export interface TextSpacingClipEntry {
+  selector: string;
+  snippet: string;
+  textSample: string;
+  box: BoundingBox;
+  elementRef: Element;
+}
+
+export interface LiveFocusSnapshot {
+  selector: string;
+  tagName: string;
+  role: string;
+  accessibleName: string;
+  states: string[];
+  isObscuredByFixed: boolean;
+  obscuredBySelector?: string;
+  isFocusLostToBody: boolean;
+  elementRef: Element;
+}
 
 export interface AuditReport {
   url: string;
   pageTitle: string;
   documentLang: string;
   auditedAtIso: string;
+  scopedSelector?: string;
   summary: AuditSummary;
   issues: AuditIssue[];
   keyboardStops: KeyboardStopItem[];
@@ -184,6 +255,7 @@ export interface AuditReport {
   screenReaderItems: ScreenReaderItem[];
   linearReadingFlow?: LinearReadingNode[];
   manualChecklist?: ManualCheckItem[];
+  plainLanguageFindings?: PlainLanguageFinding[];
 }
 
 export interface OverlayVisibilityState {

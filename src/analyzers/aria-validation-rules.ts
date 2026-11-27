@@ -9,6 +9,7 @@ import {
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
 import { AuditIssue, IssueSeverity } from '../types/audit';
+import { analyzeAriaStructureRules } from './aria-structure-rules';
 import { hasIconFontClass, PUA_CHAR_PATTERN } from './decorative-and-redundancy-rules';
 
 const IDREF_ARIA_ATTRS = [
@@ -445,12 +446,9 @@ export function analyzeAriaValidationRules(
   issueCounter: { value: number },
 ): AuditIssue[] {
   const issues: AuditIssue[] = [];
+  const accessibleElements = elements.filter((el) => !isHiddenFromScreenReader(el, win));
 
-  for (const element of elements) {
-    if (isHiddenFromScreenReader(element, win)) {
-      continue;
-    }
-
+  for (const element of accessibleElements) {
     issues.push(...checkBrokenReferences(element, doc, win, issueCounter));
     issues.push(...checkAriaRoleAndAttributes(element, win, issueCounter));
 
@@ -460,5 +458,6 @@ export function analyzeAriaValidationRules(
     }
   }
 
+  issues.push(...analyzeAriaStructureRules(doc, win, accessibleElements, issueCounter));
   return issues;
 }

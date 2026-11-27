@@ -2,6 +2,11 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import {
+  AuditConfigFile,
+  mergeAuditConfig,
+  parseAuditConfigJson,
+} from '../src/analyzers/audit-config';
 import { runAccessibilityAudit } from '../src/analyzers/audit-runner';
 import {
   AuditGateOptions,
@@ -14,6 +19,7 @@ import {
   serializeReportToCsv,
   serializeReportToHtml,
   serializeReportToJson,
+  serializeReportToSarif,
 } from '../src/exporters/report-exporter';
 import { AuditReport } from '../src/types/audit';
 
@@ -24,11 +30,14 @@ export interface ParsedAuditCommand {
   maxErrors: number;
   maxWarnings?: number;
   ignoredRuleIds: string[];
+  excludedSelectors?: string[];
   baselinePath?: string;
+  configPath?: string;
   failOnNew: boolean;
   outHtml?: string;
   outJson?: string;
   outCsv?: string;
+  outSarif?: string;
 }
 
 export interface ParsedCompareCommand {
@@ -107,11 +116,14 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   let maxErrors = 0;
   let maxWarnings: number | undefined;
   let ignoredRuleIds: string[] = [];
+  let excludedSelectors: string[] | undefined;
   let baselinePath: string | undefined;
+  let configPath: string | undefined;
   let failOnNew = false;
   let outHtml: string | undefined;
   let outJson: string | undefined;
   let outCsv: string | undefined;
+  let outSarif: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -146,8 +158,21 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
+    if (arg === '--exclude-selectors') {
+      excludedSelectors = requireFlagValue(rest, i, arg)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      i += 1;
+      continue;
+    }
     if (arg === '--baseline') {
       baselinePath = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--config') {
+      configPath = requireFlagValue(rest, i, arg);
       i += 1;
       continue;
     }
@@ -166,8 +191,13 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
+    if (arg === '--out-sarif') {
+      outSarif = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     throw new Error(
-      `Invalid argument "${arg}". Expected HTML file path and supported --flags (--url, --max-errors, --max-warnings, --ignore-rules, --baseline, --fail-on-new, --out-html, --out-json, --out-csv).`,
+      `Invalid argument "${arg}". Expected HTML file path and supported --flags (--url, --max-errors, --max-warnings, --ignore-rules, --exclude-selectors, --baseline, --config, --fail-on-new, --out-html, --out-json, --out-csv, --out-sarif).`,
     );
   }
 
@@ -182,11 +212,14 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     maxErrors,
     maxWarnings,
     ignoredRuleIds,
+    ...(excludedSelectors ? { excludedSelectors } : {}),
     baselinePath,
+    ...(configPath ? { configPath } : {}),
     failOnNew,
     outHtml,
     outJson,
     outCsv,
+    ...(outSarif ? { outSarif } : {}),
   };
 }
 
@@ -200,7 +233,12 @@ export function auditHtmlContent(
 ): { report: AuditReport; gate: AuditGateResult } {
   const dom = new JSDOM(html, { url });
   try {
-    const report = runAccessibilityAudit(dom.window.document, dom.window as unknown as Window);
+    const report = runAccessibilityAudit(
+      dom.window.document,
+      dom.window as unknown as Window,
+      undefined,
+      { excludedSelectors: gateOptions.excludedSelectors },
+    );
     const gate = evaluateAuditGate(report, gateOptions);
     return { report, gate };
   } finally {
@@ -214,18 +252,45 @@ async function writeReportOutput(targetPath: string, content: string): Promise<v
   await writeFile(resolved, content, 'utf8');
 }
 
-async function runAuditSubcommand(cmd: ParsedAuditCommand): Promise<number> {
+/**
+ * Mescla opções de `.a11yrc.json` com flags explicitamente informadas na linha de comando.
+ */
+export function resolveEffectiveCliConfig(
+  cmd: ParsedAuditCommand,
+  fileConfig: AuditConfigFile,
+  rawArgv: string[] = [],
+): AuditConfigFile {
+  const cliOverrides: Partial<AuditConfigFile> = {
+    ...(rawArgv.includes('--max-errors') ? { maxErrors: cmd.maxErrors } : {}),
+    ...(cmd.maxWarnings !== undefined ? { maxWarnings: cmd.maxWarnings } : {}),
+    ...(rawArgv.includes('--url') ? { url: cmd.url } : {}),
+    ...(rawArgv.includes('--fail-on-new') ? { failOnNew: cmd.failOnNew } : {}),
+    ...(cmd.ignoredRuleIds.length > 0 ? { ignoredRuleIds: cmd.ignoredRuleIds } : {}),
+    ...(cmd.excludedSelectors ? { excludedSelectors: cmd.excludedSelectors } : {}),
+  };
+  return mergeAuditConfig(fileConfig, cliOverrides);
+}
+
+export async function runAuditSubcommand(
+  cmd: ParsedAuditCommand,
+  rawArgv: string[] = [],
+): Promise<number> {
   const html = await readFile(resolve(cmd.filePath), 'utf8');
   const baselineReport = cmd.baselinePath
     ? parseAuditReportJson(await readFile(resolve(cmd.baselinePath), 'utf8'))
     : undefined;
+  const fileConfig = cmd.configPath
+    ? parseAuditConfigJson(await readFile(resolve(cmd.configPath), 'utf8'))
+    : {};
+  const merged = resolveEffectiveCliConfig(cmd, fileConfig, rawArgv);
 
-  const { report, gate } = auditHtmlContent(html, cmd.url, {
-    maxErrors: cmd.maxErrors,
-    maxWarnings: cmd.maxWarnings,
-    ignoredRuleIds: cmd.ignoredRuleIds,
+  const { report, gate } = auditHtmlContent(html, merged.url ?? cmd.url, {
+    maxErrors: merged.maxErrors ?? cmd.maxErrors,
+    maxWarnings: merged.maxWarnings ?? cmd.maxWarnings,
+    ignoredRuleIds: merged.ignoredRuleIds ?? cmd.ignoredRuleIds,
+    excludedSelectors: merged.excludedSelectors ?? cmd.excludedSelectors,
     baselineReport,
-    failOnNewIssues: cmd.failOnNew,
+    failOnNewIssues: merged.failOnNew ?? cmd.failOnNew,
   });
 
   if (cmd.outHtml) {
@@ -236,6 +301,9 @@ async function runAuditSubcommand(cmd: ParsedAuditCommand): Promise<number> {
   }
   if (cmd.outCsv) {
     await writeReportOutput(cmd.outCsv, serializeReportToCsv(report));
+  }
+  if (cmd.outSarif) {
+    await writeReportOutput(cmd.outSarif, serializeReportToSarif(report));
   }
 
   console.log(formatCiSummary(report, gate));
@@ -256,7 +324,9 @@ async function runCompareSubcommand(cmd: ParsedCompareCommand): Promise<number> 
 async function main(argv: string[]): Promise<void> {
   const parsed = parseCliArgs(argv);
   const exitCode =
-    parsed.mode === 'audit' ? await runAuditSubcommand(parsed) : await runCompareSubcommand(parsed);
+    parsed.mode === 'audit'
+      ? await runAuditSubcommand(parsed, argv)
+      : await runCompareSubcommand(parsed);
   process.exitCode = exitCode;
 }
 

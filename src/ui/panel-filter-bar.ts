@@ -1,0 +1,398 @@
+import { AuditCategory, AuditIssue, AuditReport, IssueSeverity, WcagLevel } from '../types/audit';
+import { LinearFlowFilter } from './panel-checklist-renderer';
+
+export type IssueFilter = 'all' | AuditCategory;
+export type SeverityFilter = 'all' | IssueSeverity;
+export type WcagLevelFilter = 'all' | WcagLevel;
+
+export interface IssueFilterState {
+  category: IssueFilter;
+  severity: SeverityFilter;
+  wcagLevel: WcagLevelFilter;
+  query: string;
+  groupByRule: boolean;
+  mutedRuleIds: Set<string>;
+}
+
+export interface IssueFilterBarCallbacks {
+  onCategoryChange: (next: IssueFilter) => void;
+  onSeverityChange: (next: SeverityFilter) => void;
+  onWcagLevelChange: (next: WcagLevelFilter) => void;
+  onQueryChange: (next: string) => void;
+  onToggleGroupByRule: () => void;
+  onRestoreMutedRules: () => void;
+  onCopyIgnoreRulesFlag: () => void;
+}
+
+/**
+ * Cria um elemento HTML tipado com classe CSS e texto opcionais.
+ */
+export function createUiElement<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const el = doc.createElement(tag);
+  if (className) {
+    el.className = className;
+  }
+  if (text !== undefined) {
+    el.textContent = text;
+  }
+  return el;
+}
+
+function fallbackCopyToClipboard(doc: Document, text: string, onDone: () => void): void {
+  try {
+    const textarea = doc.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', 'true');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    doc.body.appendChild(textarea);
+    textarea.select();
+    const ok = doc.execCommand('copy');
+    doc.body.removeChild(textarea);
+    if (ok) {
+      onDone();
+    }
+  } catch {
+    // Ambiente sem suporte a área de transferência
+  }
+}
+
+/**
+ * Copia um texto para a área de transferência com fallback seguro e feedback visual no botão.
+ */
+export function copyTextWithFeedback(
+  doc: Document,
+  btn: HTMLButtonElement,
+  text: string,
+  restLabel: string,
+  copiedAnnouncement: string,
+  onAnnounce?: (msg: string) => void,
+): void {
+  const win = doc.defaultView;
+  const markCopied = (): void => {
+    btn.textContent = 'Copiado!';
+    onAnnounce?.(copiedAnnouncement);
+    setTimeout(() => {
+      btn.textContent = restLabel;
+    }, 1500);
+  };
+
+  if (win?.navigator?.clipboard && typeof win.navigator.clipboard.writeText === 'function') {
+    win.navigator.clipboard
+      .writeText(text)
+      .then(markCopied)
+      .catch(() => fallbackCopyToClipboard(doc, text, markCopied));
+    return;
+  }
+  fallbackCopyToClipboard(doc, text, markCopied);
+}
+
+/**
+ * Filtra problemas por categoria, severidade, nível WCAG, busca textual e regras silenciadas.
+ */
+export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState): AuditIssue[] {
+  const normalizedQuery = state.query.trim().toLowerCase();
+
+  return issues.filter((issue) => {
+    if (state.mutedRuleIds.has(issue.ruleId)) {
+      return false;
+    }
+    if (state.category !== 'all' && issue.category !== state.category) {
+      return false;
+    }
+    if (state.severity !== 'all' && issue.severity !== state.severity) {
+      return false;
+    }
+    if (state.wcagLevel !== 'all' && issue.wcagLevel !== state.wcagLevel) {
+      return false;
+    }
+    if (!normalizedQuery) {
+      return true;
+    }
+    const haystack = [
+      issue.title,
+      issue.description,
+      issue.ruleId,
+      issue.wcagCriterion,
+      issue.selector,
+      issue.snippet,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
+}
+
+function appendFilterPill(
+  doc: Document,
+  parent: HTMLElement,
+  label: string,
+  active: boolean,
+  focusKey: string,
+  onClick: () => void,
+): void {
+  const pill = createUiElement(doc, 'button', `filter-pill ${active ? 'active' : ''}`, label);
+  pill.type = 'button';
+  pill.setAttribute('aria-pressed', String(active));
+  pill.setAttribute('data-focus-key', focusKey);
+  pill.addEventListener('click', onClick);
+  parent.appendChild(pill);
+}
+
+/**
+ * Constrói a barra de busca, filtros de categoria/severidade/nível, agrupamento e regras silenciadas.
+ */
+export function buildIssueFilterBar(
+  doc: Document,
+  report: AuditReport,
+  state: IssueFilterState,
+  callbacks: IssueFilterBarCallbacks,
+): HTMLElement {
+  const bar = createUiElement(doc, 'div', 'filter-bar');
+
+  const searchInput = createUiElement(doc, 'input', 'search-input');
+  searchInput.type = 'search';
+  searchInput.value = state.query;
+  searchInput.placeholder = 'Buscar por texto, regra ou seletor...';
+  searchInput.setAttribute('aria-label', 'Buscar problemas por texto, regra ou seletor');
+  searchInput.setAttribute('data-focus-key', 'issue-search');
+  searchInput.addEventListener('input', () => callbacks.onQueryChange(searchInput.value));
+  bar.appendChild(searchInput);
+
+  const categories: Array<{ id: IssueFilter; label: string }> = [
+    { id: 'all', label: `Todos (${report.summary.totalIssues})` },
+    { id: 'keyboard', label: `Teclado (${report.summary.keyboardIssuesCount})` },
+    { id: 'contrast', label: `Contraste (${report.summary.contrastIssuesCount})` },
+    { id: 'screen-reader', label: `Leitor (${report.summary.screenReaderIssuesCount})` },
+    { id: 'plain-language', label: `Linguagem (${report.summary.plainLanguageIssuesCount ?? 0})` },
+  ];
+  for (const item of categories) {
+    appendFilterPill(
+      doc,
+      bar,
+      item.label,
+      state.category === item.id,
+      `filter-cat-${item.id}`,
+      () => callbacks.onCategoryChange(item.id),
+    );
+  }
+
+  const severities: Array<{ id: SeverityFilter; label: string }> = [
+    { id: 'all', label: 'Erros + Avisos' },
+    { id: 'error', label: 'Só Erros' },
+    { id: 'warning', label: 'Só Avisos' },
+  ];
+  for (const item of severities) {
+    appendFilterPill(
+      doc,
+      bar,
+      item.label,
+      state.severity === item.id,
+      `filter-sev-${item.id}`,
+      () => callbacks.onSeverityChange(item.id),
+    );
+  }
+
+  const levels: Array<{ id: WcagLevelFilter; label: string }> = [
+    { id: 'all', label: 'A + AA + AAA' },
+    { id: 'A', label: 'Nível A' },
+    { id: 'AA', label: 'Nível AA' },
+    { id: 'AAA', label: 'Nível AAA' },
+  ];
+  for (const item of levels) {
+    appendFilterPill(
+      doc,
+      bar,
+      item.label,
+      state.wcagLevel === item.id,
+      `filter-lvl-${item.id}`,
+      () => callbacks.onWcagLevelChange(item.id),
+    );
+  }
+
+  appendFilterPill(
+    doc,
+    bar,
+    'Agrupar por regra',
+    state.groupByRule,
+    'filter-group-rule',
+    callbacks.onToggleGroupByRule,
+  );
+
+  if (state.mutedRuleIds.size > 0) {
+    const mutedRow = createUiElement(doc, 'div', 'muted-rules-bar');
+    mutedRow.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'pill pill-warning',
+        `${state.mutedRuleIds.size} regra(s) silenciada(s)`,
+      ),
+    );
+
+    const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar');
+    restoreBtn.type = 'button';
+    restoreBtn.setAttribute('data-focus-key', 'restore-muted-rules');
+    restoreBtn.addEventListener('click', callbacks.onRestoreMutedRules);
+    mutedRow.appendChild(restoreBtn);
+
+    const copyFlagBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar --ignore-rules');
+    copyFlagBtn.type = 'button';
+    copyFlagBtn.setAttribute('data-focus-key', 'copy-ignore-rules');
+    copyFlagBtn.addEventListener('click', () => {
+      const rules = Array.from(state.mutedRuleIds).join(',');
+      copyTextWithFeedback(
+        doc,
+        copyFlagBtn,
+        `--ignore-rules ${rules}`,
+        'Copiar --ignore-rules',
+        'Flag --ignore-rules copiada para a área de transferência.',
+      );
+      callbacks.onCopyIgnoreRulesFlag();
+    });
+    mutedRow.appendChild(copyFlagBtn);
+    bar.appendChild(mutedRow);
+  }
+
+  return bar;
+}
+
+/**
+ * Constrói a barra de filtros da aba Leitor de Tela (Componentes vs Fluxo Linear).
+ */
+export function buildLinearFilterBar(
+  doc: Document,
+  report: AuditReport,
+  activeFilter: LinearFlowFilter,
+  onFilterChange: (next: LinearFlowFilter) => void,
+): HTMLElement {
+  const bar = createUiElement(doc, 'div', 'filter-bar');
+  const nodes = report.linearReadingFlow || [];
+  const hiddenCount = nodes.filter((n) => n.status === 'aria-hidden').length;
+
+  const options: Array<{ id: LinearFlowFilter; label: string }> = [
+    { id: 'components', label: `Componentes (${report.screenReaderItems.length})` },
+    { id: 'linear-all', label: `Fluxo Linear (${nodes.length})` },
+    { id: 'linear-hidden', label: `Só aria-hidden (${hiddenCount})` },
+  ];
+
+  for (const opt of options) {
+    appendFilterPill(doc, bar, opt.label, activeFilter === opt.id, `linear-filter-${opt.id}`, () =>
+      onFilterChange(opt.id),
+    );
+  }
+
+  return bar;
+}
+
+export interface PanelTabDefinition<T extends string> {
+  id: T;
+  label: string;
+}
+
+/**
+ * Constrói a barra de abas com padrão WAI-ARIA `tablist` / `tab`, roving `tabindex` e setas de navegação.
+ */
+export function buildPanelTablist<T extends string>(
+  doc: Document,
+  definitions: Array<PanelTabDefinition<T>>,
+  activeTab: T,
+  onSelectTab: (nextTab: T, moveFocusToTab: boolean) => void,
+): HTMLElement {
+  const tabs = createUiElement(doc, 'div', 'tabs');
+  tabs.setAttribute('role', 'tablist');
+
+  definitions.forEach((def, idx) => {
+    const isSelected = activeTab === def.id;
+    const btn = createUiElement(doc, 'button', `tab-btn ${isSelected ? 'active' : ''}`, def.label);
+    btn.type = 'button';
+    btn.id = `wcag-tab-${def.id}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(isSelected));
+    btn.setAttribute('aria-controls', `wcag-tabpanel-${def.id}`);
+    btn.setAttribute('data-focus-key', `tab-${def.id}`);
+    btn.tabIndex = isSelected ? 0 : -1;
+
+    btn.addEventListener('click', () => onSelectTab(def.id, false));
+    btn.addEventListener('keydown', (event) => {
+      let nextIdx: number | null = null;
+      if (event.key === 'ArrowRight') {
+        nextIdx = (idx + 1) % definitions.length;
+      } else if (event.key === 'ArrowLeft') {
+        nextIdx = (idx - 1 + definitions.length) % definitions.length;
+      } else if (event.key === 'Home') {
+        nextIdx = 0;
+      } else if (event.key === 'End') {
+        nextIdx = definitions.length - 1;
+      }
+      if (nextIdx === null) {
+        return;
+      }
+      event.preventDefault();
+      onSelectTab(definitions[nextIdx].id, true);
+    });
+    tabs.appendChild(btn);
+  });
+
+  return tabs;
+}
+
+export interface FocusSnapshot {
+  key: string | null;
+  selectionStart: number | null;
+  selectionEnd: number | null;
+}
+
+/**
+ * Captura a chave de foco atual (`data-focus-key`) e seleção de texto antes da re-renderização.
+ */
+export function captureFocusSnapshot(
+  shadowRoot: ShadowRoot,
+  pendingFocusKey: string | null,
+): FocusSnapshot {
+  const active = shadowRoot.activeElement as HTMLElement | null;
+  const key = pendingFocusKey ?? active?.getAttribute('data-focus-key') ?? null;
+  let selectionStart: number | null = null;
+  let selectionEnd: number | null = null;
+  if (active && 'selectionStart' in active) {
+    const input = active as HTMLInputElement | HTMLTextAreaElement;
+    selectionStart = input.selectionStart;
+    selectionEnd = input.selectionEnd;
+  }
+  return { key, selectionStart, selectionEnd };
+}
+
+/**
+ * Restaura o foco e a posição do cursor após a reconstrução do DOM do painel.
+ */
+export function restoreFocusSnapshot(shadowRoot: ShadowRoot, snapshot: FocusSnapshot): void {
+  if (!snapshot.key) {
+    return;
+  }
+  const target = Array.from(shadowRoot.querySelectorAll('[data-focus-key]')).find(
+    (el) => el.getAttribute('data-focus-key') === snapshot.key,
+  ) as HTMLElement | undefined;
+  if (!target || typeof target.focus !== 'function') {
+    return;
+  }
+  target.focus();
+  if (
+    snapshot.selectionStart !== null &&
+    snapshot.selectionEnd !== null &&
+    'setSelectionRange' in target
+  ) {
+    try {
+      (target as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(
+        snapshot.selectionStart,
+        snapshot.selectionEnd,
+      );
+    } catch {
+      // Alguns tipos de input não suportam setSelectionRange
+    }
+  }
+}

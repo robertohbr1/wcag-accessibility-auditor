@@ -7,7 +7,13 @@ import {
   isInactiveUiComponent,
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
-import { AuditIssue, BoundingBox, ContrastMeasurement, RgbaColor } from '../types/audit';
+import {
+  AuditIssue,
+  AuditRunOptions,
+  BoundingBox,
+  ContrastMeasurement,
+  RgbaColor,
+} from '../types/audit';
 import { BackgroundImageLookup } from './background-image-sampler';
 import {
   BackgroundResolution,
@@ -301,12 +307,16 @@ export function analyzePageContrast(
   doc: Document,
   win: Window,
   imageLookup?: BackgroundImageLookup,
+  options?: AuditRunOptions,
 ): ContrastAuditResult {
   const issues: AuditIssue[] = [];
   const measurements: ContrastMeasurement[] = [];
   const issueCounter = { value: 0 };
 
-  const allElements = collectAuditableElements(doc);
+  const allElements = collectAuditableElements(doc, {
+    scopeRoot: options?.scopeRoot,
+    excludedSelectors: options?.excludedSelectors,
+  });
 
   for (const element of allElements) {
     if (

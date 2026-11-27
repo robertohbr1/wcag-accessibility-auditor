@@ -1,4 +1,12 @@
-import { ManualCheckItem } from '../types/audit';
+import { ManualCheckItem, ManualCheckStatus } from '../types/audit';
+
+const STORAGE_KEY_PREFIX = 'wcag-a11y-manual-checklist::';
+const VALID_MANUAL_STATUSES = new Set<ManualCheckStatus>([
+  'pending',
+  'pass',
+  'fail',
+  'not-applicable',
+]);
 
 export interface ManualChecklistSummary {
   total: number;
@@ -114,4 +122,106 @@ export function summarizeManualChecklist(items: ManualCheckItem[]): ManualCheckl
     notApplicable,
     pending,
   };
+}
+
+function resolveDefaultStorage(): Storage | undefined {
+  try {
+    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
+      ? globalThis.localStorage
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Gera uma chave de armazenamento estável por rota (`origin + pathname`) para o checklist manual.
+ */
+export function buildManualChecklistStorageKey(url: string): string {
+  const trimmed = (url || '').trim();
+  if (!trimmed) {
+    return `${STORAGE_KEY_PREFIX}default`;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const origin = parsed.origin && parsed.origin !== 'null' ? parsed.origin : parsed.protocol;
+    return `${STORAGE_KEY_PREFIX}${origin}${parsed.pathname}`;
+  } catch {
+    const withoutHashOrQuery = trimmed.split('#')[0]?.split('?')[0] || 'default';
+    return `${STORAGE_KEY_PREFIX}${withoutHashOrQuery}`;
+  }
+}
+
+/**
+ * Carrega o estado salvo do checklist manual para a rota atual, mesclando com os itens padrão.
+ */
+export function loadPersistedManualChecklist(url: string, storage?: Storage): ManualCheckItem[] {
+  const defaults = createDefaultManualChecklist();
+  const targetStorage = storage ?? resolveDefaultStorage();
+  if (!targetStorage) {
+    return defaults;
+  }
+
+  let raw: string | null = null;
+  try {
+    raw = targetStorage.getItem(buildManualChecklistStorageKey(url));
+  } catch {
+    return defaults;
+  }
+  if (!raw) {
+    return defaults;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return defaults;
+  }
+  if (!Array.isArray(parsed)) {
+    return defaults;
+  }
+
+  const savedById = new Map<string, { status: ManualCheckStatus; notes: string }>();
+  for (const entry of parsed) {
+    if (typeof entry !== 'object' || entry === null) {
+      continue;
+    }
+    const rec = entry as Record<string, unknown>;
+    if (
+      typeof rec.id === 'string' &&
+      typeof rec.status === 'string' &&
+      VALID_MANUAL_STATUSES.has(rec.status as ManualCheckStatus)
+    ) {
+      savedById.set(rec.id, {
+        status: rec.status as ManualCheckStatus,
+        notes: typeof rec.notes === 'string' ? rec.notes : '',
+      });
+    }
+  }
+
+  return defaults.map((item) => {
+    const saved = savedById.get(item.id);
+    return saved ? { ...item, status: saved.status, notes: saved.notes } : item;
+  });
+}
+
+/**
+ * Persiste status e observações do checklist manual no armazenamento local para a rota informada.
+ */
+export function savePersistedManualChecklist(
+  url: string,
+  items: ManualCheckItem[],
+  storage?: Storage,
+): void {
+  const targetStorage = storage ?? resolveDefaultStorage();
+  if (!targetStorage) {
+    return;
+  }
+  const compactPayload = items.map(({ id, status, notes }) => ({ id, status, notes }));
+  try {
+    targetStorage.setItem(buildManualChecklistStorageKey(url), JSON.stringify(compactPayload));
+  } catch {
+    // Silencioso quando o navegador bloqueia ou esgota localStorage
+  }
 }

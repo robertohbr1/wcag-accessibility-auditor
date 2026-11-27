@@ -99,4 +99,20 @@ describe('keyboard-analyzer', () => {
     const result = analyzeKeyboardNavigation(document, window);
     expect(result.issues.some((i) => i.ruleId === 'bypass-blocks-missing')).toBe(true);
   });
+
+  it('excludes controls inside [inert] subtrees from Tab order and clickable keyboard errors', () => {
+    document.body.innerHTML = `
+      <main>
+        <button id="active-btn" type="button">Ativo</button>
+        <div id="background-inert" inert>
+          <button id="inert-btn" type="button">Inerte</button>
+          <div id="inert-click" onclick="noop()">Inerte clicável</div>
+        </div>
+      </main>
+    `;
+
+    const result = analyzeKeyboardNavigation(document, window);
+    expect(result.stops.map((s) => s.selector)).toEqual(['#active-btn']);
+    expect(result.issues.some((i) => i.selector === '#inert-click')).toBe(false);
+  });
 });

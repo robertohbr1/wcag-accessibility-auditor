@@ -1,0 +1,344 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildManualChecklistStorageKey,
+  createDefaultManualChecklist,
+  loadPersistedManualChecklist,
+} from '../src/analyzers/manual-checklist';
+import { AuditReport } from '../src/types/audit';
+import { VisualOverlayRenderer } from '../src/ui/overlay-renderer';
+import { filterAuditIssues } from '../src/ui/panel-filter-bar';
+import { AuditorPanelRenderer } from '../src/ui/panel-renderer';
+
+function createMemoryStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => store.get(key) ?? null,
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
+  };
+}
+
+function createSamplePanelReport(): AuditReport {
+  return {
+    url: 'https://intranet.empresa.local/sistema/tela',
+    pageTitle: 'Sistema Teste',
+    documentLang: 'pt-BR',
+    auditedAtIso: '2026-11-20T12:00:00.000Z',
+    summary: {
+      totalIssues: 2,
+      errorCount: 1,
+      warningCount: 1,
+      keyboardIssuesCount: 1,
+      contrastIssuesCount: 1,
+      screenReaderIssuesCount: 0,
+      plainLanguageIssuesCount: 0,
+      totalFocusableElements: 1,
+      totalContrastChecks: 1,
+      passedContrastChecks: 0,
+      totalScreenReaderItems: 1,
+      totalPlainLanguageFindings: 0,
+      meetsMinimumWcagAPlusContrast: false,
+    },
+    issues: [
+      {
+        id: 'c-1',
+        ruleId: 'color-contrast-minimum',
+        wcagCriterion: '1.4.3 Contraste (Mínimo)',
+        wcagLevel: 'AA',
+        category: 'contrast',
+        severity: 'error',
+        title: 'Contraste insuficiente',
+        description: 'Texto cinza claro.',
+        recommendation: 'Escurecer texto.',
+        suggestedColorHex: '#595959',
+        selector: '#texto-fraco',
+        snippet: '<p id="texto-fraco">Olá</p>',
+      },
+      {
+        id: 'k-1',
+        ruleId: 'positive-tabindex',
+        wcagCriterion: '2.4.3 Ordem do Foco',
+        wcagLevel: 'A',
+        category: 'keyboard',
+        severity: 'warning',
+        title: 'Uso de tabindex="2" positivo',
+        description: 'Altera ordem natural.',
+        recommendation: 'Usar tabindex="0".',
+        selector: '#btn-tab',
+        snippet: '<button id="btn-tab" tabindex="2">Ir</button>',
+      },
+    ],
+    keyboardStops: [],
+    contrastMeasurements: [],
+    screenReaderItems: [],
+    linearReadingFlow: [],
+    manualChecklist: createDefaultManualChecklist(),
+  };
+}
+
+describe('panel-accessibility & persistence', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('implements ARIA tablist keyboard navigation (ArrowRight/Left/Home/End), aria-live, and focus preservation', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+
+    const storage = createMemoryStorage();
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      {
+        showKeyboardOrder: true,
+        showIssueHighlights: true,
+        showScreenReaderBadges: false,
+        showLandmarksAndHeadings: false,
+      },
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+      },
+      storage,
+    );
+
+    const report = createSamplePanelReport();
+    panel.render(report);
+
+    const firstTab = shadow.getElementById('wcag-tab-issues') as HTMLButtonElement;
+    expect(firstTab.getAttribute('aria-selected')).toBe('true');
+    expect(firstTab.getAttribute('aria-controls')).toBe('wcag-tabpanel-issues');
+    expect(firstTab.tabIndex).toBe(0);
+
+    const tabPanel = shadow.querySelector('[role="tabpanel"]') as HTMLElement;
+    expect(tabPanel.getAttribute('aria-labelledby')).toBe('wcag-tab-issues');
+
+    firstTab.focus();
+    firstTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(shadow.activeElement?.id).toBe('wcag-tab-keyboard');
+    expect(shadow.getElementById('wcag-tab-keyboard')?.getAttribute('aria-selected')).toBe('true');
+
+    shadow
+      .getElementById('wcag-tab-keyboard')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(shadow.activeElement?.id).toBe('wcag-tab-manual');
+
+    shadow
+      .getElementById('wcag-tab-manual')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(shadow.activeElement?.id).toBe('wcag-tab-issues');
+
+    const searchInput = shadow.querySelector('[data-focus-key="issue-search"]') as HTMLInputElement;
+    searchInput.focus();
+    searchInput.value = 'tabindex';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(shadow.activeElement?.getAttribute('data-focus-key')).toBe('issue-search');
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
+    expect(shadow.textContent).toContain('#btn-tab');
+  });
+
+  it('supports dock cycling, Escape minimize with aria-expanded, rule muting, and manual checklist localStorage persistence', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+
+    const storage = createMemoryStorage();
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      {
+        showKeyboardOrder: true,
+        showIssueHighlights: true,
+        showScreenReaderBadges: false,
+        showLandmarksAndHeadings: false,
+      },
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+      },
+      storage,
+    );
+
+    const report = createSamplePanelReport();
+    panel.render(report);
+
+    const panelEl = shadow.querySelector('.auditor-panel') as HTMLElement;
+    const dockBtn = shadow.querySelector('[data-focus-key="panel-dock"]') as HTMLButtonElement;
+    const minBtn = shadow.querySelector('[data-focus-key="panel-minimize"]') as HTMLButtonElement;
+    const liveRegion = shadow.querySelector('[aria-live="polite"]') as HTMLElement;
+
+    dockBtn.click();
+    expect(panelEl.classList.contains('dock-left')).toBe(true);
+    expect(liveRegion.textContent).toContain('esquerda');
+
+    dockBtn.click();
+    expect(panelEl.classList.contains('dock-bottom')).toBe(true);
+
+    panelEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(minBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(panelEl.classList.contains('minimized')).toBe(true);
+
+    panelEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(minBtn.getAttribute('aria-expanded')).toBe('true');
+
+    const muteBtn = shadow.querySelector(
+      'button[aria-label="Silenciar regra color-contrast-minimum"]',
+    ) as HTMLButtonElement;
+    muteBtn.click();
+    expect(shadow.querySelector('[data-focus-key="restore-muted-rules"]')).not.toBeNull();
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
+
+    (shadow.getElementById('wcag-tab-manual') as HTMLButtonElement).click();
+    const okBtn = shadow.querySelector(
+      '[data-focus-key="manual-manual-keyboard-flow-pass"]',
+    ) as HTMLButtonElement;
+    okBtn.click();
+    const notes = shadow.querySelector(
+      '[data-focus-key="manual-notes-manual-keyboard-flow"]',
+    ) as HTMLTextAreaElement;
+    notes.value = 'Validado com NVDA';
+    notes.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const key = buildManualChecklistStorageKey(window.location.href);
+    expect(storage.getItem(key)).toContain('Validado com NVDA');
+    const reloaded = loadPersistedManualChecklist(window.location.href, storage);
+    expect(reloaded[0].status).toBe('pass');
+    expect(reloaded[0].notes).toBe('Validado com NVDA');
+  });
+
+  it('filters issues accurately by severity, WCAG level, query, and mutedRuleIds', () => {
+    const report = createSamplePanelReport();
+    const filtered = filterAuditIssues(report.issues, {
+      category: 'all',
+      severity: 'warning',
+      wcagLevel: 'A',
+      query: 'tabindex',
+      groupByRule: false,
+      mutedRuleIds: new Set(['color-contrast-minimum']),
+    });
+    expect(filtered.map((i) => i.id)).toEqual(['k-1']);
+  });
+
+  it('renders Linguagem tab with Versão Atual vs Versão Sugerida and kind sub-filters', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+
+    const storage = createMemoryStorage();
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      {
+        showKeyboardOrder: true,
+        showIssueHighlights: true,
+        showScreenReaderBadges: false,
+        showLandmarksAndHeadings: false,
+      },
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+      },
+      storage,
+    );
+
+    const report = createSamplePanelReport();
+    report.summary.plainLanguageIssuesCount = 3;
+    report.summary.totalPlainLanguageFindings = 3;
+    report.plainLanguageFindings = [
+      {
+        id: 'lang-plain-language-1',
+        kind: 'plain-language',
+        ruleId: 'plain-language-complex-text',
+        title: 'Texto fora do formato de Linguagem Simples',
+        reasons: ['Termo jurídico pouco acessível: outrossim.'],
+        currentText: 'Outrossim, aguarde.',
+        suggestedText: 'Além disso, aguarde.',
+        readabilityScore: 42,
+        selector: '#msg-juridica',
+        snippet: '<p id="msg-juridica">Outrossim, aguarde.</p>',
+        box: { top: 10, left: 10, width: 200, height: 24, right: 210, bottom: 34 },
+      },
+      {
+        id: 'lang-gender-neutral-2',
+        kind: 'gender-neutral',
+        ruleId: 'gender-neutral-language',
+        title: 'Sugestão de linguagem sem gênero (masculino genérico)',
+        reasons: ['Masculino genérico (O aluno).'],
+        currentText: 'O aluno deve aguardar.',
+        suggestedText: 'A pessoa estudante deve aguardar.',
+        selector: '#msg-aluno',
+        snippet: '<p id="msg-aluno">O aluno deve aguardar.</p>',
+        box: { top: 40, left: 10, width: 200, height: 24, right: 210, bottom: 64 },
+      },
+      {
+        id: 'lang-ambiguous-text-3',
+        kind: 'ambiguous-text',
+        ruleId: 'ambiguous-text-clarity',
+        title: 'Texto potencialmente dúbio ou vago',
+        reasons: ['Prazo vago ("em tempo hábil").'],
+        currentText: 'Envie em tempo hábil.',
+        suggestedText: 'Envie no prazo definido ([informar quantos dias úteis]).',
+        selector: '#msg-dubio',
+        snippet: '<p id="msg-dubio">Envie em tempo hábil.</p>',
+        box: { top: 70, left: 10, width: 200, height: 24, right: 210, bottom: 94 },
+      },
+    ];
+
+    panel.render(report);
+
+    const langTab = shadow.getElementById('wcag-tab-language') as HTMLButtonElement;
+    expect(langTab).not.toBeNull();
+    expect(langTab.textContent).toContain('Linguagem (3)');
+    langTab.click();
+
+    expect(shadow.textContent).toContain('Versão Atual:');
+    expect(shadow.textContent).toContain('Versão Sugerida:');
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(3);
+
+    const allFilter = shadow.querySelector(
+      '[data-focus-key="lang-filter-all"]',
+    ) as HTMLButtonElement;
+    expect(allFilter.textContent).toContain('Todos (3)');
+
+    (
+      shadow.querySelector('[data-focus-key="lang-filter-plain-language"]') as HTMLButtonElement
+    ).click();
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
+    expect(shadow.querySelector('.pill-lang')?.textContent).toBe('Linguagem Simples');
+
+    (
+      shadow.querySelector('[data-focus-key="lang-filter-gender-neutral"]') as HTMLButtonElement
+    ).click();
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
+    expect(shadow.querySelector('.pill-lang')?.textContent).toBe('Sem Gênero');
+
+    (
+      shadow.querySelector('[data-focus-key="lang-filter-ambiguous-text"]') as HTMLButtonElement
+    ).click();
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
+    expect(shadow.querySelector('.pill-lang')?.textContent).toBe('Texto Dúbio');
+  });
+});

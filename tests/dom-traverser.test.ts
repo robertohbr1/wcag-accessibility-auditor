@@ -106,4 +106,32 @@ describe('dom-traverser', () => {
       ),
     ).toBe(true);
   });
+
+  it('supports scopeRoot, excludedSelectors, and Shadow DOM <slot> assignedElements without duplication', () => {
+    document.body.innerHTML = `
+      <section id="outside-sec"><img id="outside-img" src="out.png"></section>
+      <section id="target-sec">
+        <div class="skip-third-party"><img id="excluded-img" src="3p.png"></div>
+        <x-slot-card id="slot-host">
+          <button id="slotted-btn" slot="actions" type="button">Ação do slot</button>
+        </x-slot-card>
+      </section>
+    `;
+
+    const slotHost = document.getElementById('slot-host')!;
+    const shadow = slotHost.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<div class="wrap"><slot name="actions"></slot></div>';
+
+    const scopedElements = collectAuditableElements(document, {
+      scopeRoot: document.getElementById('target-sec')!,
+      excludedSelectors: ['.skip-third-party'],
+    });
+    const ids = scopedElements.map((el) => el.id).filter(Boolean);
+
+    expect(ids).toContain('target-sec');
+    expect(ids).toContain('slotted-btn');
+    expect(ids.filter((id) => id === 'slotted-btn')).toHaveLength(1);
+    expect(ids).not.toContain('outside-img');
+    expect(ids).not.toContain('excluded-img');
+  });
 });

@@ -1,0 +1,407 @@
+import { groupIssuesByRule } from '../exporters/report-comparison';
+import {
+  serializeReportToCsv,
+  serializeReportToHtml,
+  serializeReportToJson,
+  serializeReportToSarif,
+  triggerReportDownload,
+} from '../exporters/report-exporter';
+import {
+  AuditComparisonResult,
+  AuditIssue,
+  AuditReport,
+  BoundingBox,
+  InspectedElementSummary,
+} from '../types/audit';
+import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
+import {
+  buildComparisonBanner,
+  buildInspectorBanner,
+  buildScopeBanner,
+} from './panel-toolbar-builder';
+
+export interface IssueCardActionCallbacks {
+  onFocusTarget: (element: Element | undefined, box?: BoundingBox) => void;
+  onMuteRule: (ruleId: string) => void;
+  onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
+  isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
+  onAnnounce?: (message: string) => void;
+}
+
+function isSafeHttpsUrl(rawUrl: string | undefined): rawUrl is string {
+  return Boolean(rawUrl && /^https:\/\//i.test(rawUrl.trim()));
+}
+
+function createWcagAnchor(doc: Document, url: string): HTMLAnchorElement {
+  const link = createUiElement(doc, 'a', 'wcag-link', 'WCAG ↗');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+/**
+ * Renderiza o chip visual com a cor sugerida em `#HEX` e a razão de contraste estimada.
+ */
+export function appendColorSuggestion(
+  doc: Document,
+  parent: HTMLElement,
+  labelPrefix: string,
+  hex: string,
+  ratio?: number,
+): void {
+  const row = createUiElement(doc, 'div', 'card-desc suggested-chip');
+  const swatch = createUiElement(doc, 'span', 'color-swatch');
+  swatch.style.backgroundColor = hex;
+  const ratioText = ratio !== undefined ? ` (${ratio.toFixed(2)}:1)` : '';
+  row.appendChild(doc.createTextNode(`${labelPrefix} `));
+  row.appendChild(swatch);
+  row.appendChild(doc.createTextNode(` ${hex}${ratioText}`));
+  parent.appendChild(row);
+}
+
+function appendFixPreview(doc: Document, parent: HTMLElement, issue: AuditIssue): void {
+  if (!issue.fixExample) {
+    return;
+  }
+  const preview = createUiElement(doc, 'div', 'fix-preview');
+
+  const beforeRow = createUiElement(doc, 'div', 'fix-row fix-before');
+  beforeRow.appendChild(createUiElement(doc, 'strong', '', 'Antes: '));
+  beforeRow.appendChild(createUiElement(doc, 'code', '', issue.fixExample.before));
+
+  const afterRow = createUiElement(doc, 'div', 'fix-row fix-after');
+  afterRow.appendChild(createUiElement(doc, 'strong', '', 'Depois: '));
+  afterRow.appendChild(createUiElement(doc, 'code', '', issue.fixExample.after));
+
+  preview.appendChild(beforeRow);
+  preview.appendChild(afterRow);
+  parent.appendChild(preview);
+}
+
+/**
+ * Renderiza um botão de pré-visualização de cor sugerida na página quando houver alvo e cor `#HEX`.
+ */
+export function createColorPreviewButton(
+  doc: Document,
+  element: Element,
+  ruleId: string,
+  suggestedHex: string,
+  focusKey: string,
+  callbacks: Pick<IssueCardActionCallbacks, 'onToggleColorPreview' | 'isColorPreviewActive'>,
+): HTMLButtonElement | null {
+  if (!callbacks.onToggleColorPreview) {
+    return null;
+  }
+  const isActive = Boolean(callbacks.isColorPreviewActive?.(element, ruleId));
+  const btn = createUiElement(
+    doc,
+    'button',
+    `copy-btn ${isActive ? 'active-preview-btn' : ''}`,
+    isActive ? 'Restaurar cor' : 'Testar cor',
+  );
+  btn.type = 'button';
+  btn.setAttribute('aria-pressed', String(isActive));
+  btn.setAttribute('data-focus-key', focusKey);
+  btn.addEventListener('click', () =>
+    callbacks.onToggleColorPreview?.(element, ruleId, suggestedHex),
+  );
+  return btn;
+}
+
+/**
+ * Renderiza a lista detalhada de problemas com prévia Antes/Depois, teste de cor e silenciamento de regra.
+ */
+export function renderDetailedIssuesList(
+  doc: Document,
+  container: HTMLElement,
+  filtered: AuditIssue[],
+  callbacks: IssueCardActionCallbacks,
+): void {
+  for (const issue of filtered) {
+    const card = createUiElement(doc, 'article', `item-card severity-${issue.severity}`);
+
+    const focusBtn = createUiElement(doc, 'button', 'card-focus-btn');
+    focusBtn.type = 'button';
+    focusBtn.addEventListener('click', () => callbacks.onFocusTarget(issue.elementRef, issue.box));
+
+    const meta = createUiElement(doc, 'div', 'card-meta');
+    meta.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill pill-${issue.severity}`,
+        issue.severity === 'error' ? 'ERRO' : 'AVISO',
+      ),
+    );
+    meta.appendChild(
+      createUiElement(doc, 'span', '', `${issue.wcagCriterion} (${issue.wcagLevel})`),
+    );
+
+    focusBtn.appendChild(meta);
+    focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
+    focusBtn.appendChild(createUiElement(doc, 'div', 'card-desc', issue.description));
+    card.appendChild(focusBtn);
+
+    if (issue.snippet) {
+      card.appendChild(createUiElement(doc, 'code', 'card-snippet', issue.snippet));
+    }
+
+    card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`));
+
+    if (issue.suggestedColorHex) {
+      appendColorSuggestion(doc, card, 'Cor sugerida:', issue.suggestedColorHex);
+    }
+    appendFixPreview(doc, card, issue);
+
+    const footer = createUiElement(doc, 'div', 'card-footer');
+    footer.appendChild(createUiElement(doc, 'code', 'card-code', issue.selector));
+
+    const actions = createUiElement(doc, 'div', 'card-footer-actions');
+    if (issue.suggestedColorHex && issue.elementRef) {
+      const previewBtn = createColorPreviewButton(
+        doc,
+        issue.elementRef,
+        issue.ruleId,
+        issue.suggestedColorHex,
+        `preview-issue-${issue.id}`,
+        callbacks,
+      );
+      if (previewBtn) {
+        actions.appendChild(previewBtn);
+      }
+    }
+
+    const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
+    muteBtn.type = 'button';
+    muteBtn.setAttribute('aria-label', `Silenciar regra ${issue.ruleId}`);
+    muteBtn.addEventListener('click', () => callbacks.onMuteRule(issue.ruleId));
+    actions.appendChild(muteBtn);
+
+    const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        copyBtn,
+        issue.selector,
+        'Copiar seletor',
+        'Seletor copiado para a área de transferência.',
+        callbacks.onAnnounce,
+      ),
+    );
+    actions.appendChild(copyBtn);
+
+    if (isSafeHttpsUrl(issue.wcagUrl)) {
+      actions.appendChild(createWcagAnchor(doc, issue.wcagUrl));
+    }
+
+    footer.appendChild(actions);
+    card.appendChild(footer);
+    container.appendChild(card);
+  }
+}
+
+/**
+ * Renderiza a lista de problemas agrupada por `ruleId`, com chips clicáveis de localização e silenciamento.
+ */
+export function renderGroupedIssuesList(
+  doc: Document,
+  container: HTMLElement,
+  filtered: AuditIssue[],
+  callbacks: IssueCardActionCallbacks,
+): void {
+  const buckets = groupIssuesByRule(filtered);
+  for (const bucket of buckets) {
+    const card = createUiElement(doc, 'article', `item-card severity-${bucket.severity}`);
+
+    const meta = createUiElement(doc, 'div', 'card-meta');
+    const leftGroup = createUiElement(doc, 'div', 'card-meta-badges');
+    leftGroup.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill pill-${bucket.severity}`,
+        bucket.severity === 'error' ? 'ERRO' : 'AVISO',
+      ),
+    );
+    leftGroup.appendChild(
+      createUiElement(doc, 'span', 'pill pill-count', `${bucket.issues.length}×`),
+    );
+    meta.appendChild(leftGroup);
+
+    const rightGroup = createUiElement(doc, 'div', 'card-meta-badges');
+    rightGroup.appendChild(
+      createUiElement(doc, 'span', '', `${bucket.wcagCriterion} (${bucket.wcagLevel})`),
+    );
+
+    const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
+    muteBtn.type = 'button';
+    muteBtn.setAttribute('aria-label', `Silenciar regra ${bucket.ruleId}`);
+    muteBtn.addEventListener('click', () => callbacks.onMuteRule(bucket.ruleId));
+    rightGroup.appendChild(muteBtn);
+
+    if (isSafeHttpsUrl(bucket.wcagUrl)) {
+      rightGroup.appendChild(createWcagAnchor(doc, bucket.wcagUrl));
+    }
+    meta.appendChild(rightGroup);
+
+    card.appendChild(meta);
+    card.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
+    card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${bucket.recommendation}`));
+
+    const sampleIssue = bucket.issues[0];
+    if (sampleIssue) {
+      appendFixPreview(doc, card, sampleIssue);
+    }
+
+    const chips = createUiElement(doc, 'div', 'selector-chips');
+    for (const item of bucket.issues) {
+      const chip = createUiElement(doc, 'button', 'selector-chip', item.selector);
+      chip.type = 'button';
+      chip.title = 'Localizar este elemento na página';
+      chip.addEventListener('click', () => callbacks.onFocusTarget(item.elementRef, item.box));
+      chips.appendChild(chip);
+    }
+
+    card.appendChild(chips);
+    container.appendChild(card);
+  }
+}
+
+export type ReportExportFormat = 'html' | 'csv' | 'json' | 'sarif';
+
+const EXPORT_MIME_TYPES: Record<ReportExportFormat, string> = {
+  html: 'text/html;charset=utf-8',
+  csv: 'text/csv;charset=utf-8',
+  json: 'application/json;charset=utf-8',
+  sarif: 'application/sarif+json;charset=utf-8',
+};
+
+/**
+ * Serializa e dispara o download local do relatório no formato solicitado.
+ */
+export function exportPanelReportArtifact(
+  doc: Document,
+  report: AuditReport,
+  format: ReportExportFormat,
+): void {
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  const filename = `acessibilidade-wcag-${stamp}.${format}`;
+  const content =
+    format === 'html'
+      ? serializeReportToHtml(report)
+      : format === 'csv'
+        ? serializeReportToCsv(report)
+        : format === 'sarif'
+          ? serializeReportToSarif(report)
+          : serializeReportToJson(report);
+  triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
+}
+
+export interface PanelHeaderElements {
+  headerEl: HTMLElement;
+  dockBtn: HTMLButtonElement;
+  minimizeBtn: HTMLButtonElement;
+}
+
+/**
+ * Constrói o cabeçalho do painel com título v1.10 e botões de posição, minimizar e fechar.
+ */
+export function buildPanelHeader(
+  doc: Document,
+  onToggleDock: () => void,
+  onToggleMinimize: () => void,
+  onClose: () => void,
+): PanelHeaderElements {
+  const headerEl = createUiElement(doc, 'div', 'panel-header');
+  const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
+  titleGroup.appendChild(
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG A/AA + Linguagem v1.10'),
+  );
+  titleGroup.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      'panel-subtitle',
+      'Teclado · Contraste · Leitor · Linguagem · Manual',
+    ),
+  );
+
+  const actions = createUiElement(doc, 'div', 'header-actions');
+  const dockBtn = createUiElement(doc, 'button', 'icon-btn', '⇄');
+  dockBtn.type = 'button';
+  dockBtn.title = 'Alternar posição do painel';
+  dockBtn.setAttribute('data-focus-key', 'panel-dock');
+  dockBtn.addEventListener('click', onToggleDock);
+
+  const minimizeBtn = createUiElement(doc, 'button', 'icon-btn', '–');
+  minimizeBtn.type = 'button';
+  minimizeBtn.title = 'Minimizar ou expandir painel';
+  minimizeBtn.setAttribute('aria-label', 'Minimizar ou expandir painel');
+  minimizeBtn.setAttribute('aria-expanded', 'true');
+  minimizeBtn.setAttribute('data-focus-key', 'panel-minimize');
+  minimizeBtn.addEventListener('click', onToggleMinimize);
+
+  const closeBtn = createUiElement(doc, 'button', 'icon-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.title = 'Fechar validador (Shift+Esc)';
+  closeBtn.setAttribute('aria-label', 'Fechar validador');
+  closeBtn.addEventListener('click', onClose);
+
+  actions.append(dockBtn, minimizeBtn, closeBtn);
+  headerEl.append(titleGroup, actions);
+  return { headerEl, dockBtn, minimizeBtn };
+}
+
+/**
+ * Constrói a barra de resumo superior de aprovação ou reprovação no painel.
+ */
+export function buildPanelStatusStrip(doc: Document, report: AuditReport): HTMLElement {
+  const { summary } = report;
+  const passed = summary.meetsMinimumWcagAPlusContrast;
+  const strip = createUiElement(doc, 'div', `status-strip ${passed ? 'pass' : 'fail'}`);
+  strip.textContent = passed
+    ? `Aprovado no critério mínimo (${summary.warningCount} aviso(s))`
+    : `Reprovado: ${summary.errorCount} erro(s) e ${summary.warningCount} aviso(s)`;
+  return strip;
+}
+
+export interface TopBannersContext {
+  report: AuditReport;
+  inspectedSummary: InspectedElementSummary | null;
+  comparisonResult: AuditComparisonResult | null;
+  comparisonError: string | null;
+  onClearScope: () => void;
+  onScopeToInspected: (element: Element) => void;
+  onClearInspected: () => void;
+  onClearComparison: () => void;
+  onAnnounce: (msg: string) => void;
+}
+
+/**
+ * Insere os banners de escopo ativo, elemento inspecionado e comparação JSON no topo do painel.
+ */
+export function appendPanelTopBanners(
+  doc: Document,
+  bodyEl: HTMLElement,
+  ctx: TopBannersContext,
+): void {
+  if (ctx.report.scopedSelector) {
+    bodyEl.appendChild(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
+  }
+  if (ctx.inspectedSummary) {
+    bodyEl.appendChild(
+      buildInspectorBanner(doc, ctx.inspectedSummary, {
+        onScopeToElement: ctx.onScopeToInspected,
+        onClear: ctx.onClearInspected,
+        onAnnounce: ctx.onAnnounce,
+      }),
+    );
+  }
+  if (ctx.comparisonError || ctx.comparisonResult) {
+    bodyEl.appendChild(
+      buildComparisonBanner(doc, ctx.comparisonResult, ctx.comparisonError, ctx.onClearComparison),
+    );
+  }
+}

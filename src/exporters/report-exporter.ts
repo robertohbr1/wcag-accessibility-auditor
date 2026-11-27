@@ -1,5 +1,8 @@
 import { AuditReport } from '../types/audit';
 import { buildInteractiveHtmlReport } from './report-html-template';
+import { serializeReportToSarif } from './sarif-exporter';
+
+export { serializeReportToSarif };
 
 function escapeCsvCell(raw: string): string {
   const normalized = raw.replace(/\r?\n/g, ' ');
@@ -26,6 +29,13 @@ export function serializeReportToJson(report: AuditReport): string {
         }
       : {}),
     ...(report.manualChecklist ? { manualChecklist: report.manualChecklist } : {}),
+    ...(report.plainLanguageFindings
+      ? {
+          plainLanguageFindings: report.plainLanguageFindings.map(
+            ({ elementRef: _ref, ...rest }) => rest,
+          ),
+        }
+      : {}),
   };
 
   return JSON.stringify(cleanPayload, null, 2);
@@ -72,8 +82,53 @@ export function serializeReportToCsv(report: AuditReport): string {
     ].join(';');
   });
 
+  let csvBody = [header, ...rows].join('\r\n');
+  if (report.manualChecklist && report.manualChecklist.length > 0) {
+    const manualHeader = [
+      'Checklist_Manual_ID',
+      'Criterio_WCAG',
+      'Nivel',
+      'Status',
+      'Titulo',
+      'Observacoes',
+    ].join(';');
+    const manualRows = report.manualChecklist.map((item) =>
+      [
+        escapeCsvCell(item.id),
+        escapeCsvCell(item.wcagCriterion),
+        escapeCsvCell(item.wcagLevel),
+        escapeCsvCell(item.status),
+        escapeCsvCell(item.title),
+        escapeCsvCell(item.notes),
+      ].join(';'),
+    );
+    csvBody += `\r\n\r\n${[manualHeader, ...manualRows].join('\r\n')}`;
+  }
+
+  if (report.plainLanguageFindings && report.plainLanguageFindings.length > 0) {
+    const langHeader = [
+      'Linguagem_ID',
+      'Tipo',
+      'Motivos',
+      'Versao_Atual',
+      'Versao_Sugerida',
+      'Seletor_CSS',
+    ].join(';');
+    const langRows = report.plainLanguageFindings.map((item) =>
+      [
+        escapeCsvCell(item.id),
+        escapeCsvCell(item.kind),
+        escapeCsvCell(item.reasons.join(' | ')),
+        escapeCsvCell(item.currentText),
+        escapeCsvCell(item.suggestedText),
+        escapeCsvCell(item.selector),
+      ].join(';'),
+    );
+    csvBody += `\r\n\r\n${[langHeader, ...langRows].join('\r\n')}`;
+  }
+
   // BOM UTF-8 (\uFEFF) garante acentuação correta ao abrir direto no Excel corporativo em PT-BR
-  return `\uFEFF${[header, ...rows].join('\r\n')}`;
+  return `\uFEFF${csvBody}`;
 }
 
 /**

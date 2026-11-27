@@ -41,4 +41,18 @@ describe('non-text-contrast-rule', () => {
     expect(iconIssues[0].suggestedColorHex).toMatch(/^#[0-9A-F]{6}$/);
     expect(iconIssues[0].fixExample?.after).toContain('fill:');
   });
+
+  it('still validates aria-hidden="true" SVG icon contrast in icon-only buttons with aria-label', () => {
+    document.body.innerHTML = `
+      <button id="icon-only-btn" type="button" aria-label="Fechar" style="background-color: #ffffff;">
+        <svg id="icon-only-svg" aria-hidden="true" style="fill: #cbd5e1;"></svg>
+      </button>
+    `;
+
+    const result = analyzePageContrast(document, window);
+    const iconIssues = result.issues.filter((i) => i.ruleId === 'non-text-contrast-icon');
+
+    expect(iconIssues).toHaveLength(1);
+    expect(iconIssues[0].selector).toBe('#icon-only-svg');
+  });
 });

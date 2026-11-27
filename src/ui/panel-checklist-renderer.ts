@@ -1,5 +1,6 @@
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { BoundingBox, LinearReadingNode, ManualCheckItem, ManualCheckStatus } from '../types/audit';
+import { createUiElement } from './panel-filter-bar';
 
 export type LinearFlowFilter = 'components' | 'linear-all' | 'linear-hidden';
 
@@ -11,22 +12,6 @@ export type ManualItemUpdateHandler = (
   nextNotes: string,
   shouldRerender: boolean,
 ) => void;
-
-function createEl<K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const el = doc.createElement(tag);
-  if (className) {
-    el.className = className;
-  }
-  if (text !== undefined) {
-    el.textContent = text;
-  }
-  return el;
-}
 
 /**
  * Renderiza o fluxo linear sequencial da página diferenciando itens falados e blocos `aria-hidden="true"`.
@@ -43,7 +28,7 @@ export function renderLinearReadingContent(
 
   if (filtered.length === 0) {
     container.appendChild(
-      createEl(
+      createUiElement(
         doc,
         'div',
         'empty-state',
@@ -57,7 +42,7 @@ export function renderLinearReadingContent(
 
   for (const node of filtered) {
     const isHidden = node.status === 'aria-hidden';
-    const card = createEl(
+    const card = createUiElement(
       doc,
       'button',
       `item-card ${isHidden ? 'severity-warning' : 'severity-ok'}`,
@@ -65,20 +50,22 @@ export function renderLinearReadingContent(
     card.type = 'button';
     card.addEventListener('click', () => onFocusTarget(node.elementRef, node.box));
 
-    const meta = createEl(doc, 'div', 'card-meta');
+    const meta = createUiElement(doc, 'div', 'card-meta');
     meta.appendChild(
-      createEl(
+      createUiElement(
         doc,
         'span',
         `pill ${isHidden ? 'pill-hidden' : 'pill-ok'}`,
         isHidden ? 'SILENCIADO (aria-hidden)' : 'FALADO',
       ),
     );
-    meta.appendChild(createEl(doc, 'span', '', `#${node.order} ${node.kind} · role=${node.role}`));
+    meta.appendChild(
+      createUiElement(doc, 'span', '', `#${node.order} ${node.kind} · role=${node.role}`),
+    );
 
     card.appendChild(meta);
-    card.appendChild(createEl(doc, 'div', 'card-title', node.text));
-    card.appendChild(createEl(doc, 'code', 'card-code', node.selector));
+    card.appendChild(createUiElement(doc, 'div', 'card-title', node.text));
+    card.appendChild(createUiElement(doc, 'code', 'card-code', node.selector));
     container.appendChild(card);
   }
 }
@@ -113,37 +100,41 @@ export function renderManualChecklistTab(
   onUpdateItem: ManualItemUpdateHandler,
 ): void {
   const summary = summarizeManualChecklist(items);
-  const summaryBar = createEl(doc, 'div', 'checklist-summary');
-  summaryBar.appendChild(createEl(doc, 'span', 'pill pill-ok', `OK: ${summary.passed}`));
-  summaryBar.appendChild(createEl(doc, 'span', 'pill pill-error', `Falhas: ${summary.failed}`));
-  summaryBar.appendChild(createEl(doc, 'span', 'pill pill-count', `N/A: ${summary.notApplicable}`));
+  const summaryBar = createUiElement(doc, 'div', 'checklist-summary');
+  summaryBar.appendChild(createUiElement(doc, 'span', 'pill pill-ok', `OK: ${summary.passed}`));
   summaryBar.appendChild(
-    createEl(doc, 'span', 'pill pill-warning', `Pendentes: ${summary.pending}`),
+    createUiElement(doc, 'span', 'pill pill-error', `Falhas: ${summary.failed}`),
+  );
+  summaryBar.appendChild(
+    createUiElement(doc, 'span', 'pill pill-count', `N/A: ${summary.notApplicable}`),
+  );
+  summaryBar.appendChild(
+    createUiElement(doc, 'span', 'pill pill-warning', `Pendentes: ${summary.pending}`),
   );
   container.appendChild(summaryBar);
 
   for (const item of items) {
-    const card = createEl(
+    const card = createUiElement(
       doc,
       'article',
       `item-card checklist-card ${resolveChecklistCardClass(item.status)}`,
     );
 
-    const meta = createEl(doc, 'div', 'card-meta');
+    const meta = createUiElement(doc, 'div', 'card-meta');
     meta.appendChild(
-      createEl(doc, 'span', 'pill pill-count', `${item.wcagCriterion} (${item.wcagLevel})`),
+      createUiElement(doc, 'span', 'pill pill-count', `${item.wcagCriterion} (${item.wcagLevel})`),
     );
     const activeLabel =
       STATUS_BUTTON_OPTIONS.find((opt) => opt.status === item.status)?.label || item.status;
-    meta.appendChild(createEl(doc, 'span', '', activeLabel));
+    meta.appendChild(createUiElement(doc, 'span', '', activeLabel));
 
     card.appendChild(meta);
-    card.appendChild(createEl(doc, 'div', 'card-title', item.title));
-    card.appendChild(createEl(doc, 'div', 'card-desc', item.guidance));
+    card.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
+    card.appendChild(createUiElement(doc, 'div', 'card-desc', item.guidance));
 
-    const btnGroup = createEl(doc, 'div', 'status-btn-group');
+    const btnGroup = createUiElement(doc, 'div', 'status-btn-group');
     for (const opt of STATUS_BUTTON_OPTIONS) {
-      const btn = createEl(
+      const btn = createUiElement(
         doc,
         'button',
         `status-btn ${item.status === opt.status ? 'active' : ''}`,
@@ -151,16 +142,18 @@ export function renderManualChecklistTab(
       );
       btn.type = 'button';
       btn.setAttribute('aria-pressed', String(item.status === opt.status));
+      btn.setAttribute('data-focus-key', `manual-${item.id}-${opt.status}`);
       btn.addEventListener('click', () => onUpdateItem(item.id, opt.status, item.notes, true));
       btnGroup.appendChild(btn);
     }
     card.appendChild(btnGroup);
 
-    const notesArea = createEl(doc, 'textarea', 'checklist-notes');
+    const notesArea = createUiElement(doc, 'textarea', 'checklist-notes');
     notesArea.rows = 2;
     notesArea.placeholder = 'Observações / evidências manuais...';
     notesArea.value = item.notes;
     notesArea.setAttribute('aria-label', `Observações para ${item.title}`);
+    notesArea.setAttribute('data-focus-key', `manual-notes-${item.id}`);
     notesArea.addEventListener('input', () =>
       onUpdateItem(item.id, item.status, notesArea.value, false),
     );

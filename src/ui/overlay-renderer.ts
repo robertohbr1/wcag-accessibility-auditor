@@ -1,5 +1,10 @@
 import { getElementBoundingBox } from '../dom/element-inspector';
-import { AuditReport, BoundingBox, OverlayVisibilityState } from '../types/audit';
+import {
+  AuditReport,
+  BoundingBox,
+  OverlayVisibilityState,
+  TextSpacingClipEntry,
+} from '../types/audit';
 
 function createOverlayElement(
   doc: Document,
@@ -128,6 +133,10 @@ export class VisualOverlayRenderer {
   private readonly win: Window;
   private readonly viewport: HTMLElement;
   private readonly canvas: HTMLElement;
+  private readonly auditLayer: HTMLElement;
+  private readonly clippedLayer: HTMLElement;
+  private readonly liveFocusLayer: HTMLElement;
+  private readonly hoverLayer: HTMLElement;
   private spotlightElement: Element | null = null;
 
   constructor(doc: Document, win: Window, shadowRoot: ShadowRoot) {
@@ -135,6 +144,11 @@ export class VisualOverlayRenderer {
     this.win = win;
     this.viewport = createOverlayElement(doc, 'div', 'overlay-viewport');
     this.canvas = createOverlayElement(doc, 'div', 'overlay-canvas');
+    this.auditLayer = createOverlayElement(doc, 'div', 'overlay-layer');
+    this.clippedLayer = createOverlayElement(doc, 'div', 'overlay-layer');
+    this.liveFocusLayer = createOverlayElement(doc, 'div', 'overlay-layer');
+    this.hoverLayer = createOverlayElement(doc, 'div', 'overlay-layer');
+    this.canvas.append(this.auditLayer, this.clippedLayer, this.liveFocusLayer, this.hoverLayer);
     this.viewport.appendChild(this.canvas);
     shadowRoot.appendChild(this.viewport);
     this.syncScrollOffset();
@@ -153,22 +167,78 @@ export class VisualOverlayRenderer {
    * Desenha as camadas visuais ativas (ordem de Tab, caixas de erro e balões de leitor de tela).
    */
   public render(report: AuditReport, visibility: OverlayVisibilityState): void {
-    this.canvas.innerHTML = '';
+    this.auditLayer.innerHTML = '';
 
     if (visibility.showIssueHighlights) {
-      renderIssueBoxes(this.doc, this.canvas, report);
+      renderIssueBoxes(this.doc, this.auditLayer, report);
     }
     if (visibility.showKeyboardOrder) {
-      renderKeyboardTrack(this.doc, this.canvas, report);
+      renderKeyboardTrack(this.doc, this.auditLayer, report);
     }
     if (visibility.showScreenReaderBadges) {
-      renderScreenReaderBadges(this.doc, this.canvas, report);
+      renderScreenReaderBadges(this.doc, this.auditLayer, report);
     }
     if (visibility.showLandmarksAndHeadings) {
-      renderLandmarksAndHeadings(this.doc, this.canvas, report);
+      renderLandmarksAndHeadings(this.doc, this.auditLayer, report);
     }
     if (this.spotlightElement) {
       this.appendSpotlightBox(getElementBoundingBox(this.spotlightElement, this.win));
+    }
+  }
+
+  /**
+   * Destaca uma caixa temporária sob o cursor durante o modo conta-gotas (`ElementPicker`).
+   */
+  public highlightHoverBox(box: BoundingBox | null): void {
+    this.hoverLayer.innerHTML = '';
+    if (!box || (box.width === 0 && box.height === 0)) {
+      return;
+    }
+    const hoverEl = createOverlayElement(this.doc, 'div', 'hover-box');
+    hoverEl.style.left = `${box.left}px`;
+    hoverEl.style.top = `${box.top}px`;
+    hoverEl.style.width = `${Math.max(box.width, 16)}px`;
+    hoverEl.style.height = `${Math.max(box.height, 16)}px`;
+    this.hoverLayer.appendChild(hoverEl);
+  }
+
+  /**
+   * Destaca em tempo real o elemento atualmente focado durante a navegação com `Tab`.
+   */
+  public highlightLiveFocus(element: Element | null): void {
+    this.liveFocusLayer.innerHTML = '';
+    if (!element) {
+      return;
+    }
+    const box = getElementBoundingBox(element, this.win);
+    if (box.width === 0 && box.height === 0) {
+      return;
+    }
+    const ring = createOverlayElement(this.doc, 'div', 'live-focus-ring');
+    ring.style.left = `${Math.max(0, box.left - 3)}px`;
+    ring.style.top = `${Math.max(0, box.top - 3)}px`;
+    ring.style.width = `${Math.max(box.width + 6, 20)}px`;
+    ring.style.height = `${Math.max(box.height + 6, 20)}px`;
+    this.liveFocusLayer.appendChild(ring);
+  }
+
+  /**
+   * Destaca containers cujo conteúdo foi recortado durante a simulação WCAG 1.4.12 (Espaçamento de Texto).
+   */
+  public highlightClippedElements(entries: TextSpacingClipEntry[]): void {
+    this.clippedLayer.innerHTML = '';
+    for (const entry of entries) {
+      const box = entry.box;
+      if (box.width === 0 && box.height === 0) {
+        continue;
+      }
+      const wrapper = createOverlayElement(this.doc, 'div', 'clip-box');
+      wrapper.style.left = `${box.left}px`;
+      wrapper.style.top = `${box.top}px`;
+      wrapper.style.width = `${Math.max(box.width, 16)}px`;
+      wrapper.style.height = `${Math.max(box.height, 16)}px`;
+      wrapper.appendChild(createOverlayElement(this.doc, 'span', 'clip-tag', '1.4.12 Recorte'));
+      this.clippedLayer.appendChild(wrapper);
     }
   }
 
@@ -181,7 +251,7 @@ export class VisualOverlayRenderer {
       this.spotlightElement = element;
     }
 
-    const existing = this.canvas.querySelector('.spotlight-ring');
+    const existing = this.auditLayer.querySelector('.spotlight-ring');
     if (existing) {
       existing.remove();
     }
@@ -199,6 +269,6 @@ export class VisualOverlayRenderer {
     ring.style.top = `${Math.max(0, box.top - 4)}px`;
     ring.style.width = `${Math.max(box.width + 8, 24)}px`;
     ring.style.height = `${Math.max(box.height + 8, 24)}px`;
-    this.canvas.appendChild(ring);
+    this.auditLayer.appendChild(ring);
   }
 }

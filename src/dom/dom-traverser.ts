@@ -2,6 +2,11 @@ import { AUDITOR_HOST_ID } from '../types/audit';
 
 const MAX_BOUNDARY_DEPTH = 6;
 
+export interface CollectElementsOptions {
+  scopeRoot?: Element;
+  excludedSelectors?: string[];
+}
+
 /**
  * Verifica de forma segura entre Realms (Node/JSDOM/iframes) se um nó é um `Element`.
  */
@@ -16,6 +21,30 @@ export function isShadowRootNode(node: Node | null): node is ShadowRoot {
   return Boolean(
     node && node.nodeType === 11 && 'host' in node && isElementNode((node as ShadowRoot).host),
   );
+}
+
+function isSelfOrAncestorAuditorHost(element: Element): boolean {
+  let current: Element | null = element;
+  while (current !== null) {
+    if (current.id === AUDITOR_HOST_ID) {
+      return true;
+    }
+    current = getComposedParentElement(current);
+  }
+  return false;
+}
+
+function matchesExcludedSelectors(element: Element, selectors: string[]): boolean {
+  for (const selector of selectors) {
+    try {
+      if (element.matches(selector)) {
+        return true;
+      }
+    } catch {
+      // Ignora seletor CSS inválido fornecido externamente
+    }
+  }
+  return false;
 }
 
 function tryReadIframeBody(
@@ -37,40 +66,97 @@ function tryReadIframeBody(
 
 /**
  * Coleta todos os elementos auditáveis em ordem de leitura DOM, entrando em Shadow DOM aberto
- * e em `<iframe>` de mesma origem até profundidade máxima de 6 fronteiras.
+ * (incluindo nós distribuídos por `<slot>`) e em `<iframe>` de mesma origem até profundidade máxima de 6 fronteiras.
  */
-export function collectAuditableElements(doc: Document): Element[] {
-  if (!doc.body) {
+export function collectAuditableElements(
+  doc: Document,
+  options?: CollectElementsOptions,
+): Element[] {
+  if (!doc.body && !options?.scopeRoot) {
     return [];
   }
 
   const collected: Element[] = [];
   const visitedDocs = new Set<Document>([doc]);
+  const visitedElements = new Set<Element>();
+  const excludedSelectors = (options?.excludedSelectors || [])
+    .map((sel) => sel.trim())
+    .filter(Boolean);
 
-  const walk = (container: Element | ShadowRoot, boundaryDepth: number): void => {
-    for (const child of Array.from(container.children)) {
-      if (child.id === AUDITOR_HOST_ID) {
-        continue;
+  const visitElement = (element: Element, boundaryDepth: number, inShadowRoot: boolean): void => {
+    if (
+      element.id === AUDITOR_HOST_ID ||
+      visitedElements.has(element) ||
+      matchesExcludedSelectors(element, excludedSelectors)
+    ) {
+      return;
+    }
+
+    visitedElements.add(element);
+    collected.push(element);
+
+    if (element.shadowRoot && boundaryDepth < MAX_BOUNDARY_DEPTH) {
+      walkContainer(element.shadowRoot, boundaryDepth + 1, true);
+    }
+
+    if (element.tagName.toLowerCase() === 'iframe' && boundaryDepth < MAX_BOUNDARY_DEPTH) {
+      const frameBody = tryReadIframeBody(element as HTMLIFrameElement, visitedDocs);
+      if (frameBody) {
+        walkContainer(frameBody, boundaryDepth + 1, false);
       }
-      collected.push(child);
+    }
 
-      if (child.shadowRoot && boundaryDepth < MAX_BOUNDARY_DEPTH) {
-        walk(child.shadowRoot, boundaryDepth + 1);
-      }
-
-      if (child.tagName.toLowerCase() === 'iframe' && boundaryDepth < MAX_BOUNDARY_DEPTH) {
-        const frameBody = tryReadIframeBody(child as HTMLIFrameElement, visitedDocs);
-        if (frameBody) {
-          walk(frameBody, boundaryDepth + 1);
+    if (inShadowRoot && element.tagName.toLowerCase() === 'slot') {
+      const slotEl = element as HTMLSlotElement;
+      if (typeof slotEl.assignedElements === 'function') {
+        const assigned = slotEl.assignedElements({ flatten: true });
+        if (assigned.length > 0) {
+          for (const assignedEl of assigned) {
+            visitElement(assignedEl, boundaryDepth, false);
+          }
+          return;
         }
       }
+    }
 
-      walk(child, boundaryDepth);
+    walkContainer(element, boundaryDepth, inShadowRoot);
+  };
+
+  const walkContainer = (
+    container: Element | ShadowRoot,
+    boundaryDepth: number,
+    inShadowRoot: boolean,
+  ): void => {
+    for (const child of Array.from(container.children)) {
+      visitElement(child, boundaryDepth, inShadowRoot);
     }
   };
 
-  walk(doc.body, 0);
+  if (options?.scopeRoot) {
+    if (!isSelfOrAncestorAuditorHost(options.scopeRoot)) {
+      visitElement(options.scopeRoot, 0, false);
+    }
+    return collected;
+  }
+
+  if (doc.body) {
+    walkContainer(doc.body, 0, false);
+  }
   return collected;
+}
+
+/**
+ * Indica se o elemento ou algum ancestral composto possui o atributo `inert`.
+ */
+export function isInertElement(element: Element): boolean {
+  let current: Element | null = element;
+  while (current !== null) {
+    if (current.hasAttribute('inert')) {
+      return true;
+    }
+    current = getComposedParentElement(current);
+  }
+  return false;
 }
 
 /**
