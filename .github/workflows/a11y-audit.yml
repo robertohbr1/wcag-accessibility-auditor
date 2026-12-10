@@ -1,0 +1,50 @@
+name: Accessibility Audit CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  a11y-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Build bundles and rule catalog
+        run: npm run build
+
+      - name: Audit portal artifact and generate SARIF/HTML/VPAT
+        run: |
+          npm run audit:file -- ./dist/index.html \
+            --max-errors 25 \
+            --out-html ./dist/portal-audit.html \
+            --out-sarif ./dist/portal-audit.sarif \
+            --out-vpat ./dist/portal-audit.vpat.md
+
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-reports
+          path: |
+            dist/portal-audit.html
+            dist/portal-audit.sarif
+            dist/portal-audit.vpat.md
+            dist/rule-catalog.md

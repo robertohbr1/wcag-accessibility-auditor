@@ -81,6 +81,46 @@ const DEFAULT_MANUAL_ITEMS: ReadonlyArray<Omit<ManualCheckItem, 'status' | 'note
     guidance:
       'Ative os modos Protanopia/Deuteranopia/Acromatopsia no painel e confirme que erros, gráficos e status continuam legíveis por texto ou ícone.',
   },
+  {
+    id: 'manual-multiple-ways',
+    wcagCriterion: '2.4.5',
+    wcagLevel: 'AA',
+    title: 'Múltiplas formas de localizar páginas',
+    guidance:
+      'Confirme que há mais de um caminho para chegar às páginas do sistema (ex.: menu principal + busca interna ou mapa do site).',
+  },
+  {
+    id: 'manual-consistent-nav',
+    wcagCriterion: '3.2.3',
+    wcagLevel: 'AA',
+    title: 'Navegação consistente entre páginas',
+    guidance:
+      'Verifique se os links de menu, cabeçalho e rodapé mantêm a mesma ordem relativa nas diferentes telas do sistema.',
+  },
+  {
+    id: 'manual-consistent-id',
+    wcagCriterion: '3.2.4',
+    wcagLevel: 'AA',
+    title: 'Identificação consistente de componentes',
+    guidance:
+      'Confirme que botões, ícones e ações com a mesma função (ex.: Buscar, Imprimir, Salvar) usam rótulos consistentes em todo o fluxo.',
+  },
+  {
+    id: 'manual-consistent-help',
+    wcagCriterion: '3.2.6',
+    wcagLevel: 'A',
+    title: 'Ajuda disponível no mesmo local',
+    guidance:
+      'Quando houver suporte, FAQ ou chat, valide se o acesso permanece no mesmo posicionamento relativo entre telas.',
+  },
+  {
+    id: 'manual-auth-redundant',
+    wcagCriterion: '3.3.7 / 3.3.8',
+    wcagLevel: 'AA',
+    title: 'Entrada não redundante e autenticação sem barreira cognitiva',
+    guidance:
+      'Verifique se o fluxo reaproveita dados já digitados (3.3.7) e permite colar senhas, passkeys ou 2FA sem quebra-cabeças (3.3.8).',
+  },
 ];
 
 /**

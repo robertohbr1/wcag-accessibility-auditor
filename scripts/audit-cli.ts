@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { computeAuditTrend } from '../src/analyzers/audit-score';
 import {
   AuditConfigFile,
   mergeAuditConfig,
@@ -14,14 +15,17 @@ import {
   evaluateAuditGate,
   formatCiSummary,
 } from '../src/analyzers/ci-gate';
+import { formatRuleCatalogMarkdown, serializeRuleCatalogJson } from '../src/analyzers/rule-catalog';
 import { compareAuditReports, parseAuditReportJson } from '../src/exporters/report-comparison';
 import {
   serializeReportToCsv,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
+  serializeReportToVpatMarkdown,
 } from '../src/exporters/report-exporter';
 import { AuditReport } from '../src/types/audit';
+import { crawlSiteUrls } from './url-crawler';
 
 export interface ParsedAuditCommand {
   mode: 'audit';
@@ -32,12 +36,14 @@ export interface ParsedAuditCommand {
   ignoredRuleIds: string[];
   excludedSelectors?: string[];
   baselinePath?: string;
+  updateBaselinePath?: string;
   configPath?: string;
   failOnNew: boolean;
   outHtml?: string;
   outJson?: string;
   outCsv?: string;
   outSarif?: string;
+  outVpat?: string;
 }
 
 export interface ParsedCompareCommand {
@@ -47,7 +53,34 @@ export interface ParsedCompareCommand {
   failOnNew: boolean;
 }
 
-export type ParsedCliCommand = ParsedAuditCommand | ParsedCompareCommand;
+export interface ParsedCrawlCommand {
+  mode: 'crawl';
+  startUrl: string;
+  maxPages: number;
+  maxDepth: number;
+  maxErrors: number;
+  ignoredRuleIds: string[];
+  outJson?: string;
+  outVpat?: string;
+}
+
+export interface ParsedTrendCommand {
+  mode: 'trend';
+  reportPaths: string[];
+}
+
+export interface ParsedCatalogCommand {
+  mode: 'catalog';
+  outMd?: string;
+  outJson?: string;
+}
+
+export type ParsedCliCommand =
+  | ParsedAuditCommand
+  | ParsedCompareCommand
+  | ParsedCrawlCommand
+  | ParsedTrendCommand
+  | ParsedCatalogCommand;
 
 function requireFlagValue(argv: string[], index: number, flag: string): string {
   const next = argv[index + 1];
@@ -96,17 +129,125 @@ function parseCompareArgs(rest: string[]): ParsedCompareCommand {
   };
 }
 
+function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
+  let startUrl = '';
+  let maxPages = 10;
+  let maxDepth = 2;
+  let maxErrors = 0;
+  let ignoredRuleIds: string[] = [];
+  let outJson: string | undefined;
+  let outVpat: string | undefined;
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (!arg.startsWith('--') && !startUrl) {
+      startUrl = arg;
+      continue;
+    }
+    if (arg === '--max-pages') {
+      maxPages = Math.max(1, parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg));
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-depth') {
+      maxDepth = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-errors') {
+      maxErrors = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--ignore-rules') {
+      ignoredRuleIds = requireFlagValue(rest, i, arg)
+        .split(',')
+        .map((r) => r.trim())
+        .filter(Boolean);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-json') {
+      outJson = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-vpat') {
+      outVpat = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Unknown crawl option "${arg}".`);
+  }
+
+  if (!startUrl) {
+    throw new Error('Missing target URL. Expected "crawl <https://...> [options]".');
+  }
+
+  return {
+    mode: 'crawl',
+    startUrl,
+    maxPages,
+    maxDepth,
+    maxErrors,
+    ignoredRuleIds,
+    ...(outJson ? { outJson } : {}),
+    ...(outVpat ? { outVpat } : {}),
+  };
+}
+
+function parseTrendArgs(rest: string[]): ParsedTrendCommand {
+  const reportPaths = rest.filter((arg) => !arg.startsWith('--'));
+  if (reportPaths.length < 2) {
+    throw new Error('Expected at least 2 JSON report paths for "trend <r1.json> <r2.json>".');
+  }
+  return { mode: 'trend', reportPaths };
+}
+
+function parseCatalogArgs(rest: string[]): ParsedCatalogCommand {
+  let outMd: string | undefined;
+  let outJson: string | undefined;
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (arg === '--out-md') {
+      outMd = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-json') {
+      outJson = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Unknown catalog option "${arg}".`);
+  }
+  return {
+    mode: 'catalog',
+    ...(outMd ? { outMd } : {}),
+    ...(outJson ? { outJson } : {}),
+  };
+}
+
 /**
- * Faz o parsing e valida os argumentos de linha de comando para `audit` ou `compare`.
+ * Faz o parsing e valida os argumentos de linha de comando para `audit`, `compare`, `crawl`, `trend` ou `catalog`.
  */
 export function parseCliArgs(argv: string[]): ParsedCliCommand {
   const subcommand = argv[0];
   if (subcommand === 'compare') {
     return parseCompareArgs(argv.slice(1));
   }
+  if (subcommand === 'crawl') {
+    return parseCrawlArgs(argv.slice(1));
+  }
+  if (subcommand === 'trend') {
+    return parseTrendArgs(argv.slice(1));
+  }
+  if (subcommand === 'catalog') {
+    return parseCatalogArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit <file.html> [options]" or "compare <baseline.json> <current.json>".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", or "catalog".`,
     );
   }
 
@@ -118,12 +259,14 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   let ignoredRuleIds: string[] = [];
   let excludedSelectors: string[] | undefined;
   let baselinePath: string | undefined;
+  let updateBaselinePath: string | undefined;
   let configPath: string | undefined;
   let failOnNew = false;
   let outHtml: string | undefined;
   let outJson: string | undefined;
   let outCsv: string | undefined;
   let outSarif: string | undefined;
+  let outVpat: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -171,6 +314,11 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
+    if (arg === '--update-baseline') {
+      updateBaselinePath = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     if (arg === '--config') {
       configPath = requireFlagValue(rest, i, arg);
       i += 1;
@@ -196,9 +344,12 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
-    throw new Error(
-      `Invalid argument "${arg}". Expected HTML file path and supported --flags (--url, --max-errors, --max-warnings, --ignore-rules, --exclude-selectors, --baseline, --config, --fail-on-new, --out-html, --out-json, --out-csv, --out-sarif).`,
-    );
+    if (arg === '--out-vpat') {
+      outVpat = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Invalid argument "${arg}". Expected HTML file path and supported --flags.`);
   }
 
   if (!filePath) {
@@ -214,12 +365,14 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     ignoredRuleIds,
     ...(excludedSelectors ? { excludedSelectors } : {}),
     baselinePath,
+    ...(updateBaselinePath ? { updateBaselinePath } : {}),
     ...(configPath ? { configPath } : {}),
     failOnNew,
     outHtml,
     outJson,
     outCsv,
     ...(outSarif ? { outSarif } : {}),
+    ...(outVpat ? { outVpat } : {}),
   };
 }
 
@@ -305,6 +458,12 @@ export async function runAuditSubcommand(
   if (cmd.outSarif) {
     await writeReportOutput(cmd.outSarif, serializeReportToSarif(report));
   }
+  if (cmd.outVpat) {
+    await writeReportOutput(cmd.outVpat, serializeReportToVpatMarkdown(report));
+  }
+  if (cmd.updateBaselinePath) {
+    await writeReportOutput(cmd.updateBaselinePath, serializeReportToJson(report));
+  }
 
   console.log(formatCiSummary(report, gate));
   return gate.passed ? 0 : 1;
@@ -321,12 +480,81 @@ async function runCompareSubcommand(cmd: ParsedCompareCommand): Promise<number> 
   return cmd.failOnNew && diff.newIssues.length > 0 ? 1 : 0;
 }
 
+async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<number> {
+  const crawlReport = await crawlSiteUrls(cmd.startUrl, {
+    maxPages: cmd.maxPages,
+    maxDepth: cmd.maxDepth,
+    auditOptions: { ignoredRuleIds: cmd.ignoredRuleIds },
+  });
+
+  if (cmd.outJson) {
+    const cleanCrawl = {
+      ...crawlReport,
+      pages: crawlReport.pages.map((p) => ({
+        ...p,
+        report: JSON.parse(serializeReportToJson(p.report)),
+      })),
+    };
+    await writeReportOutput(cmd.outJson, JSON.stringify(cleanCrawl, null, 2));
+  }
+  if (cmd.outVpat && crawlReport.pages[0]) {
+    await writeReportOutput(
+      cmd.outVpat,
+      serializeReportToVpatMarkdown(crawlReport.pages[0].report, crawlReport.startUrl),
+    );
+  }
+
+  console.log(
+    `Crawl ${crawlReport.startUrl}: ${crawlReport.totalPages} página(s) | Nota média=${crawlReport.averageScore}/100 | Erros=${crawlReport.totalErrors} | Avisos=${crawlReport.totalWarnings}`,
+  );
+  return crawlReport.totalErrors > cmd.maxErrors ? 1 : 0;
+}
+
+async function runTrendSubcommand(cmd: ParsedTrendCommand): Promise<number> {
+  const reports = await Promise.all(
+    cmd.reportPaths.map(async (p) => parseAuditReportJson(await readFile(resolve(p), 'utf8'))),
+  );
+  const trend = computeAuditTrend(reports);
+  console.log(
+    `Tendência (${trend.direction}): Δ Nota=${trend.scoreDelta} | Δ Erros=${trend.errorDelta} | Δ Avisos=${trend.warningDelta}`,
+  );
+  for (const pt of trend.points) {
+    console.log(
+      `  - ${pt.auditedAtIso} | ${pt.score}/100 (${pt.grade}) | Erros=${pt.errorCount} | Avisos=${pt.warningCount}`,
+    );
+  }
+  return 0;
+}
+
+async function runCatalogSubcommand(cmd: ParsedCatalogCommand): Promise<number> {
+  const md = formatRuleCatalogMarkdown();
+  const json = serializeRuleCatalogJson();
+  if (cmd.outMd) {
+    await writeReportOutput(cmd.outMd, md);
+  }
+  if (cmd.outJson) {
+    await writeReportOutput(cmd.outJson, json);
+  }
+  if (!cmd.outMd && !cmd.outJson) {
+    console.log(md);
+  }
+  return 0;
+}
+
 async function main(argv: string[]): Promise<void> {
   const parsed = parseCliArgs(argv);
-  const exitCode =
-    parsed.mode === 'audit'
-      ? await runAuditSubcommand(parsed, argv)
-      : await runCompareSubcommand(parsed);
+  let exitCode: number;
+  if (parsed.mode === 'audit') {
+    exitCode = await runAuditSubcommand(parsed, argv);
+  } else if (parsed.mode === 'compare') {
+    exitCode = await runCompareSubcommand(parsed);
+  } else if (parsed.mode === 'crawl') {
+    exitCode = await runCrawlSubcommand(parsed);
+  } else if (parsed.mode === 'trend') {
+    exitCode = await runTrendSubcommand(parsed);
+  } else {
+    exitCode = await runCatalogSubcommand(parsed);
+  }
   process.exitCode = exitCode;
 }
 

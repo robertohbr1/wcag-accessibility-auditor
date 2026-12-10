@@ -15,6 +15,7 @@ import {
 } from '../types/audit';
 import { analyzeAmbiguousText } from './ambiguous-text-rules';
 import { analyzeGenderNeutralText } from './gender-neutral-rules';
+import { analyzeSensoryCharacteristics } from './sensory-characteristics-rule';
 import {
   COMMON_ABBREVIATIONS_ALLOWLIST,
   COMPLEX_EXPRESSION_REPLACEMENTS,
@@ -243,6 +244,7 @@ function buildIssueAndFinding(
   kind: PlainLanguageFindingKind,
   ruleId: string,
   wcagCriterion: string,
+  wcagLevel: 'A' | 'AA' | 'AAA',
   title: string,
   reasons: string[],
   currentText: string,
@@ -279,7 +281,7 @@ function buildIssueAndFinding(
       id,
       ruleId,
       wcagCriterion,
-      wcagLevel: 'AAA',
+      wcagLevel,
       category: 'plain-language',
       severity: 'warning',
       title,
@@ -339,6 +341,7 @@ export function analyzePlainLanguage(
         'plain-language',
         'plain-language-complex-text',
         '3.1.5 / 3.1.3 / 3.1.4 Linguagem Simples',
+        'AAA',
         'Texto fora do formato de Linguagem Simples',
         simple.reasons,
         rawText,
@@ -358,6 +361,7 @@ export function analyzePlainLanguage(
         'gender-neutral',
         'gender-neutral-language',
         '3.1.5 Linguagem Sem Gênero',
+        'AAA',
         'Sugestão de linguagem sem gênero (masculino genérico)',
         gender.reasons,
         rawText,
@@ -377,10 +381,31 @@ export function analyzePlainLanguage(
         'ambiguous-text',
         'ambiguous-text-clarity',
         '3.1.5 Clareza e Texto Sem Dubiedade',
+        'AAA',
         'Texto dúbio ou vago detectado',
         ambiguous.reasons,
         rawText,
         ambiguous.suggestedText,
+        undefined,
+        element,
+        win,
+        counter,
+      );
+      issues.push(built.issue);
+      findings.push(built.finding);
+    }
+
+    const sensory = analyzeSensoryCharacteristics(rawText);
+    if (sensory.hasSensoryReference && sensory.suggestedText !== rawText) {
+      const built = buildIssueAndFinding(
+        'ambiguous-text',
+        'sensory-characteristics-instruction',
+        '1.3.3 Características Sensoriais',
+        'A',
+        'Instrução baseada apenas em características sensoriais',
+        sensory.reasons,
+        rawText,
+        sensory.suggestedText,
         undefined,
         element,
         win,

@@ -1,15 +1,32 @@
 import {
-  AuditComparisonResult,
-  InspectedElementSummary,
   OverlayVisibilityState,
+  ViewportSimulationMode,
   VisionSimulationMode,
 } from '../types/audit';
-import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
+import {
+  buildComparisonBanner,
+  buildDynamicFocusBanner,
+  buildInspectorBanner,
+  buildScopeBanner,
+  type InspectorBannerCallbacks,
+} from './panel-banners';
+import { createUiElement } from './panel-filter-bar';
+import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
+
+export {
+  buildComparisonBanner,
+  buildDynamicFocusBanner,
+  buildInspectorBanner,
+  buildScopeBanner,
+  type InspectorBannerCallbacks,
+};
 
 export interface ToolbarState {
   visibilityState: OverlayVisibilityState;
   visionMode: VisionSimulationMode;
+  viewportMode: ViewportSimulationMode;
+  keyboardOnlyEnabled: boolean;
   reducedMotionEnabled: boolean;
   focusTrackerEnabled: boolean;
   textSpacingEnabled: boolean;
@@ -25,19 +42,17 @@ export interface ToolbarCallbacks {
   onExportCsv: () => void;
   onExportJson: () => void;
   onExportSarif: () => void;
+  onExportVpat: () => void;
   onCompareFile: (file: File) => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
   onVisionModeChange: (mode: VisionSimulationMode) => void;
+  onViewportModeChange: (mode: ViewportSimulationMode) => void;
+  onToggleKeyboardOnly: () => void;
+  onRunDynamicFocusTest: () => void;
   onToggleFocusTracker: () => void;
   onToggleTextSpacing: () => void;
   onToggleReducedMotion: () => void;
   onToggleSpaWatch: () => void;
-}
-
-export interface InspectorBannerCallbacks {
-  onScopeToElement: (element: Element) => void;
-  onClear: () => void;
-  onAnnounce?: (message: string) => void;
 }
 
 function createOverlayToggle(
@@ -71,179 +86,6 @@ function createToggleActionPill(
   btn.setAttribute('data-focus-key', focusKey);
   btn.addEventListener('click', onClick);
   return btn;
-}
-
-function formatDelta(delta: number): string {
-  return delta > 0 ? `+${delta}` : String(delta);
-}
-
-/**
- * Constrói o banner de comparação Antes × Depois (ou erro de leitura) no topo do painel.
- */
-export function buildComparisonBanner(
-  doc: Document,
-  comparisonResult: AuditComparisonResult | null,
-  comparisonError: string | null,
-  onClear: () => void,
-): HTMLElement {
-  const banner = createUiElement(
-    doc,
-    'div',
-    `comparison-banner ${comparisonError ? 'comparison-error' : ''}`,
-  );
-
-  const header = createUiElement(doc, 'div', 'comparison-header');
-  const title = comparisonError
-    ? 'Erro ao comparar relatório JSON'
-    : `Comparação com base (${comparisonResult?.baselineAuditedAtIso.slice(0, 19).replace('T', ' ') || ''})`;
-  header.appendChild(createUiElement(doc, 'strong', '', title));
-
-  const clearBtn = createUiElement(doc, 'button', 'copy-btn', '×');
-  clearBtn.type = 'button';
-  clearBtn.setAttribute('aria-label', 'Limpar comparação');
-  clearBtn.setAttribute('data-focus-key', 'clear-comparison');
-  clearBtn.addEventListener('click', onClear);
-  header.appendChild(clearBtn);
-  banner.appendChild(header);
-
-  if (comparisonError) {
-    banner.appendChild(createUiElement(doc, 'div', 'card-desc', comparisonError));
-    return banner;
-  }
-
-  if (comparisonResult) {
-    const metrics = createUiElement(doc, 'div', 'comparison-metrics');
-    metrics.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        'pill pill-ok',
-        `Resolvidos: ${comparisonResult.resolvedIssues.length}`,
-      ),
-    );
-    metrics.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        `pill ${comparisonResult.newIssues.length > 0 ? 'pill-error' : 'pill-ok'}`,
-        `Novos: ${comparisonResult.newIssues.length}`,
-      ),
-    );
-    metrics.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        'pill pill-count',
-        `Pendentes: ${comparisonResult.persistingIssues.length}`,
-      ),
-    );
-    metrics.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        'pill pill-count',
-        `Δ Erros: ${formatDelta(comparisonResult.errorDelta)} · Δ Avisos: ${formatDelta(comparisonResult.warningDelta)}`,
-      ),
-    );
-    banner.appendChild(metrics);
-  }
-
-  return banner;
-}
-
-/**
- * Constrói o banner indicando que a auditoria atual está restrita a um container específico.
- */
-export function buildScopeBanner(
-  doc: Document,
-  scopeSelector: string,
-  onClearScope: () => void,
-): HTMLElement {
-  const banner = createUiElement(doc, 'div', 'scope-banner');
-  const info = createUiElement(doc, 'div', 'scope-banner-text');
-  info.appendChild(createUiElement(doc, 'strong', '', 'Escopo ativo: '));
-  info.appendChild(createUiElement(doc, 'code', '', scopeSelector));
-  banner.appendChild(info);
-
-  const clearBtn = createUiElement(doc, 'button', 'copy-btn', 'Auditar página toda');
-  clearBtn.type = 'button';
-  clearBtn.setAttribute('data-focus-key', 'clear-scope');
-  clearBtn.addEventListener('click', onClearScope);
-  banner.appendChild(clearBtn);
-  return banner;
-}
-
-/**
- * Constrói o card de resumo de acessibilidade para um elemento selecionado pelo modo Inspecionar.
- */
-export function buildInspectorBanner(
-  doc: Document,
-  summary: InspectedElementSummary,
-  callbacks: InspectorBannerCallbacks,
-): HTMLElement {
-  const banner = createUiElement(doc, 'div', 'inspector-banner');
-  const header = createUiElement(doc, 'div', 'comparison-header');
-  header.appendChild(
-    createUiElement(doc, 'strong', '', `Elemento inspecionado: <${summary.tagName}>`),
-  );
-
-  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
-  closeBtn.type = 'button';
-  closeBtn.setAttribute('aria-label', 'Fechar inspetor de elemento');
-  closeBtn.setAttribute('data-focus-key', 'close-inspector');
-  closeBtn.addEventListener('click', callbacks.onClear);
-  header.appendChild(closeBtn);
-  banner.appendChild(header);
-
-  const details = createUiElement(
-    doc,
-    'div',
-    'card-desc',
-    `role=${summary.role} · Nome="${summary.accessibleName || '(vazio)'}" · Foco=${summary.isFocusable ? 'Sim' : 'Não'}${summary.tabIndex !== null ? ` (tabindex=${summary.tabIndex})` : ''}`,
-  );
-  banner.appendChild(details);
-
-  if (summary.contrastRatio !== undefined && summary.requiredRatio !== undefined) {
-    const contrastOk = summary.contrastRatio >= summary.requiredRatio;
-    banner.appendChild(
-      createUiElement(
-        doc,
-        'div',
-        'card-desc',
-        `Contraste: ${summary.contrastRatio.toFixed(2)}:1 (mín. ${summary.requiredRatio.toFixed(1)}:1 — ${contrastOk ? 'OK' : 'Falha'}) · ${summary.foregroundHex} / ${summary.backgroundHex}`,
-      ),
-    );
-  }
-
-  if (summary.ariaAttributes.length > 0) {
-    const ariaText = summary.ariaAttributes.map((a) => `${a.name}="${a.value}"`).join(' · ');
-    banner.appendChild(createUiElement(doc, 'div', 'card-desc', `ARIA: ${ariaText}`));
-  }
-
-  const actions = createUiElement(doc, 'div', 'toolbar-row');
-  const scopeBtn = createUiElement(doc, 'button', 'copy-btn', 'Auditar só este bloco');
-  scopeBtn.type = 'button';
-  scopeBtn.setAttribute('data-focus-key', 'scope-to-inspected');
-  scopeBtn.addEventListener('click', () => callbacks.onScopeToElement(summary.elementRef));
-  actions.appendChild(scopeBtn);
-
-  const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
-  copyBtn.type = 'button';
-  copyBtn.setAttribute('data-focus-key', 'copy-inspected-selector');
-  copyBtn.addEventListener('click', () =>
-    copyTextWithFeedback(
-      doc,
-      copyBtn,
-      summary.selector,
-      'Copiar seletor',
-      'Seletor do elemento inspecionado copiado.',
-      callbacks.onAnnounce,
-    ),
-  );
-  actions.appendChild(copyBtn);
-  banner.appendChild(actions);
-
-  return banner;
 }
 
 /**
@@ -281,6 +123,7 @@ export function buildPanelToolbar(
     { label: 'CSV', key: 'export-csv', handler: callbacks.onExportCsv },
     { label: 'JSON', key: 'export-json', handler: callbacks.onExportJson },
     { label: 'SARIF', key: 'export-sarif', handler: callbacks.onExportSarif },
+    { label: 'VPAT', key: 'export-vpat', handler: callbacks.onExportVpat },
   ];
   for (const item of exportButtons) {
     const btn = createUiElement(doc, 'button', 'secondary-btn', item.label);
@@ -358,11 +201,23 @@ export function buildPanelToolbar(
       },
     ),
   );
+  row2.appendChild(
+    createOverlayToggle(
+      doc,
+      'Áreas Alvo',
+      Boolean(currentVisibility.showTargetAreas),
+      'overlay-targets',
+      (val) => {
+        currentVisibility.showTargetAreas = val;
+        callbacks.onVisibilityChange({ ...currentVisibility });
+      },
+    ),
+  );
 
   const row3 = createUiElement(doc, 'div', 'toolbar-row');
   const visionLabel = createUiElement(doc, 'label', 'vision-label', 'Visão:');
   const visionSelect = createUiElement(doc, 'select', 'vision-select');
-  visionSelect.setAttribute('aria-label', 'Simulador de visão');
+  visionSelect.setAttribute('aria-label', 'Simulador de visão e contraste');
   visionSelect.setAttribute('data-focus-key', 'toolbar-vision-select');
   for (const [mode, label] of Object.entries(VISION_SIMULATION_LABELS)) {
     const opt = createUiElement(doc, 'option', '', label);
@@ -376,12 +231,29 @@ export function buildPanelToolbar(
   visionLabel.appendChild(visionSelect);
   row3.appendChild(visionLabel);
 
+  const viewportLabel = createUiElement(doc, 'label', 'vision-label', 'Tela:');
+  const viewportSelect = createUiElement(doc, 'select', 'vision-select');
+  viewportSelect.setAttribute('aria-label', 'Simulador de zoom e viewport');
+  viewportSelect.setAttribute('data-focus-key', 'toolbar-viewport-select');
+  for (const [mode, label] of Object.entries(VIEWPORT_SIMULATION_LABELS)) {
+    const opt = createUiElement(doc, 'option', '', label);
+    opt.value = mode;
+    opt.selected = mode === state.viewportMode;
+    viewportSelect.appendChild(opt);
+  }
+  viewportSelect.addEventListener('change', () =>
+    callbacks.onViewportModeChange(viewportSelect.value as ViewportSimulationMode),
+  );
+  viewportLabel.appendChild(viewportSelect);
+  row3.appendChild(viewportLabel);
+
   const spacingLabel =
     state.textSpacingEnabled && state.clippedCount > 0
       ? `Espaçamento 1.4.12 (${state.clippedCount} recorte)`
       : 'Espaçamento 1.4.12';
 
-  row3.appendChild(
+  const row4 = createUiElement(doc, 'div', 'toolbar-row');
+  row4.appendChild(
     createToggleActionPill(
       doc,
       'Rastrear Foco',
@@ -390,7 +262,23 @@ export function buildPanelToolbar(
       callbacks.onToggleFocusTracker,
     ),
   );
-  row3.appendChild(
+  row4.appendChild(
+    createToggleActionPill(
+      doc,
+      'Só Teclado',
+      state.keyboardOnlyEnabled,
+      'sim-keyboard-only',
+      callbacks.onToggleKeyboardOnly,
+    ),
+  );
+
+  const focusTestBtn = createUiElement(doc, 'button', 'secondary-btn', 'Testar Foco');
+  focusTestBtn.type = 'button';
+  focusTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-focus-test');
+  focusTestBtn.addEventListener('click', callbacks.onRunDynamicFocusTest);
+  row4.appendChild(focusTestBtn);
+
+  row4.appendChild(
     createToggleActionPill(
       doc,
       spacingLabel,
@@ -399,7 +287,7 @@ export function buildPanelToolbar(
       callbacks.onToggleTextSpacing,
     ),
   );
-  row3.appendChild(
+  row4.appendChild(
     createToggleActionPill(
       doc,
       'Reduzir Mov.',
@@ -408,7 +296,7 @@ export function buildPanelToolbar(
       callbacks.onToggleReducedMotion,
     ),
   );
-  row3.appendChild(
+  row4.appendChild(
     createToggleActionPill(
       doc,
       'Auto SPA',
@@ -418,14 +306,12 @@ export function buildPanelToolbar(
     ),
   );
 
-  toolbar.appendChild(row1);
-  toolbar.appendChild(row2);
-  toolbar.appendChild(row3);
+  toolbar.append(row1, row2, row3, row4);
   return toolbar;
 }
 
 /**
- * Alterna a visibilidade de um overlay via atalho `Alt+1..4`, retornando o novo estado e o anúncio.
+ * Alterna a visibilidade de um overlay via atalho `Alt+1..5`, retornando o novo estado e o anúncio.
  */
 export function applyOverlayShortcutKey(
   key: string,
@@ -458,6 +344,13 @@ export function applyOverlayShortcutKey(
     return {
       nextState,
       announcement: `Landmarks/H1-H6 ${nextState.showLandmarksAndHeadings ? 'ativados' : 'desativados'}`,
+    };
+  }
+  if (key === '5') {
+    nextState.showTargetAreas = !nextState.showTargetAreas;
+    return {
+      nextState,
+      announcement: `Áreas de alvo ${nextState.showTargetAreas ? 'ativadas' : 'desativadas'}`,
     };
   }
   return null;

@@ -8,6 +8,8 @@ export {
   type AuditConfigFile,
 } from './analyzers/audit-config';
 export { runAccessibilityAudit, runAccessibilityAuditAsync } from './analyzers/audit-runner';
+export { calculateAccessibilityScore, computeAuditTrend } from './analyzers/audit-score';
+export { crossCheckWithAxeResults, runOptionalAxeCrossCheck } from './analyzers/axe-bridge';
 export {
   evaluateAuditGate,
   formatCiSummary,
@@ -18,6 +20,8 @@ export {
   suggestAccessibleForegroundColor,
   type ColorContrastSuggestion,
 } from './analyzers/color-suggestions';
+export { runCoreAccessibilityAudit } from './analyzers/core-audit-runner';
+export { EMAG_RECOMMENDATION_LABELS, resolveEmagRecommendation } from './analyzers/emag-mapping';
 export {
   analyzeGenderNeutralText,
   type GenderNeutralAnalysisResult,
@@ -42,6 +46,15 @@ export {
   resolveWcagReferenceUrl,
 } from './analyzers/remediation-guide';
 export {
+  formatRuleCatalogMarkdown,
+  RULE_CATALOG,
+  serializeRuleCatalogJson,
+} from './analyzers/rule-catalog';
+export {
+  analyzeSensoryCharacteristics,
+  type SensoryCharacteristicsResult,
+} from './analyzers/sensory-characteristics-rule';
+export {
   compareAuditReports,
   groupIssuesByRule,
   parseAuditReportJson,
@@ -51,6 +64,8 @@ export {
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
+  serializeReportToVpatMarkdown,
 } from './exporters/report-exporter';
+export { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 export { inspectElementDetails } from './ui/element-picker';
 export * from './types/audit';

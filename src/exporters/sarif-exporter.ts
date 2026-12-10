@@ -36,6 +36,7 @@ interface SarifResultEntry {
     recommendation: string;
     wcagCriterion: string;
     wcagLevel: string;
+    emagRecommendation?: string;
     suggestedColorHex?: string;
   };
 }
@@ -87,6 +88,7 @@ function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEn
       recommendation: issue.recommendation,
       wcagCriterion: issue.wcagCriterion,
       wcagLevel: issue.wcagLevel,
+      ...(issue.emagRecommendation ? { emagRecommendation: issue.emagRecommendation } : {}),
       ...(issue.suggestedColorHex ? { suggestedColorHex: issue.suggestedColorHex } : {}),
     },
   };
@@ -95,7 +97,7 @@ function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEn
 /**
  * Serializa o relatório de acessibilidade no padrão SARIF 2.1.0 para integração com GitHub Code Scanning e Azure DevOps.
  */
-export function serializeReportToSarif(report: AuditReport, toolVersion = '1.10.0'): string {
+export function serializeReportToSarif(report: AuditReport, toolVersion = '2.0.0'): string {
   const artifactUri = report.url || 'index.html';
   const payload = {
     $schema: SARIF_SCHEMA_URL,

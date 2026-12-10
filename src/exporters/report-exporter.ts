@@ -1,8 +1,9 @@
 import { AuditReport } from '../types/audit';
 import { buildInteractiveHtmlReport } from './report-html-template';
 import { serializeReportToSarif } from './sarif-exporter';
+import { serializeReportToVpatMarkdown } from './vpat-exporter';
 
-export { serializeReportToSarif };
+export { serializeReportToSarif, serializeReportToVpatMarkdown };
 
 function escapeCsvCell(raw: string): string {
   const normalized = raw.replace(/\r?\n/g, ' ');
@@ -59,6 +60,7 @@ export function serializeReportToCsv(report: AuditReport): string {
     'Cor_Sugerida',
     'Exemplo_Correcao',
     'Link_WCAG',
+    'eMAG',
   ].join(';');
 
   const rows = report.issues.map((issue) => {
@@ -79,6 +81,7 @@ export function serializeReportToCsv(report: AuditReport): string {
       escapeCsvCell(issue.suggestedColorHex || ''),
       escapeCsvCell(fixText),
       escapeCsvCell(issue.wcagUrl || ''),
+      escapeCsvCell(issue.emagRecommendation || ''),
     ].join(';');
   });
 

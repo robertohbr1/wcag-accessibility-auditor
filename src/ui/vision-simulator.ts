@@ -1,7 +1,9 @@
 import { AUDITOR_HOST_ID, VisionSimulationMode } from '../types/audit';
 
 export const VISION_FILTERS_SVG_ID = 'wcag-vision-filters';
+export const VISION_THEME_STYLE_ID = 'wcag-vision-theme-sim';
 export const REDUCED_MOTION_STYLE_ID = 'wcag-reduced-motion-sim';
+export const KEYBOARD_ONLY_STYLE_ID = 'wcag-keyboard-only-sim';
 
 export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   none: 'Visão Normal',
@@ -11,6 +13,9 @@ export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   achromatopsia: 'Acromatopsia (P&B)',
   'low-vision-blur': 'Baixa Visão (desfoque)',
   'low-contrast': 'Baixo Contraste',
+  'forced-colors': 'Alto Contraste (Forced Colors)',
+  'dark-mode': 'Modo Escuro Simulado',
+  'high-contrast': 'Contraste Elevado',
 };
 
 type ColorDeficiencyMode = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
@@ -27,8 +32,23 @@ const CSS_VISION_FILTERS: Partial<Record<VisionSimulationMode, string>> = {
   'low-contrast': 'contrast(0.55) brightness(1.1)',
 };
 
+const PAGE_SCOPE_SELECTOR = `body > *:not(#${AUDITOR_HOST_ID}):not(#${VISION_FILTERS_SVG_ID}), body > *:not(#${AUDITOR_HOST_ID}):not(#${VISION_FILTERS_SVG_ID}) *`;
+
+const THEME_SIMULATION_CSS: Partial<Record<VisionSimulationMode, string>> = {
+  'forced-colors':
+    `${PAGE_SCOPE_SELECTOR}{background:#000!important;background-image:none!important;color:#fff!important;border-color:#fff!important;box-shadow:none!important;text-shadow:none!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) a,body > *:not(#${AUDITOR_HOST_ID}) a *{color:#ff0!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) button,body > *:not(#${AUDITOR_HOST_ID}) input,body > *:not(#${AUDITOR_HOST_ID}) select{border:1px solid #1ae6ff!important;color:#fff!important;background:#000!important}`,
+  'dark-mode':
+    `${PAGE_SCOPE_SELECTOR}{background-color:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) a{color:#93c5fd!important}`,
+  'high-contrast':
+    `${PAGE_SCOPE_SELECTOR}{background-color:#fff!important;color:#000!important;border-color:#000!important;text-shadow:none!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) a{color:#0000ee!important;text-decoration:underline!important}`,
+};
+
 /**
- * Controla a simulação visual de deficiências de visão de cores aplicando filtros SVG
+ * Controla a simulação visual de deficiências de visão de cores, temas de contraste e modo somente teclado
  * nos containers da página sem distorcer o painel do validador (`AUDITOR_HOST_ID`).
  */
 export class VisionSimulatorController {
@@ -73,15 +93,25 @@ export class VisionSimulatorController {
     return svg;
   }
 
+  private clearThemeStyle(): void {
+    this.doc.getElementById(VISION_THEME_STYLE_ID)?.remove();
+  }
+
   /**
    * Aplica o modo de simulação selecionado nos filhos diretos do `<body>` (exceto o próprio auditor).
    */
   public apply(mode: VisionSimulationMode): void {
-    if (mode === 'none') {
-      this.reset();
+    this.reset();
+    if (mode === 'none' || !this.doc.body) {
       return;
     }
-    if (!this.doc.body) {
+
+    const themeCss = THEME_SIMULATION_CSS[mode];
+    if (themeCss) {
+      const styleEl = this.doc.createElement('style');
+      styleEl.id = VISION_THEME_STYLE_ID;
+      styleEl.textContent = themeCss;
+      (this.doc.head || this.doc.documentElement).appendChild(styleEl);
       return;
     }
 
@@ -130,21 +160,43 @@ export class VisionSimulatorController {
   }
 
   /**
-   * Restaura o valor original de `style.filter` em todos os elementos alterados pela simulação.
+   * Ativa ou desativa o modo "Só Teclado" ocultando o cursor do mouse sobre a página auditada.
+   */
+  public setKeyboardOnlyMode(enabled: boolean): void {
+    const existing = this.doc.getElementById(KEYBOARD_ONLY_STYLE_ID);
+    if (!enabled) {
+      existing?.remove();
+      return;
+    }
+    if (existing) {
+      return;
+    }
+    const styleEl = this.doc.createElement('style');
+    styleEl.id = KEYBOARD_ONLY_STYLE_ID;
+    styleEl.textContent =
+      `body > *:not(#${AUDITOR_HOST_ID}),` +
+      `body > *:not(#${AUDITOR_HOST_ID}) *{cursor:none!important}`;
+    (this.doc.head || this.doc.documentElement).appendChild(styleEl);
+  }
+
+  /**
+   * Restaura filtros e estilos de simulação visual aplicados na página.
    */
   public reset(): void {
     for (const [el, prevFilter] of this.originalFilters.entries()) {
       el.style.filter = prevFilter;
     }
     this.originalFilters.clear();
+    this.clearThemeStyle();
   }
 
   /**
-   * Remove os filtros aplicados e descarta os elementos auxiliares injetados na página.
+   * Remove os filtros aplicados e descarta todos os elementos auxiliares injetados na página.
    */
   public dispose(): void {
     this.reset();
     this.setReducedMotionPreview(false);
+    this.setKeyboardOnlyMode(false);
     const svg = this.doc.getElementById(VISION_FILTERS_SVG_ID);
     if (svg) {
       svg.remove();

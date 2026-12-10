@@ -89,6 +89,7 @@ export interface AuditIssue {
   wcagCriterion: string;
   wcagLevel: WcagLevel;
   wcagUrl?: string;
+  emagRecommendation?: string;
   category: AuditCategory;
   severity: IssueSeverity;
   title: string;
@@ -107,6 +108,7 @@ export interface GroupedIssueBucket {
   wcagCriterion: string;
   wcagLevel: WcagLevel;
   wcagUrl?: string;
+  emagRecommendation?: string;
   category: AuditCategory;
   severity: IssueSeverity;
   title: string;
@@ -126,6 +128,13 @@ export interface AuditComparisonResult {
   warningDelta: number;
 }
 
+export interface AccessibilityScoreSummary {
+  score: number;
+  grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  errorPenalty: number;
+  warningPenalty: number;
+}
+
 export interface AuditSummary {
   totalIssues: number;
   errorCount: number;
@@ -140,6 +149,7 @@ export interface AuditSummary {
   totalScreenReaderItems: number;
   totalPlainLanguageFindings?: number;
   meetsMinimumWcagAPlusContrast: boolean;
+  accessibilityScore?: AccessibilityScoreSummary;
 }
 
 export type PlainLanguageFindingKind = 'plain-language' | 'gender-neutral' | 'ambiguous-text';
@@ -195,7 +205,12 @@ export type VisionSimulationMode =
   | 'tritanopia'
   | 'achromatopsia'
   | 'low-vision-blur'
-  | 'low-contrast';
+  | 'low-contrast'
+  | 'forced-colors'
+  | 'dark-mode'
+  | 'high-contrast';
+
+export type ViewportSimulationMode = 'none' | 'zoom-200' | 'zoom-400' | 'mobile-320';
 
 export type PanelDockPosition = 'right' | 'left' | 'bottom';
 
@@ -203,6 +218,7 @@ export interface AuditRunOptions {
   scopeRoot?: Element;
   excludedSelectors?: string[];
   ignoredRuleIds?: string[];
+  includePlainLanguage?: boolean;
 }
 
 export interface InspectedElementSummary {
@@ -263,4 +279,105 @@ export interface OverlayVisibilityState {
   showIssueHighlights: boolean;
   showScreenReaderBadges: boolean;
   showLandmarksAndHeadings?: boolean;
+  showTargetAreas?: boolean;
+}
+
+export interface DynamicFocusAuditResult {
+  testedStopsCount: number;
+  trappedSelectors: string[];
+  lostFocusSteps: number;
+  passed: boolean;
+  summaryMessage: string;
+}
+
+export interface RuleCatalogEntry {
+  ruleId: string;
+  wcagCriterion: string;
+  wcagLevel: WcagLevel;
+  wcagUrl?: string;
+  emagRecommendation?: string;
+  category: AuditCategory;
+  severity: IssueSeverity;
+  title: string;
+  recommendation: string;
+}
+
+export interface AuditTrendPoint {
+  auditedAtIso: string;
+  url: string;
+  score: number;
+  grade: AccessibilityScoreSummary['grade'];
+  errorCount: number;
+  warningCount: number;
+}
+
+export interface AuditTrendSummary {
+  points: AuditTrendPoint[];
+  scoreDelta: number;
+  errorDelta: number;
+  warningDelta: number;
+  direction: 'improving' | 'stable' | 'regressing';
+}
+
+export interface AxeViolationLike {
+  id: string;
+  impact?: 'minor' | 'moderate' | 'serious' | 'critical' | null;
+  description?: string;
+  help: string;
+  helpUrl?: string;
+  tags?: string[];
+  nodes: Array<{
+    target: string[];
+    html?: string;
+    failureSummary?: string;
+  }>;
+}
+
+export interface AxeRunResultsLike {
+  violations: AxeViolationLike[];
+  passes?: Array<{ id: string }>;
+  incomplete?: AxeViolationLike[];
+}
+
+export interface AxeCrossCheckSummary {
+  totalInternalIssues: number;
+  totalAxeViolations: number;
+  bothDetected: Array<{
+    wcagCriterion: string;
+    internalRuleIds: string[];
+    axeRuleIds: string[];
+  }>;
+  onlyInternal: Array<{
+    ruleId: string;
+    wcagCriterion: string;
+    count: number;
+  }>;
+  onlyAxe: Array<{
+    axeRuleId: string;
+    wcagCriterion: string;
+    help: string;
+    nodeCount: number;
+  }>;
+}
+
+export interface CrawlPageResult {
+  url: string;
+  statusCode: number;
+  pageTitle: string;
+  score: number;
+  grade: AccessibilityScoreSummary['grade'];
+  errorCount: number;
+  warningCount: number;
+  report: AuditReport;
+}
+
+export interface SiteCrawlReport {
+  startUrl: string;
+  crawledAtIso: string;
+  totalPages: number;
+  averageScore: number;
+  totalErrors: number;
+  totalWarnings: number;
+  pages: CrawlPageResult[];
+  failedUrls: Array<{ url: string; reason: string }>;
 }

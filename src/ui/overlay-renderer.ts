@@ -125,6 +125,35 @@ function renderLandmarksAndHeadings(doc: Document, canvas: HTMLElement, report: 
   }
 }
 
+function renderTargetAreas(doc: Document, canvas: HTMLElement, report: AuditReport): void {
+  for (const stop of report.keyboardStops) {
+    if (stop.box.width <= 0 || stop.box.height <= 0) {
+      continue;
+    }
+    const meetsMin = stop.box.width >= 24 && stop.box.height >= 24;
+    const boxEl = createOverlayElement(
+      doc,
+      'div',
+      `target-area-box ${meetsMin ? 'target-area-ok' : 'target-area-small'}`,
+    );
+    const drawW = Math.max(stop.box.width, 24);
+    const drawH = Math.max(stop.box.height, 24);
+    boxEl.style.left = `${stop.box.left}px`;
+    boxEl.style.top = `${stop.box.top}px`;
+    boxEl.style.width = `${drawW}px`;
+    boxEl.style.height = `${drawH}px`;
+    boxEl.appendChild(
+      createOverlayElement(
+        doc,
+        'span',
+        'target-area-tag',
+        `${Math.round(stop.box.width)}×${Math.round(stop.box.height)}px`,
+      ),
+    );
+    canvas.appendChild(boxEl);
+  }
+}
+
 /**
  * Controla a camada visual desenhada sobre a página auditada dentro do Shadow DOM.
  */
@@ -180,6 +209,9 @@ export class VisualOverlayRenderer {
     }
     if (visibility.showLandmarksAndHeadings) {
       renderLandmarksAndHeadings(this.doc, this.auditLayer, report);
+    }
+    if (visibility.showTargetAreas) {
+      renderTargetAreas(this.doc, this.auditLayer, report);
     }
     if (this.spotlightElement) {
       this.appendSpotlightBox(getElementBoundingBox(this.spotlightElement, this.win));

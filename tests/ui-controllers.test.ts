@@ -1,14 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUDITOR_HOST_ID } from '../src/types/audit';
+import { runDynamicFocusTrapTest } from '../src/ui/dynamic-focus-tester';
 import { ElementPickerController, inspectElementDetails } from '../src/ui/element-picker';
 import { FocusLiveTrackerController } from '../src/ui/focus-live-tracker';
 import { COLOR_PREVIEW_STYLE_ID, LiveColorPreviewController } from '../src/ui/live-color-preview';
+import { VisualOverlayRenderer } from '../src/ui/overlay-renderer';
 import { SpaMutationWatcher } from '../src/ui/spa-mutation-watcher';
 import {
   TEXT_SPACING_STYLE_ID,
   TextSpacingSimulatorController,
 } from '../src/ui/text-spacing-simulator';
-import { REDUCED_MOTION_STYLE_ID, VisionSimulatorController } from '../src/ui/vision-simulator';
+import { VIEWPORT_SIM_STYLE_ID, ViewportSimulatorController } from '../src/ui/viewport-simulator';
+import {
+  KEYBOARD_ONLY_STYLE_ID,
+  REDUCED_MOTION_STYLE_ID,
+  VISION_THEME_STYLE_ID,
+  VisionSimulatorController,
+} from '../src/ui/vision-simulator';
 
 function mockRect(el: Element, left: number, top: number, width: number, height: number): void {
   Object.defineProperty(el, 'getBoundingClientRect', {
@@ -203,5 +211,135 @@ describe('ui-controllers', () => {
     simulator.dispose();
     expect(root.style.filter).toBe('');
     expect(document.getElementById(REDUCED_MOTION_STYLE_ID)).toBeNull();
+  });
+
+  it('supports forced-colors, dark-mode, high-contrast, keyboard-only mode, viewport zoom/320px, dynamic focus test, and target area overlay', () => {
+    document.body.innerHTML = `
+      <main id="app">
+        <button id="b-ok" type="button">OK</button>
+        <button id="b-trap" type="button">Trap</button>
+      </main>
+    `;
+    const bOk = document.getElementById('b-ok')!;
+    const bTrap = document.getElementById('b-trap')!;
+    bTrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+      }
+    });
+
+    const vision = new VisionSimulatorController(document);
+    vision.apply('forced-colors');
+    expect(document.getElementById(VISION_THEME_STYLE_ID)?.textContent).toContain('#000');
+    vision.apply('dark-mode');
+    expect(document.getElementById(VISION_THEME_STYLE_ID)?.textContent).toContain('#0f172a');
+    vision.apply('high-contrast');
+    expect(document.getElementById(VISION_THEME_STYLE_ID)?.textContent).toContain('#0000ee');
+    vision.setKeyboardOnlyMode(true);
+    expect(document.getElementById(KEYBOARD_ONLY_STYLE_ID)).not.toBeNull();
+    vision.dispose();
+    expect(document.getElementById(VISION_THEME_STYLE_ID)).toBeNull();
+    expect(document.getElementById(KEYBOARD_ONLY_STYLE_ID)).toBeNull();
+
+    const viewport = new ViewportSimulatorController(document, window);
+    const simResult = viewport.apply('mobile-320');
+    expect(simResult.clientWidth).toBe(320);
+    expect(document.getElementById(VIEWPORT_SIM_STYLE_ID)).not.toBeNull();
+    viewport.dispose();
+    expect(document.getElementById(VIEWPORT_SIM_STYLE_ID)).toBeNull();
+
+    const focusAudit = runDynamicFocusTrapTest(document, window, [
+      {
+        order: 1,
+        tabIndex: 0,
+        tagName: 'button',
+        role: 'button',
+        accessibleName: 'OK',
+        selector: '#b-ok',
+        snippet: '<button id="b-ok">OK</button>',
+        box: { top: 0, left: 0, width: 40, height: 30, right: 40, bottom: 30 },
+        hasOrderAnomaly: false,
+        hasFocusIndicatorWarning: false,
+        elementRef: bOk,
+      },
+      {
+        order: 2,
+        tabIndex: 0,
+        tagName: 'button',
+        role: 'button',
+        accessibleName: 'Trap',
+        selector: '#b-trap',
+        snippet: '<button id="b-trap">Trap</button>',
+        box: { top: 0, left: 50, width: 18, height: 18, right: 68, bottom: 18 },
+        hasOrderAnomaly: false,
+        hasFocusIndicatorWarning: false,
+        elementRef: bTrap,
+      },
+    ]);
+    expect(focusAudit.passed).toBe(false);
+    expect(focusAudit.trappedSelectors).toEqual(['#b-trap']);
+
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    overlay.render(
+      {
+        url: 'https://local.test',
+        pageTitle: 'Teste',
+        documentLang: 'pt-BR',
+        auditedAtIso: '2026-12-10T10:00:00.000Z',
+        summary: {
+          totalIssues: 0,
+          errorCount: 0,
+          warningCount: 0,
+          keyboardIssuesCount: 0,
+          contrastIssuesCount: 0,
+          screenReaderIssuesCount: 0,
+          totalFocusableElements: 2,
+          totalContrastChecks: 0,
+          passedContrastChecks: 0,
+          totalScreenReaderItems: 0,
+          meetsMinimumWcagAPlusContrast: true,
+        },
+        issues: [],
+        keyboardStops: [
+          {
+            order: 1,
+            tabIndex: 0,
+            tagName: 'button',
+            role: 'button',
+            accessibleName: 'OK',
+            selector: '#b-ok',
+            snippet: '<button id="b-ok">OK</button>',
+            box: { top: 0, left: 0, width: 40, height: 30, right: 40, bottom: 30 },
+            hasOrderAnomaly: false,
+            hasFocusIndicatorWarning: false,
+          },
+          {
+            order: 2,
+            tabIndex: 0,
+            tagName: 'button',
+            role: 'button',
+            accessibleName: 'Small',
+            selector: '#b-trap',
+            snippet: '<button id="b-trap">S</button>',
+            box: { top: 0, left: 50, width: 18, height: 18, right: 68, bottom: 18 },
+            hasOrderAnomaly: false,
+            hasFocusIndicatorWarning: false,
+          },
+        ],
+        contrastMeasurements: [],
+        screenReaderItems: [],
+      },
+      {
+        showKeyboardOrder: false,
+        showIssueHighlights: false,
+        showScreenReaderBadges: false,
+        showTargetAreas: true,
+      },
+    );
+    expect(shadow.querySelectorAll('.target-area-box')).toHaveLength(2);
+    expect(shadow.querySelectorAll('.target-area-small')).toHaveLength(1);
   });
 });

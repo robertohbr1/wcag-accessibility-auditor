@@ -1,4 +1,5 @@
 import { AuditIssue, IssueFixExample } from '../types/audit';
+import { resolveEmagRecommendation } from './emag-mapping';
 
 const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
 
@@ -7,14 +8,18 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.2.1': 'audio-only-and-video-only-prerecorded',
   '1.2.2': 'captions-prerecorded',
   '1.3.1': 'info-and-relationships',
+  '1.3.3': 'sensory-characteristics',
+  '1.3.4': 'orientation',
   '1.3.5': 'identify-input-purpose',
   '1.4.1': 'use-of-color',
   '1.4.2': 'audio-control',
   '1.4.3': 'contrast-minimum',
   '1.4.4': 'resize-text',
+  '1.4.5': 'images-of-text',
   '1.4.10': 'reflow',
   '1.4.11': 'non-text-contrast',
   '1.4.12': 'text-spacing',
+  '1.4.13': 'content-on-hover-or-focus',
   '2.1.1': 'keyboard',
   '2.1.2': 'no-keyboard-trap',
   '2.2.1': 'timing-adjustable',
@@ -24,19 +29,32 @@ const WCAG_SLUGS: Record<string, string> = {
   '2.4.2': 'page-titled',
   '2.4.3': 'focus-order',
   '2.4.4': 'link-purpose-in-context',
+  '2.4.5': 'multiple-ways',
+  '2.4.6': 'headings-and-labels',
   '2.4.7': 'focus-visible',
   '2.4.11': 'focus-not-obscured-minimum',
+  '2.5.1': 'pointer-gestures',
+  '2.5.2': 'pointer-cancellation',
   '2.5.3': 'label-in-name',
+  '2.5.7': 'dragging-movements',
   '2.5.8': 'target-size-minimum',
   '3.1.1': 'language-of-page',
   '3.1.2': 'language-of-parts',
   '3.1.3': 'unusual-words',
   '3.1.4': 'abbreviations',
   '3.1.5': 'reading-level',
+  '3.2.1': 'on-focus',
+  '3.2.2': 'on-input',
+  '3.2.3': 'consistent-navigation',
+  '3.2.4': 'consistent-identification',
   '3.2.5': 'change-on-request',
+  '3.2.6': 'consistent-help',
   '3.3.1': 'error-identification',
   '3.3.2': 'labels-or-instructions',
   '3.3.3': 'error-suggestion',
+  '3.3.4': 'error-prevention-legal-financial-data',
+  '3.3.7': 'redundant-entry',
+  '3.3.8': 'accessible-authentication-minimum',
   '4.1.2': 'name-role-value',
   '4.1.3': 'status-messages',
 };
@@ -351,6 +369,104 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     before: fallbackSnippet(issue, 'Não deixe de enviar o mesmo em tempo hábil.'),
     after: 'Lembre-se de enviar esse documento no prazo de 5 dias úteis.',
   }),
+  'auth-paste-blocked-or-no-autocomplete': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<input type="password" onpaste="return false" autocomplete="off">',
+    ),
+    after:
+      '<input type="password" autocomplete="current-password"> <!-- permita colagem de gerenciadores -->',
+  }),
+  'redundant-entry-duplicate-field': (issue) => ({
+    before: fallbackSnippet(issue, '<input name="email_1"><input name="email_2">'),
+    after:
+      '<input name="email" autocomplete="email"> <!-- reutilize dados já informados no fluxo -->',
+  }),
+  'dragging-without-alternative': (issue) => ({
+    before: fallbackSnippet(issue, '<div draggable="true">Card arrastável</div>'),
+    after:
+      '<div draggable="true">Card <button type="button" aria-label="Mover acima">↑</button><button type="button" aria-label="Mover abaixo">↓</button></div>',
+  }),
+  'consistent-help-missing-contact': () => ({
+    before: '<footer><p>© Empresa</p></footer>',
+    after: '<footer><a href="/ajuda">Central de Ajuda e Suporte</a></footer>',
+  }),
+  'hover-focus-content-not-dismissible': (issue) => ({
+    before: fallbackSnippet(issue, '<button data-tooltip="Ajuda">?</button>'),
+    after:
+      '<button type="button" aria-describedby="tip-ajuda">?</button><span id="tip-ajuda" role="tooltip">Ajuda (feche com Esc)</span>',
+  }),
+  'pointer-gesture-without-alternative': (issue) => ({
+    before: fallbackSnippet(issue, '<div class="swipe-carousel" ontouchmove="next()">...</div>'),
+    after:
+      '<div class="carousel"><button type="button">Anterior</button><button type="button">Próximo</button></div>',
+  }),
+  'pointer-down-event-cancellation': (issue) => ({
+    before: fallbackSnippet(issue, '<button onmousedown="enviar()">Enviar</button>'),
+    after: '<button type="button" onclick="enviar()">Enviar</button>',
+  }),
+  'unexpected-context-change-on-focus-or-input': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<select onchange="this.form.submit()"><option>A</option></select>',
+    ),
+    after:
+      '<select id="filtro"><option>A</option></select> <button type="submit">Aplicar filtro</button>',
+  }),
+  'orientation-lock-detected': () => ({
+    before: '@media (orientation: portrait) { main { display: none; } }',
+    after: '/* Permita uso em retrato e paisagem usando layout responsivo */',
+  }),
+  'form-error-suggestion-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<span id="erro">Campo inválido</span>'),
+    after: '<span id="erro">Informe o CPF com 11 dígitos numéricos (ex.: 123.456.789-00).</span>',
+  }),
+  'destructive-action-missing-confirmation': (issue) => ({
+    before: fallbackSnippet(issue, '<button type="submit">Excluir conta</button>'),
+    after:
+      '<label><input type="checkbox" required> Confirmo a exclusão permanente</label>\n<button type="submit">Excluir conta</button>',
+  }),
+  'skip-link-broken-target': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#conteudo">Ir para o conteúdo</a>'),
+    after:
+      '<a href="#conteudo">Ir para o conteúdo</a>\n...\n<main id="conteudo" tabindex="-1">...</main>',
+  }),
+  'duplicate-accesskey': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<button accesskey="s">Salvar</button> <a href="/sair" accesskey="s">Sair</a>',
+    ),
+    after: '<button accesskey="s">Salvar</button> <a href="/sair" accesskey="q">Sair</a>',
+  }),
+  'list-invalid-children': (issue) => ({
+    before: fallbackSnippet(issue, '<ul><div>Item</div></ul>'),
+    after: '<ul><li><div>Item</div></li></ul>',
+  }),
+  'fake-list-detected': (issue) => ({
+    before: fallbackSnippet(issue, '<p>• Item 1<br>• Item 2<br>• Item 3</p>'),
+    after: '<ul><li>Item 1</li><li>Item 2</li><li>Item 3</li></ul>',
+  }),
+  'fake-heading-detected': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="font-size:24px;font-weight:700">Seção</p>'),
+    after: '<h2>Seção</h2>',
+  }),
+  'layout-table-semantic-conflict': (issue) => ({
+    before: fallbackSnippet(issue, '<table><tr><td><input type="text"></td></tr></table>'),
+    after:
+      '<div class="grid-form"><input type="text"></div> <!-- ou role="presentation" sem <th> -->',
+  }),
+  'image-of-text-suspect': (issue) => ({
+    before: fallbackSnippet(issue, '<img src="banner-texto.png" alt="Promoção válida até sexta">'),
+    after: '<div class="banner"><h2>Promoção válida até sexta</h2></div>',
+  }),
+  'heading-or-label-not-descriptive': (issue) => ({
+    before: fallbackSnippet(issue, '<h2>Seção</h2>'),
+    after: '<h2>Benefícios e Vale-Alimentação</h2>',
+  }),
+  'sensory-characteristics-instruction': (issue) => ({
+    before: fallbackSnippet(issue, 'Clique no botão vermelho à direita para continuar.'),
+    after: 'Clique no botão "Cancelar pedido" (vermelho, à direita) para continuar.',
+  }),
 };
 
 /**
@@ -385,9 +501,12 @@ export function buildIssueFixExample(issue: AuditIssue): IssueFixExample | undef
 export function enrichIssueWithRemediation(issue: AuditIssue): AuditIssue {
   const wcagUrl = issue.wcagUrl ?? resolveWcagReferenceUrl(issue.wcagCriterion);
   const fixExample = issue.fixExample ?? buildIssueFixExample(issue);
+  const emagRecommendation =
+    issue.emagRecommendation ?? resolveEmagRecommendation(issue.wcagCriterion, issue.ruleId);
   return {
     ...issue,
     wcagUrl,
     fixExample,
+    ...(emagRecommendation ? { emagRecommendation } : {}),
   };
 }

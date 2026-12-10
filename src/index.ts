@@ -1,5 +1,6 @@
 import { runAccessibilityAuditAsync } from './analyzers/audit-runner';
 import { AUDITOR_HOST_ID, AuditReport, OverlayVisibilityState } from './types/audit';
+import { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 import { ElementPickerController } from './ui/element-picker';
 import { FocusLiveTrackerController } from './ui/focus-live-tracker';
 import { LiveColorPreviewController } from './ui/live-color-preview';
@@ -8,6 +9,7 @@ import { AuditorPanelRenderer } from './ui/panel-renderer';
 import { SpaMutationWatcher } from './ui/spa-mutation-watcher';
 import { AUDITOR_SHADOW_STYLES } from './ui/styles';
 import { TextSpacingSimulatorController } from './ui/text-spacing-simulator';
+import { ViewportSimulatorController } from './ui/viewport-simulator';
 import { VisionSimulatorController } from './ui/vision-simulator';
 
 interface ActiveAuditorHandle {
@@ -55,10 +57,12 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     showIssueHighlights: true,
     showScreenReaderBadges: false,
     showLandmarksAndHeadings: false,
+    showTargetAreas: false,
   };
 
   const overlay = new VisualOverlayRenderer(doc, win, shadowRoot);
   const visionSimulator = new VisionSimulatorController(doc);
+  const viewportSimulator = new ViewportSimulatorController(doc, win);
   const focusTracker = new FocusLiveTrackerController(doc, win, shadowRoot, (el) =>
     overlay.highlightLiveFocus(el),
   );
@@ -70,6 +74,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
 
   let activeScopeRoot: Element | undefined;
   let reducedMotionEnabled = false;
+  let keyboardOnlyEnabled = false;
   let latestReport: AuditReport | undefined;
   let auditGeneration = 0;
   let isDisposed = false;
@@ -115,6 +120,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     isDisposed = true;
     auditGeneration += 1;
     visionSimulator.dispose();
+    viewportSimulator.dispose();
     focusTracker.dispose();
     textSpacing.dispose();
     elementPicker.dispose();
@@ -141,6 +147,31 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       }
     },
     onVisionModeChange: (mode) => visionSimulator.apply(mode),
+    onViewportModeChange: (mode) => {
+      const outcome = viewportSimulator.apply(mode);
+      panel.announce(
+        mode === 'none'
+          ? 'Viewport restaurada ao tamanho original.'
+          : outcome.overflowDetected
+            ? `Simulação ${mode} ativa: estouro horizontal detectado (${outcome.scrollWidth}px > ${outcome.clientWidth}px).`
+            : `Simulação ${mode} ativa sem estouro horizontal detectado.`,
+      );
+    },
+    onToggleKeyboardOnly: () => {
+      keyboardOnlyEnabled = !keyboardOnlyEnabled;
+      visionSimulator.setKeyboardOnlyMode(keyboardOnlyEnabled);
+      panel.setToolbarState({ keyboardOnlyEnabled });
+      panel.announce(
+        keyboardOnlyEnabled
+          ? 'Modo Só Teclado ativado (cursor oculto na página).'
+          : 'Modo Só Teclado desativado.',
+      );
+    },
+    onRunDynamicFocusTest: () => {
+      const stops = latestReport?.keyboardStops || [];
+      const result = runDynamicFocusTrapTest(doc, win, stops);
+      panel.setDynamicFocusResult(result);
+    },
     onTogglePicker: () => {
       if (elementPicker.isActive()) {
         elementPicker.stop();

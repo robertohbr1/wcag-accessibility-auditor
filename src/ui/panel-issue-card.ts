@@ -4,6 +4,7 @@ import {
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
+  serializeReportToVpatMarkdown,
   triggerReportDownload,
 } from '../exporters/report-exporter';
 import {
@@ -11,11 +12,13 @@ import {
   AuditIssue,
   AuditReport,
   BoundingBox,
+  DynamicFocusAuditResult,
   InspectedElementSummary,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import {
   buildComparisonBanner,
+  buildDynamicFocusBanner,
   buildInspectorBanner,
   buildScopeBanner,
 } from './panel-toolbar-builder';
@@ -137,6 +140,16 @@ export function renderDetailedIssuesList(
     meta.appendChild(
       createUiElement(doc, 'span', '', `${issue.wcagCriterion} (${issue.wcagLevel})`),
     );
+    if (issue.emagRecommendation) {
+      meta.appendChild(
+        createUiElement(
+          doc,
+          'span',
+          'pill emag-pill',
+          issue.emagRecommendation.split(' ').slice(0, 2).join(' '),
+        ),
+      );
+    }
 
     focusBtn.appendChild(meta);
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
@@ -234,6 +247,16 @@ export function renderGroupedIssuesList(
     rightGroup.appendChild(
       createUiElement(doc, 'span', '', `${bucket.wcagCriterion} (${bucket.wcagLevel})`),
     );
+    if (bucket.emagRecommendation) {
+      rightGroup.appendChild(
+        createUiElement(
+          doc,
+          'span',
+          'pill emag-pill',
+          bucket.emagRecommendation.split(' ').slice(0, 2).join(' '),
+        ),
+      );
+    }
 
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
     muteBtn.type = 'button';
@@ -269,13 +292,14 @@ export function renderGroupedIssuesList(
   }
 }
 
-export type ReportExportFormat = 'html' | 'csv' | 'json' | 'sarif';
+export type ReportExportFormat = 'html' | 'csv' | 'json' | 'sarif' | 'vpat';
 
 const EXPORT_MIME_TYPES: Record<ReportExportFormat, string> = {
   html: 'text/html;charset=utf-8',
   csv: 'text/csv;charset=utf-8',
   json: 'application/json;charset=utf-8',
   sarif: 'application/sarif+json;charset=utf-8',
+  vpat: 'text/markdown;charset=utf-8',
 };
 
 /**
@@ -287,7 +311,8 @@ export function exportPanelReportArtifact(
   format: ReportExportFormat,
 ): void {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  const filename = `acessibilidade-wcag-${stamp}.${format}`;
+  const ext = format === 'vpat' ? 'vpat.md' : format;
+  const filename = `acessibilidade-wcag-${stamp}.${ext}`;
   const content =
     format === 'html'
       ? serializeReportToHtml(report)
@@ -295,7 +320,9 @@ export function exportPanelReportArtifact(
         ? serializeReportToCsv(report)
         : format === 'sarif'
           ? serializeReportToSarif(report)
-          : serializeReportToJson(report);
+          : format === 'vpat'
+            ? serializeReportToVpatMarkdown(report)
+            : serializeReportToJson(report);
   triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
 }
 
@@ -317,14 +344,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG A/AA + Linguagem v1.10'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Linguagem v2.0'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'Teclado · Contraste · Leitor · Linguagem · Manual',
+      'Teclado · Contraste · Leitor · eMAG · Linguagem · Manual',
     ),
   );
 
@@ -361,9 +388,20 @@ export function buildPanelStatusStrip(doc: Document, report: AuditReport): HTMLE
   const { summary } = report;
   const passed = summary.meetsMinimumWcagAPlusContrast;
   const strip = createUiElement(doc, 'div', `status-strip ${passed ? 'pass' : 'fail'}`);
-  strip.textContent = passed
+  const mainText = passed
     ? `Aprovado no critério mínimo (${summary.warningCount} aviso(s))`
     : `Reprovado: ${summary.errorCount} erro(s) e ${summary.warningCount} aviso(s)`;
+  strip.appendChild(doc.createTextNode(mainText));
+  if (summary.accessibilityScore) {
+    strip.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'score-badge',
+        `${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`,
+      ),
+    );
+  }
   return strip;
 }
 
@@ -372,15 +410,17 @@ export interface TopBannersContext {
   inspectedSummary: InspectedElementSummary | null;
   comparisonResult: AuditComparisonResult | null;
   comparisonError: string | null;
+  dynamicFocusResult?: DynamicFocusAuditResult | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onClearInspected: () => void;
   onClearComparison: () => void;
+  onClearDynamicFocus?: () => void;
   onAnnounce: (msg: string) => void;
 }
 
 /**
- * Insere os banners de escopo ativo, elemento inspecionado e comparação JSON no topo do painel.
+ * Insere os banners de escopo ativo, elemento inspecionado, teste dinâmico de foco e comparação JSON no topo do painel.
  */
 export function appendPanelTopBanners(
   doc: Document,
@@ -389,6 +429,11 @@ export function appendPanelTopBanners(
 ): void {
   if (ctx.report.scopedSelector) {
     bodyEl.appendChild(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
+  }
+  if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
+    bodyEl.appendChild(
+      buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
+    );
   }
   if (ctx.inspectedSummary) {
     bodyEl.appendChild(

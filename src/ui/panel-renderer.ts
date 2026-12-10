@@ -7,11 +7,13 @@ import { compareAuditReports, parseAuditReportJson } from '../exporters/report-c
 import {
   AuditComparisonResult,
   AuditReport,
+  DynamicFocusAuditResult,
   InspectedElementSummary,
   ManualCheckItem,
   ManualCheckStatus,
   OverlayVisibilityState,
   PanelDockPosition,
+  ViewportSimulationMode,
   VisionSimulationMode,
 } from '../types/audit';
 import { VisualOverlayRenderer } from './overlay-renderer';
@@ -48,6 +50,9 @@ export interface PanelCallbacks {
   onClose: () => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
   onVisionModeChange: (mode: VisionSimulationMode) => void;
+  onViewportModeChange?: (mode: ViewportSimulationMode) => void;
+  onToggleKeyboardOnly?: () => void;
+  onRunDynamicFocusTest?: () => void;
   onTogglePicker?: () => void;
   onToggleFocusTracker?: () => void;
   onToggleTextSpacing?: () => void;
@@ -98,6 +103,7 @@ export class AuditorPanelRenderer {
   private comparisonResult: AuditComparisonResult | null = null;
   private comparisonError: string | null = null;
   private inspectedSummary: InspectedElementSummary | null = null;
+  private dynamicFocusResult: DynamicFocusAuditResult | null = null;
   private manualChecklistState: ManualCheckItem[];
   private toolbarState: ToolbarState;
   private pendingFocusKey: string | null = null;
@@ -118,6 +124,8 @@ export class AuditorPanelRenderer {
     this.toolbarState = {
       visibilityState: { ...initialVisibility },
       visionMode: 'none',
+      viewportMode: 'none',
+      keyboardOnlyEnabled: false,
       reducedMotionEnabled: false,
       focusTrackerEnabled: false,
       textSpacingEnabled: false,
@@ -220,6 +228,19 @@ export class AuditorPanelRenderer {
   }
 
   /**
+   * Exibe ou limpa o resultado do teste dinâmico de armadilhas de foco.
+   */
+  public setDynamicFocusResult(result: DynamicFocusAuditResult | null): void {
+    this.dynamicFocusResult = result;
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+    if (result) {
+      this.announce(result.summaryMessage);
+    }
+  }
+
+  /**
    * Exibe indicador temporário enquanto imagens de fundo estão sendo carregadas/amostradas.
    */
   public renderLoading(): void {
@@ -254,6 +275,7 @@ export class AuditorPanelRenderer {
       onExportCsv: () => this.triggerExport(report, 'csv'),
       onExportJson: () => this.triggerExport(report, 'json'),
       onExportSarif: () => this.triggerExport(report, 'sarif'),
+      onExportVpat: () => this.triggerExport(report, 'vpat'),
       onCompareFile: (file) => void this.handleCompareFileSelected(file, report),
       onVisibilityChange: (nextState) => {
         this.toolbarState.visibilityState = nextState;
@@ -264,6 +286,12 @@ export class AuditorPanelRenderer {
         this.callbacks.onVisionModeChange(mode);
         this.announce(`Simulador de visão alterado para ${mode}.`);
       },
+      onViewportModeChange: (mode) => {
+        this.toolbarState.viewportMode = mode;
+        this.callbacks.onViewportModeChange?.(mode);
+      },
+      onToggleKeyboardOnly: () => this.callbacks.onToggleKeyboardOnly?.(),
+      onRunDynamicFocusTest: () => this.callbacks.onRunDynamicFocusTest?.(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
@@ -292,9 +320,11 @@ export class AuditorPanelRenderer {
       inspectedSummary: this.inspectedSummary,
       comparisonResult: this.comparisonResult,
       comparisonError: this.comparisonError,
+      dynamicFocusResult: this.dynamicFocusResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onClearInspected: () => this.setInspectedElement(null),
+      onClearDynamicFocus: () => this.setDynamicFocusResult(null),
       onClearComparison: () => {
         this.baselineReport = null;
         this.comparisonResult = null;

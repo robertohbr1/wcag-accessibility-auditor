@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
+import { formatRuleCatalogMarkdown, serializeRuleCatalogJson } from '../src/analyzers/rule-catalog';
 import { buildPortalHtml } from './portal-template';
 
 function encodeBookmarklet(bundleCode: string): string {
@@ -19,69 +20,77 @@ function encodeBookmarklet(bundleCode: string): string {
   return bookmarkletHref;
 }
 
+async function buildBundleText(
+  entryPoint: string,
+  extraOptions: Record<string, unknown>,
+): Promise<string> {
+  const result = await build({
+    entryPoints: [entryPoint],
+    bundle: true,
+    minify: true,
+    target: ['es2020'],
+    write: false,
+    ...extraOptions,
+  });
+  const text = result.outputFiles?.[0]?.text.trim();
+  if (!text) {
+    throw new Error(`esbuild failed to produce bundled output for ${entryPoint}.`);
+  }
+  return text;
+}
+
 async function main(): Promise<void> {
   const rootDir = process.cwd();
   const distDir = resolve(rootDir, 'dist');
   await mkdir(distDir, { recursive: true });
 
-  const uiBuild = await build({
-    entryPoints: [resolve(rootDir, 'src/index.ts')],
-    bundle: true,
-    minify: true,
+  const uiOutput = await buildBundleText(resolve(rootDir, 'src/index.ts'), {
     format: 'iife',
-    target: ['es2020'],
     charset: 'ascii',
-    write: false,
+  });
+  const liteOutput = await buildBundleText(resolve(rootDir, 'src/index-lite.ts'), {
+    format: 'iife',
+    charset: 'ascii',
+  });
+  const esmLibCode = await buildBundleText(resolve(rootDir, 'src/lib.ts'), {
+    format: 'esm',
+  });
+  const globalLibCode = await buildBundleText(resolve(rootDir, 'src/lib.ts'), {
+    format: 'iife',
+    globalName: 'WcagAuditor',
+    charset: 'ascii',
   });
 
-  const uiOutput = uiBuild.outputFiles?.[0]?.text.trim();
-  if (!uiOutput) {
-    throw new Error('esbuild failed to produce bundled output for src/index.ts.');
-  }
-
   const bookmarkletHref = encodeBookmarklet(uiOutput);
-  const portalHtml = buildPortalHtml(uiOutput, bookmarkletHref);
+  const liteBookmarkletHref = encodeBookmarklet(liteOutput);
+  const catalogMd = formatRuleCatalogMarkdown();
+  const catalogJson = serializeRuleCatalogJson();
+  const portalHtml = buildPortalHtml(
+    uiOutput,
+    bookmarkletHref,
+    liteBookmarkletHref,
+    liteOutput.length,
+  );
 
   await writeFile(resolve(distDir, 'a11y-auditor.bundle.js'), `${uiOutput}\n`, 'utf8');
   await writeFile(resolve(distDir, 'bookmarklet.txt'), `${bookmarkletHref}\n`, 'utf8');
+  await writeFile(resolve(distDir, 'a11y-auditor.lite.js'), `${liteOutput}\n`, 'utf8');
+  await writeFile(resolve(distDir, 'bookmarklet-lite.txt'), `${liteBookmarkletHref}\n`, 'utf8');
+  await writeFile(resolve(distDir, 'a11y-auditor.lib.mjs'), `${esmLibCode}\n`, 'utf8');
+  await writeFile(resolve(distDir, 'a11y-auditor.global.js'), `${globalLibCode}\n`, 'utf8');
+  await writeFile(resolve(distDir, 'rule-catalog.md'), catalogMd, 'utf8');
+  await writeFile(resolve(distDir, 'rule-catalog.json'), `${catalogJson}\n`, 'utf8');
   await writeFile(resolve(distDir, 'index.html'), portalHtml, 'utf8');
 
-  const esmLibBuild = await build({
-    entryPoints: [resolve(rootDir, 'src/lib.ts')],
-    bundle: true,
-    minify: true,
-    format: 'esm',
-    target: ['es2020'],
-    write: false,
-  });
-  const esmLibCode = esmLibBuild.outputFiles?.[0]?.text;
-  if (!esmLibCode) {
-    throw new Error('esbuild failed to produce ESM library output for src/lib.ts.');
-  }
-  await writeFile(resolve(distDir, 'a11y-auditor.lib.mjs'), esmLibCode, 'utf8');
-
-  const globalLibBuild = await build({
-    entryPoints: [resolve(rootDir, 'src/lib.ts')],
-    bundle: true,
-    minify: true,
-    format: 'iife',
-    globalName: 'WcagAuditor',
-    target: ['es2020'],
-    charset: 'ascii',
-    write: false,
-  });
-  const globalLibCode = globalLibBuild.outputFiles?.[0]?.text;
-  if (!globalLibCode) {
-    throw new Error('esbuild failed to produce global IIFE library output for src/lib.ts.');
-  }
-  await writeFile(resolve(distDir, 'a11y-auditor.global.js'), globalLibCode, 'utf8');
-
-  console.log(`Bundle UI gerado: ${uiOutput.length} bytes (dist/a11y-auditor.bundle.js)`);
-  console.log(`Bookmarklet gerado: ${bookmarkletHref.length} bytes (dist/bookmarklet.txt)`);
-  console.log(`Biblioteca ESM gerada: ${esmLibCode.length} bytes (dist/a11y-auditor.lib.mjs)`);
+  console.log(`Bundle UI Completo: ${uiOutput.length} bytes (dist/a11y-auditor.bundle.js)`);
+  console.log(`Bookmarklet Completo: ${bookmarkletHref.length} bytes (dist/bookmarklet.txt)`);
+  console.log(`Bundle UI Lite: ${liteOutput.length} bytes (dist/a11y-auditor.lite.js)`);
+  console.log(`Bookmarklet Lite: ${liteBookmarkletHref.length} bytes (dist/bookmarklet-lite.txt)`);
+  console.log(`Biblioteca ESM: ${esmLibCode.length} bytes (dist/a11y-auditor.lib.mjs)`);
   console.log(
-    `Biblioteca Global IIFE gerada: ${globalLibCode.length} bytes (dist/a11y-auditor.global.js)`,
+    `Biblioteca Global IIFE: ${globalLibCode.length} bytes (dist/a11y-auditor.global.js)`,
   );
+  console.log(`Catálogo de Regras salvo em dist/rule-catalog.md e dist/rule-catalog.json`);
   console.log(`Portal HTML salvo em dist/index.html (${portalHtml.length} bytes)`);
 }
 

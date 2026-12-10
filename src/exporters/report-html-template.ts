@@ -23,12 +23,19 @@ function isSafeHttpsUrl(rawUrl: string | undefined): rawUrl is string {
   return Boolean(rawUrl && /^https:\/\//i.test(rawUrl.trim()));
 }
 
-function renderCriterionCell(criterion: string, level: string, wcagUrl?: string): string {
+function renderCriterionCell(
+  criterion: string,
+  level: string,
+  wcagUrl?: string,
+  emagRecommendation?: string,
+): string {
   const label = `${escapeHtml(criterion)} (${escapeHtml(level)})`;
-  if (!isSafeHttpsUrl(wcagUrl)) {
-    return label;
-  }
-  return `<a class="wcag-link" href="${escapeHtml(wcagUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  const wcagHtml = !isSafeHttpsUrl(wcagUrl)
+    ? label
+    : `<a class="wcag-link" href="${escapeHtml(wcagUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  return emagRecommendation
+    ? `${wcagHtml}<br><small>${escapeHtml(emagRecommendation)}</small>`
+    : wcagHtml;
 }
 
 function renderIssueSolutionCell(issue: AuditIssue): string {
@@ -66,7 +73,7 @@ function renderDetailedIssuesRows(report: AuditReport): string {
         `<tr data-severity="${escapeHtml(issue.severity)}" data-category="${escapeHtml(issue.category)}">` +
         `<td><span class="badge badge-${escapeHtml(issue.severity)}">${issue.severity === 'error' ? 'Erro' : 'Aviso'}</span></td>` +
         `<td>${escapeHtml(issue.category)}</td>` +
-        `<td>${renderCriterionCell(issue.wcagCriterion, issue.wcagLevel, issue.wcagUrl)}</td>` +
+        `<td>${renderCriterionCell(issue.wcagCriterion, issue.wcagLevel, issue.wcagUrl, issue.emagRecommendation)}</td>` +
         `<td><strong>${escapeHtml(issue.title)}</strong><br><small>${escapeHtml(issue.description)}</small>${snippetBlock}</td>` +
         `<td>${renderIssueSolutionCell(issue)}</td>` +
         `<td><code>${escapeHtml(issue.selector)}</code></td></tr>`
@@ -89,7 +96,7 @@ function renderGroupedIssuesRows(report: AuditReport): string {
         `<tr>` +
         `<td><span class="badge badge-${escapeHtml(bucket.severity)}">${bucket.severity === 'error' ? 'Erro' : 'Aviso'}</span></td>` +
         `<td><strong>${bucket.issues.length}×</strong></td>` +
-        `<td>${renderCriterionCell(bucket.wcagCriterion, bucket.wcagLevel, bucket.wcagUrl)}</td>` +
+        `<td>${renderCriterionCell(bucket.wcagCriterion, bucket.wcagLevel, bucket.wcagUrl, bucket.emagRecommendation)}</td>` +
         `<td><strong>${escapeHtml(bucket.title)}</strong><br><small>Regra: <code>${escapeHtml(bucket.ruleId)}</code></small></td>` +
         `<td>${escapeHtml(bucket.recommendation)}</td>` +
         `<td>${selectorsHtml}</td></tr>`
@@ -341,12 +348,15 @@ export function buildInteractiveHtmlReport(report: AuditReport): string {
     `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">` +
     `<title>Relatório de Acessibilidade - ${escapeHtml(report.pageTitle)}</title>` +
     `<style>${REPORT_HTML_STYLE}</style></head><body><div class="container">` +
-    `<h1>Relatório de Validação de Acessibilidade (WCAG Nível A + Contraste 1.4.3)</h1>` +
+    `<h1>Relatório de Validação de Acessibilidade (WCAG 2.2 A/AA + eMAG 3.1)</h1>` +
     `<div class="meta"><div><strong>Página:</strong> ${escapeHtml(report.pageTitle)}</div>` +
     `<div><strong>URL:</strong> ${escapeHtml(report.url)}</div>` +
     `<div><strong>Idioma (&lt;html lang&gt;):</strong> ${escapeHtml(report.documentLang)} | <strong>Data/Hora:</strong> ${escapeHtml(report.auditedAtIso)}</div></div>` +
     `<div class="status-banner ${statusClass}">${escapeHtml(statusText)}</div>` +
     `<div class="cards">` +
+    (report.summary.accessibilityScore
+      ? `<div class="card"><div class="card-num">${report.summary.accessibilityScore.score}/100 (${escapeHtml(report.summary.accessibilityScore.grade)})</div><div class="card-label">Pontuação de Acessibilidade</div></div>`
+      : '') +
     `<div class="card"><div class="card-num">${report.summary.errorCount}</div><div class="card-label">Erros Críticos</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.warningCount}</div><div class="card-label">Avisos / Verificações</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.totalFocusableElements}</div><div class="card-label">Paradas de Teclado (Tab)</div></div>` +

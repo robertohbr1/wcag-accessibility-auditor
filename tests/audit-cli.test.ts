@@ -46,6 +46,35 @@ describe('audit-cli', () => {
       currentPath: 'depois.json',
       failOnNew: true,
     });
+
+    const parsedCrawl = parseCliArgs([
+      'crawl',
+      'https://intranet.local/',
+      '--max-pages',
+      '5',
+      '--max-depth',
+      '1',
+      '--out-vpat',
+      'vpat.md',
+    ]);
+    expect(parsedCrawl).toEqual({
+      mode: 'crawl',
+      startUrl: 'https://intranet.local/',
+      maxPages: 5,
+      maxDepth: 1,
+      maxErrors: 0,
+      ignoredRuleIds: [],
+      outVpat: 'vpat.md',
+    });
+
+    expect(parseCliArgs(['trend', 'a.json', 'b.json'])).toEqual({
+      mode: 'trend',
+      reportPaths: ['a.json', 'b.json'],
+    });
+    expect(parseCliArgs(['catalog', '--out-md', 'cat.md'])).toEqual({
+      mode: 'catalog',
+      outMd: 'cat.md',
+    });
   });
 
   it('throws descriptive errors on unknown subcommands, missing files, or invalid integers', () => {

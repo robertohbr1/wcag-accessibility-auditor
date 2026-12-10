@@ -118,4 +118,11 @@ export const AUDITOR_SHADOW_STYLES =
   '.selector-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}' +
   '.selector-chip{background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:4px;min-height:24px;min-width:24px;padding:3px 7px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;cursor:pointer;word-break:break-all;text-align:left}' +
   '.selector-chip:hover{background:#e0e7ff;border-color:#93c5fd}' +
-  '.empty-state{padding:20px;text-align:center;color:#475569;font-size:12px}';
+  '.empty-state{padding:20px;text-align:center;color:#475569;font-size:12px}' +
+  '.target-area-box{position:absolute;border:2px dashed #16a34a;background:rgba(22,163,74,.08);border-radius:4px}' +
+  '.target-area-small{border-color:#dc2626;background:rgba(220,38,38,.12)}' +
+  '.target-area-tag{position:absolute;bottom:-16px;left:0;background:#166534;color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;white-space:nowrap}' +
+  '.target-area-small .target-area-tag{background:#991b1b}' +
+  '.emag-pill{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}' +
+  '.dynamic-focus-banner{padding:8px 14px;background:#f5f3ff;border-bottom:1px solid #ddd6fe;font-size:11px;color:#4c1d95;display:flex;flex-direction:column;gap:4px}' +
+  '.score-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:800;background:#0f172a;color:#fff}';
