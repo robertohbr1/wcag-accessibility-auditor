@@ -1,0 +1,191 @@
+let latestReport = null;
+
+function evalInPage(expression) {
+  return new Promise((resolve, reject) => {
+    chrome.devtools.inspectedWindow.eval(expression, (result, exceptionInfo) => {
+      if (exceptionInfo && (exceptionInfo.isException || exceptionInfo.isError)) {
+        reject(
+          new Error(exceptionInfo.description || exceptionInfo.value || 'DevTools eval error'),
+        );
+        return;
+      }
+      resolve(result);
+    });
+  });
+}
+
+async function ensureAuditorLibInjected() {
+  const alreadyLoaded = await evalInPage(
+    'Boolean(window.WcagAuditor && window.WcagAuditor.runAccessibilityAuditAsync)',
+  );
+  if (alreadyLoaded) {
+    return;
+  }
+  const resp = await fetch(chrome.runtime.getURL('lib/a11y-auditor.global.js'));
+  const code = await resp.text();
+  await evalInPage(code);
+}
+
+async function runDevtoolsAudit() {
+  const summaryBar = document.getElementById('summary-bar');
+  summaryBar.className = 'summary';
+  summaryBar.textContent = 'Auditando página...';
+
+  const includeAAA = document.getElementById('opt-aaa').checked;
+  const profile = document.getElementById('opt-profile').value;
+
+  try {
+    await ensureAuditorLibInjected();
+    const optsJson = JSON.stringify({ includeAAA, profile });
+    const rawJson = await evalInPage(
+      `(async function(){ var r = await window.WcagAuditor.runAccessibilityAuditAsync(document, window, ${optsJson}); return window.WcagAuditor.serializeReportToJson(r); })()`,
+    );
+    latestReport = JSON.parse(rawJson);
+    renderReport();
+  } catch (err) {
+    summaryBar.className = 'summary fail';
+    summaryBar.textContent = `Erro ao auditar: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
+async function injectPageOverlay() {
+  const resp = await fetch(chrome.runtime.getURL('lib/a11y-auditor.bundle.js'));
+  const code = await resp.text();
+  await evalInPage(code);
+}
+
+function renderReport() {
+  const summaryBar = document.getElementById('summary-bar');
+  const resultsEl = document.getElementById('results');
+  if (!latestReport) {
+    return;
+  }
+
+  const score = latestReport.summary.accessibilityScore;
+  const scoreLabel = score ? ` · Nota ${score.score}/100 (${score.grade})` : '';
+  summaryBar.className = `summary ${latestReport.summary.errorCount === 0 ? 'pass' : 'fail'}`;
+  summaryBar.textContent =
+    `${latestReport.pageTitle} — ${latestReport.summary.errorCount} erro(s), ` +
+    `${latestReport.summary.warningCount} aviso(s)${scoreLabel}`;
+
+  for (const id of ['exp-html', 'exp-json', 'exp-sarif', 'exp-vpat']) {
+    document.getElementById(id).disabled = false;
+  }
+
+  const sev = document.getElementById('flt-severity').value;
+  const lvl = document.getElementById('flt-level').value;
+  const query = document.getElementById('flt-search').value.trim().toLowerCase();
+  const profile = document.getElementById('opt-profile').value;
+
+  const filtered = latestReport.issues.filter((issue) => {
+    if (sev !== 'all' && issue.severity !== sev) return false;
+    if (lvl !== 'all' && issue.wcagLevel !== lvl) return false;
+    if (query) {
+      const hay =
+        `${issue.title} ${issue.ruleId} ${issue.selector} ${issue.wcagCriterion}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  resultsEl.innerHTML = '';
+  if (filtered.length === 0) {
+    resultsEl.textContent = 'Nenhum problema corresponde aos filtros selecionados.';
+    return;
+  }
+
+  for (const issue of filtered) {
+    const card = document.createElement('article');
+    card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}`;
+
+    const refText =
+      profile === 'en-301-549'
+        ? issue.en301549Clause || ''
+        : profile === 'rgaa-4.1'
+          ? issue.rgaaCriterion || ''
+          : issue.emagRecommendation || '';
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    pill.textContent = issue.severity === 'error' ? 'ERRO' : 'AVISO';
+    meta.appendChild(pill);
+    meta.appendChild(document.createTextNode(`${issue.wcagCriterion} (${issue.wcagLevel})`));
+    if (refText) {
+      meta.appendChild(document.createTextNode(` · ${refText}`));
+    }
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = issue.title;
+
+    const desc = document.createElement('div');
+    desc.className = 'card-desc';
+    desc.textContent = `${issue.description} Ação: ${issue.recommendation}`;
+
+    const footer = document.createElement('div');
+    footer.className = 'card-footer';
+    const code = document.createElement('code');
+    code.textContent = issue.selector;
+
+    const inspectBtn = document.createElement('button');
+    inspectBtn.type = 'button';
+    inspectBtn.className = 'btn-sec';
+    inspectBtn.textContent = 'Inspecionar nó';
+    inspectBtn.addEventListener('click', () => {
+      void evalInPage(`inspect(document.querySelector(${JSON.stringify(issue.selector)}))`);
+    });
+
+    footer.append(code, inspectBtn);
+    card.append(meta, title, desc, footer);
+    resultsEl.appendChild(card);
+  }
+}
+
+async function downloadExport(format) {
+  if (!latestReport) return;
+  const locale = document.getElementById('opt-locale').value;
+  const profile = document.getElementById('opt-profile').value;
+  const includeAAA = document.getElementById('opt-aaa').checked;
+  const optsJson = JSON.stringify({ locale, profile, includeAAA });
+  const reportJson = JSON.stringify(latestReport);
+
+  let expr;
+  let ext = format;
+  let mime = 'text/plain;charset=utf-8';
+  if (format === 'html') {
+    expr = `window.WcagAuditor.serializeReportToHtml(${reportJson}, ${optsJson})`;
+    mime = 'text/html;charset=utf-8';
+  } else if (format === 'sarif') {
+    expr = `window.WcagAuditor.serializeReportToSarif(${reportJson})`;
+    mime = 'application/sarif+json;charset=utf-8';
+  } else if (format === 'vpat') {
+    expr = `window.WcagAuditor.serializeReportToVpatMarkdown(${reportJson}, undefined, ${optsJson})`;
+    ext = 'vpat.md';
+    mime = 'text/markdown;charset=utf-8';
+  } else {
+    expr = `JSON.stringify(${reportJson}, null, 2)`;
+    mime = 'application/json;charset=utf-8';
+  }
+
+  const content = await evalInPage(expr);
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `devtools-a11y.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById('btn-audit').addEventListener('click', () => void runDevtoolsAudit());
+document.getElementById('btn-overlay').addEventListener('click', () => void injectPageOverlay());
+document.getElementById('flt-severity').addEventListener('change', renderReport);
+document.getElementById('flt-level').addEventListener('change', renderReport);
+document.getElementById('flt-search').addEventListener('input', renderReport);
+document.getElementById('opt-profile').addEventListener('change', renderReport);
+document.getElementById('exp-html').addEventListener('click', () => void downloadExport('html'));
+document.getElementById('exp-json').addEventListener('click', () => void downloadExport('json'));
+document.getElementById('exp-sarif').addEventListener('click', () => void downloadExport('sarif'));
+document.getElementById('exp-vpat').addEventListener('click', () => void downloadExport('vpat'));

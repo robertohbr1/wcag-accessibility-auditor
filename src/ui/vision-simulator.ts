@@ -16,6 +16,8 @@ export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   'forced-colors': 'Alto Contraste (Forced Colors)',
   'dark-mode': 'Modo Escuro Simulado',
   'high-contrast': 'Contraste Elevado',
+  'prefers-contrast-more': 'Preferir Mais Contraste (prefers-contrast: more)',
+  'prefers-contrast-less': 'Preferir Menos Contraste (prefers-contrast: less)',
 };
 
 type ColorDeficiencyMode = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
@@ -45,6 +47,11 @@ const THEME_SIMULATION_CSS: Partial<Record<VisionSimulationMode, string>> = {
   'high-contrast':
     `${PAGE_SCOPE_SELECTOR}{background-color:#fff!important;color:#000!important;border-color:#000!important;text-shadow:none!important}` +
     `body > *:not(#${AUDITOR_HOST_ID}) a{color:#0000ee!important;text-decoration:underline!important}`,
+  'prefers-contrast-more':
+    `${PAGE_SCOPE_SELECTOR}{background-color:#fff!important;color:#000!important;border-color:#000!important;box-shadow:none!important;text-shadow:none!important;filter:contrast(1.35)}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) a{color:#0000c8!important;text-decoration:underline!important;font-weight:700!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) button,body > *:not(#${AUDITOR_HOST_ID}) input,body > *:not(#${AUDITOR_HOST_ID}) select{border:2px solid #000!important}`,
+  'prefers-contrast-less': `${PAGE_SCOPE_SELECTOR}{filter:contrast(0.75) saturate(0.88)!important}`,
 };
 
 /**

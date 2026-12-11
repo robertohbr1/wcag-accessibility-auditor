@@ -1,9 +1,13 @@
+import { formatProfileReference } from '../analyzers/compliance-profiles';
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
+import { getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
 import {
   AuditIssue,
   AuditReport,
+  ComplianceProfileId,
   ManualCheckStatus,
   PlainLanguageFindingKind,
+  ReportExportOptions,
 } from '../types/audit';
 import { groupIssuesByRule } from './report-comparison';
 
@@ -27,32 +31,30 @@ function renderCriterionCell(
   criterion: string,
   level: string,
   wcagUrl?: string,
-  emagRecommendation?: string,
+  profileRef?: string,
 ): string {
   const label = `${escapeHtml(criterion)} (${escapeHtml(level)})`;
   const wcagHtml = !isSafeHttpsUrl(wcagUrl)
     ? label
     : `<a class="wcag-link" href="${escapeHtml(wcagUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-  return emagRecommendation
-    ? `${wcagHtml}<br><small>${escapeHtml(emagRecommendation)}</small>`
-    : wcagHtml;
+  return profileRef ? `${wcagHtml}<br><small>${escapeHtml(profileRef)}</small>` : wcagHtml;
 }
 
-function renderIssueSolutionCell(issue: AuditIssue): string {
+function renderIssueSolutionCell(issue: AuditIssue, strings: ReportI18nStrings): string {
   const parts = [`<div>${escapeHtml(issue.recommendation)}</div>`];
 
   if (issue.suggestedColorHex) {
     const safeHex = escapeHtml(issue.suggestedColorHex);
     parts.push(
-      `<div class="suggested-color">Cor sugerida: <span class="swatch" style="background:${safeHex}"></span> <code>${safeHex}</code></div>`,
+      `<div class="suggested-color">${escapeHtml(strings.suggestedColorLabel)} <span class="swatch" style="background:${safeHex}"></span> <code>${safeHex}</code></div>`,
     );
   }
 
   if (issue.fixExample) {
     parts.push(
       `<div class="fix-example">` +
-        `<div class="fix-line fix-before"><strong>Antes:</strong> <code>${escapeHtml(issue.fixExample.before)}</code></div>` +
-        `<div class="fix-line fix-after"><strong>Depois:</strong> <code>${escapeHtml(issue.fixExample.after)}</code></div>` +
+        `<div class="fix-line fix-before"><strong>${escapeHtml(strings.beforeLabel)}</strong> <code>${escapeHtml(issue.fixExample.before)}</code></div>` +
+        `<div class="fix-line fix-after"><strong>${escapeHtml(strings.afterLabel)}</strong> <code>${escapeHtml(issue.fixExample.after)}</code></div>` +
         `</div>`,
     );
   }
@@ -60,44 +62,57 @@ function renderIssueSolutionCell(issue: AuditIssue): string {
   return parts.join('');
 }
 
-function renderDetailedIssuesRows(report: AuditReport): string {
+function renderDetailedIssuesRows(
+  report: AuditReport,
+  strings: ReportI18nStrings,
+  profile: ComplianceProfileId,
+): string {
   if (report.issues.length === 0) {
-    return '<tr><td colspan="6">Nenhum problema encontrado nos critérios avaliados.</td></tr>';
+    return `<tr><td colspan="6">${escapeHtml(strings.noIssuesFound)}</td></tr>`;
   }
   return report.issues
     .map((issue) => {
       const snippetBlock = issue.snippet
         ? `<div class="snippet-wrap"><code class="snippet-code">${escapeHtml(issue.snippet)}</code></div>`
         : '';
+      const profileRef = formatProfileReference(issue, profile);
       return (
         `<tr data-severity="${escapeHtml(issue.severity)}" data-category="${escapeHtml(issue.category)}">` +
-        `<td><span class="badge badge-${escapeHtml(issue.severity)}">${issue.severity === 'error' ? 'Erro' : 'Aviso'}</span></td>` +
+        `<td><span class="badge badge-${escapeHtml(issue.severity)}">${issue.severity === 'error' ? escapeHtml(strings.sevError) : escapeHtml(strings.sevWarning)}</span></td>` +
         `<td>${escapeHtml(issue.category)}</td>` +
-        `<td>${renderCriterionCell(issue.wcagCriterion, issue.wcagLevel, issue.wcagUrl, issue.emagRecommendation)}</td>` +
+        `<td>${renderCriterionCell(issue.wcagCriterion, issue.wcagLevel, issue.wcagUrl, profileRef)}</td>` +
         `<td><strong>${escapeHtml(issue.title)}</strong><br><small>${escapeHtml(issue.description)}</small>${snippetBlock}</td>` +
-        `<td>${renderIssueSolutionCell(issue)}</td>` +
+        `<td>${renderIssueSolutionCell(issue, strings)}</td>` +
         `<td><code>${escapeHtml(issue.selector)}</code></td></tr>`
       );
     })
     .join('');
 }
 
-function renderGroupedIssuesRows(report: AuditReport): string {
+function renderGroupedIssuesRows(
+  report: AuditReport,
+  strings: ReportI18nStrings,
+  profile: ComplianceProfileId,
+): string {
   const buckets = groupIssuesByRule(report.issues);
   if (buckets.length === 0) {
-    return '<tr><td colspan="6">Nenhum problema encontrado nos critérios avaliados.</td></tr>';
+    return `<tr><td colspan="6">${escapeHtml(strings.noIssuesFound)}</td></tr>`;
   }
   return buckets
     .map((bucket) => {
       const selectorsHtml = bucket.issues
         .map((item) => `<code>${escapeHtml(item.selector)}</code>`)
         .join('<br>');
+      const sample = bucket.issues[0];
+      const profileRef = sample
+        ? formatProfileReference(sample, profile)
+        : bucket.emagRecommendation;
       return (
         `<tr>` +
-        `<td><span class="badge badge-${escapeHtml(bucket.severity)}">${bucket.severity === 'error' ? 'Erro' : 'Aviso'}</span></td>` +
+        `<td><span class="badge badge-${escapeHtml(bucket.severity)}">${bucket.severity === 'error' ? escapeHtml(strings.sevError) : escapeHtml(strings.sevWarning)}</span></td>` +
         `<td><strong>${bucket.issues.length}×</strong></td>` +
-        `<td>${renderCriterionCell(bucket.wcagCriterion, bucket.wcagLevel, bucket.wcagUrl, bucket.emagRecommendation)}</td>` +
-        `<td><strong>${escapeHtml(bucket.title)}</strong><br><small>Regra: <code>${escapeHtml(bucket.ruleId)}</code></small></td>` +
+        `<td>${renderCriterionCell(bucket.wcagCriterion, bucket.wcagLevel, bucket.wcagUrl, profileRef)}</td>` +
+        `<td><strong>${escapeHtml(bucket.title)}</strong><br><small>Rule: <code>${escapeHtml(bucket.ruleId)}</code></small></td>` +
         `<td>${escapeHtml(bucket.recommendation)}</td>` +
         `<td>${selectorsHtml}</td></tr>`
       );
@@ -105,9 +120,9 @@ function renderGroupedIssuesRows(report: AuditReport): string {
     .join('');
 }
 
-function renderContrastTableRows(report: AuditReport): string {
+function renderContrastTableRows(report: AuditReport, strings: ReportI18nStrings): string {
   if (report.contrastMeasurements.length === 0) {
-    return '<tr><td colspan="5">Nenhuma medição de contraste registrada nesta página.</td></tr>';
+    return `<tr><td colspan="5">${escapeHtml(strings.noContrastRecorded)}</td></tr>`;
   }
   const failedFirst = [...report.contrastMeasurements].sort(
     (a, b) => Number(a.passed) - Number(b.passed),
@@ -121,16 +136,16 @@ function renderContrastTableRows(report: AuditReport): string {
           ? 'badge-warning'
           : 'badge-error';
       const badgeLabel = m.passed
-        ? 'Aprovado'
+        ? strings.statusApproved
         : m.needsManualReview
-          ? 'Verificação manual'
-          : 'Falha';
+          ? strings.statusManual
+          : strings.statusFailed;
       const ratioLabel = m.needsManualReview
         ? `Imagem (mín. ${m.requiredRatio.toFixed(1)}:1)`
         : `<strong>${m.contrastRatio.toFixed(2)}:1</strong> (mín. ${m.requiredRatio.toFixed(1)}:1)`;
       const suggestionHtml =
         !m.passed && m.suggestedForegroundHex
-          ? `<div class="suggested-color">Sugestão: <span class="swatch" style="background:${escapeHtml(m.suggestedForegroundHex)}"></span> <code>${escapeHtml(m.suggestedForegroundHex)}</code>` +
+          ? `<div class="suggested-color">${escapeHtml(strings.suggestionLabel)} <span class="swatch" style="background:${escapeHtml(m.suggestedForegroundHex)}"></span> <code>${escapeHtml(m.suggestedForegroundHex)}</code>` +
             `${m.suggestedContrastRatio ? ` (${m.suggestedContrastRatio.toFixed(2)}:1)` : ''}</div>`
           : '';
       const placeholderBadge =
@@ -139,9 +154,9 @@ function renderContrastTableRows(report: AuditReport): string {
           : '';
 
       return (
-        `<tr data-status="${statusKey}"><td><span class="badge ${badgeClass}">${badgeLabel}</span></td>` +
+        `<tr data-status="${statusKey}"><td><span class="badge ${badgeClass}">${escapeHtml(badgeLabel)}</span></td>` +
         `<td>${ratioLabel}</td>` +
-        `<td>${m.fontSizePx}px / peso ${m.fontWeight} (${m.isLargeText ? 'Grande' : 'Normal'})</td>` +
+        `<td>${m.fontSizePx}px / ${m.fontWeight} (${m.isLargeText ? escapeHtml(strings.largeText) : escapeHtml(strings.normalText)})</td>` +
         `<td><span class="swatch" style="background:${escapeHtml(m.foregroundHex)}"></span> ${escapeHtml(m.foregroundHex)} / ` +
         `<span class="swatch" style="background:${escapeHtml(m.backgroundHex)}"></span> ${escapeHtml(m.backgroundHex)}${suggestionHtml}</td>` +
         `<td>${placeholderBadge}${escapeHtml(m.textSample)}</td></tr>`
@@ -150,29 +165,29 @@ function renderContrastTableRows(report: AuditReport): string {
     .join('');
 }
 
-function renderKeyboardTableRows(report: AuditReport): string {
+function renderKeyboardTableRows(report: AuditReport, strings: ReportI18nStrings): string {
   return report.keyboardStops
     .map(
       (stop) =>
         `<tr><td>#${stop.order}</td><td>${stop.tabIndex}</td><td>${escapeHtml(stop.role)}</td>` +
-        `<td>${escapeHtml(stop.accessibleName)}</td><td>${stop.hasOrderAnomaly ? `<span class="badge badge-error">Salto visual</span> ${escapeHtml(stop.anomalyReason || '')}` : 'Sequência OK'}</td>` +
+        `<td>${escapeHtml(stop.accessibleName)}</td><td>${stop.hasOrderAnomaly ? `<span class="badge badge-error">${escapeHtml(strings.visualJump)}</span> ${escapeHtml(stop.anomalyReason || '')}` : escapeHtml(strings.sequenceOk)}</td>` +
         `<td><code>${escapeHtml(stop.selector)}</code></td></tr>`,
     )
     .join('');
 }
 
-function renderScreenReaderTableRows(report: AuditReport): string {
+function renderScreenReaderTableRows(report: AuditReport, strings: ReportI18nStrings): string {
   return report.screenReaderItems
     .map(
       (item) =>
         `<tr><td>#${item.order}</td><td>${escapeHtml(item.category)}</td><td>${escapeHtml(item.announcementPreview)}</td>` +
-        `<td><span class="badge ${item.hasIssue ? 'badge-error' : 'badge-ok'}">${item.hasIssue ? 'Com falha' : 'OK'}</span></td>` +
+        `<td><span class="badge ${item.hasIssue ? 'badge-error' : 'badge-ok'}">${item.hasIssue ? escapeHtml(strings.withFailure) : escapeHtml(strings.okLabel)}</span></td>` +
         `<td><code>${escapeHtml(item.selector)}</code></td></tr>`,
     )
     .join('');
 }
 
-function renderLinearReadingSection(report: AuditReport): string {
+function renderLinearReadingSection(report: AuditReport, strings: ReportI18nStrings): string {
   const nodes = report.linearReadingFlow;
   if (!nodes || nodes.length === 0) {
     return '';
@@ -181,11 +196,11 @@ function renderLinearReadingSection(report: AuditReport): string {
     .map((node) => {
       const isHidden = node.status === 'aria-hidden';
       const badgeClass = isHidden ? 'badge-hidden' : 'badge-ok';
-      const badgeLabel = isHidden ? 'Silenciado (aria-hidden)' : 'Falado';
+      const badgeLabel = isHidden ? strings.hiddenLabel : strings.spokenLabel;
       return (
         `<tr data-linear-status="${escapeHtml(node.status)}">` +
         `<td>#${node.order}</td>` +
-        `<td><span class="badge ${badgeClass}">${badgeLabel}</span></td>` +
+        `<td><span class="badge ${badgeClass}">${escapeHtml(badgeLabel)}</span></td>` +
         `<td>${escapeHtml(node.kind)} (${escapeHtml(node.role)})</td>` +
         `<td>${escapeHtml(node.text)}</td>` +
         `<td><code>${escapeHtml(node.selector)}</code></td></tr>`
@@ -194,26 +209,35 @@ function renderLinearReadingSection(report: AuditReport): string {
     .join('');
 
   return (
-    `<h3>4.1 Fluxo Linear de Leitura (${nodes.length})</h3>` +
+    `<h3>${escapeHtml(strings.secLinearFlow(nodes.length))}</h3>` +
     `<div class="filter-controls">` +
-    `<div class="filter-group">Exibição: ` +
-    `<button type="button" class="flt-btn" data-linear-filter="all" aria-pressed="true">Todos</button>` +
-    `<button type="button" class="flt-btn" data-linear-filter="spoken" aria-pressed="false">Falados</button>` +
-    `<button type="button" class="flt-btn" data-linear-filter="aria-hidden" aria-pressed="false">Silenciados (aria-hidden)</button></div>` +
+    `<div class="filter-group">${escapeHtml(strings.displayLabel)} ` +
+    `<button type="button" class="flt-btn" data-linear-filter="all" aria-pressed="true">${escapeHtml(strings.filterAll)}</button>` +
+    `<button type="button" class="flt-btn" data-linear-filter="spoken" aria-pressed="false">${escapeHtml(strings.spokenLabel)}</button>` +
+    `<button type="button" class="flt-btn" data-linear-filter="aria-hidden" aria-pressed="false">${escapeHtml(strings.hiddenLabel)}</button></div>` +
     `</div>` +
-    `<table><thead><tr><th>Ordem</th><th>Estado</th><th>Tipo</th><th>Conteúdo</th><th>Seletor</th></tr></thead>` +
+    `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colState)}</th><th>${escapeHtml(strings.colType)}</th><th>${escapeHtml(strings.colContent)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
     `<tbody id="linear-flow-body">${rows}</tbody></table>`
   );
 }
 
-const MANUAL_STATUS_META: Record<ManualCheckStatus, { label: string; cls: string }> = {
-  pass: { label: 'OK', cls: 'badge-ok' },
-  fail: { label: 'Falha', cls: 'badge-error' },
-  'not-applicable': { label: 'N/A', cls: 'badge-placeholder' },
-  pending: { label: 'Pendente', cls: 'badge-warning' },
-};
+function getManualStatusMeta(
+  status: ManualCheckStatus,
+  strings: ReportI18nStrings,
+): { label: string; cls: string } {
+  if (status === 'pass') {
+    return { label: strings.okLabel, cls: 'badge-ok' };
+  }
+  if (status === 'fail') {
+    return { label: strings.statusFailed, cls: 'badge-error' };
+  }
+  if (status === 'not-applicable') {
+    return { label: 'N/A', cls: 'badge-placeholder' };
+  }
+  return { label: strings.locale === 'pt-BR' ? 'Pendente' : 'Pending', cls: 'badge-warning' };
+}
 
-function renderManualChecklistSection(report: AuditReport): string {
+function renderManualChecklistSection(report: AuditReport, strings: ReportI18nStrings): string {
   const items = report.manualChecklist;
   if (!items || items.length === 0) {
     return '';
@@ -221,21 +245,21 @@ function renderManualChecklistSection(report: AuditReport): string {
   const summary = summarizeManualChecklist(items);
   const rows = items
     .map((item) => {
-      const meta = MANUAL_STATUS_META[item.status];
+      const meta = getManualStatusMeta(item.status, strings);
       return (
         `<tr>` +
         `<td><span class="badge ${meta.cls}">${escapeHtml(meta.label)}</span></td>` +
         `<td>${escapeHtml(item.wcagCriterion)} (${escapeHtml(item.wcagLevel)})</td>` +
         `<td><strong>${escapeHtml(item.title)}</strong><br><small>${escapeHtml(item.guidance)}</small></td>` +
-        `<td>${item.notes.trim() ? escapeHtml(item.notes) : '<small>(sem observações)</small>'}</td></tr>`
+        `<td>${item.notes.trim() ? escapeHtml(item.notes) : `<small>${escapeHtml(strings.noNotes)}</small>`}</td></tr>`
       );
     })
     .join('');
 
   return (
-    `<h2>5. Checklist de Verificação Manual (${summary.passed}/${summary.total} OK)</h2>` +
-    `<div class="meta">OK: <strong>${summary.passed}</strong> | Falhas: <strong>${summary.failed}</strong> | N/A: <strong>${summary.notApplicable}</strong> | Pendentes: <strong>${summary.pending}</strong></div>` +
-    `<table><thead><tr><th>Status</th><th>Critério WCAG</th><th>Verificação</th><th>Observações</th></tr></thead>` +
+    `<h2>${escapeHtml(strings.secManual(summary.passed, summary.total))}</h2>` +
+    `<div class="meta">OK: <strong>${summary.passed}</strong> | ${escapeHtml(strings.statusFailed)}: <strong>${summary.failed}</strong> | N/A: <strong>${summary.notApplicable}</strong> | Pending: <strong>${summary.pending}</strong></div>` +
+    `<table><thead><tr><th>${escapeHtml(strings.colStatus)}</th><th>${escapeHtml(strings.colWcag)}</th><th>${escapeHtml(strings.colVerification)}</th><th>${escapeHtml(strings.colNotes)}</th></tr></thead>` +
     `<tbody>${rows}</tbody></table>`
   );
 }
@@ -246,7 +270,7 @@ const LANG_KIND_LABELS: Record<PlainLanguageFindingKind, string> = {
   'ambiguous-text': 'Texto Dúbio',
 };
 
-function renderPlainLanguageSection(report: AuditReport): string {
+function renderPlainLanguageSection(report: AuditReport, strings: ReportI18nStrings): string {
   const findings = report.plainLanguageFindings;
   if (!findings || findings.length === 0) {
     return '';
@@ -269,15 +293,15 @@ function renderPlainLanguageSection(report: AuditReport): string {
     .join('');
 
   return (
-    `<h2>6. Análise de Linguagem Simples, Sem Gênero e Clareza (${findings.length})</h2>` +
+    `<h2>${escapeHtml(strings.secLanguage(findings.length))}</h2>` +
     `<div class="filter-controls">` +
-    `<div class="filter-group">Tipo: ` +
-    `<button type="button" class="flt-btn" data-lang-filter="all" aria-pressed="true">Todos</button>` +
+    `<div class="filter-group">${escapeHtml(strings.colType)}: ` +
+    `<button type="button" class="flt-btn" data-lang-filter="all" aria-pressed="true">${escapeHtml(strings.filterAll)}</button>` +
     `<button type="button" class="flt-btn" data-lang-filter="plain-language" aria-pressed="false">Linguagem Simples</button>` +
     `<button type="button" class="flt-btn" data-lang-filter="gender-neutral" aria-pressed="false">Sem Gênero</button>` +
     `<button type="button" class="flt-btn" data-lang-filter="ambiguous-text" aria-pressed="false">Texto Dúbio</button></div>` +
     `</div>` +
-    `<table><thead><tr><th>Tipo</th><th>Motivos</th><th>Versão Atual</th><th>Versão Sugerida</th><th>Seletor</th></tr></thead>` +
+    `<table><thead><tr><th>${escapeHtml(strings.colType)}</th><th>${escapeHtml(strings.colReasons)}</th><th>${escapeHtml(strings.colCurrentVersion)}</th><th>${escapeHtml(strings.colSuggestedVersion)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
     `<tbody id="lang-findings-body">${rows}</tbody></table>`
   );
 }
@@ -336,69 +360,75 @@ const REPORT_INTERACTIVE_SCRIPT =
   '})();';
 
 /**
- * Gera um documento HTML autocontido, interativo e imprimível com todo o diagnóstico de acessibilidade.
+ * Gera um documento HTML autocontido, interativo e imprimível com suporte a idioma (`pt-BR`, `en`, `es`)
+ * e perfil de conformidade (`emag-3.1`, `en-301-549`, `rgaa-4.1`, `wcag22-aa`, `wcag22-aaa`).
  */
-export function buildInteractiveHtmlReport(report: AuditReport): string {
+export function buildInteractiveHtmlReport(
+  report: AuditReport,
+  options: ReportExportOptions = {},
+): string {
+  const strings = getReportI18n(options.locale);
+  const profile: ComplianceProfileId = options.profile ?? 'emag-3.1';
   const statusText = report.summary.meetsMinimumWcagAPlusContrast
-    ? 'APROVADO (Sem erros críticos WCAG A + Contraste 1.4.3)'
-    : `REPROVADO (${report.summary.errorCount} erro(s) e ${report.summary.warningCount} aviso(s))`;
+    ? strings.statusPass
+    : strings.statusFail(report.summary.errorCount, report.summary.warningCount);
   const statusClass = report.summary.meetsMinimumWcagAPlusContrast ? 'status-pass' : 'status-fail';
 
   return (
-    `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">` +
-    `<title>Relatório de Acessibilidade - ${escapeHtml(report.pageTitle)}</title>` +
+    `<!DOCTYPE html><html lang="${escapeHtml(strings.locale)}"><head><meta charset="UTF-8">` +
+    `<title>${escapeHtml(strings.htmlTitlePrefix)} - ${escapeHtml(report.pageTitle)}</title>` +
     `<style>${REPORT_HTML_STYLE}</style></head><body><div class="container">` +
-    `<h1>Relatório de Validação de Acessibilidade (WCAG 2.2 A/AA + eMAG 3.1)</h1>` +
-    `<div class="meta"><div><strong>Página:</strong> ${escapeHtml(report.pageTitle)}</div>` +
-    `<div><strong>URL:</strong> ${escapeHtml(report.url)}</div>` +
-    `<div><strong>Idioma (&lt;html lang&gt;):</strong> ${escapeHtml(report.documentLang)} | <strong>Data/Hora:</strong> ${escapeHtml(report.auditedAtIso)}</div></div>` +
+    `<h1>${escapeHtml(strings.htmlReportHeading)}</h1>` +
+    `<div class="meta"><div><strong>${escapeHtml(strings.pageLabel)}:</strong> ${escapeHtml(report.pageTitle)}</div>` +
+    `<div><strong>${escapeHtml(strings.urlLabel)}:</strong> ${escapeHtml(report.url)}</div>` +
+    `<div><strong>${escapeHtml(strings.langLabel)}:</strong> ${escapeHtml(report.documentLang)} | <strong>${escapeHtml(strings.dateLabel)}:</strong> ${escapeHtml(report.auditedAtIso)} | <strong>${escapeHtml(strings.profileLabel)}:</strong> ${escapeHtml(profile)}</div></div>` +
     `<div class="status-banner ${statusClass}">${escapeHtml(statusText)}</div>` +
     `<div class="cards">` +
     (report.summary.accessibilityScore
-      ? `<div class="card"><div class="card-num">${report.summary.accessibilityScore.score}/100 (${escapeHtml(report.summary.accessibilityScore.grade)})</div><div class="card-label">Pontuação de Acessibilidade</div></div>`
+      ? `<div class="card"><div class="card-num">${report.summary.accessibilityScore.score}/100 (${escapeHtml(report.summary.accessibilityScore.grade)})</div><div class="card-label">${escapeHtml(strings.cardScore)}</div></div>`
       : '') +
-    `<div class="card"><div class="card-num">${report.summary.errorCount}</div><div class="card-label">Erros Críticos</div></div>` +
-    `<div class="card"><div class="card-num">${report.summary.warningCount}</div><div class="card-label">Avisos / Verificações</div></div>` +
-    `<div class="card"><div class="card-num">${report.summary.totalFocusableElements}</div><div class="card-label">Paradas de Teclado (Tab)</div></div>` +
-    `<div class="card"><div class="card-num">${report.summary.passedContrastChecks}/${report.summary.totalContrastChecks}</div><div class="card-label">Contrastes Aprovados</div></div>` +
-    `<div class="card"><div class="card-num">${report.summary.totalScreenReaderItems}</div><div class="card-label">Itens de Leitor de Tela</div></div></div>` +
-    `<h2>1. Problemas Identificados (${report.issues.length})</h2>` +
+    `<div class="card"><div class="card-num">${report.summary.errorCount}</div><div class="card-label">${escapeHtml(strings.cardErrors)}</div></div>` +
+    `<div class="card"><div class="card-num">${report.summary.warningCount}</div><div class="card-label">${escapeHtml(strings.cardWarnings)}</div></div>` +
+    `<div class="card"><div class="card-num">${report.summary.totalFocusableElements}</div><div class="card-label">${escapeHtml(strings.cardKeyboard)}</div></div>` +
+    `<div class="card"><div class="card-num">${report.summary.passedContrastChecks}/${report.summary.totalContrastChecks}</div><div class="card-label">${escapeHtml(strings.cardContrast)}</div></div>` +
+    `<div class="card"><div class="card-num">${report.summary.totalScreenReaderItems}</div><div class="card-label">${escapeHtml(strings.cardScreenReader)}</div></div></div>` +
+    `<h2>${escapeHtml(strings.secIssues(report.issues.length))}</h2>` +
     `<div class="filter-controls">` +
-    `<div class="filter-group">Severidade: ` +
-    `<button type="button" class="flt-btn" data-issue-sev="all" aria-pressed="true">Todos</button>` +
-    `<button type="button" class="flt-btn" data-issue-sev="error" aria-pressed="false">Erros</button>` +
-    `<button type="button" class="flt-btn" data-issue-sev="warning" aria-pressed="false">Avisos</button></div>` +
-    `<div class="filter-group">Área: ` +
-    `<button type="button" class="flt-btn" data-issue-cat="all" aria-pressed="true">Todas</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="keyboard" aria-pressed="false">Teclado</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="contrast" aria-pressed="false">Contraste</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">Leitor</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">Linguagem</button></div>` +
-    `<button type="button" id="toggle-group-btn" class="flt-btn" aria-pressed="false">Agrupar por regra</button>` +
+    `<div class="filter-group">${escapeHtml(strings.filterSeverity)} ` +
+    `<button type="button" class="flt-btn" data-issue-sev="all" aria-pressed="true">${escapeHtml(strings.filterAll)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-sev="error" aria-pressed="false">${escapeHtml(strings.filterErrors)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-sev="warning" aria-pressed="false">${escapeHtml(strings.filterWarnings)}</button></div>` +
+    `<div class="filter-group">${escapeHtml(strings.filterArea)} ` +
+    `<button type="button" class="flt-btn" data-issue-cat="all" aria-pressed="true">${escapeHtml(strings.filterAreaAll)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="keyboard" aria-pressed="false">${escapeHtml(strings.catKeyboard)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="contrast" aria-pressed="false">${escapeHtml(strings.catContrast)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">${escapeHtml(strings.catScreenReader)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">${escapeHtml(strings.catPlainLanguage)}</button></div>` +
+    `<button type="button" id="toggle-group-btn" class="flt-btn" aria-pressed="false">${escapeHtml(strings.groupByRule)}</button>` +
     `</div>` +
-    `<div id="issues-detailed-wrap"><table><thead><tr><th>Severidade</th><th>Área</th><th>Critério WCAG</th><th>Problema</th><th>Solução / Recomendação</th><th>Seletor</th></tr></thead>` +
-    `<tbody id="issues-detailed-body">${renderDetailedIssuesRows(report)}</tbody></table></div>` +
-    `<div id="issues-grouped-wrap" hidden><table><thead><tr><th>Severidade</th><th>Ocorrências</th><th>Critério WCAG</th><th>Regra / Problema</th><th>Recomendação</th><th>Seletores</th></tr></thead>` +
-    `<tbody>${renderGroupedIssuesRows(report)}</tbody></table></div>` +
-    `<h2>2. Sequência de Navegação por Teclado (${report.keyboardStops.length})</h2>` +
-    `<table><thead><tr><th>Ordem</th><th>TabIndex</th><th>Função</th><th>Nome Acessível</th><th>Disposição</th><th>Seletor</th></tr></thead>` +
-    `<tbody>${renderKeyboardTableRows(report)}</tbody></table>` +
-    `<h2>3. Medições de Contraste por Fonte (${report.contrastMeasurements.length})</h2>` +
+    `<div id="issues-detailed-wrap"><table><thead><tr><th>${escapeHtml(strings.colSeverity)}</th><th>${escapeHtml(strings.colArea)}</th><th>${escapeHtml(strings.colWcag)}</th><th>${escapeHtml(strings.colIssue)}</th><th>${escapeHtml(strings.colSolution)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
+    `<tbody id="issues-detailed-body">${renderDetailedIssuesRows(report, strings, profile)}</tbody></table></div>` +
+    `<div id="issues-grouped-wrap" hidden><table><thead><tr><th>${escapeHtml(strings.colSeverity)}</th><th>${escapeHtml(strings.colOccurrences)}</th><th>${escapeHtml(strings.colWcag)}</th><th>${escapeHtml(strings.colRule)}</th><th>${escapeHtml(strings.colRecommendation)}</th><th>${escapeHtml(strings.colSelectors)}</th></tr></thead>` +
+    `<tbody>${renderGroupedIssuesRows(report, strings, profile)}</tbody></table></div>` +
+    `<h2>${escapeHtml(strings.secKeyboard(report.keyboardStops.length))}</h2>` +
+    `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colTabIndex)}</th><th>${escapeHtml(strings.colRole)}</th><th>${escapeHtml(strings.colAccessibleName)}</th><th>${escapeHtml(strings.colDisposition)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
+    `<tbody>${renderKeyboardTableRows(report, strings)}</tbody></table>` +
+    `<h2>${escapeHtml(strings.secContrast(report.contrastMeasurements.length))}</h2>` +
     `<div class="filter-controls">` +
-    `<div class="filter-group">Status: ` +
-    `<button type="button" class="flt-btn" data-contrast-filter="all" aria-pressed="true">Todas</button>` +
-    `<button type="button" class="flt-btn" data-contrast-filter="fail" aria-pressed="false">Falhas</button>` +
-    `<button type="button" class="flt-btn" data-contrast-filter="manual" aria-pressed="false">Verificação manual</button>` +
-    `<button type="button" class="flt-btn" data-contrast-filter="pass" aria-pressed="false">Aprovadas</button></div>` +
+    `<div class="filter-group">${escapeHtml(strings.filterStatus)} ` +
+    `<button type="button" class="flt-btn" data-contrast-filter="all" aria-pressed="true">${escapeHtml(strings.filterAllFem)}</button>` +
+    `<button type="button" class="flt-btn" data-contrast-filter="fail" aria-pressed="false">${escapeHtml(strings.filterFail)}</button>` +
+    `<button type="button" class="flt-btn" data-contrast-filter="manual" aria-pressed="false">${escapeHtml(strings.filterManual)}</button>` +
+    `<button type="button" class="flt-btn" data-contrast-filter="pass" aria-pressed="false">${escapeHtml(strings.filterPass)}</button></div>` +
     `</div>` +
-    `<table><thead><tr><th>Status</th><th>Razão</th><th>Fonte</th><th>Cores (Texto / Fundo)</th><th>Amostra</th></tr></thead>` +
-    `<tbody id="contrast-body">${renderContrastTableRows(report)}</tbody></table>` +
-    `<h2>4. Prévia de Leitor de Tela (${report.screenReaderItems.length})</h2>` +
-    `<table><thead><tr><th>Ordem</th><th>Tipo</th><th>Anúncio Esperado</th><th>Status</th><th>Seletor</th></tr></thead>` +
-    `<tbody>${renderScreenReaderTableRows(report)}</tbody></table>` +
-    renderLinearReadingSection(report) +
-    renderManualChecklistSection(report) +
-    renderPlainLanguageSection(report) +
+    `<table><thead><tr><th>${escapeHtml(strings.colStatus)}</th><th>${escapeHtml(strings.colRatio)}</th><th>${escapeHtml(strings.colFont)}</th><th>${escapeHtml(strings.colColors)}</th><th>${escapeHtml(strings.colSample)}</th></tr></thead>` +
+    `<tbody id="contrast-body">${renderContrastTableRows(report, strings)}</tbody></table>` +
+    `<h2>${escapeHtml(strings.secScreenReader(report.screenReaderItems.length))}</h2>` +
+    `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colType)}</th><th>${escapeHtml(strings.colExpectedAnnouncement)}</th><th>${escapeHtml(strings.colStatus)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
+    `<tbody>${renderScreenReaderTableRows(report, strings)}</tbody></table>` +
+    renderLinearReadingSection(report, strings) +
+    renderManualChecklistSection(report, strings) +
+    renderPlainLanguageSection(report, strings) +
     `<script>${REPORT_INTERACTIVE_SCRIPT}</script>` +
     `</div></body></html>`
   );

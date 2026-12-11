@@ -1,11 +1,39 @@
+import { normalizeLocale } from '../i18n/report-i18n';
+import { AuditCategory, ComplianceProfileId, ReportLocale, WcagLevel } from '../types/audit';
+import { AccessibilityGrade } from './ci-gate';
+
 export interface AuditConfigFile {
   maxErrors?: number;
   maxWarnings?: number;
+  minScore?: number;
+  minGrade?: AccessibilityGrade;
+  maxByCategory?: Partial<Record<AuditCategory, number>>;
+  maxByRule?: Record<string, number>;
+  maxByLevel?: Partial<Record<WcagLevel, number>>;
   ignoredRuleIds?: string[];
   excludedSelectors?: string[];
   failOnNew?: boolean;
+  failOnlyOnNewIssues?: boolean;
+  includeAAA?: boolean;
+  locale?: ReportLocale;
+  profile?: ComplianceProfileId;
   url?: string;
 }
+
+const VALID_CATEGORIES = new Set<AuditCategory>([
+  'keyboard',
+  'contrast',
+  'screen-reader',
+  'plain-language',
+]);
+const VALID_LEVELS = new Set<WcagLevel>(['A', 'AA', 'AAA']);
+const VALID_PROFILES = new Set<ComplianceProfileId>([
+  'wcag22-aa',
+  'wcag22-aaa',
+  'emag-3.1',
+  'en-301-549',
+  'rgaa-4.1',
+]);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -27,6 +55,20 @@ function parseOptionalNonNegativeInt(
   return val;
 }
 
+function parseOptionalBoolean(
+  record: Record<string, unknown>,
+  field: 'failOnNew' | 'failOnlyOnNewIssues' | 'includeAAA',
+): boolean | undefined {
+  const val = record[field];
+  if (val === undefined) {
+    return undefined;
+  }
+  if (typeof val !== 'boolean') {
+    throw new Error(`Invalid config field "${field}" (${String(val)}). Expected a boolean.`);
+  }
+  return val;
+}
+
 function parseOptionalStringArray(
   record: Record<string, unknown>,
   field: 'ignoredRuleIds' | 'excludedSelectors',
@@ -39,6 +81,33 @@ function parseOptionalStringArray(
     throw new Error(`Invalid config field "${field}". Expected an array of non-empty strings.`);
   }
   return val.map((item) => item.trim());
+}
+
+function parseOptionalIntBudgetMap<K extends string>(
+  record: Record<string, unknown>,
+  field: 'maxByCategory' | 'maxByRule' | 'maxByLevel',
+  allowedKeys?: Set<K>,
+): Record<string, number> | undefined {
+  const val = record[field];
+  if (val === undefined) {
+    return undefined;
+  }
+  if (!isPlainRecord(val)) {
+    throw new Error(`Invalid config field "${field}". Expected an object mapping keys to limits.`);
+  }
+  const result: Record<string, number> = {};
+  for (const [key, limit] of Object.entries(val)) {
+    if (allowedKeys && !allowedKeys.has(key as K)) {
+      throw new Error(`Invalid key "${key}" in config field "${field}".`);
+    }
+    if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 0) {
+      throw new Error(
+        `Invalid limit "${String(limit)}" for "${field}.${key}". Expected a non-negative integer.`,
+      );
+    }
+    result[key] = limit;
+  }
+  return result;
 }
 
 /**
@@ -63,15 +132,66 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
   const maxWarnings = parseOptionalNonNegativeInt(parsed, 'maxWarnings');
   const ignoredRuleIds = parseOptionalStringArray(parsed, 'ignoredRuleIds');
   const excludedSelectors = parseOptionalStringArray(parsed, 'excludedSelectors');
+  const failOnNew = parseOptionalBoolean(parsed, 'failOnNew');
+  const failOnlyOnNewIssues = parseOptionalBoolean(parsed, 'failOnlyOnNewIssues');
+  const includeAAA = parseOptionalBoolean(parsed, 'includeAAA');
 
-  let failOnNew: boolean | undefined;
-  if (parsed.failOnNew !== undefined) {
-    if (typeof parsed.failOnNew !== 'boolean') {
+  let minScore: number | undefined;
+  if (parsed.minScore !== undefined) {
+    if (
+      typeof parsed.minScore !== 'number' ||
+      Number.isNaN(parsed.minScore) ||
+      parsed.minScore < 0 ||
+      parsed.minScore > 100
+    ) {
       throw new Error(
-        `Invalid config field "failOnNew" (${String(parsed.failOnNew)}). Expected a boolean.`,
+        `Invalid config field "minScore" (${String(parsed.minScore)}). Expected 0..100.`,
       );
     }
-    failOnNew = parsed.failOnNew;
+    minScore = parsed.minScore;
+  }
+
+  let minGrade: AccessibilityGrade | undefined;
+  if (parsed.minGrade !== undefined) {
+    if (
+      parsed.minGrade !== 'A' &&
+      parsed.minGrade !== 'B' &&
+      parsed.minGrade !== 'C' &&
+      parsed.minGrade !== 'D' &&
+      parsed.minGrade !== 'F'
+    ) {
+      throw new Error(
+        `Invalid config field "minGrade" (${String(parsed.minGrade)}). Expected A, B, C, D, or F.`,
+      );
+    }
+    minGrade = parsed.minGrade;
+  }
+
+  const maxByCategory = parseOptionalIntBudgetMap(parsed, 'maxByCategory', VALID_CATEGORIES) as
+    Partial<Record<AuditCategory, number>> | undefined;
+  const maxByLevel = parseOptionalIntBudgetMap(parsed, 'maxByLevel', VALID_LEVELS) as
+    Partial<Record<WcagLevel, number>> | undefined;
+  const maxByRule = parseOptionalIntBudgetMap(parsed, 'maxByRule');
+
+  let locale: ReportLocale | undefined;
+  if (parsed.locale !== undefined) {
+    if (typeof parsed.locale !== 'string' || !parsed.locale.trim()) {
+      throw new Error(`Invalid config field "locale". Expected pt-BR, en, or es.`);
+    }
+    locale = normalizeLocale(parsed.locale);
+  }
+
+  let profile: ComplianceProfileId | undefined;
+  if (parsed.profile !== undefined) {
+    if (
+      typeof parsed.profile !== 'string' ||
+      !VALID_PROFILES.has(parsed.profile as ComplianceProfileId)
+    ) {
+      throw new Error(
+        `Invalid config field "profile" (${String(parsed.profile)}). Expected wcag22-aa, wcag22-aaa, emag-3.1, en-301-549, or rgaa-4.1.`,
+      );
+    }
+    profile = parsed.profile as ComplianceProfileId;
   }
 
   let url: string | undefined;
@@ -87,9 +207,18 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
   return {
     ...(maxErrors !== undefined ? { maxErrors } : {}),
     ...(maxWarnings !== undefined ? { maxWarnings } : {}),
+    ...(minScore !== undefined ? { minScore } : {}),
+    ...(minGrade !== undefined ? { minGrade } : {}),
+    ...(maxByCategory ? { maxByCategory } : {}),
+    ...(maxByRule ? { maxByRule } : {}),
+    ...(maxByLevel ? { maxByLevel } : {}),
     ...(ignoredRuleIds ? { ignoredRuleIds } : {}),
     ...(excludedSelectors ? { excludedSelectors } : {}),
     ...(failOnNew !== undefined ? { failOnNew } : {}),
+    ...(failOnlyOnNewIssues !== undefined ? { failOnlyOnNewIssues } : {}),
+    ...(includeAAA !== undefined ? { includeAAA } : {}),
+    ...(locale ? { locale } : {}),
+    ...(profile ? { profile } : {}),
     ...(url ? { url } : {}),
   };
 }
@@ -108,10 +237,45 @@ export function mergeAuditConfig(
     new Set([...(fileConfig.excludedSelectors || []), ...(cliOverrides.excludedSelectors || [])]),
   );
 
+  const mergedCategory =
+    fileConfig.maxByCategory || cliOverrides.maxByCategory
+      ? { ...fileConfig.maxByCategory, ...cliOverrides.maxByCategory }
+      : undefined;
+  const mergedRule =
+    fileConfig.maxByRule || cliOverrides.maxByRule
+      ? { ...fileConfig.maxByRule, ...cliOverrides.maxByRule }
+      : undefined;
+  const mergedLevel =
+    fileConfig.maxByLevel || cliOverrides.maxByLevel
+      ? { ...fileConfig.maxByLevel, ...cliOverrides.maxByLevel }
+      : undefined;
+
   return {
     maxErrors: cliOverrides.maxErrors ?? fileConfig.maxErrors,
     maxWarnings: cliOverrides.maxWarnings ?? fileConfig.maxWarnings,
+    ...(cliOverrides.minScore !== undefined || fileConfig.minScore !== undefined
+      ? { minScore: cliOverrides.minScore ?? fileConfig.minScore }
+      : {}),
+    ...(cliOverrides.minGrade !== undefined || fileConfig.minGrade !== undefined
+      ? { minGrade: cliOverrides.minGrade ?? fileConfig.minGrade }
+      : {}),
+    ...(mergedCategory ? { maxByCategory: mergedCategory } : {}),
+    ...(mergedRule ? { maxByRule: mergedRule } : {}),
+    ...(mergedLevel ? { maxByLevel: mergedLevel } : {}),
     failOnNew: cliOverrides.failOnNew ?? fileConfig.failOnNew,
+    ...(cliOverrides.failOnlyOnNewIssues !== undefined ||
+    fileConfig.failOnlyOnNewIssues !== undefined
+      ? { failOnlyOnNewIssues: cliOverrides.failOnlyOnNewIssues ?? fileConfig.failOnlyOnNewIssues }
+      : {}),
+    ...(cliOverrides.includeAAA !== undefined || fileConfig.includeAAA !== undefined
+      ? { includeAAA: cliOverrides.includeAAA ?? fileConfig.includeAAA }
+      : {}),
+    ...(cliOverrides.locale !== undefined || fileConfig.locale !== undefined
+      ? { locale: cliOverrides.locale ?? fileConfig.locale }
+      : {}),
+    ...(cliOverrides.profile !== undefined || fileConfig.profile !== undefined
+      ? { profile: cliOverrides.profile ?? fileConfig.profile }
+      : {}),
     url: cliOverrides.url ?? fileConfig.url,
     ...(ignoredRuleIds.length > 0 ? { ignoredRuleIds } : {}),
     ...(excludedSelectors.length > 0 ? { excludedSelectors } : {}),

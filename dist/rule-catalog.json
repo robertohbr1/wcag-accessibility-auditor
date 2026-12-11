@@ -8,7 +8,9 @@
     "title": "Quebra na disposição visual da ordem de Tab",
     "recommendation": "Alinhe a ordem do DOM com o fluxo visual de leitura.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
-    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação"
+    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
+    "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
   },
   {
     "ruleId": "positive-tabindex",
@@ -19,7 +21,9 @@
     "title": "Uso de tabindex positivo altera a ordem natural",
     "recommendation": "Substitua tabindex > 0 por tabindex=\"0\" e organize o DOM.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
-    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação"
+    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
+    "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
   },
   {
     "ruleId": "anchor-without-href",
@@ -30,7 +34,9 @@
     "title": "Link <a> sem atributo href inacessível via teclado",
     "recommendation": "Adicione href válido ou substitua por <button type=\"button\">.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
   },
   {
     "ruleId": "interactive-role-not-focusable",
@@ -41,7 +47,9 @@
     "title": "Elemento com role interativa inacessível por teclado",
     "recommendation": "Use elemento nativo ou adicione tabindex=\"0\" e suporte a Enter/Espaço.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
   },
   {
     "ruleId": "clickable-element-not-focusable",
@@ -52,7 +60,9 @@
     "title": "Elemento clicável não acessível via teclado",
     "recommendation": "Substitua por <button type=\"button\"> ou <a href=\"...\">.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
   },
   {
     "ruleId": "bypass-blocks-missing",
@@ -63,7 +73,9 @@
     "title": "Ausência de mecanismo para pular blocos de navegação",
     "recommendation": "Adicione <main> e link de salto inicial para o conteúdo principal.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
-    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo"
+    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
+    "en301549Clause": "EN 301 549 9.2.4.1 Bypass blocks",
+    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères"
   },
   {
     "ruleId": "skip-link-broken-target",
@@ -74,7 +86,9 @@
     "title": "Link de salto aponta para alvo inexistente ou oculto",
     "recommendation": "Garanta que o id de destino exista na página e esteja visível.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
-    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo"
+    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
+    "en301549Clause": "EN 301 549 9.2.4.1 Bypass blocks",
+    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères"
   },
   {
     "ruleId": "duplicate-accesskey",
@@ -85,7 +99,9 @@
     "title": "Atributo accesskey duplicado entre elementos",
     "recommendation": "Use valores únicos de accesskey ou evite conflito de atalhos.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
   },
   {
     "ruleId": "dialog-missing-label",
@@ -96,7 +112,9 @@
     "title": "Diálogo modal sem rótulo acessível",
     "recommendation": "Adicione aria-labelledby ou aria-label descritivo no diálogo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "dialog-missing-modal-trap",
@@ -107,7 +125,9 @@
     "title": "Diálogo sem aria-modal=\"true\" ou controle focável interno",
     "recommendation": "Adicione aria-modal=\"true\", controle focável e fundo inerte.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.2 No keyboard trap",
+    "rgaaCriterion": "RGAA 7.3 Absence de piège au clavier"
   },
   {
     "ruleId": "focus-outline-suppressed",
@@ -118,7 +138,9 @@
     "title": "Regra CSS remove outline de foco sem substituto",
     "recommendation": "Mantenha o outline padrão ou forneça :focus-visible de alto contraste.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
-    "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente"
+    "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
+    "en301549Clause": "EN 301 549 9.2.4.7 Focus visible",
+    "rgaaCriterion": "RGAA 10.7 Visibilité de la prise de focus"
   },
   {
     "ruleId": "focus-indicator-low-contrast",
@@ -129,7 +151,9 @@
     "title": "Indicador de foco customizado com contraste inferior a 3.0:1",
     "recommendation": "Ajuste a cor do outline/box-shadow de foco para >= 3.0:1.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
-    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano"
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
   },
   {
     "ruleId": "focus-obscured-by-fixed",
@@ -140,7 +164,9 @@
     "title": "Item focável encoberto por barra fixa ou sticky",
     "recommendation": "Defina scroll-margin-top/bottom compatível com a barra fixa.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
-    "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente"
+    "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
+    "en301549Clause": "EN 301 549 9.2.4.11 Focus not obscured (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 10.7+ Focus non masqué (WCAG 2.2)"
   },
   {
     "ruleId": "target-size-minimum",
@@ -151,7 +177,9 @@
     "title": "Alvo clicável menor que 24×24px sem espaçamento equivalente",
     "recommendation": "Aumente as dimensões para >= 24×24px ou amplie o espaçamento.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.5.8 Target size (minimum - WCAG 2.2)",
+    "rgaaCriterion": "RGAA 13.13 Taille minimale de cible (WCAG 2.2)"
   },
   {
     "ruleId": "animation-ignores-reduced-motion",
@@ -162,7 +190,9 @@
     "title": "Animação CSS infinita sem prefers-reduced-motion: reduce",
     "recommendation": "Desative ou reduza loops contínuos em @media (prefers-reduced-motion: reduce).",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html",
-    "emagRecommendation": "2.7 Assegurar o controle do usuário sobre alterações temporais do conteúdo"
+    "emagRecommendation": "2.7 Assegurar o controle do usuário sobre alterações temporais do conteúdo",
+    "en301549Clause": "EN 301 549 9.2.2.2 Pause, stop, hide",
+    "rgaaCriterion": "RGAA 13.8 Contenu en mouvement contrôlable"
   },
   {
     "ruleId": "dragging-without-alternative",
@@ -173,7 +203,9 @@
     "title": "Componente arrastável sem alternativa por clique/teclado",
     "recommendation": "Ofereça botões de ação simples (ex.: Mover acima/abaixo) como alternativa.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.5.7 Dragging movements (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 13.11+ Alternative au glisser-déposer"
   },
   {
     "ruleId": "hover-focus-content-not-dismissible",
@@ -184,7 +216,9 @@
     "title": "Conteúdo exibido em :hover sem suporte equivalente a foco ou dispensa",
     "recommendation": "Replique a exibição para :focus/:focus-within e permita fechar com Esc.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.1.4.13 Content on hover or focus",
+    "rgaaCriterion": "RGAA 10.13 Contenus au survol ou au focus"
   },
   {
     "ruleId": "pointer-gesture-without-alternative",
@@ -195,7 +229,9 @@
     "title": "Interação por gesto multiponto/deslize sem controles de ponteiro único",
     "recommendation": "Disponibilize botões clicáveis (Anterior/Próximo, Zoom +/-) visíveis.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.5.1 Pointer gestures",
+    "rgaaCriterion": "RGAA 13.11 Gestes complexes avec alternative"
   },
   {
     "ruleId": "pointer-down-event-cancellation",
@@ -206,7 +242,9 @@
     "title": "Ação disparada no evento down (onmousedown/ontouchstart) sem click",
     "recommendation": "Execute ações no evento click/mouseup para permitir cancelamento.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html",
-    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado"
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.5.2 Pointer cancellation",
+    "rgaaCriterion": "RGAA 13.12 Annulation au relâchement du pointeur"
   },
   {
     "ruleId": "unexpected-context-change-on-focus-or-input",
@@ -217,7 +255,9 @@
     "title": "Mudança automática de contexto ao receber foco ou alterar valor",
     "recommendation": "Substitua redirecionamentos/submissões automáticas por botão explícito.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html",
-    "emagRecommendation": "6.4 Não provocar automaticamente alteração no contexto"
+    "emagRecommendation": "6.4 Não provocar automaticamente alteração no contexto",
+    "en301549Clause": "EN 301 549 9.3.2.1 On focus",
+    "rgaaCriterion": "RGAA 7.4 Changement de contexte à la prise de focus"
   },
   {
     "ruleId": "color-contrast-minimum",
@@ -228,7 +268,9 @@
     "title": "Contraste insuficiente de texto",
     "recommendation": "Garanta razão >= 4.5:1 para texto normal e >= 3.0:1 para texto grande.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
-    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano"
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes"
   },
   {
     "ruleId": "color-contrast-placeholder",
@@ -239,7 +281,9 @@
     "title": "Contraste insuficiente em texto de ::placeholder",
     "recommendation": "Escureça o ::placeholder com opacity: 1 até atingir >= 4.5:1.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
-    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano"
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes"
   },
   {
     "ruleId": "color-contrast-image-manual",
@@ -250,7 +294,9 @@
     "title": "Texto sobre imagem de fundo bloqueada por CORS requer verificação manual",
     "recommendation": "Aplique véu escuro/claro sobre a imagem ou valide o contraste manualmente.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
-    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano"
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes"
   },
   {
     "ruleId": "link-color-distinction",
@@ -261,7 +307,9 @@
     "title": "Link em texto corrido distinguido apenas por cor insuficiente",
     "recommendation": "Mantenha sublinhado ou contraste >= 3.0:1 frente ao texto ao redor.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
-    "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos"
+    "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos",
+    "en301549Clause": "EN 301 549 9.1.4.1 Use of colour",
+    "rgaaCriterion": "RGAA 3.1 Information par la couleur"
   },
   {
     "ruleId": "non-text-contrast-border",
@@ -272,7 +320,9 @@
     "title": "Borda de controle de interface com contraste inferior a 3.0:1",
     "recommendation": "Escureça a borda ou preencha o fundo do controle para >= 3.0:1.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
-    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano"
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
   },
   {
     "ruleId": "non-text-contrast-icon",
@@ -283,7 +333,9 @@
     "title": "Ícone gráfico funcional com contraste inferior a 3.0:1",
     "recommendation": "Ajuste fill/stroke do SVG funcional para atingir >= 3.0:1.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
-    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano"
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
   },
   {
     "ruleId": "reflow-horizontal-overflow",
@@ -294,7 +346,9 @@
     "title": "Estouro horizontal na página exigindo rolagem lateral",
     "recommendation": "Use larguras fluidas (max-width: 100%, flex-wrap) para evitar scroll horizontal.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
-    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade"
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal"
   },
   {
     "ruleId": "text-overflow-clipped",
@@ -305,7 +359,9 @@
     "title": "Texto recortado em container com altura fixa e overflow: hidden",
     "recommendation": "Substitua height fixa por min-height e evite ocultar texto excedente.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
-    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade"
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères"
   },
   {
     "ruleId": "orientation-lock-detected",
@@ -316,7 +372,9 @@
     "title": "CSS restringe visualização a apenas retrato ou paisagem",
     "recommendation": "Remova bloqueios de @media (orientation) para permitir ambas as orientações.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/orientation.html",
-    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade"
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.3.4 Orientation",
+    "rgaaCriterion": "RGAA 13.9 Orientation portrait et paysage"
   },
   {
     "ruleId": "image-of-text-suspect",
@@ -327,7 +385,9 @@
     "title": "Possível imagem contendo texto informativo em vez de texto real",
     "recommendation": "Substitua imagens de texto por HTML + CSS real para permitir zoom e leitura.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html",
-    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio"
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.4.5 Images of text",
+    "rgaaCriterion": "RGAA 1.8 Image de texte"
   },
   {
     "ruleId": "document-title-missing",
@@ -338,7 +398,9 @@
     "title": "Documento sem elemento <title> preenchido",
     "recommendation": "Defina um <title> único e descritivo no <head>.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
-    "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página"
+    "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página",
+    "en301549Clause": "EN 301 549 9.2.4.2 Page titled",
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent"
   },
   {
     "ruleId": "html-lang-missing",
@@ -349,7 +411,9 @@
     "title": "Tag <html> sem atributo lang válido",
     "recommendation": "Declare <html lang=\"pt-BR\"> (ou código BCP-47 correspondente).",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
-    "emagRecommendation": "3.1 Identificar o idioma principal da página"
+    "emagRecommendation": "3.1 Identificar o idioma principal da página",
+    "en301549Clause": "EN 301 549 9.3.1.1 Language of page",
+    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie"
   },
   {
     "ruleId": "duplicate-accessibility-id",
@@ -360,7 +424,9 @@
     "title": "ID duplicado referenciado por rótulo ou atributo ARIA",
     "recommendation": "Garanta que cada atributo id seja único no documento.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "focusable-aria-hidden",
@@ -371,7 +437,9 @@
     "title": "Elemento focável oculto dentro de aria-hidden=\"true\"",
     "recommendation": "Use o atributo inert ou remova aria-hidden=\"true\" do ancestral.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "img-alt-missing",
@@ -382,7 +450,9 @@
     "title": "Imagem <img> sem atributo alt",
     "recommendation": "Informe alt descritivo ou alt=\"\" se a imagem for decorativa.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio"
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
   },
   {
     "ruleId": "img-alt-quality-suspect",
@@ -393,7 +463,9 @@
     "title": "Qualidade suspeita no texto alternativo (alt)",
     "recommendation": "Evite nomes de arquivo, prefixos redundantes (\"imagem de\") ou textos longos.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio"
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
   },
   {
     "ruleId": "role-img-name-missing",
@@ -404,7 +476,9 @@
     "title": "Elemento com role=\"img\" sem nome acessível",
     "recommendation": "Adicione aria-label ou marque com aria-hidden=\"true\" se decorativo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio"
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
   },
   {
     "ruleId": "link-name-missing",
@@ -415,7 +489,9 @@
     "title": "Link sem nome acessível",
     "recommendation": "Forneça texto visível ou aria-label descrevendo o destino do link.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
-    "emagRecommendation": "3.5 Descrever links clara e sucintamente"
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
   },
   {
     "ruleId": "link-generic-text",
@@ -426,7 +502,9 @@
     "title": "Link com texto genérico ou ambíguo (\"clique aqui\", \"saiba mais\")",
     "recommendation": "Escreva um texto descritivo que faça sentido isoladamente.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
-    "emagRecommendation": "3.5 Descrever links clara e sucintamente"
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
   },
   {
     "ruleId": "link-same-text-different-href",
@@ -437,7 +515,9 @@
     "title": "Links com texto idêntico apontam para destinos distintos",
     "recommendation": "Diferencie o texto ou aria-label de cada link.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
-    "emagRecommendation": "3.5 Descrever links clara e sucintamente"
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
   },
   {
     "ruleId": "link-new-window-without-warning",
@@ -448,7 +528,9 @@
     "title": "Link com target=\"_blank\" sem aviso de nova aba",
     "recommendation": "Indique \"(abre em nova aba)\" no rótulo acessível do link.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
-    "emagRecommendation": "1.9 Não abrir novas instâncias sem a solicitação do usuário"
+    "emagRecommendation": "1.9 Não abrir novas instâncias sem a solicitação do usuário",
+    "en301549Clause": "EN 301 549 9.3.2.5 Change on request",
+    "rgaaCriterion": "RGAA 13.2 Ouverture de nouvelle fenêtre annoncée"
   },
   {
     "ruleId": "heading-empty",
@@ -459,7 +541,9 @@
     "title": "Cabeçalho sem texto ou nome acessível",
     "recommendation": "Preencha o título da seção ou remova a tag de cabeçalho vazia.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho"
+    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 Hiérarchie de titres"
   },
   {
     "ruleId": "heading-order-skip",
@@ -470,7 +554,9 @@
     "title": "Salto na hierarquia de cabeçalhos (ex.: h1 para h3)",
     "recommendation": "Mantenha a progressão sequencial dos níveis h1 -> h2 -> h3.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho"
+    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 Hiérarchie de titres"
   },
   {
     "ruleId": "heading-or-label-not-descriptive",
@@ -481,7 +567,9 @@
     "title": "Cabeçalho ou rótulo genérico/repetido no mesmo formulário",
     "recommendation": "Use cabeçalhos e rótulos específicos que identifiquem cada seção ou campo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html",
-    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho"
+    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
+    "en301549Clause": "EN 301 549 9.2.4.6 Headings and labels",
+    "rgaaCriterion": "RGAA 9.1 / 11.2 Titres et étiquettes pertinents"
   },
   {
     "ruleId": "form-control-label-missing",
@@ -492,7 +580,9 @@
     "title": "Controle de formulário sem <label> ou nome acessível",
     "recommendation": "Associe um <label for=\"...\"> ou aria-label ao campo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "6.2 Associar etiquetas aos seus campos"
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
   },
   {
     "ruleId": "button-name-missing",
@@ -503,7 +593,9 @@
     "title": "Botão sem nome acessível",
     "recommendation": "Adicione texto visível ou aria-label claro ao botão.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "table-missing-headers",
@@ -514,7 +606,9 @@
     "title": "Tabela de dados sem células de cabeçalho <th>",
     "recommendation": "Use <th> com scope=\"col\"/\"row\" nas células de cabeçalho.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "3.9 Em tabelas, utilizar títulos e resumos de forma apropriada"
+    "emagRecommendation": "3.9 Em tabelas, utilizar títulos e resumos de forma apropriada",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 5.6 / 5.7 En-têtes de tableau de données"
   },
   {
     "ruleId": "table-complex-missing-scope",
@@ -525,7 +619,9 @@
     "title": "Tabela complexa sem atributos scope ou headers/id",
     "recommendation": "Defina scope ou vincule células via headers/id.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "3.10 Associar as células de dados às células de cabeçalho"
+    "emagRecommendation": "3.10 Associar as células de dados às células de cabeçalho",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 5.7 Association cellules et en-têtes"
   },
   {
     "ruleId": "layout-table-semantic-conflict",
@@ -536,7 +632,9 @@
     "title": "Tabela de layout sem role=\"presentation\" ou tabela presentation com <th>",
     "recommendation": "Use CSS Grid/Flexbox para layout ou corrija os atributos semânticos.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.6 Não utilizar tabelas para diagramação"
+    "emagRecommendation": "1.6 Não utilizar tabelas para diagramação",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 5.8 Tableau de mise en forme"
   },
   {
     "ruleId": "list-invalid-children",
@@ -547,7 +645,9 @@
     "title": "Lista <ul>/<ol> contém filhos diretos inválidos (fora de <li>)",
     "recommendation": "Envolva todos os itens diretos da lista em elementos <li>.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica"
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.3 Liste structurée correctement"
   },
   {
     "ruleId": "fake-list-detected",
@@ -558,7 +658,9 @@
     "title": "Lista simulada visualmente com marcadores em texto sem <ul>/<ol>",
     "recommendation": "Converta a lista manual em <ul> ou <ol> semântico.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica"
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.3 Liste structurée"
   },
   {
     "ruleId": "fake-heading-detected",
@@ -569,7 +671,9 @@
     "title": "Texto estilizado como título sem usar tag <h1>–<h6>",
     "recommendation": "Substitua o elemento estilizado pela tag semântica <h2>–<h6> apropriada.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho"
+    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
   },
   {
     "ruleId": "broken-aria-reference",
@@ -580,7 +684,9 @@
     "title": "Referência ID em aria-labelledby/aria-describedby/for não encontrada",
     "recommendation": "Corrija o ID referenciado para apontar para um elemento existente.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica"
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
   },
   {
     "ruleId": "invalid-aria-role",
@@ -591,7 +697,9 @@
     "title": "Valor inválido no atributo role",
     "recommendation": "Utilize apenas papéis válidos da especificação WAI-ARIA 1.2.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "invalid-aria-attribute",
@@ -602,7 +710,9 @@
     "title": "Atributo aria-* desconhecido ou inválido",
     "recommendation": "Corrija o nome do atributo para um estado/propriedade WAI-ARIA válido.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "invalid-aria-attribute-value",
@@ -613,7 +723,9 @@
     "title": "Valor inválido para atributo aria-*",
     "recommendation": "Informe o token ou tipo booleano/numérico esperado pelo atributo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "aria-required-attr-missing",
@@ -624,7 +736,9 @@
     "title": "Role ARIA sem atributo obrigatório (ex.: aria-checked, aria-valuenow)",
     "recommendation": "Adicione os atributos obrigatórios definidos para a role.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "aria-required-parent-missing",
@@ -635,7 +749,9 @@
     "title": "Elemento com role filha fora da role pai exigida",
     "recommendation": "Envolva o elemento na role pai esperada (ex.: tab dentro de tablist).",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica"
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
   },
   {
     "ruleId": "nested-interactive-control",
@@ -646,7 +762,9 @@
     "title": "Controle interativo aninhado dentro de outro controle interativo",
     "recommendation": "Separe os controles como irmãos no DOM em vez de aninhá-los.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "label-in-name-mismatch",
@@ -657,7 +775,9 @@
     "title": "Texto visível não está contido no aria-label acessível",
     "recommendation": "Comece ou inclua o texto visível exatamente no nome acessível.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html",
-    "emagRecommendation": "6.2 Associar etiquetas aos seus campos"
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.2.5.3 Label in name",
+    "rgaaCriterion": "RGAA 11.1+ Étiquette visible dans le nom accessible"
   },
   {
     "ruleId": "decorative-svg-missing-aria-hidden",
@@ -668,7 +788,9 @@
     "title": "SVG decorativo sem aria-hidden=\"true\"",
     "recommendation": "Adicione aria-hidden=\"true\" e focusable=\"false\" em ícones decorativos.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio"
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
   },
   {
     "ruleId": "icon-font-missing-aria-hidden",
@@ -679,7 +801,9 @@
     "title": "Ícone de fonte decorativo sem aria-hidden=\"true\"",
     "recommendation": "Adicione aria-hidden=\"true\" ao ícone de fonte decorativo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
-    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio"
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
   },
   {
     "ruleId": "decorative-separator-missing-aria-hidden",
@@ -690,7 +814,9 @@
     "title": "Separador simbólico decorativo sem aria-hidden=\"true\"",
     "recommendation": "Oculte separadores visuais (\"/\", \"|\", \"•\") de leitores de tela.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica"
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
   },
   {
     "ruleId": "redundant-title-attribute",
@@ -701,7 +827,9 @@
     "title": "Atributo title repete exatamente o nome acessível",
     "recommendation": "Remova o title redundante para evitar leitura duplicada.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "1.1 Respeitar os padrões Web"
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "viewport-zoom-disabled",
@@ -712,7 +840,9 @@
     "title": "Meta viewport impede zoom pelo usuário",
     "recommendation": "Remova user-scalable=no e restrições de maximum-scale < 2.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
-    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade"
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères"
   },
   {
     "ruleId": "iframe-title-missing",
@@ -723,7 +853,9 @@
     "title": "Elemento <iframe> sem title ou nome acessível",
     "recommendation": "Adicione um atributo title descritivo ao <iframe>.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
-    "emagRecommendation": "2.2 Garantir que os objetos programados sejam acessíveis"
+    "emagRecommendation": "2.2 Garantir que os objetos programados sejam acessíveis",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
   },
   {
     "ruleId": "media-captions-missing",
@@ -734,7 +866,9 @@
     "title": "Mídia <video>/<audio> sem legenda ou transcrição associada",
     "recommendation": "Inclua <track kind=\"captions\"> em vídeos ou transcrição via aria-describedby.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html",
-    "emagRecommendation": "5.2 Fornecer alternativa para áudio"
+    "emagRecommendation": "5.2 Fornecer alternativa para áudio",
+    "en301549Clause": "EN 301 549 9.1.2.1 Audio-only and video-only",
+    "rgaaCriterion": "RGAA 4.1 Média temporel (transcription)"
   },
   {
     "ruleId": "media-autoplay-without-control",
@@ -745,7 +879,9 @@
     "title": "Elemento <video>/<audio> com autoplay sem muted",
     "recommendation": "Remova autoplay ou adicione muted e controls.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html",
-    "emagRecommendation": "5.4 Fornecer controle de áudio para som"
+    "emagRecommendation": "5.4 Fornecer controle de áudio para som",
+    "en301549Clause": "EN 301 549 9.1.4.2 Audio control",
+    "rgaaCriterion": "RGAA 4.10 Son déclenché automatiquement"
   },
   {
     "ruleId": "meta-refresh-or-obsolete-motion",
@@ -756,7 +892,9 @@
     "title": "Uso de meta refresh ou tag obsoleta <marquee>/<blink>",
     "recommendation": "Remova atualizações automáticas e animações obsoletas sem pausa.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html",
-    "emagRecommendation": "2.3 Não criar páginas com atualização automática periódica"
+    "emagRecommendation": "2.3 Não criar páginas com atualização automática periódica",
+    "en301549Clause": "EN 301 549 9.2.2.1 Timing adjustable",
+    "rgaaCriterion": "RGAA 13.1 Limite de temps contrôlable"
   },
   {
     "ruleId": "radio-checkbox-group-missing-fieldset",
@@ -767,7 +905,9 @@
     "title": "Grupo de radio/checkbox sem <fieldset> e <legend>",
     "recommendation": "Agrupe opções relacionadas em <fieldset> com <legend>.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "6.7 Agrupar campos de formulário"
+    "emagRecommendation": "6.7 Agrupar campos de formulário",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
   },
   {
     "ruleId": "aria-invalid-missing-error-message",
@@ -778,7 +918,9 @@
     "title": "Campo com aria-invalid=\"true\" sem mensagem vinculada",
     "recommendation": "Associe a mensagem de erro usando aria-describedby ou aria-errormessage.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
-    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações"
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.1 Error identification",
+    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées"
   },
   {
     "ruleId": "form-error-suggestion-missing",
@@ -789,7 +931,9 @@
     "title": "Mensagem de erro genérica sem sugestão de correção",
     "recommendation": "Informe o formato esperado ou exemplo válido na mensagem de erro.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
-    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações"
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.3 Error suggestion",
+    "rgaaCriterion": "RGAA 11.11 Suggestion de correction d’erreur"
   },
   {
     "ruleId": "destructive-action-missing-confirmation",
@@ -800,7 +944,9 @@
     "title": "Ação crítica ou irreversível sem etapa aparente de confirmação",
     "recommendation": "Adicione caixa de confirmação, revisão prévia ou modal de confirmação.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
-    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações"
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques"
   },
   {
     "ruleId": "input-autocomplete-missing",
@@ -811,7 +957,9 @@
     "title": "Campo pessoal sem atributo autocomplete válido",
     "recommendation": "Defina o token autocomplete semântico adequado ao campo.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html",
-    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados"
+    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
+    "en301549Clause": "EN 301 549 9.1.3.5 Identify input purpose",
+    "rgaaCriterion": "RGAA 11.13 Finalité de saisie (autocomplete)"
   },
   {
     "ruleId": "auth-paste-blocked-or-no-autocomplete",
@@ -822,7 +970,9 @@
     "title": "Login bloqueia colagem, desativa autocomplete ou exibe CAPTCHA visual",
     "recommendation": "Permita colar senhas, use autocomplete semântico e ofereça alternativa ao CAPTCHA.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html",
-    "emagRecommendation": "6.8 Fornecer estratégias de segurança específicas (CAPTCHA acessível)"
+    "emagRecommendation": "6.8 Fornecer estratégias de segurança específicas (CAPTCHA acessível)",
+    "en301549Clause": "EN 301 549 9.3.3.8 Accessible authentication (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 11.15+ Authentification accessible (WCAG 2.2)"
   },
   {
     "ruleId": "redundant-entry-duplicate-field",
@@ -833,7 +983,9 @@
     "title": "Formulário solicita dados idênticos em múltiplos campos na mesma etapa",
     "recommendation": "Preencha automaticamente dados já informados ou ofereça opção de reutilização.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html",
-    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados"
+    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
+    "en301549Clause": "EN 301 549 9.3.3.7 Redundant entry (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 11.14+ Saisie redondante évitée (WCAG 2.2)"
   },
   {
     "ruleId": "consistent-help-missing-contact",
@@ -844,7 +996,9 @@
     "title": "Página completa sem canal visível de ajuda, FAQ ou suporte",
     "recommendation": "Disponibilize link consistente para Ajuda, Contato ou Suporte.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html",
-    "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página"
+    "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
+    "en301549Clause": "EN 301 549 9.3.2.6 Consistent help (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 12.11 Aide cohérente (WCAG 2.2)"
   },
   {
     "ruleId": "status-message-missing-live-region",
@@ -855,7 +1009,9 @@
     "title": "Mensagem de status/toast sem role=\"status\", role=\"alert\" ou aria-live",
     "recommendation": "Adicione role=\"status\" ou role=\"alert\" no container da mensagem.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
-    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações"
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.4.1.3 Status messages",
+    "rgaaCriterion": "RGAA 7.5 Messages de statut restitués"
   },
   {
     "ruleId": "inline-lang-invalid",
@@ -866,7 +1022,9 @@
     "title": "Atributo lang interno vazio ou inválido",
     "recommendation": "Use código de idioma BCP-47 válido no trecho.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html",
-    "emagRecommendation": "3.2 Informar mudança de idioma no conteúdo"
+    "emagRecommendation": "3.2 Informar mudança de idioma no conteúdo",
+    "en301549Clause": "EN 301 549 9.3.1.2 Language of parts",
+    "rgaaCriterion": "RGAA 8.7 Changement de langue signalé"
   },
   {
     "ruleId": "multiple-main-landmarks",
@@ -877,7 +1035,9 @@
     "title": "Múltiplas regiões <main> visíveis na mesma página",
     "recommendation": "Mantenha apenas uma região <main> visível por documento.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.8 Dividir as áreas de informação"
+    "emagRecommendation": "1.8 Dividir as áreas de informação",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 12.6 Zone principale unique"
   },
   {
     "ruleId": "duplicate-landmark-missing-label",
@@ -888,7 +1048,9 @@
     "title": "Múltiplas regiões <nav>/<aside> sem rótulo único",
     "recommendation": "Adicione aria-label distinto em cada landmark repetido.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.8 Dividir as áreas de informação"
+    "emagRecommendation": "1.8 Dividir as áreas de informação",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 12.6 Zones de repère distinctes"
   },
   {
     "ruleId": "page-missing-h1",
@@ -899,7 +1061,9 @@
     "title": "Página sem cabeçalho principal <h1>",
     "recommendation": "Inclua um <h1> único no topo do conteúdo principal.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
-    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho"
+    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 Titre principal H1"
   },
   {
     "ruleId": "plain-language-complex-text",
@@ -910,7 +1074,9 @@
     "title": "Texto fora do formato de Linguagem Simples",
     "recommendation": "Substitua jargões, siglas sem explicação e frases longas por linguagem cotidiana.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
-    "emagRecommendation": "3.12 Disponibilizar uma explicação para siglas, abreviaturas e palavras incomuns"
+    "emagRecommendation": "3.12 Disponibilizar uma explicação para siglas, abreviaturas e palavras incomuns",
+    "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
   },
   {
     "ruleId": "gender-neutral-language",
@@ -921,7 +1087,9 @@
     "title": "Sugestão de linguagem sem gênero (masculino genérico)",
     "recommendation": "Prefira formulações neutras quando não gerarem ambiguidade gramatical.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
-    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações"
+    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
+    "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
   },
   {
     "ruleId": "ambiguous-text-clarity",
@@ -932,7 +1100,9 @@
     "title": "Texto dúbio ou vago detectado",
     "recommendation": "Evite duplas negações, prazos vagos e pronomes ambíguos.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
-    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações"
+    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
+    "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
   },
   {
     "ruleId": "sensory-characteristics-instruction",
@@ -943,6 +1113,255 @@
     "title": "Instrução baseada apenas em características sensoriais (cor, posição, forma)",
     "recommendation": "Inclua o texto ou rótulo exato do componente além de referências visuais.",
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics.html",
-    "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos"
+    "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos",
+    "en301549Clause": "EN 301 549 9.1.3.3 Sensory characteristics",
+    "rgaaCriterion": "RGAA 10.9 Information par forme/taille/position"
+  },
+  {
+    "ruleId": "contrast-enhanced-aaa",
+    "wcagCriterion": "1.4.6 Contraste (Aprimorado)",
+    "wcagLevel": "AAA",
+    "category": "contrast",
+    "severity": "warning",
+    "title": "Contraste abaixo do nível aprimorado AAA (7.0:1 normal / 4.5:1 grande)",
+    "recommendation": "Escureça ou clareie texto/fundo para atingir razão >= 7.0:1 (ou >= 4.5:1 em texto grande).",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html",
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.6 Contrast (enhanced - AAA)",
+    "rgaaCriterion": "RGAA 3.2+ Contraste renforcé (AAA)"
+  },
+  {
+    "ruleId": "target-size-enhanced-aaa",
+    "wcagCriterion": "2.5.5 Tamanho do Alvo (Aprimorado)",
+    "wcagLevel": "AAA",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Alvo interativo menor que 44×44px (Nível AAA)",
+    "recommendation": "Expanda a área clicável/tocável para pelo menos 44×44px.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.5.5 Target size (enhanced - AAA)",
+    "rgaaCriterion": "RGAA 13.13+ Taille de cible 44px (AAA)"
+  },
+  {
+    "ruleId": "section-headings-missing-aaa",
+    "wcagCriterion": "2.4.10 Cabeçalhos de Seção",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Seção extensa sem cabeçalhos estruturais (<h2>–<h6>)",
+    "recommendation": "Organize blocos extensos com cabeçalhos descritivos.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/section-headings.html",
+    "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
+    "en301549Clause": "EN 301 549 9.2.4.10 Section headings (AAA)",
+    "rgaaCriterion": "RGAA 9.1+ Titres de section (AAA)"
+  },
+  {
+    "ruleId": "abbreviation-expansion-missing-aaa",
+    "wcagCriterion": "3.1.4 Abreviações",
+    "wcagLevel": "AAA",
+    "category": "plain-language",
+    "severity": "warning",
+    "title": "Sigla ou abreviação sem expansão explicada no documento",
+    "recommendation": "Use <abbr title=\"...\"> ou apresente a forma por extenso na primeira ocorrência.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/abbreviations.html",
+    "emagRecommendation": "3.12 Disponibilizar uma explicação para siglas, abreviaturas e palavras incomuns",
+    "en301549Clause": "EN 301 549 9.3.1.4 Abbreviations (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Sigles et abréviations (AAA)"
+  },
+  {
+    "ruleId": "reading-level-complex-aaa",
+    "wcagCriterion": "3.1.5 Nível de Leitura",
+    "wcagLevel": "AAA",
+    "category": "plain-language",
+    "severity": "warning",
+    "title": "Nível de leitura complexo acima do recomendado (AAA)",
+    "recommendation": "Simplifique períodos longos e ofereça resumo em linguagem cotidiana.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
+    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
+    "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
+  },
+  {
+    "ruleId": "linked-document-missing-format-notice",
+    "wcagCriterion": "2.4.4 / 1.3.1 Documentos em Formatos Acessíveis",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Link ou incorporação de documento (PDF/Office) sem indicação de formato/título",
+    "recommendation": "Informe o formato (ex.: PDF) no texto do link e garanta PDF marcado (PDF/UA).",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 13.3 Document bureautique en téléchargement"
+  },
+  {
+    "ruleId": "media-audio-description-missing",
+    "wcagCriterion": "1.2.3 / 1.2.5 Audiodescrição (Pré-gravado)",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Vídeo sem faixa de audiodescrição (<track kind=\"descriptions\">) ou transcrição visual",
+    "recommendation": "Inclua <track kind=\"descriptions\"> ou transcrição com descrição visual via aria-describedby.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded.html",
+    "emagRecommendation": "5.3 Oferecer audiodescrição para vídeo pré-gravado",
+    "en301549Clause": "EN 301 549 9.1.2.3 Audio description or media alternative",
+    "rgaaCriterion": "RGAA 4.5 Audiodescription"
+  },
+  {
+    "ruleId": "media-track-invalid-or-empty",
+    "wcagCriterion": "1.2.2 Legendas (Pré-gravado)",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Faixa <track> de mídia sem src, srclang ou label válido",
+    "recommendation": "Preencha src, srclang (BCP-47) e label em cada elemento <track>.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés"
+  },
+  {
+    "ruleId": "media-autoplay-extended-or-embed",
+    "wcagCriterion": "1.4.2 / 2.2.2 Controle de Áudio e Vídeo",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Mídia com autoplay contínuo (> 3s / loop) ou player incorporado sem mute",
+    "recommendation": "Remova autoplay automático ou forneça controls e mute inicial.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html",
+    "emagRecommendation": "5.4 Fornecer controle de áudio para som",
+    "en301549Clause": "EN 301 549 9.1.4.2 Audio control",
+    "rgaaCriterion": "RGAA 4.10 Son déclenché automatiquement"
+  },
+  {
+    "ruleId": "form-required-indicator-missing",
+    "wcagCriterion": "3.3.2 / 1.3.1 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Divergência entre indicação visual e semântica de campo obrigatório",
+    "recommendation": "Sincronize a marcação visual (\"*\" / \"obrigatório\") com required / aria-required=\"true\".",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie"
+  },
+  {
+    "ruleId": "form-error-not-announced-live",
+    "wcagCriterion": "3.3.1 / 4.1.3 Mensagens de Status",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Mensagem de erro de formulário sem role=\"alert\" ou aria-live",
+    "recommendation": "Adicione role=\"alert\" ou aria-live=\"polite\" no container da mensagem de erro.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.1 Error identification",
+    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées"
+  },
+  {
+    "ruleId": "pdf-untagged-structure",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "PDF sem árvore semântica de tags (/StructTreeRoot e /Marked true)",
+    "recommendation": "Exporte o PDF como Tagged PDF / PDF/UA.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
+    "en301549Clause": "EN 301 549 10.1.3.1 Info and relationships (Non-web docs)",
+    "rgaaCriterion": "RGAA 13.3 Document PDF balisé (PDF/UA)"
+  },
+  {
+    "ruleId": "pdf-lang-missing",
+    "wcagCriterion": "3.1.1 Idioma da Página",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "PDF sem declaração de idioma (/Lang BCP-47)",
+    "recommendation": "Configure o idioma do documento nas propriedades do PDF.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
+    "emagRecommendation": "3.1 Identificar o idioma principal da página",
+    "en301549Clause": "EN 301 549 10.3.1.1 Language of document (Non-web docs)",
+    "rgaaCriterion": "RGAA 13.3 / 8.3 Langue du document PDF"
+  },
+  {
+    "ruleId": "pdf-title-missing",
+    "wcagCriterion": "2.4.2 Página com Título",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "PDF sem título de documento ou sem /DisplayDocTitle true",
+    "recommendation": "Defina o título nos metadados e ative exibição do título na janela.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
+    "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página",
+    "en301549Clause": "EN 301 549 10.2.4.2 Document titled (Non-web docs)",
+    "rgaaCriterion": "RGAA 13.3 / 8.5 Titre du document PDF"
+  },
+  {
+    "ruleId": "pdf-ua-identifier-missing",
+    "wcagCriterion": "4.1.2 Nome, Função e Valor",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "PDF sem identificador XMP de conformidade PDF/UA (pdfuaid:part)",
+    "recommendation": "Salve e valide o arquivo em conformidade com ISO 14289 (PDF/UA-1).",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
+    "en301549Clause": "EN 301 549 10.4.1.2 PDF/UA conformance",
+    "rgaaCriterion": "RGAA 13.3 Identifiant PDF/UA"
+  },
+  {
+    "ruleId": "pdf-figure-alt-missing",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Figura (/S /Figure) no PDF sem texto alternativo (/Alt)",
+    "recommendation": "Preencha /Alt nas figuras informativas ou marque elementos decorativos como Artifact.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 10.1.1.1 Non-text content (Non-web docs)",
+    "rgaaCriterion": "RGAA 13.3 / 1.1 Alternative aux figures PDF"
+  },
+  {
+    "ruleId": "pdf-scanned-no-text-layer",
+    "wcagCriterion": "1.4.5 Imagens de Texto",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "PDF escaneado sem camada de texto pesquisável (OCR)",
+    "recommendation": "Execute OCR e marque a estrutura do documento ou publique alternativa em HTML.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html",
+    "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
+    "en301549Clause": "EN 301 549 10.1.4.5 Images of text (Non-web docs)",
+    "rgaaCriterion": "RGAA 13.3 PDF numérisé sans couche texte"
+  },
+  {
+    "ruleId": "pdf-bookmarks-missing",
+    "wcagCriterion": "2.4.5 Várias Formas",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "PDF extenso (> 4 páginas) sem marcadores de navegação (/Outlines)",
+    "recommendation": "Inclua marcadores de estrutura (/Outlines) no PDF.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html",
+    "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
+    "en301549Clause": "EN 301 549 10.2.4.5 Multiple ways (Non-web docs)",
+    "rgaaCriterion": "RGAA 13.3 Signets de navigation PDF"
+  },
+  {
+    "ruleId": "pdf-accessibility-permission-blocked",
+    "wcagCriterion": "4.1.2 Nome, Função e Valor",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Permissões do PDF bloqueiam acesso de leitores de tela (/Encrypt)",
+    "recommendation": "Libere o bit de extração para acessibilidade nas permissões do PDF.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
+    "en301549Clause": "EN 301 549 10.4.1.2 Assistive access permissions",
+    "rgaaCriterion": "RGAA 13.3 Permissions d’accessibilité PDF"
   }
 ]

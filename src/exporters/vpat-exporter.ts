@@ -1,96 +1,444 @@
 import { calculateAccessibilityScore } from '../analyzers/audit-score';
+import { resolveEn301549Clause, resolveRgaaCriterion } from '../analyzers/compliance-profiles';
 import { resolveEmagRecommendation } from '../analyzers/emag-mapping';
-import { AuditReport, WcagLevel } from '../types/audit';
+import { getProfileColumnHeading, getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
+import {
+  AuditReport,
+  ComplianceProfileId,
+  ReportExportOptions,
+  ReportLocale,
+  WcagLevel,
+} from '../types/audit';
 
 interface VpatCriterionDefinition {
   code: string;
-  name: string;
+  names: Record<ReportLocale, string>;
   level: WcagLevel;
 }
 
 const VPAT_CRITERIA: ReadonlyArray<VpatCriterionDefinition> = [
-  { code: '1.1.1', name: 'Conteúdo Não Textual', level: 'A' },
-  { code: '1.2.1', name: 'Apenas Áudio e Apenas Vídeo', level: 'A' },
-  { code: '1.2.2', name: 'Legendas (Pré-gravado)', level: 'A' },
-  { code: '1.3.1', name: 'Informações e Relações', level: 'A' },
-  { code: '1.3.2', name: 'Sequência Significativa', level: 'A' },
-  { code: '1.3.3', name: 'Características Sensoriais', level: 'A' },
-  { code: '1.3.4', name: 'Orientação', level: 'AA' },
-  { code: '1.3.5', name: 'Identificar Propósito da Entrada', level: 'AA' },
-  { code: '1.4.1', name: 'Uso da Cor', level: 'A' },
-  { code: '1.4.2', name: 'Controle de Áudio', level: 'A' },
-  { code: '1.4.3', name: 'Contraste (Mínimo)', level: 'AA' },
-  { code: '1.4.4', name: 'Redimensionar Texto', level: 'AA' },
-  { code: '1.4.5', name: 'Imagens de Texto', level: 'AA' },
-  { code: '1.4.10', name: 'Refluxo', level: 'AA' },
-  { code: '1.4.11', name: 'Contraste Não Textual', level: 'AA' },
-  { code: '1.4.12', name: 'Espaçamento de Texto', level: 'AA' },
-  { code: '1.4.13', name: 'Conteúdo em Hover ou Foco', level: 'AA' },
-  { code: '2.1.1', name: 'Teclado', level: 'A' },
-  { code: '2.1.2', name: 'Sem Armadilha de Teclado', level: 'A' },
-  { code: '2.2.1', name: 'Tempo Ajustável', level: 'A' },
-  { code: '2.2.2', name: 'Pausar, Parar, Ocultar', level: 'A' },
-  { code: '2.3.3', name: 'Animação a partir de Interações', level: 'AA' },
-  { code: '2.4.1', name: 'Ignorar Blocos', level: 'A' },
-  { code: '2.4.2', name: 'Página com Título', level: 'A' },
-  { code: '2.4.3', name: 'Ordem do Foco', level: 'A' },
-  { code: '2.4.4', name: 'Finalidade do Link (Em Contexto)', level: 'A' },
-  { code: '2.4.5', name: 'Várias Formas', level: 'AA' },
-  { code: '2.4.6', name: 'Cabeçalhos e Rótulos', level: 'AA' },
-  { code: '2.4.7', name: 'Foco Visível', level: 'AA' },
-  { code: '2.4.11', name: 'Foco Não Obscurecido (Mínimo)', level: 'AA' },
-  { code: '2.5.1', name: 'Gestos de Ponteiro', level: 'A' },
-  { code: '2.5.2', name: 'Cancelamento de Ponteiro', level: 'A' },
-  { code: '2.5.3', name: 'Rótulo no Nome', level: 'A' },
-  { code: '2.5.7', name: 'Movimentos de Arrastar', level: 'AA' },
-  { code: '2.5.8', name: 'Tamanho do Alvo (Mínimo)', level: 'AA' },
-  { code: '3.1.1', name: 'Idioma da Página', level: 'A' },
-  { code: '3.1.2', name: 'Idioma de Partes', level: 'AA' },
-  { code: '3.2.1', name: 'Em Foco', level: 'A' },
-  { code: '3.2.2', name: 'Em Entrada', level: 'A' },
-  { code: '3.2.3', name: 'Navegação Consistente', level: 'AA' },
-  { code: '3.2.4', name: 'Identificação Consistente', level: 'AA' },
-  { code: '3.2.6', name: 'Ajuda Consistente', level: 'A' },
-  { code: '3.3.1', name: 'Identificação de Erro', level: 'A' },
-  { code: '3.3.2', name: 'Rótulos ou Instruções', level: 'A' },
-  { code: '3.3.3', name: 'Sugestão de Erro', level: 'AA' },
-  { code: '3.3.4', name: 'Prevenção de Erros (Legal, Financeiro, Dados)', level: 'AA' },
-  { code: '3.3.7', name: 'Entrada Redundante', level: 'A' },
-  { code: '3.3.8', name: 'Autenticação Acessível (Mínimo)', level: 'AA' },
-  { code: '4.1.2', name: 'Nome, Função e Valor', level: 'A' },
-  { code: '4.1.3', name: 'Mensagens de Status', level: 'AA' },
+  {
+    code: '1.1.1',
+    level: 'A',
+    names: { 'pt-BR': 'Conteúdo Não Textual', en: 'Non-text Content', es: 'Contenido No Textual' },
+  },
+  {
+    code: '1.2.1',
+    level: 'A',
+    names: {
+      'pt-BR': 'Apenas Áudio e Apenas Vídeo',
+      en: 'Audio-only and Video-only',
+      es: 'Solo Audio y Solo Video',
+    },
+  },
+  {
+    code: '1.2.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Legendas (Pré-gravado)',
+      en: 'Captions (Prerecorded)',
+      es: 'Subtítulos (Pregrabado)',
+    },
+  },
+  {
+    code: '1.2.3',
+    level: 'A',
+    names: {
+      'pt-BR': 'Audiodescrição ou Alternativa de Mídia',
+      en: 'Audio Description or Media Alternative',
+      es: 'Audiodescripción o Alternativa de Medios',
+    },
+  },
+  {
+    code: '1.2.5',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Audiodescrição (Pré-gravado)',
+      en: 'Audio Description (Prerecorded)',
+      es: 'Audiodescripción (Pregrabado)',
+    },
+  },
+  {
+    code: '1.3.1',
+    level: 'A',
+    names: {
+      'pt-BR': 'Informações e Relações',
+      en: 'Info and Relationships',
+      es: 'Información y Relaciones',
+    },
+  },
+  {
+    code: '1.3.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Sequência Significativa',
+      en: 'Meaningful Sequence',
+      es: 'Secuencia Significativa',
+    },
+  },
+  {
+    code: '1.3.3',
+    level: 'A',
+    names: {
+      'pt-BR': 'Características Sensoriais',
+      en: 'Sensory Characteristics',
+      es: 'Características Sensoriales',
+    },
+  },
+  {
+    code: '1.3.4',
+    level: 'AA',
+    names: { 'pt-BR': 'Orientação', en: 'Orientation', es: 'Orientación' },
+  },
+  {
+    code: '1.3.5',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Identificar Propósito da Entrada',
+      en: 'Identify Input Purpose',
+      es: 'Identificar el Propósito de Entrada',
+    },
+  },
+  {
+    code: '1.4.1',
+    level: 'A',
+    names: { 'pt-BR': 'Uso da Cor', en: 'Use of Color', es: 'Uso del Color' },
+  },
+  {
+    code: '1.4.2',
+    level: 'A',
+    names: { 'pt-BR': 'Controle de Áudio', en: 'Audio Control', es: 'Control de Audio' },
+  },
+  {
+    code: '1.4.3',
+    level: 'AA',
+    names: { 'pt-BR': 'Contraste (Mínimo)', en: 'Contrast (Minimum)', es: 'Contraste (Mínimo)' },
+  },
+  {
+    code: '1.4.4',
+    level: 'AA',
+    names: { 'pt-BR': 'Redimensionar Texto', en: 'Resize Text', es: 'Cambiar el Tamaño del Texto' },
+  },
+  {
+    code: '1.4.5',
+    level: 'AA',
+    names: { 'pt-BR': 'Imagens de Texto', en: 'Images of Text', es: 'Imágenes de Texto' },
+  },
+  {
+    code: '1.4.10',
+    level: 'AA',
+    names: { 'pt-BR': 'Refluxo', en: 'Reflow', es: 'Reajuste (Reflow)' },
+  },
+  {
+    code: '1.4.11',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Contraste Não Textual',
+      en: 'Non-text Contrast',
+      es: 'Contraste No Textual',
+    },
+  },
+  {
+    code: '1.4.12',
+    level: 'AA',
+    names: { 'pt-BR': 'Espaçamento de Texto', en: 'Text Spacing', es: 'Espaciado del Texto' },
+  },
+  {
+    code: '1.4.13',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Conteúdo em Hover ou Foco',
+      en: 'Content on Hover or Focus',
+      es: 'Contenido al Pasar el Puntero o Enfocar',
+    },
+  },
+  { code: '2.1.1', level: 'A', names: { 'pt-BR': 'Teclado', en: 'Keyboard', es: 'Teclado' } },
+  {
+    code: '2.1.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Sem Armadilha de Teclado',
+      en: 'No Keyboard Trap',
+      es: 'Sin Trampa para el Foco del Teclado',
+    },
+  },
+  {
+    code: '2.2.1',
+    level: 'A',
+    names: { 'pt-BR': 'Tempo Ajustável', en: 'Timing Adjustable', es: 'Tiempo Ajustable' },
+  },
+  {
+    code: '2.2.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Pausar, Parar, Ocultar',
+      en: 'Pause, Stop, Hide',
+      es: 'Pausar, Detener, Ocultar',
+    },
+  },
+  {
+    code: '2.3.3',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Animação a partir de Interações',
+      en: 'Animation from Interactions',
+      es: 'Animación a partir de Interacciones',
+    },
+  },
+  {
+    code: '2.4.1',
+    level: 'A',
+    names: { 'pt-BR': 'Ignorar Blocos', en: 'Bypass Blocks', es: 'Evitar Bloques' },
+  },
+  {
+    code: '2.4.2',
+    level: 'A',
+    names: { 'pt-BR': 'Página com Título', en: 'Page Titled', es: 'Página Titulada' },
+  },
+  {
+    code: '2.4.3',
+    level: 'A',
+    names: { 'pt-BR': 'Ordem do Foco', en: 'Focus Order', es: 'Orden del Foco' },
+  },
+  {
+    code: '2.4.4',
+    level: 'A',
+    names: {
+      'pt-BR': 'Finalidade do Link (Em Contexto)',
+      en: 'Link Purpose (In Context)',
+      es: 'Propósito de los Enlaces (En Contexto)',
+    },
+  },
+  {
+    code: '2.4.5',
+    level: 'AA',
+    names: { 'pt-BR': 'Várias Formas', en: 'Multiple Ways', es: 'Múltiples Vías' },
+  },
+  {
+    code: '2.4.6',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Cabeçalhos e Rótulos',
+      en: 'Headings and Labels',
+      es: 'Encabezados y Etiquetas',
+    },
+  },
+  {
+    code: '2.4.7',
+    level: 'AA',
+    names: { 'pt-BR': 'Foco Visível', en: 'Focus Visible', es: 'Foco Visible' },
+  },
+  {
+    code: '2.4.11',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Foco Não Obscurecido (Mínimo)',
+      en: 'Focus Not Obscured (Minimum)',
+      es: 'Foco No Ocultado (Mínimo)',
+    },
+  },
+  {
+    code: '2.5.1',
+    level: 'A',
+    names: { 'pt-BR': 'Gestos de Ponteiro', en: 'Pointer Gestures', es: 'Gestos del Puntero' },
+  },
+  {
+    code: '2.5.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Cancelamento de Ponteiro',
+      en: 'Pointer Cancellation',
+      es: 'Cancelación del Puntero',
+    },
+  },
+  {
+    code: '2.5.3',
+    level: 'A',
+    names: { 'pt-BR': 'Rótulo no Nome', en: 'Label in Name', es: 'Etiqueta en el Nombre' },
+  },
+  {
+    code: '2.5.7',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Movimentos de Arrastar',
+      en: 'Dragging Movements',
+      es: 'Movimientos de Arrastre',
+    },
+  },
+  {
+    code: '2.5.8',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Tamanho do Alvo (Mínimo)',
+      en: 'Target Size (Minimum)',
+      es: 'Tamaño del Objetivo (Mínimo)',
+    },
+  },
+  {
+    code: '3.1.1',
+    level: 'A',
+    names: { 'pt-BR': 'Idioma da Página', en: 'Language of Page', es: 'Idioma de la Página' },
+  },
+  {
+    code: '3.1.2',
+    level: 'AA',
+    names: { 'pt-BR': 'Idioma de Partes', en: 'Language of Parts', es: 'Idioma de las Partes' },
+  },
+  {
+    code: '3.2.1',
+    level: 'A',
+    names: { 'pt-BR': 'Em Foco', en: 'On Focus', es: 'Al Recibir el Foco' },
+  },
+  {
+    code: '3.2.2',
+    level: 'A',
+    names: { 'pt-BR': 'Em Entrada', en: 'On Input', es: 'Al Recibir Entradas' },
+  },
+  {
+    code: '3.2.3',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Navegação Consistente',
+      en: 'Consistent Navigation',
+      es: 'Navegación Coherente',
+    },
+  },
+  {
+    code: '3.2.4',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Identificação Consistente',
+      en: 'Consistent Identification',
+      es: 'Identificación Coherente',
+    },
+  },
+  {
+    code: '3.2.6',
+    level: 'A',
+    names: { 'pt-BR': 'Ajuda Consistente', en: 'Consistent Help', es: 'Ayuda Coherente' },
+  },
+  {
+    code: '3.3.1',
+    level: 'A',
+    names: {
+      'pt-BR': 'Identificação de Erro',
+      en: 'Error Identification',
+      es: 'Identificación de Errores',
+    },
+  },
+  {
+    code: '3.3.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Rótulos ou Instruções',
+      en: 'Labels or Instructions',
+      es: 'Etiquetas o Instrucciones',
+    },
+  },
+  {
+    code: '3.3.3',
+    level: 'AA',
+    names: { 'pt-BR': 'Sugestão de Erro', en: 'Error Suggestion', es: 'Sugerencias ante Errores' },
+  },
+  {
+    code: '3.3.4',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Prevenção de Erros (Legal, Financeiro, Dados)',
+      en: 'Error Prevention (Legal, Financial, Data)',
+      es: 'Prevención de Errores (Legales, Financieros, Datos)',
+    },
+  },
+  {
+    code: '3.3.7',
+    level: 'A',
+    names: { 'pt-BR': 'Entrada Redundante', en: 'Redundant Entry', es: 'Entrada Redundante' },
+  },
+  {
+    code: '3.3.8',
+    level: 'AA',
+    names: {
+      'pt-BR': 'Autenticação Acessível (Mínimo)',
+      en: 'Accessible Authentication (Minimum)',
+      es: 'Autenticación Accesible (Mínimo)',
+    },
+  },
+  {
+    code: '4.1.2',
+    level: 'A',
+    names: {
+      'pt-BR': 'Nome, Função e Valor',
+      en: 'Name, Role, Value',
+      es: 'Nombre, Función, Valor',
+    },
+  },
+  {
+    code: '4.1.3',
+    level: 'AA',
+    names: { 'pt-BR': 'Mensagens de Status', en: 'Status Messages', es: 'Mensajes de Estado' },
+  },
+];
+
+const VPAT_AAA_CRITERIA: ReadonlyArray<VpatCriterionDefinition> = [
+  {
+    code: '1.4.6',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Contraste (Aprimorado)',
+      en: 'Contrast (Enhanced)',
+      es: 'Contraste (Mejorado)',
+    },
+  },
+  {
+    code: '2.4.10',
+    level: 'AAA',
+    names: { 'pt-BR': 'Cabeçalhos de Seção', en: 'Section Headings', es: 'Encabezados de Sección' },
+  },
+  {
+    code: '2.5.5',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Tamanho do Alvo (Aprimorado)',
+      en: 'Target Size (Enhanced)',
+      es: 'Tamaño del Objetivo (Mejorado)',
+    },
+  },
+  {
+    code: '3.1.4',
+    level: 'AAA',
+    names: { 'pt-BR': 'Abreviações', en: 'Abbreviations', es: 'Abreviaturas' },
+  },
+  {
+    code: '3.1.5',
+    level: 'AAA',
+    names: { 'pt-BR': 'Nível de Leitura', en: 'Reading Level', es: 'Nivel de Lectura' },
+  },
 ];
 
 function sanitizeTableCell(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
 
-/**
- * Gera um Relatório de Conformidade de Acessibilidade (ACR / VPAT 2.5) em Markdown,
- * consolidando critérios WCAG 2.2 (A/AA), referências eMAG 3.1 e observações do checklist manual.
- */
-export function serializeReportToVpatMarkdown(report: AuditReport, productName?: string): string {
-  const scoreSummary =
-    report.summary.accessibilityScore ?? calculateAccessibilityScore(report.issues);
-  const title = productName?.trim() || report.pageTitle || 'Aplicação Web Auditada';
+function resolveProfileCodeForCriterion(code: string, profile: ComplianceProfileId): string {
+  if (profile === 'en-301-549') {
+    return resolveEn301549Clause(code) || '-';
+  }
+  if (profile === 'rgaa-4.1') {
+    return resolveRgaaCriterion(code) || '-';
+  }
+  return resolveEmagRecommendation(code) || '-';
+}
+
+function renderVpatCriteriaRows(
+  report: AuditReport,
+  criteria: ReadonlyArray<VpatCriterionDefinition>,
+  strings: ReportI18nStrings,
+  profile: ComplianceProfileId,
+): string[] {
   const manualItems = report.manualChecklist || [];
+  const rows: string[] = [];
 
-  const lines: string[] = [
-    `# Relatório de Conformidade de Acessibilidade (VPAT 2.5 / ACR) — ${title}`,
-    '',
-    `- **URL auditada:** ${report.url || '(não informada)'}`,
-    `- **Data da auditoria:** ${report.auditedAtIso}`,
-    `- **Idioma do documento:** ${report.documentLang}`,
-    `- **Pontuação geral:** ${scoreSummary.score}/100 (Conceito ${scoreSummary.grade})`,
-    `- **Resumo automatizado:** ${report.summary.errorCount} erro(s), ${report.summary.warningCount} aviso(s)`,
-    '',
-    '## Tabela de Conformidade WCAG 2.2 (Níveis A e AA) + eMAG 3.1',
-    '',
-    '| Critério WCAG | Nível | eMAG 3.1 | Nível de Suporte | Observações e Evidências |',
-    '| --- | --- | --- | --- | --- |',
-  ];
-
-  for (const def of VPAT_CRITERIA) {
+  for (const def of criteria) {
     const matchingIssues = report.issues.filter((issue) => issue.wcagCriterion.includes(def.code));
     const errorCount = matchingIssues.filter((i) => i.severity === 'error').length;
     const warningCount = matchingIssues.filter((i) => i.severity === 'warning').length;
@@ -103,22 +451,22 @@ export function serializeReportToVpatMarkdown(report: AuditReport, productName?:
 
     let supportLevel: string;
     if (errorCount > 0 || hasManualFail) {
-      supportLevel = 'Não Suporta';
+      supportLevel = strings.vpatSupportNone;
     } else if (warningCount > 0) {
-      supportLevel = 'Suporta Parcialmente';
+      supportLevel = strings.vpatSupportPartial;
     } else if (allManualNotApp) {
-      supportLevel = 'Não Aplicável';
+      supportLevel = strings.vpatSupportNa;
     } else if (hasManualPending) {
-      supportLevel = 'Não Avaliado (Revisão Manual Pendente)';
+      supportLevel = strings.vpatSupportPending;
     } else {
-      supportLevel = 'Suporta';
+      supportLevel = strings.vpatSupportFull;
     }
 
     const remarksParts: string[] = [];
     if (errorCount > 0 || warningCount > 0) {
-      remarksParts.push(`Automatizado: ${errorCount} erro(s), ${warningCount} aviso(s).`);
+      remarksParts.push(strings.vpatAutomatedPrefix(errorCount, warningCount));
     } else {
-      remarksParts.push('Nenhuma falha automatizada detectada.');
+      remarksParts.push(strings.vpatNoAutomatedFail);
     }
 
     for (const m of matchingManual) {
@@ -126,9 +474,59 @@ export function serializeReportToVpatMarkdown(report: AuditReport, productName?:
       remarksParts.push(`Checklist [${m.status}]${noteText}`);
     }
 
-    const emag = resolveEmagRecommendation(def.code) || '-';
+    const profileRef = resolveProfileCodeForCriterion(def.code, profile);
+    const localizedName = def.names[strings.locale] || def.names['pt-BR'];
+    rows.push(
+      `| ${def.code} ${sanitizeTableCell(localizedName)} | ${def.level} | ${sanitizeTableCell(profileRef)} | ${supportLevel} | ${sanitizeTableCell(remarksParts.join(' '))} |`,
+    );
+  }
+
+  return rows;
+}
+
+/**
+ * Gera um Relatório de Conformidade de Acessibilidade (ACR / VPAT 2.5) em Markdown,
+ * com suporte multilíngue (`pt-BR`, `en`, `es`), perfis (`eMAG 3.1`, `EN 301 549`, `RGAA 4.1`) e seção AAA seletiva.
+ */
+export function serializeReportToVpatMarkdown(
+  report: AuditReport,
+  productName?: string,
+  options: ReportExportOptions = {},
+): string {
+  const strings = getReportI18n(options.locale);
+  const profile: ComplianceProfileId = options.profile ?? 'emag-3.1';
+  const profileCol = getProfileColumnHeading(profile, strings.locale);
+  const scoreSummary =
+    report.summary.accessibilityScore ?? calculateAccessibilityScore(report.issues);
+  const title = productName?.trim() || report.pageTitle || 'Aplicação Web Auditada';
+  const gradeLabel =
+    strings.locale === 'pt-BR' ? `Conceito ${scoreSummary.grade}` : `Grade ${scoreSummary.grade}`;
+
+  const lines: string[] = [
+    `# ${strings.vpatTitlePrefix} — ${title}`,
+    '',
+    `- **${strings.vpatAuditedUrl}:** ${report.url || '(n/a)'}`,
+    `- **${strings.vpatAuditDate}:** ${report.auditedAtIso}`,
+    `- **${strings.vpatDocLang}:** ${report.documentLang}`,
+    `- **${strings.vpatScore}:** ${scoreSummary.score}/100 (${gradeLabel})`,
+    `- **${strings.vpatAutomatedSummary}:** ${report.summary.errorCount} ${strings.sevError.toLowerCase()}(s), ${report.summary.warningCount} ${strings.sevWarning.toLowerCase()}(s)`,
+    '',
+    `## ${strings.vpatTableHeading}`,
+    '',
+    `| ${strings.vpatColCriterion} | ${strings.vpatColLevel} | ${profileCol} | ${strings.vpatColSupport} | ${strings.vpatColRemarks} |`,
+    '| --- | --- | --- | --- | --- |',
+    ...renderVpatCriteriaRows(report, VPAT_CRITERIA, strings, profile),
+  ];
+
+  const hasAaaIssues = report.issues.some((i) => i.wcagLevel === 'AAA');
+  if (options.includeAAA || profile === 'wcag22-aaa' || hasAaaIssues) {
     lines.push(
-      `| ${def.code} ${sanitizeTableCell(def.name)} | ${def.level} | ${sanitizeTableCell(emag)} | ${supportLevel} | ${sanitizeTableCell(remarksParts.join(' '))} |`,
+      '',
+      `## ${strings.vpatAaaTableHeading}`,
+      '',
+      `| ${strings.vpatColCriterion} | ${strings.vpatColLevel} | ${profileCol} | ${strings.vpatColSupport} | ${strings.vpatColRemarks} |`,
+      '| --- | --- | --- | --- | --- |',
+      ...renderVpatCriteriaRows(report, VPAT_AAA_CRITERIA, strings, profile),
     );
   }
 

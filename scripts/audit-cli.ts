@@ -1,30 +1,50 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import { computeAuditTrend } from '../src/analyzers/audit-score';
 import {
   AuditConfigFile,
   mergeAuditConfig,
   parseAuditConfigJson,
 } from '../src/analyzers/audit-config';
 import { runAccessibilityAudit } from '../src/analyzers/audit-runner';
+import { computeAuditTrend } from '../src/analyzers/audit-score';
 import {
+  AccessibilityGrade,
   AuditGateOptions,
   AuditGateResult,
   evaluateAuditGate,
   formatCiSummary,
 } from '../src/analyzers/ci-gate';
+import { auditPdfBuffer } from '../src/analyzers/pdf-accessibility-analyzer';
 import { formatRuleCatalogMarkdown, serializeRuleCatalogJson } from '../src/analyzers/rule-catalog';
+import { VISUAL_REGRESSION_STATES } from '../src/analyzers/visual-regression';
+import {
+  evaluateVisualRegression,
+  VisualStateComparisonInput,
+} from '../src/analyzers/visual-regression-png';
 import { compareAuditReports, parseAuditReportJson } from '../src/exporters/report-comparison';
 import {
+  formatMarkdownPrSummary,
   serializeReportToCsv,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
 } from '../src/exporters/report-exporter';
-import { AuditReport } from '../src/types/audit';
+import { normalizeLocale } from '../src/i18n/report-i18n';
+import {
+  AuditCategory,
+  AuditReport,
+  AuditRunOptions,
+  ComplianceProfileId,
+  ReportExportOptions,
+  ReportLocale,
+  WcagLevel,
+} from '../src/types/audit';
+import { BrowserEngineName, runRealBrowserAudit } from './browser-audit-runner';
+import { runScreenReaderAuditOnHtml, ScreenReaderEngineName } from './screen-reader-runner';
 import { crawlSiteUrls } from './url-crawler';
 
 export interface ParsedAuditCommand {
@@ -33,17 +53,27 @@ export interface ParsedAuditCommand {
   url: string;
   maxErrors: number;
   maxWarnings?: number;
+  minScore?: number;
+  minGrade?: AccessibilityGrade;
+  maxByCategory?: Partial<Record<AuditCategory, number>>;
+  maxByRule?: Record<string, number>;
+  maxByLevel?: Partial<Record<WcagLevel, number>>;
   ignoredRuleIds: string[];
   excludedSelectors?: string[];
   baselinePath?: string;
   updateBaselinePath?: string;
   configPath?: string;
   failOnNew: boolean;
+  failOnlyOnNewIssues?: boolean;
+  includeAAA?: boolean;
+  locale?: ReportLocale;
+  profile?: ComplianceProfileId;
   outHtml?: string;
   outJson?: string;
   outCsv?: string;
   outSarif?: string;
   outVpat?: string;
+  outPrMd?: string;
 }
 
 export interface ParsedCompareCommand {
@@ -73,6 +103,53 @@ export interface ParsedCatalogCommand {
   mode: 'catalog';
   outMd?: string;
   outJson?: string;
+  locale?: ReportLocale;
+}
+
+export interface ParsedPdfCommand {
+  mode: 'pdf';
+  filePath: string;
+  maxErrors: number;
+  outJson?: string;
+  outSarif?: string;
+}
+
+export interface ParsedBrowserCommand {
+  mode: 'browser';
+  target: string;
+  engine: BrowserEngineName;
+  viewportWidth: number;
+  viewportHeight: number;
+  runAxe: boolean;
+  captureStatesDir?: string;
+  maxErrors: number;
+  maxWarnings?: number;
+  minScore?: number;
+  includeAAA?: boolean;
+  locale?: ReportLocale;
+  profile?: ComplianceProfileId;
+  outHtml?: string;
+  outJson?: string;
+  outSarif?: string;
+  outVpat?: string;
+  outPrMd?: string;
+}
+
+export interface ParsedVisualDiffCommand {
+  mode: 'visual-diff';
+  baselineDir: string;
+  currentDir: string;
+  maxDiffRatio: number;
+  outDiffDir?: string;
+  outJson?: string;
+}
+
+export interface ParsedScreenReaderCommand {
+  mode: 'sr-test';
+  filePath: string;
+  engine: ScreenReaderEngineName;
+  maxSteps: number;
+  outJson?: string;
 }
 
 export type ParsedCliCommand =
@@ -80,7 +157,19 @@ export type ParsedCliCommand =
   | ParsedCompareCommand
   | ParsedCrawlCommand
   | ParsedTrendCommand
-  | ParsedCatalogCommand;
+  | ParsedCatalogCommand
+  | ParsedPdfCommand
+  | ParsedBrowserCommand
+  | ParsedVisualDiffCommand
+  | ParsedScreenReaderCommand;
+
+const VALID_PROFILES = new Set<ComplianceProfileId>([
+  'wcag22-aa',
+  'wcag22-aaa',
+  'emag-3.1',
+  'en-301-549',
+  'rgaa-4.1',
+]);
 
 function requireFlagValue(argv: string[], index: number, flag: string): string {
   const next = argv[index + 1];
@@ -96,6 +185,50 @@ function parseNonNegativeIntArg(raw: string, flag: string): number {
     throw new Error(`Invalid integer "${raw}" for ${flag}. Expected a non-negative integer.`);
   }
   return parseInt(trimmed, 10);
+}
+
+function parseFloatArg(raw: string, flag: string, min: number, max: number): number {
+  const parsed = Number(raw.trim());
+  if (Number.isNaN(parsed) || parsed < min || parsed > max) {
+    throw new Error(
+      `Invalid number "${raw}" for ${flag}. Expected a number between ${min} and ${max}.`,
+    );
+  }
+  return parsed;
+}
+
+function parseBudgetPairs<K extends string>(
+  raw: string,
+  flag: string,
+  allowedKeys?: Set<K>,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const part of raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) {
+      throw new Error(`Invalid budget pair "${part}" for ${flag}. Expected "key=count".`);
+    }
+    const key = part.slice(0, eqIdx).trim();
+    const val = parseNonNegativeIntArg(part.slice(eqIdx + 1), `${flag}:${key}`);
+    if (allowedKeys && !allowedKeys.has(key as K)) {
+      throw new Error(`Invalid key "${key}" for ${flag}.`);
+    }
+    out[key] = val;
+  }
+  return out;
+}
+
+function parseProfileArg(raw: string): ComplianceProfileId {
+  const val = raw.trim() as ComplianceProfileId;
+  if (!VALID_PROFILES.has(val)) {
+    throw new Error(
+      `Invalid profile "${raw}". Expected wcag22-aa, wcag22-aaa, emag-3.1, en-301-549, or rgaa-4.1.`,
+    );
+  }
+  return val;
 }
 
 function parseCompareArgs(rest: string[]): ParsedCompareCommand {
@@ -207,6 +340,7 @@ function parseTrendArgs(rest: string[]): ParsedTrendCommand {
 function parseCatalogArgs(rest: string[]): ParsedCatalogCommand {
   let outMd: string | undefined;
   let outJson: string | undefined;
+  let locale: ReportLocale | undefined;
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
     if (arg === '--out-md') {
@@ -219,17 +353,295 @@ function parseCatalogArgs(rest: string[]): ParsedCatalogCommand {
       i += 1;
       continue;
     }
+    if (arg === '--locale') {
+      locale = normalizeLocale(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
     throw new Error(`Unknown catalog option "${arg}".`);
   }
   return {
     mode: 'catalog',
     ...(outMd ? { outMd } : {}),
     ...(outJson ? { outJson } : {}),
+    ...(locale ? { locale } : {}),
+  };
+}
+
+function parsePdfArgs(rest: string[]): ParsedPdfCommand {
+  let filePath = '';
+  let maxErrors = 0;
+  let outJson: string | undefined;
+  let outSarif: string | undefined;
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (!arg.startsWith('--') && !filePath) {
+      filePath = arg;
+      continue;
+    }
+    if (arg === '--max-errors') {
+      maxErrors = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-json') {
+      outJson = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-sarif') {
+      outSarif = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Unknown pdf option "${arg}".`);
+  }
+  if (!filePath) {
+    throw new Error('Missing PDF path. Expected "pdf <file.pdf> [options]".');
+  }
+  return {
+    mode: 'pdf',
+    filePath,
+    maxErrors,
+    ...(outJson ? { outJson } : {}),
+    ...(outSarif ? { outSarif } : {}),
+  };
+}
+
+function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
+  let target = '';
+  let engine: BrowserEngineName = 'playwright';
+  let viewportWidth = 1280;
+  let viewportHeight = 800;
+  let runAxe = false;
+  let captureStatesDir: string | undefined;
+  let maxErrors = 0;
+  let maxWarnings: number | undefined;
+  let minScore: number | undefined;
+  let includeAAA: boolean | undefined;
+  let locale: ReportLocale | undefined;
+  let profile: ComplianceProfileId | undefined;
+  let outHtml: string | undefined;
+  let outJson: string | undefined;
+  let outSarif: string | undefined;
+  let outVpat: string | undefined;
+  let outPrMd: string | undefined;
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (!arg.startsWith('--') && !target) {
+      target = arg;
+      continue;
+    }
+    if (arg === '--engine') {
+      const val = requireFlagValue(rest, i, arg).toLowerCase();
+      if (val !== 'playwright' && val !== 'puppeteer') {
+        throw new Error(`Invalid browser engine "${val}". Expected "playwright" or "puppeteer".`);
+      }
+      engine = val;
+      i += 1;
+      continue;
+    }
+    if (arg === '--viewport') {
+      const rawVp = requireFlagValue(rest, i, arg);
+      const m = rawVp.match(/^(\d+)x(\d+)$/i);
+      if (!m) {
+        throw new Error(`Invalid viewport "${rawVp}". Expected WxH (e.g., 1280x800).`);
+      }
+      viewportWidth = parseInt(m[1], 10);
+      viewportHeight = parseInt(m[2], 10);
+      i += 1;
+      continue;
+    }
+    if (arg === '--axe') {
+      runAxe = true;
+      continue;
+    }
+    if (arg === '--capture-states') {
+      captureStatesDir = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-errors') {
+      maxErrors = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-warnings') {
+      maxWarnings = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--min-score') {
+      minScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
+      i += 1;
+      continue;
+    }
+    if (arg === '--include-aaa') {
+      includeAAA = true;
+      continue;
+    }
+    if (arg === '--locale') {
+      locale = normalizeLocale(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
+    if (arg === '--profile') {
+      profile = parseProfileArg(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-html') {
+      outHtml = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-json') {
+      outJson = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-sarif') {
+      outSarif = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-vpat') {
+      outVpat = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-pr-md') {
+      outPrMd = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Unknown browser option "${arg}".`);
+  }
+
+  if (!target) {
+    throw new Error('Missing target URL or HTML file for "browser <url-or-file>".');
+  }
+
+  return {
+    mode: 'browser',
+    target,
+    engine,
+    viewportWidth,
+    viewportHeight,
+    runAxe,
+    maxErrors,
+    ...(captureStatesDir ? { captureStatesDir } : {}),
+    ...(maxWarnings !== undefined ? { maxWarnings } : {}),
+    ...(minScore !== undefined ? { minScore } : {}),
+    ...(includeAAA !== undefined ? { includeAAA } : {}),
+    ...(locale ? { locale } : {}),
+    ...(profile ? { profile } : {}),
+    ...(outHtml ? { outHtml } : {}),
+    ...(outJson ? { outJson } : {}),
+    ...(outSarif ? { outSarif } : {}),
+    ...(outVpat ? { outVpat } : {}),
+    ...(outPrMd ? { outPrMd } : {}),
+  };
+}
+
+function parseVisualDiffArgs(rest: string[]): ParsedVisualDiffCommand {
+  const positional: string[] = [];
+  let maxDiffRatio = 0.01;
+  let outDiffDir: string | undefined;
+  let outJson: string | undefined;
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (!arg.startsWith('--')) {
+      positional.push(arg);
+      continue;
+    }
+    if (arg === '--max-diff-ratio') {
+      maxDiffRatio = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 1);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-diff-dir') {
+      outDiffDir = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-json') {
+      outJson = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Unknown visual-diff option "${arg}".`);
+  }
+
+  if (positional.length !== 2) {
+    throw new Error(
+      `Expected "visual-diff <baseline-dir> <current-dir> [options]". Found ${positional.length} positional args.`,
+    );
+  }
+
+  return {
+    mode: 'visual-diff',
+    baselineDir: positional[0],
+    currentDir: positional[1],
+    maxDiffRatio,
+    ...(outDiffDir ? { outDiffDir } : {}),
+    ...(outJson ? { outJson } : {}),
+  };
+}
+
+function parseScreenReaderArgs(rest: string[]): ParsedScreenReaderCommand {
+  let filePath = '';
+  let engine: ScreenReaderEngineName = 'dom';
+  let maxSteps = 25;
+  let outJson: string | undefined;
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (!arg.startsWith('--') && !filePath) {
+      filePath = arg;
+      continue;
+    }
+    if (arg === '--engine') {
+      const val = requireFlagValue(rest, i, arg).toLowerCase();
+      if (val !== 'dom' && val !== 'virtual' && val !== 'nvda' && val !== 'voiceover') {
+        throw new Error(
+          `Invalid sr-test engine "${val}". Expected dom, virtual, nvda, or voiceover.`,
+        );
+      }
+      engine = val;
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-steps') {
+      maxSteps = Math.max(1, parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg));
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-json') {
+      outJson = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    throw new Error(`Unknown sr-test option "${arg}".`);
+  }
+
+  if (!filePath) {
+    throw new Error('Missing HTML file path for "sr-test <file.html>".');
+  }
+
+  return {
+    mode: 'sr-test',
+    filePath,
+    engine,
+    maxSteps,
+    ...(outJson ? { outJson } : {}),
   };
 }
 
 /**
- * Faz o parsing e valida os argumentos de linha de comando para `audit`, `compare`, `crawl`, `trend` ou `catalog`.
+ * Faz o parsing e valida os argumentos de linha de comando para todos os subcomandos da CLI.
  */
 export function parseCliArgs(argv: string[]): ParsedCliCommand {
   const subcommand = argv[0];
@@ -245,9 +657,21 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'catalog') {
     return parseCatalogArgs(argv.slice(1));
   }
+  if (subcommand === 'pdf') {
+    return parsePdfArgs(argv.slice(1));
+  }
+  if (subcommand === 'browser') {
+    return parseBrowserArgs(argv.slice(1));
+  }
+  if (subcommand === 'visual-diff') {
+    return parseVisualDiffArgs(argv.slice(1));
+  }
+  if (subcommand === 'sr-test') {
+    return parseScreenReaderArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", or "catalog".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", or "sr-test".`,
     );
   }
 
@@ -256,17 +680,27 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   let url = 'https://local.audit/index.html';
   let maxErrors = 0;
   let maxWarnings: number | undefined;
+  let minScore: number | undefined;
+  let minGrade: AccessibilityGrade | undefined;
+  let maxByCategory: Partial<Record<AuditCategory, number>> | undefined;
+  let maxByRule: Record<string, number> | undefined;
+  let maxByLevel: Partial<Record<WcagLevel, number>> | undefined;
   let ignoredRuleIds: string[] = [];
   let excludedSelectors: string[] | undefined;
   let baselinePath: string | undefined;
   let updateBaselinePath: string | undefined;
   let configPath: string | undefined;
   let failOnNew = false;
+  let failOnlyOnNewIssues: boolean | undefined;
+  let includeAAA: boolean | undefined;
+  let locale: ReportLocale | undefined;
+  let profile: ComplianceProfileId | undefined;
   let outHtml: string | undefined;
   let outJson: string | undefined;
   let outCsv: string | undefined;
   let outSarif: string | undefined;
   let outVpat: string | undefined;
+  let outPrMd: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -276,6 +710,14 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     }
     if (arg === '--fail-on-new') {
       failOnNew = true;
+      continue;
+    }
+    if (arg === '--baseline-only') {
+      failOnlyOnNewIssues = true;
+      continue;
+    }
+    if (arg === '--include-aaa') {
+      includeAAA = true;
       continue;
     }
     if (arg === '--url') {
@@ -290,6 +732,53 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     }
     if (arg === '--max-warnings') {
       maxWarnings = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--min-score') {
+      minScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
+      i += 1;
+      continue;
+    }
+    if (arg === '--min-grade') {
+      const g = requireFlagValue(rest, i, arg).toUpperCase();
+      if (g !== 'A' && g !== 'B' && g !== 'C' && g !== 'D' && g !== 'F') {
+        throw new Error(`Invalid minGrade "${g}". Expected A, B, C, D, or F.`);
+      }
+      minGrade = g;
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-by-category') {
+      maxByCategory = parseBudgetPairs(
+        requireFlagValue(rest, i, arg),
+        arg,
+        new Set<AuditCategory>(['keyboard', 'contrast', 'screen-reader', 'plain-language']),
+      ) as Partial<Record<AuditCategory, number>>;
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-by-rule') {
+      maxByRule = parseBudgetPairs(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-by-level') {
+      maxByLevel = parseBudgetPairs(
+        requireFlagValue(rest, i, arg),
+        arg,
+        new Set<WcagLevel>(['A', 'AA', 'AAA']),
+      ) as Partial<Record<WcagLevel, number>>;
+      i += 1;
+      continue;
+    }
+    if (arg === '--locale') {
+      locale = normalizeLocale(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
+    if (arg === '--profile') {
+      profile = parseProfileArg(requireFlagValue(rest, i, arg));
       i += 1;
       continue;
     }
@@ -349,6 +838,11 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
+    if (arg === '--out-pr-md') {
+      outPrMd = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     throw new Error(`Invalid argument "${arg}". Expected HTML file path and supported --flags.`);
   }
 
@@ -362,17 +856,27 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     url,
     maxErrors,
     maxWarnings,
+    ...(minScore !== undefined ? { minScore } : {}),
+    ...(minGrade !== undefined ? { minGrade } : {}),
+    ...(maxByCategory ? { maxByCategory } : {}),
+    ...(maxByRule ? { maxByRule } : {}),
+    ...(maxByLevel ? { maxByLevel } : {}),
     ignoredRuleIds,
     ...(excludedSelectors ? { excludedSelectors } : {}),
     baselinePath,
     ...(updateBaselinePath ? { updateBaselinePath } : {}),
     ...(configPath ? { configPath } : {}),
     failOnNew,
+    ...(failOnlyOnNewIssues !== undefined ? { failOnlyOnNewIssues } : {}),
+    ...(includeAAA !== undefined ? { includeAAA } : {}),
+    ...(locale ? { locale } : {}),
+    ...(profile ? { profile } : {}),
     outHtml,
     outJson,
     outCsv,
     ...(outSarif ? { outSarif } : {}),
     ...(outVpat ? { outVpat } : {}),
+    ...(outPrMd ? { outPrMd } : {}),
   };
 }
 
@@ -382,7 +886,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
 export function auditHtmlContent(
   html: string,
   url: string,
-  gateOptions: AuditGateOptions = {},
+  gateOptions: AuditGateOptions & Pick<AuditRunOptions, 'includeAAA' | 'profile'> = {},
 ): { report: AuditReport; gate: AuditGateResult } {
   const dom = new JSDOM(html, { url });
   try {
@@ -390,7 +894,11 @@ export function auditHtmlContent(
       dom.window.document,
       dom.window as unknown as Window,
       undefined,
-      { excludedSelectors: gateOptions.excludedSelectors },
+      {
+        excludedSelectors: gateOptions.excludedSelectors,
+        includeAAA: gateOptions.includeAAA,
+        profile: gateOptions.profile,
+      },
     );
     const gate = evaluateAuditGate(report, gateOptions);
     return { report, gate };
@@ -399,10 +907,10 @@ export function auditHtmlContent(
   }
 }
 
-async function writeReportOutput(targetPath: string, content: string): Promise<void> {
+async function writeReportOutput(targetPath: string, content: string | Uint8Array): Promise<void> {
   const resolved = resolve(targetPath);
   await mkdir(dirname(resolved), { recursive: true });
-  await writeFile(resolved, content, 'utf8');
+  await writeFile(resolved, content);
 }
 
 /**
@@ -416,12 +924,70 @@ export function resolveEffectiveCliConfig(
   const cliOverrides: Partial<AuditConfigFile> = {
     ...(rawArgv.includes('--max-errors') ? { maxErrors: cmd.maxErrors } : {}),
     ...(cmd.maxWarnings !== undefined ? { maxWarnings: cmd.maxWarnings } : {}),
+    ...(cmd.minScore !== undefined ? { minScore: cmd.minScore } : {}),
+    ...(cmd.minGrade !== undefined ? { minGrade: cmd.minGrade } : {}),
+    ...(cmd.maxByCategory ? { maxByCategory: cmd.maxByCategory } : {}),
+    ...(cmd.maxByRule ? { maxByRule: cmd.maxByRule } : {}),
+    ...(cmd.maxByLevel ? { maxByLevel: cmd.maxByLevel } : {}),
     ...(rawArgv.includes('--url') ? { url: cmd.url } : {}),
     ...(rawArgv.includes('--fail-on-new') ? { failOnNew: cmd.failOnNew } : {}),
+    ...(cmd.failOnlyOnNewIssues !== undefined
+      ? { failOnlyOnNewIssues: cmd.failOnlyOnNewIssues }
+      : {}),
+    ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
+    ...(cmd.locale !== undefined ? { locale: cmd.locale } : {}),
+    ...(cmd.profile !== undefined ? { profile: cmd.profile } : {}),
     ...(cmd.ignoredRuleIds.length > 0 ? { ignoredRuleIds: cmd.ignoredRuleIds } : {}),
     ...(cmd.excludedSelectors ? { excludedSelectors: cmd.excludedSelectors } : {}),
   };
   return mergeAuditConfig(fileConfig, cliOverrides);
+}
+
+async function writeAuditArtifactOutputs(
+  report: AuditReport,
+  gate: AuditGateResult,
+  outs: {
+    outHtml?: string;
+    outJson?: string;
+    outCsv?: string;
+    outSarif?: string;
+    outVpat?: string;
+    outPrMd?: string;
+    updateBaselinePath?: string;
+    baselineReport?: AuditReport;
+  },
+  exportOptions: ReportExportOptions,
+): Promise<void> {
+  if (outs.outHtml) {
+    await writeReportOutput(outs.outHtml, serializeReportToHtml(report, exportOptions));
+  }
+  if (outs.outJson) {
+    await writeReportOutput(outs.outJson, serializeReportToJson(report));
+  }
+  if (outs.outCsv) {
+    await writeReportOutput(outs.outCsv, serializeReportToCsv(report));
+  }
+  if (outs.outSarif) {
+    await writeReportOutput(outs.outSarif, serializeReportToSarif(report));
+  }
+  if (outs.outVpat) {
+    await writeReportOutput(
+      outs.outVpat,
+      serializeReportToVpatMarkdown(report, undefined, exportOptions),
+    );
+  }
+  if (outs.outPrMd) {
+    await writeReportOutput(
+      outs.outPrMd,
+      formatMarkdownPrSummary(report, gate, {
+        ...exportOptions,
+        baselineReport: outs.baselineReport,
+      }),
+    );
+  }
+  if (outs.updateBaselinePath) {
+    await writeReportOutput(outs.updateBaselinePath, serializeReportToJson(report));
+  }
 }
 
 export async function runAuditSubcommand(
@@ -437,35 +1003,46 @@ export async function runAuditSubcommand(
     : {};
   const merged = resolveEffectiveCliConfig(cmd, fileConfig, rawArgv);
 
+  const exportOptions: ReportExportOptions = {
+    locale: merged.locale ?? cmd.locale ?? 'pt-BR',
+    profile: merged.profile ?? cmd.profile ?? 'emag-3.1',
+    includeAAA: merged.includeAAA ?? cmd.includeAAA,
+  };
+
   const { report, gate } = auditHtmlContent(html, merged.url ?? cmd.url, {
     maxErrors: merged.maxErrors ?? cmd.maxErrors,
     maxWarnings: merged.maxWarnings ?? cmd.maxWarnings,
+    minScore: merged.minScore ?? cmd.minScore,
+    minGrade: merged.minGrade ?? cmd.minGrade,
+    maxByCategory: merged.maxByCategory ?? cmd.maxByCategory,
+    maxByRule: merged.maxByRule ?? cmd.maxByRule,
+    maxByLevel: merged.maxByLevel ?? cmd.maxByLevel,
     ignoredRuleIds: merged.ignoredRuleIds ?? cmd.ignoredRuleIds,
     excludedSelectors: merged.excludedSelectors ?? cmd.excludedSelectors,
     baselineReport,
     failOnNewIssues: merged.failOnNew ?? cmd.failOnNew,
+    failOnlyOnNewIssues: merged.failOnlyOnNewIssues ?? cmd.failOnlyOnNewIssues,
+    includeAAA: exportOptions.includeAAA,
+    profile: exportOptions.profile,
   });
 
-  if (cmd.outHtml) {
-    await writeReportOutput(cmd.outHtml, serializeReportToHtml(report));
-  }
-  if (cmd.outJson) {
-    await writeReportOutput(cmd.outJson, serializeReportToJson(report));
-  }
-  if (cmd.outCsv) {
-    await writeReportOutput(cmd.outCsv, serializeReportToCsv(report));
-  }
-  if (cmd.outSarif) {
-    await writeReportOutput(cmd.outSarif, serializeReportToSarif(report));
-  }
-  if (cmd.outVpat) {
-    await writeReportOutput(cmd.outVpat, serializeReportToVpatMarkdown(report));
-  }
-  if (cmd.updateBaselinePath) {
-    await writeReportOutput(cmd.updateBaselinePath, serializeReportToJson(report));
-  }
+  await writeAuditArtifactOutputs(
+    report,
+    gate,
+    {
+      outHtml: cmd.outHtml,
+      outJson: cmd.outJson,
+      outCsv: cmd.outCsv,
+      outSarif: cmd.outSarif,
+      outVpat: cmd.outVpat,
+      outPrMd: cmd.outPrMd,
+      updateBaselinePath: cmd.updateBaselinePath,
+      baselineReport,
+    },
+    exportOptions,
+  );
 
-  console.log(formatCiSummary(report, gate));
+  console.log(formatCiSummary(report, gate, exportOptions.locale));
   return gate.passed ? 0 : 1;
 }
 
@@ -527,7 +1104,7 @@ async function runTrendSubcommand(cmd: ParsedTrendCommand): Promise<number> {
 }
 
 async function runCatalogSubcommand(cmd: ParsedCatalogCommand): Promise<number> {
-  const md = formatRuleCatalogMarkdown();
+  const md = formatRuleCatalogMarkdown(undefined, cmd.locale);
   const json = serializeRuleCatalogJson();
   if (cmd.outMd) {
     await writeReportOutput(cmd.outMd, md);
@@ -541,6 +1118,142 @@ async function runCatalogSubcommand(cmd: ParsedCatalogCommand): Promise<number> 
   return 0;
 }
 
+async function runPdfSubcommand(cmd: ParsedPdfCommand): Promise<number> {
+  const bytes = new Uint8Array(await readFile(resolve(cmd.filePath)));
+  const pdfReport = auditPdfBuffer(bytes, cmd.filePath);
+  const errors = pdfReport.issues.filter((i) => i.severity === 'error').length;
+
+  if (cmd.outJson) {
+    await writeReportOutput(cmd.outJson, JSON.stringify(pdfReport, null, 2));
+  }
+  if (cmd.outSarif) {
+    const pseudoReport: AuditReport = {
+      url: `pdf://${cmd.filePath}`,
+      pageTitle: pdfReport.documentTitle || cmd.filePath,
+      documentLang: pdfReport.documentLang || '(não definido)',
+      auditedAtIso: new Date().toISOString(),
+      summary: {
+        totalIssues: pdfReport.issues.length,
+        errorCount: errors,
+        warningCount: pdfReport.issues.length - errors,
+        keyboardIssuesCount: 0,
+        contrastIssuesCount: 0,
+        screenReaderIssuesCount: pdfReport.issues.length,
+        totalFocusableElements: 0,
+        totalContrastChecks: 0,
+        passedContrastChecks: 0,
+        totalScreenReaderItems: 0,
+        meetsMinimumWcagAPlusContrast: errors === 0,
+        accessibilityScore: pdfReport.score,
+      },
+      issues: pdfReport.issues,
+      keyboardStops: [],
+      contrastMeasurements: [],
+      screenReaderItems: [],
+    };
+    await writeReportOutput(cmd.outSarif, serializeReportToSarif(pseudoReport));
+  }
+
+  console.log(
+    `PDF ${pdfReport.sourceName} (v${pdfReport.pdfVersion}): Nota=${pdfReport.score.score}/100 (${pdfReport.score.grade}) | Tagged=${pdfReport.isTagged} | PDF/UA=${pdfReport.isPdfUaCandidate} | Erros=${errors}`,
+  );
+  return errors > cmd.maxErrors ? 1 : 0;
+}
+
+async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> {
+  const exportOptions: ReportExportOptions = {
+    locale: cmd.locale ?? 'pt-BR',
+    profile: cmd.profile ?? 'emag-3.1',
+    includeAAA: cmd.includeAAA,
+  };
+  const result = await runRealBrowserAudit(cmd.target, {
+    engine: cmd.engine,
+    viewport: { width: cmd.viewportWidth, height: cmd.viewportHeight },
+    runAxe: cmd.runAxe,
+    captureStatesDir: cmd.captureStatesDir,
+    auditOptions: {
+      includeAAA: cmd.includeAAA,
+      profile: cmd.profile,
+    },
+    gateOptions: {
+      maxErrors: cmd.maxErrors,
+      maxWarnings: cmd.maxWarnings,
+      minScore: cmd.minScore,
+    },
+  });
+
+  await writeAuditArtifactOutputs(
+    result.report,
+    result.gate,
+    {
+      outHtml: cmd.outHtml,
+      outJson: cmd.outJson,
+      outSarif: cmd.outSarif,
+      outVpat: cmd.outVpat,
+      outPrMd: cmd.outPrMd,
+    },
+    exportOptions,
+  );
+
+  console.log(formatCiSummary(result.report, result.gate, exportOptions.locale));
+  if (result.axeCrossCheck) {
+    console.log(
+      `axe-core cross-check: ambos=${result.axeCrossCheck.bothDetected.length}, apenas interno=${result.axeCrossCheck.onlyInternal.length}, apenas axe=${result.axeCrossCheck.onlyAxe.length}`,
+    );
+  }
+  return result.gate.passed ? 0 : 1;
+}
+
+async function runVisualDiffSubcommand(cmd: ParsedVisualDiffCommand): Promise<number> {
+  const inputs: VisualStateComparisonInput[] = [];
+  for (const state of VISUAL_REGRESSION_STATES) {
+    const basePath = resolve(cmd.baselineDir, `${state}.png`);
+    const currPath = resolve(cmd.currentDir, `${state}.png`);
+    if (!existsSync(basePath) && !existsSync(currPath)) {
+      continue;
+    }
+    inputs.push({
+      state,
+      baselinePath: basePath,
+      currentPath: currPath,
+      ...(cmd.outDiffDir ? { diffPath: resolve(cmd.outDiffDir, `${state}.diff.png`) } : {}),
+      ...(existsSync(basePath) ? { baselinePng: new Uint8Array(await readFile(basePath)) } : {}),
+      ...(existsSync(currPath) ? { currentPng: new Uint8Array(await readFile(currPath)) } : {}),
+    });
+  }
+
+  const { report, diffPngByState } = evaluateVisualRegression(inputs, cmd.maxDiffRatio);
+  if (cmd.outDiffDir) {
+    for (const [state, bytes] of diffPngByState.entries()) {
+      await writeReportOutput(resolve(cmd.outDiffDir, `${state}.diff.png`), bytes);
+    }
+  }
+  if (cmd.outJson) {
+    await writeReportOutput(cmd.outJson, JSON.stringify(report, null, 2));
+  }
+
+  console.log(
+    `Visual Diff: ${report.passed ? '[PASS]' : '[FAIL]'} ${report.states.length} estado(s), ${report.failedStatesCount} falha(s) (limite ${(report.maxDiffRatio * 100).toFixed(2)}%)`,
+  );
+  return report.passed ? 0 : 1;
+}
+
+async function runScreenReaderSubcommand(cmd: ParsedScreenReaderCommand): Promise<number> {
+  const html = await readFile(resolve(cmd.filePath), 'utf8');
+  const journey = await runScreenReaderAuditOnHtml(html, {
+    engine: cmd.engine,
+    maxSteps: cmd.maxSteps,
+  });
+
+  if (cmd.outJson) {
+    await writeReportOutput(cmd.outJson, JSON.stringify(journey, null, 2));
+  }
+  console.log(
+    `Screen Reader (${journey.engine}): ${journey.passed ? '[PASS]' : '[FAIL]'} ${journey.spokenPhraseLog.length} fala(s) registrada(s)`,
+  );
+  return journey.passed ? 0 : 1;
+}
+
 async function main(argv: string[]): Promise<void> {
   const parsed = parseCliArgs(argv);
   let exitCode: number;
@@ -552,8 +1265,16 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runCrawlSubcommand(parsed);
   } else if (parsed.mode === 'trend') {
     exitCode = await runTrendSubcommand(parsed);
-  } else {
+  } else if (parsed.mode === 'catalog') {
     exitCode = await runCatalogSubcommand(parsed);
+  } else if (parsed.mode === 'pdf') {
+    exitCode = await runPdfSubcommand(parsed);
+  } else if (parsed.mode === 'browser') {
+    exitCode = await runBrowserSubcommand(parsed);
+  } else if (parsed.mode === 'visual-diff') {
+    exitCode = await runVisualDiffSubcommand(parsed);
+  } else {
+    exitCode = await runScreenReaderSubcommand(parsed);
   }
   process.exitCode = exitCode;
 }

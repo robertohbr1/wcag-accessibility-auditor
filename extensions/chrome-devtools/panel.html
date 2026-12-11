@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WCAG Auditor — Chrome DevTools</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header class="hdr">
+      <div>
+        <h1>WCAG Accessibility Auditor v3.0</h1>
+        <p class="subtitle">WCAG 2.2 A/AA/AAA · eMAG 3.1 · EN 301 549 · RGAA 4.1</p>
+      </div>
+      <div class="controls">
+        <label class="chk"> <input id="opt-aaa" type="checkbox" /> Incluir Nível AAA </label>
+        <select id="opt-profile" aria-label="Perfil de conformidade">
+          <option value="emag-3.1">eMAG 3.1</option>
+          <option value="en-301-549">EN 301 549</option>
+          <option value="rgaa-4.1">RGAA 4.1</option>
+          <option value="wcag22-aa">WCAG 2.2 AA</option>
+          <option value="wcag22-aaa">WCAG 2.2 AAA</option>
+        </select>
+        <select id="opt-locale" aria-label="Idioma dos relatórios">
+          <option value="pt-BR">PT-BR</option>
+          <option value="en">EN</option>
+          <option value="es">ES</option>
+        </select>
+        <button id="btn-audit" class="btn-primary" type="button">Auditar Página</button>
+        <button id="btn-overlay" class="btn-sec" type="button">Abrir Overlay na Aba</button>
+      </div>
+    </header>
+
+    <section id="summary-bar" class="summary" aria-live="polite">
+      Clique em <strong>Auditar Página</strong> para inspecionar a aba atual sem enviar dados
+      externos.
+    </section>
+
+    <section class="filters">
+      <select id="flt-severity" aria-label="Filtrar por severidade">
+        <option value="all">Todas severidades</option>
+        <option value="error">Somente Erros</option>
+        <option value="warning">Somente Avisos</option>
+      </select>
+      <select id="flt-level" aria-label="Filtrar por nível WCAG">
+        <option value="all">Todos níveis (A/AA/AAA)</option>
+        <option value="A">Nível A</option>
+        <option value="AA">Nível AA</option>
+        <option value="AAA">Nível AAA</option>
+      </select>
+      <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
+      <div class="exports">
+        <button id="exp-html" class="btn-sec" type="button" disabled>HTML</button>
+        <button id="exp-json" class="btn-sec" type="button" disabled>JSON</button>
+        <button id="exp-sarif" class="btn-sec" type="button" disabled>SARIF</button>
+        <button id="exp-vpat" class="btn-sec" type="button" disabled>VPAT</button>
+      </div>
+    </section>
+
+    <main id="results" class="results"></main>
+
+    <script src="panel.js"></script>
+  </body>
+</html>

@@ -1,4 +1,6 @@
-import { RuleCatalogEntry } from '../types/audit';
+import { getReportI18n } from '../i18n/report-i18n';
+import { ReportLocale, RuleCatalogEntry } from '../types/audit';
+import { resolveComplianceReferences } from './compliance-profiles';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { resolveWcagReferenceUrl } from './remediation-guide';
 
@@ -791,15 +793,199 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
     title: 'Instrução baseada apenas em características sensoriais (cor, posição, forma)',
     recommendation: 'Inclua o texto ou rótulo exato do componente além de referências visuais.',
   },
+
+  // --- Nível AAA Seletivo (opt-in) ---
+  {
+    ruleId: 'contrast-enhanced-aaa',
+    wcagCriterion: '1.4.6 Contraste (Aprimorado)',
+    wcagLevel: 'AAA',
+    category: 'contrast',
+    severity: 'warning',
+    title: 'Contraste abaixo do nível aprimorado AAA (7.0:1 normal / 4.5:1 grande)',
+    recommendation:
+      'Escureça ou clareie texto/fundo para atingir razão >= 7.0:1 (ou >= 4.5:1 em texto grande).',
+  },
+  {
+    ruleId: 'target-size-enhanced-aaa',
+    wcagCriterion: '2.5.5 Tamanho do Alvo (Aprimorado)',
+    wcagLevel: 'AAA',
+    category: 'keyboard',
+    severity: 'warning',
+    title: 'Alvo interativo menor que 44×44px (Nível AAA)',
+    recommendation: 'Expanda a área clicável/tocável para pelo menos 44×44px.',
+  },
+  {
+    ruleId: 'section-headings-missing-aaa',
+    wcagCriterion: '2.4.10 Cabeçalhos de Seção',
+    wcagLevel: 'AAA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Seção extensa sem cabeçalhos estruturais (<h2>–<h6>)',
+    recommendation: 'Organize blocos extensos com cabeçalhos descritivos.',
+  },
+  {
+    ruleId: 'abbreviation-expansion-missing-aaa',
+    wcagCriterion: '3.1.4 Abreviações',
+    wcagLevel: 'AAA',
+    category: 'plain-language',
+    severity: 'warning',
+    title: 'Sigla ou abreviação sem expansão explicada no documento',
+    recommendation:
+      'Use <abbr title="..."> ou apresente a forma por extenso na primeira ocorrência.',
+  },
+  {
+    ruleId: 'reading-level-complex-aaa',
+    wcagCriterion: '3.1.5 Nível de Leitura',
+    wcagLevel: 'AAA',
+    category: 'plain-language',
+    severity: 'warning',
+    title: 'Nível de leitura complexo acima do recomendado (AAA)',
+    recommendation: 'Simplifique períodos longos e ofereça resumo em linguagem cotidiana.',
+  },
+
+  // --- Documentos, Mídia Temporal e Formulários Avançados ---
+  {
+    ruleId: 'linked-document-missing-format-notice',
+    wcagCriterion: '2.4.4 / 1.3.1 Documentos em Formatos Acessíveis',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Link ou incorporação de documento (PDF/Office) sem indicação de formato/título',
+    recommendation: 'Informe o formato (ex.: PDF) no texto do link e garanta PDF marcado (PDF/UA).',
+  },
+  {
+    ruleId: 'media-audio-description-missing',
+    wcagCriterion: '1.2.3 / 1.2.5 Audiodescrição (Pré-gravado)',
+    wcagLevel: 'AA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Vídeo sem faixa de audiodescrição (<track kind="descriptions">) ou transcrição visual',
+    recommendation:
+      'Inclua <track kind="descriptions"> ou transcrição com descrição visual via aria-describedby.',
+  },
+  {
+    ruleId: 'media-track-invalid-or-empty',
+    wcagCriterion: '1.2.2 Legendas (Pré-gravado)',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'Faixa <track> de mídia sem src, srclang ou label válido',
+    recommendation: 'Preencha src, srclang (BCP-47) e label em cada elemento <track>.',
+  },
+  {
+    ruleId: 'media-autoplay-extended-or-embed',
+    wcagCriterion: '1.4.2 / 2.2.2 Controle de Áudio e Vídeo',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'Mídia com autoplay contínuo (> 3s / loop) ou player incorporado sem mute',
+    recommendation: 'Remova autoplay automático ou forneça controls e mute inicial.',
+  },
+  {
+    ruleId: 'form-required-indicator-missing',
+    wcagCriterion: '3.3.2 / 1.3.1 Rótulos ou Instruções',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Divergência entre indicação visual e semântica de campo obrigatório',
+    recommendation:
+      'Sincronize a marcação visual ("*" / "obrigatório") com required / aria-required="true".',
+  },
+  {
+    ruleId: 'form-error-not-announced-live',
+    wcagCriterion: '3.3.1 / 4.1.3 Mensagens de Status',
+    wcagLevel: 'AA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Mensagem de erro de formulário sem role="alert" ou aria-live',
+    recommendation: 'Adicione role="alert" ou aria-live="polite" no container da mensagem de erro.',
+  },
+
+  // --- Auditoria de PDF / PDF-UA ---
+  {
+    ruleId: 'pdf-untagged-structure',
+    wcagCriterion: '1.3.1 Informações e Relações',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'PDF sem árvore semântica de tags (/StructTreeRoot e /Marked true)',
+    recommendation: 'Exporte o PDF como Tagged PDF / PDF/UA.',
+  },
+  {
+    ruleId: 'pdf-lang-missing',
+    wcagCriterion: '3.1.1 Idioma da Página',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'PDF sem declaração de idioma (/Lang BCP-47)',
+    recommendation: 'Configure o idioma do documento nas propriedades do PDF.',
+  },
+  {
+    ruleId: 'pdf-title-missing',
+    wcagCriterion: '2.4.2 Página com Título',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'PDF sem título de documento ou sem /DisplayDocTitle true',
+    recommendation: 'Defina o título nos metadados e ative exibição do título na janela.',
+  },
+  {
+    ruleId: 'pdf-ua-identifier-missing',
+    wcagCriterion: '4.1.2 Nome, Função e Valor',
+    wcagLevel: 'AA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'PDF sem identificador XMP de conformidade PDF/UA (pdfuaid:part)',
+    recommendation: 'Salve e valide o arquivo em conformidade com ISO 14289 (PDF/UA-1).',
+  },
+  {
+    ruleId: 'pdf-figure-alt-missing',
+    wcagCriterion: '1.1.1 Conteúdo Não Textual',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'Figura (/S /Figure) no PDF sem texto alternativo (/Alt)',
+    recommendation:
+      'Preencha /Alt nas figuras informativas ou marque elementos decorativos como Artifact.',
+  },
+  {
+    ruleId: 'pdf-scanned-no-text-layer',
+    wcagCriterion: '1.4.5 Imagens de Texto',
+    wcagLevel: 'AA',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'PDF escaneado sem camada de texto pesquisável (OCR)',
+    recommendation:
+      'Execute OCR e marque a estrutura do documento ou publique alternativa em HTML.',
+  },
+  {
+    ruleId: 'pdf-bookmarks-missing',
+    wcagCriterion: '2.4.5 Várias Formas',
+    wcagLevel: 'AA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'PDF extenso (> 4 páginas) sem marcadores de navegação (/Outlines)',
+    recommendation: 'Inclua marcadores de estrutura (/Outlines) no PDF.',
+  },
+  {
+    ruleId: 'pdf-accessibility-permission-blocked',
+    wcagCriterion: '4.1.2 Nome, Função e Valor',
+    wcagLevel: 'A',
+    category: 'screen-reader',
+    severity: 'error',
+    title: 'Permissões do PDF bloqueiam acesso de leitores de tela (/Encrypt)',
+    recommendation: 'Libere o bit de extração para acessibilidade nas permissões do PDF.',
+  },
 ];
 
 /**
- * Catálogo completo de regras implementadas pelo auditor com referências WCAG 2.2 e eMAG 3.1.
+ * Catálogo completo de regras implementadas pelo auditor com referências WCAG 2.2, eMAG 3.1, EN 301 549 e RGAA 4.1.
  */
 export const RULE_CATALOG: ReadonlyArray<RuleCatalogEntry> = RAW_RULE_CATALOG.map((entry) => ({
   ...entry,
   wcagUrl: resolveWcagReferenceUrl(entry.wcagCriterion),
   emagRecommendation: resolveEmagRecommendation(entry.wcagCriterion, entry.ruleId),
+  ...resolveComplianceReferences(entry.wcagCriterion, entry.ruleId),
 }));
 
 /**
@@ -807,14 +993,16 @@ export const RULE_CATALOG: ReadonlyArray<RuleCatalogEntry> = RAW_RULE_CATALOG.ma
  */
 export function formatRuleCatalogMarkdown(
   entries: ReadonlyArray<RuleCatalogEntry> = RULE_CATALOG,
+  locale: ReportLocale = 'pt-BR',
 ): string {
+  const strings = getReportI18n(locale);
   const header = [
-    '# Catálogo de Regras — Validador de Acessibilidade Web',
+    `# ${strings.catalogTitle}`,
     '',
-    `Total de regras registradas: **${entries.length}**`,
+    strings.catalogSubtitle(entries.length),
     '',
-    '| `ruleId` | Critério WCAG | Nível | eMAG 3.1 | Categoria | Severidade | Título |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
+    `| \`ruleId\` | ${strings.vpatColCriterion} | ${strings.vpatColLevel} | eMAG 3.1 | EN 301 549 | RGAA 4.1 | ${strings.colArea} | ${strings.colSeverity} | Título |`,
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
 
   const rows = entries.map((entry) => {
@@ -822,7 +1010,9 @@ export function formatRuleCatalogMarkdown(
       ? `[${entry.wcagCriterion}](${entry.wcagUrl})`
       : entry.wcagCriterion;
     const emagCell = entry.emagRecommendation || '-';
-    return `| \`${entry.ruleId}\` | ${criterionCell} | ${entry.wcagLevel} | ${emagCell} | ${entry.category} | ${entry.severity} | ${entry.title} |`;
+    const enCell = entry.en301549Clause || '-';
+    const rgaaCell = entry.rgaaCriterion || '-';
+    return `| \`${entry.ruleId}\` | ${criterionCell} | ${entry.wcagLevel} | ${emagCell} | ${enCell} | ${rgaaCell} | ${entry.category} | ${entry.severity} | ${entry.title} |`;
   });
 
   return [...header, ...rows, ''].join('\n');

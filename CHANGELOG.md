@@ -2,6 +2,32 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [3.0.0] - 2026-12-11
+
+### Adicionado
+
+- **Nível AAA seletivo (opt-in)** (`src/analyzers/wcag-aaa-rules.ts`):
+  - `contrast-enhanced-aaa` (`1.4.6`), `target-size-enhanced-aaa` (`2.5.5` — 44×44px), `section-headings-missing-aaa` (`2.4.10`), `abbreviation-expansion-missing-aaa` (`3.1.4`) e `reading-level-complex-aaa` (`3.1.5`).
+- **Auditoria binária de PDF / PDF-UA e documentos** (`src/analyzers/pdf-accessibility-analyzer.ts`, `src/analyzers/document-media-rules.ts`):
+  - Verificação de `/StructTreeRoot` + `/Marked true`, `/Lang`, `/Title` + `/DisplayDocTitle`, `pdfuaid:part`, `/Alt` em `/Figure`, detecção de PDF escaneado sem OCR, `/Outlines` e permissões `/Encrypt`, além do subcomando `audit:pdf`.
+  - Links para PDF/Office sem indicação de formato (`linked-document-missing-format-notice`, eMAG 3.8).
+- **Mídia temporal e formulários avançados** (`src/analyzers/document-media-rules.ts`, `src/analyzers/forms-status-rules.ts`):
+  - Audiodescrição (`1.2.3 / 1.2.5`), validação de `<track>` (`src`, `srclang`, `label`), autoplay > 3s / embeds YouTube/Vimeo sem `mute=1`.
+  - Sincronização visual/semântica de campos obrigatórios (`form-required-indicator-missing`), erro vinculado sem região viva (`form-error-not-announced-live`) e novos tokens `autocomplete` (`cc-number`, `cc-exp`, `cc-csc`, `organization`, `country-name`, `url`, `one-time-code`).
+- **Navegador Real, Regressão Visual e Leitor de Tela E2E**:
+  - `scripts/browser-audit-runner.ts` (`audit:browser`) com adaptadores para **Playwright** e **Puppeteer**, cruzamento com `axe-core` e captura dos 5 estados visuais.
+  - `src/analyzers/visual-regression.ts` e `src/analyzers/visual-regression-png.ts` (`audit:visual-diff`): codec PNG nativo (`node:zlib`), diff pixel a pixel com geração de imagem diff e snapshots DOM de foco/refluxo.
+  - `src/analyzers/screen-reader-e2e.ts` e `scripts/screen-reader-runner.ts` (`audit:sr`): driver DOM nativo e adaptador `createGuidepupAdapter` para `@guidepup/guidepup` (NVDA/VoiceOver) e `@guidepup/virtual-screen-reader`.
+- **Orçamento de Acessibilidade no CI e Modo Baseline-Only** (`src/analyzers/ci-gate.ts`, `src/analyzers/audit-config.ts`):
+  - Limites `minScore`, `minGrade`, `maxByCategory`, `maxByRule`, `maxByLevel` e `failOnlyOnNewIssues` (`--baseline-only`) suportados na CLI e em `.a11yrc.json`.
+- **Internacionalização (PT-BR, EN, ES) e Perfis EN 301 549 / RGAA 4.1** (`src/i18n/report-i18n.ts`, `src/analyzers/compliance-profiles.ts`, `src/exporters/pr-summary-exporter.ts`):
+  - Relatórios HTML, VPAT 2.5, CSV (`EN_301_549;RGAA`), SARIF 2.1.0, Catálogo (105 regras) e PR Summary Markdown multilíngues.
+- **Simuladores extras, Lupa 2× e Setas Direcionais na Ordem de Foco** (`src/ui/screen-magnifier.ts`, `src/ui/vision-simulator.ts`, `src/ui/overlay-renderer.ts`):
+  - Modos `prefers-contrast: more` e `prefers-contrast: less`, lente de **Lupa 2×/3×/4×** acompanhando mouse e `focusin`, e setas direcionais SVG com curvas vermelhas para saltos/recuos de `Tab`.
+- **Extensão Chrome DevTools, GitHub Action, Code Scanning e Pre-commit Hook**:
+  - Extensão Manifest V3 em `extensions/chrome-devtools/` sincronizada no build.
+  - Action reutilizável em `.github/actions/a11y-audit/action.yml`, upload SARIF no `.github/workflows/a11y-audit.yml` e hook `.githooks/pre-commit` (`scripts/pre-commit-a11y.ts`).
+
 ## [2.0.0] - 2026-12-10
 
 ### Adicionado
@@ -26,21 +52,8 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
   - `runDynamicFocusTrapTest` para detecção dinâmica de armadilhas de `Tab` (2.1.2) e perda de foco.
   - Camada visual **Áreas Alvo** (`Alt+5`) exibindo caixas mínimas de `24×24px`.
 - **eMAG 3.1, Pontuação, VPAT 2.5, Catálogo, axe-core, Crawler e CI**:
-  - Mapeamento **eMAG 3.1** (`src/analyzers/emag-mapping.ts`) exibido no painel e nos exportadores (CSV, HTML, SARIF e VPAT).
-  - Cálculo de **Pontuação (0–100, conceitos A–F)** e **Tendência histórica** (`src/analyzers/audit-score.ts`).
-  - Exportador **VPAT 2.5 / ACR** em Markdown (`src/exporters/vpat-exporter.ts`).
-  - Catálogo automático de **86 regras** (`src/analyzers/rule-catalog.ts`, `dist/rule-catalog.md` e `dist/rule-catalog.json`).
-  - Adaptador opcional para cruzamento com `axe-core` sem dependências pesadas (`src/analyzers/axe-bridge.ts`).
-  - Crawler BFS por URL (`scripts/url-crawler.ts`) e subcomandos CLI `crawl`, `trend`, `catalog`, `--out-vpat` e `--update-baseline` (`scripts/audit-cli.ts`).
-  - Workflow de CI em `.github/workflows/a11y-audit.yml`.
-- **Build Completo + Lite + Loader por URL**:
-  - `src/index-lite.ts` e `src/analyzers/core-audit-runner.ts` gerando `dist/a11y-auditor.lite.js` (~154 KB) e `dist/bookmarklet-lite.txt` (~152 KB, ~50% menor que o completo).
-  - Gerador de **Bookmarklet Loader por URL Interna** (~140 bytes) em `dist/index.html`.
-
-### Alterado
-
-- Checklist manual ampliado de 8 para **13 itens** (`2.4.5`, `3.2.3`, `3.2.4`, `3.2.6` e `3.3.7 / 3.3.8`).
-- Cabeçalho do painel, portal HTML, CSV, HTML interativo e SARIF atualizados para v2.0.
+  - Mapeamento **eMAG 3.1** (`src/analyzers/emag-mapping.ts`), pontuação `0–100`, VPAT 2.5, catálogo de 86 regras, adaptador `axe-core`, crawler BFS e workflow CI.
+- **Build Completo + Lite + Loader por URL**.
 
 ## [1.10.0] - Versão anterior
 

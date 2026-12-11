@@ -20,6 +20,35 @@ function createOverlayElement(
   return el;
 }
 
+function appendArrowMarkerDefs(doc: Document, svg: SVGSVGElement): void {
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const defs = doc.createElementNS(svgNs, 'defs');
+
+  const specs: Array<{ id: string; color: string }> = [
+    { id: 'wcag-arrow-ok', color: '#2563eb' },
+    { id: 'wcag-arrow-anomaly', color: '#dc2626' },
+  ];
+
+  for (const spec of specs) {
+    const marker = doc.createElementNS(svgNs, 'marker');
+    marker.setAttribute('id', spec.id);
+    marker.setAttribute('viewBox', '0 0 10 10');
+    marker.setAttribute('refX', '8');
+    marker.setAttribute('refY', '5');
+    marker.setAttribute('markerWidth', '6');
+    marker.setAttribute('markerHeight', '6');
+    marker.setAttribute('orient', 'auto-start-reverse');
+
+    const path = doc.createElementNS(svgNs, 'path');
+    path.setAttribute('d', 'M 0 1 L 10 5 L 0 9 z');
+    path.setAttribute('fill', spec.color);
+    marker.appendChild(path);
+    defs.appendChild(marker);
+  }
+
+  svg.appendChild(defs);
+}
+
 function renderKeyboardTrack(doc: Document, canvas: HTMLElement, report: AuditReport): void {
   const validStops = report.keyboardStops.filter(
     (stop) => stop.box.width > 0 || stop.box.height > 0,
@@ -36,25 +65,56 @@ function renderKeyboardTrack(doc: Document, canvas: HTMLElement, report: AuditRe
   svg.setAttribute('class', 'overlay-svg');
   svg.setAttribute('width', String(Math.ceil(maxRight + 40)));
   svg.setAttribute('height', String(Math.ceil(maxBottom + 40)));
+  appendArrowMarkerDefs(doc, svg);
 
   for (let i = 1; i < validStops.length; i += 1) {
     const prev = validStops[i - 1];
     const curr = validStops[i];
-    const line = doc.createElementNS(svgNs, 'line');
-    line.setAttribute('x1', String(prev.box.left + 4));
-    line.setAttribute('y1', String(prev.box.top + 4));
-    line.setAttribute('x2', String(curr.box.left + 4));
-    line.setAttribute('y2', String(curr.box.top + 4));
-    line.setAttribute('stroke', curr.hasOrderAnomaly ? '#dc2626' : '#2563eb');
-    line.setAttribute('stroke-width', curr.hasOrderAnomaly ? '2.5' : '1.5');
-    line.setAttribute('stroke-dasharray', curr.hasOrderAnomaly ? '5 3' : '4 2');
-    svg.appendChild(line);
+    const x1 = prev.box.left + 4;
+    const y1 = prev.box.top + 4;
+    const x2 = curr.box.left + 4;
+    const y2 = curr.box.top + 4;
+
+    if (curr.hasOrderAnomaly) {
+      const mx = (x1 + x2) / 2;
+      const my = Math.min(y1, y2) - 24;
+      const path = doc.createElementNS(svgNs, 'path');
+      path.setAttribute('d', `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', '#dc2626');
+      path.setAttribute('stroke-width', '2.5');
+      path.setAttribute('stroke-dasharray', '5 3');
+      path.setAttribute('marker-end', 'url(#wcag-arrow-anomaly)');
+      svg.appendChild(path);
+
+      const jumpLabel = createOverlayElement(
+        doc,
+        'div',
+        'tab-jump-label',
+        y2 < y1 - 60 ? '↑ salto' : '← recuo',
+      );
+      jumpLabel.style.left = `${mx}px`;
+      jumpLabel.style.top = `${Math.max(4, my)}px`;
+      canvas.appendChild(jumpLabel);
+    } else {
+      const line = doc.createElementNS(svgNs, 'line');
+      line.setAttribute('x1', String(x1));
+      line.setAttribute('y1', String(y1));
+      line.setAttribute('x2', String(x2));
+      line.setAttribute('y2', String(y2));
+      line.setAttribute('stroke', '#2563eb');
+      line.setAttribute('stroke-width', '1.75');
+      line.setAttribute('stroke-dasharray', '4 2');
+      line.setAttribute('marker-end', 'url(#wcag-arrow-ok)');
+      svg.appendChild(line);
+    }
   }
   canvas.appendChild(svg);
 
   for (const stop of validStops) {
     const badgeClass = stop.hasOrderAnomaly ? 'tab-badge tab-badge-anomaly' : 'tab-badge';
     const badge = createOverlayElement(doc, 'div', badgeClass, String(stop.order));
+    badge.title = `#${stop.order} (tabindex=${stop.tabIndex}) — ${stop.role}: ${stop.accessibleName || stop.selector}`;
     badge.style.left = `${stop.box.left + 4}px`;
     badge.style.top = `${stop.box.top + 4}px`;
     canvas.appendChild(badge);

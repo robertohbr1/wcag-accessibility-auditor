@@ -1,9 +1,10 @@
-import { AuditReport } from '../types/audit';
+import { AuditReport, ReportExportOptions } from '../types/audit';
+import { formatMarkdownPrSummary } from './pr-summary-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
 import { serializeReportToSarif } from './sarif-exporter';
 import { serializeReportToVpatMarkdown } from './vpat-exporter';
 
-export { serializeReportToSarif, serializeReportToVpatMarkdown };
+export { formatMarkdownPrSummary, serializeReportToSarif, serializeReportToVpatMarkdown };
 
 function escapeCsvCell(raw: string): string {
   const normalized = raw.replace(/\r?\n/g, ' ');
@@ -61,6 +62,8 @@ export function serializeReportToCsv(report: AuditReport): string {
     'Exemplo_Correcao',
     'Link_WCAG',
     'eMAG',
+    'EN_301_549',
+    'RGAA',
   ].join(';');
 
   const rows = report.issues.map((issue) => {
@@ -82,6 +85,8 @@ export function serializeReportToCsv(report: AuditReport): string {
       escapeCsvCell(fixText),
       escapeCsvCell(issue.wcagUrl || ''),
       escapeCsvCell(issue.emagRecommendation || ''),
+      escapeCsvCell(issue.en301549Clause || ''),
+      escapeCsvCell(issue.rgaaCriterion || ''),
     ].join(';');
   });
 
@@ -137,8 +142,8 @@ export function serializeReportToCsv(report: AuditReport): string {
 /**
  * Gera um documento HTML autocontido e imprimível com todo o diagnóstico de acessibilidade.
  */
-export function serializeReportToHtml(report: AuditReport): string {
-  return buildInteractiveHtmlReport(report);
+export function serializeReportToHtml(report: AuditReport, options?: ReportExportOptions): string {
+  return buildInteractiveHtmlReport(report, options);
 }
 
 /**

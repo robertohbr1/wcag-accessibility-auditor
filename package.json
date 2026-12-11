@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "2.0.0",
-  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2 Nível A e AA, eMAG 3.1, VPAT 2.5, Linguagem Simples/Sem Gênero/Clareza, Shadow DOM/iframes, Fluxo Linear, Simuladores, Checklist Manual e CLI/Crawler/CI)",
+  "version": "3.0.0",
+  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2 Níveis A, AA e AAA seletivo, eMAG 3.1, EN 301 549, RGAA 4.1, PDF/UA, VPAT 2.5, Linguagem Simples, Shadow DOM/iframes, Simuladores, Regressão Visual, Navegador Real, Leitor de Tela E2E, Extensão Chrome DevTools e CI/CLI)",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,12 @@
     "audit:crawl": "tsx scripts/audit-cli.ts crawl",
     "audit:trend": "tsx scripts/audit-cli.ts trend",
     "audit:catalog": "tsx scripts/audit-cli.ts catalog",
+    "audit:pdf": "tsx scripts/audit-cli.ts pdf",
+    "audit:browser": "tsx scripts/audit-cli.ts browser",
+    "audit:visual-diff": "tsx scripts/audit-cli.ts visual-diff",
+    "audit:sr": "tsx scripts/audit-cli.ts sr-test",
+    "audit:pre-commit": "tsx scripts/pre-commit-a11y.ts",
+    "hooks:install": "git config core.hooksPath .githooks",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

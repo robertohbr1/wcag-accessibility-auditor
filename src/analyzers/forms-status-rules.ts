@@ -169,6 +169,31 @@ function inferExpectedAutocompleteToken(element: Element, doc: Document): string
   ) {
     return 'bday';
   }
+  if (
+    /\b(cart[aã]o|card[-_ ]?number|n[uú]mero[-_ ]?do[-_ ]?cart[aã]o|credit[-_ ]?card)\b/i.test(
+      combined,
+    )
+  ) {
+    return 'cc-number';
+  }
+  if (/\b(cvv|cvc|csc|c[oó]digo[-_ ]?de[-_ ]?seguran[cç]a)\b/i.test(combined)) {
+    return 'cc-csc';
+  }
+  if (/\b(validade|expira[çc][ãa]o|vencimento|exp[-_ ]?date)\b/i.test(combined)) {
+    return 'cc-exp';
+  }
+  if (/\b(empresa|organiza[çc][ãa]o|company|organization)\b/i.test(combined)) {
+    return 'organization';
+  }
+  if (/\b(pa[ií]s|country)\b/i.test(combined)) {
+    return 'country-name';
+  }
+  if (type === 'url' || /\b(site|website|p[aá]gina[-_ ]?web|url)\b/i.test(combined)) {
+    return 'url';
+  }
+  if (/\b(otp|c[oó]digo[-_ ]?(?:de[-_ ]?)?verifica[çc][ãa]o|2fa|token)\b/i.test(combined)) {
+    return 'one-time-code';
+  }
   return null;
 }
 
@@ -432,9 +457,168 @@ function checkComplexTablesScope(
   return issues;
 }
 
+const REQUIRED_TEXT_HINT_PATTERN =
+  /(\*|\bobrigat[óo]ri[oa]\b|\brequired\b|\bpreechimento obrigat[oó]rio\b)/i;
+
+function findAssociatedLabelText(doc: Document, control: Element): string {
+  const parts: string[] = [];
+  if (control.id) {
+    for (const lbl of Array.from(doc.querySelectorAll('label[for]'))) {
+      if (lbl.getAttribute('for') === control.id) {
+        parts.push(lbl.textContent || '');
+      }
+    }
+  }
+  const wrappingLabel = control.closest('label');
+  if (wrappingLabel) {
+    parts.push(wrappingLabel.textContent || '');
+  }
+  const labelledBy = (control.getAttribute('aria-labelledby') || '').trim();
+  if (labelledBy) {
+    for (const id of labelledBy.split(/\s+/)) {
+      const target = doc.getElementById(id);
+      if (target) {
+        parts.push(target.textContent || '');
+      }
+    }
+  }
+  parts.push(control.getAttribute('aria-label') || '');
+  parts.push(control.getAttribute('placeholder') || '');
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function checkRequiredIndicators(
+  doc: Document,
+  win: Window,
+  elements: Element[],
+  issueCounter: { value: number },
+): AuditIssue[] {
+  const issues: AuditIssue[] = [];
+
+  for (const el of elements) {
+    const tag = el.tagName.toLowerCase();
+    if (tag !== 'input' && tag !== 'select' && tag !== 'textarea') {
+      continue;
+    }
+    if (
+      !isElementVisible(el, win) ||
+      isHiddenFromScreenReader(el, win) ||
+      isInactiveUiComponent(el)
+    ) {
+      continue;
+    }
+    if (tag === 'input') {
+      const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
+      if (type === 'hidden' || type === 'submit' || type === 'button' || type === 'reset') {
+        continue;
+      }
+    }
+
+    const ownerDoc = el.ownerDocument || doc;
+    const isProgrammaticallyRequired =
+      el.hasAttribute('required') ||
+      (el.getAttribute('aria-required') || '').trim().toLowerCase() === 'true';
+    const labelText = findAssociatedLabelText(ownerDoc, el);
+    const hasVisualRequiredHint = REQUIRED_TEXT_HINT_PATTERN.test(labelText);
+
+    if (hasVisualRequiredHint && !isProgrammaticallyRequired) {
+      issueCounter.value += 1;
+      issues.push({
+        id: `form-req-attr-${issueCounter.value}`,
+        ruleId: 'form-required-indicator-missing',
+        wcagCriterion: '3.3.2 / 1.3.1 Rótulos ou Instruções',
+        wcagLevel: 'A',
+        category: 'screen-reader',
+        severity: 'warning',
+        title: 'Campo marcado visualmente como obrigatório sem atributo required/aria-required',
+        description:
+          'O rótulo indica obrigatoriedade (* ou "obrigatório"), mas o campo não expõe required ou aria-required="true" para tecnologias assistivas.',
+        recommendation: 'Adicione required (ou aria-required="true") ao controle de formulário.',
+        selector: buildUniqueSelector(el),
+        snippet: buildElementSnippet(el),
+        box: getElementBoundingBox(el, win),
+        elementRef: el,
+      });
+    } else if (isProgrammaticallyRequired && labelText && !hasVisualRequiredHint) {
+      issueCounter.value += 1;
+      issues.push({
+        id: `form-req-vis-${issueCounter.value}`,
+        ruleId: 'form-required-indicator-missing',
+        wcagCriterion: '3.3.2 Rótulos ou Instruções',
+        wcagLevel: 'A',
+        category: 'screen-reader',
+        severity: 'warning',
+        title: 'Campo obrigatório (required) sem indicação textual/visual no rótulo',
+        description:
+          'O controle possui required/aria-required="true", mas o rótulo visível não informa ao usuário que o preenchimento é obrigatório.',
+        recommendation:
+          'Inclua "(obrigatório)" ou "*" com legenda explicativa no <label> do campo.',
+        selector: buildUniqueSelector(el),
+        snippet: buildElementSnippet(el),
+        box: getElementBoundingBox(el, win),
+        elementRef: el,
+      });
+    }
+  }
+
+  return issues;
+}
+
+function checkInvalidErrorLiveRegions(
+  doc: Document,
+  win: Window,
+  elements: Element[],
+  issueCounter: { value: number },
+): AuditIssue[] {
+  const issues: AuditIssue[] = [];
+  const checkedErrorEls = new Set<Element>();
+
+  for (const el of elements) {
+    if ((el.getAttribute('aria-invalid') || '').trim().toLowerCase() !== 'true') {
+      continue;
+    }
+    if (!isElementVisible(el, win) || isHiddenFromScreenReader(el, win)) {
+      continue;
+    }
+
+    const ownerDoc = el.ownerDocument || doc;
+    const rawIds = `${el.getAttribute('aria-errormessage') || ''} ${el.getAttribute('aria-describedby') || ''}`;
+    for (const id of rawIds.trim().split(/\s+/).filter(Boolean)) {
+      const errorEl = ownerDoc.getElementById(id);
+      if (!errorEl || checkedErrorEls.has(errorEl) || !(errorEl.textContent || '').trim()) {
+        continue;
+      }
+      checkedErrorEls.add(errorEl);
+      if (hasLiveRegionContext(errorEl)) {
+        continue;
+      }
+      issueCounter.value += 1;
+      issues.push({
+        id: `form-err-live-${issueCounter.value}`,
+        ruleId: 'form-error-not-announced-live',
+        wcagCriterion: '3.3.1 / 4.1.3 Mensagens de Status',
+        wcagLevel: 'AA',
+        category: 'screen-reader',
+        severity: 'warning',
+        title: 'Mensagem de erro vinculada sem role="alert" ou aria-live',
+        description:
+          'A mensagem de erro associada ao campo inválido não possui região viva (role="alert" ou aria-live="polite"), podendo não ser anunciada dinamicamente.',
+        recommendation:
+          'Adicione role="alert" ou aria-live="polite" no elemento da mensagem de erro.',
+        selector: buildUniqueSelector(errorEl),
+        snippet: buildElementSnippet(errorEl),
+        box: getElementBoundingBox(errorEl, win),
+        elementRef: errorEl,
+      });
+    }
+  }
+
+  return issues;
+}
+
 /**
- * Avalia propósito de entrada (1.3.5), mensagens de status (4.1.3), idioma de partes (3.1.2)
- * e associação explícita de cabeçalhos em tabelas complexas (1.3.1).
+ * Avalia propósito de entrada (1.3.5), mensagens de status (4.1.3), idioma de partes (3.1.2),
+ * associação explícita de cabeçalhos em tabelas complexas (1.3.1), obrigatoriedade (3.3.2) e anúncio vivo de erros.
  */
 export function analyzeFormsAndStatusRules(
   doc: Document,
@@ -447,5 +631,7 @@ export function analyzeFormsAndStatusRules(
     ...checkStatusMessages(win, elements, issueCounter),
     ...checkInlineLangAttributes(win, elements, issueCounter),
     ...checkComplexTablesScope(win, elements, issueCounter),
+    ...checkRequiredIndicators(doc, win, elements, issueCounter),
+    ...checkInvalidErrorLiveRegions(doc, win, elements, issueCounter),
   ];
 }

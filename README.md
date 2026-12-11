@@ -1,125 +1,137 @@
-# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 Nível A + AA + eMAG 3.1 + Linguagem Simples — v2.0)
+# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 Níveis A, AA e AAA Seletivo + eMAG 3.1 + EN 301 549 + RGAA 4.1 — v3.0)
 
-Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Script de Console/Snippets e CLI/Crawler) para auditar páginas web e sistemas internos corporativos diretamente na aba aberta no **Google Chrome** ou **Microsoft Edge**, sem envio de dados para servidores externos.
+Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets e CLI/Navegador Real/Crawler/CI) para auditar páginas web, PDFs e sistemas internos corporativos sem envio de dados para servidores externos.
+
+## O que há de novo na v3.0
+
+- **Nível AAA seletivo (opt-in)**: contraste aprimorado (`1.4.6` — 7.0:1 / 4.5:1), alvo mínimo de `44×44px` (`2.5.5`), cabeçalhos de seção (`2.4.10`), expansão de abreviações (`3.1.4`) e nível de leitura (`3.1.5`), ativáveis por `--include-aaa`, `--profile wcag22-aaa` ou pelo botão **Nível AAA** no painel.
+- **Auditoria de Navegador Real (Playwright / Puppeteer)**: `audit:browser` (`scripts/browser-audit-runner.ts`) executa o auditor com layout e `getComputedStyle` reais, cruzamento opcional com `axe-core` (`--axe`) e captura automática dos 5 estados visuais.
+- **Regressão Visual e de Foco**: codec PNG nativo + diff pixel a pixel (`src/analyzers/visual-regression-png.ts`, `audit:visual-diff`) nos estados `default`, `focus-ring`, `zoom-200`, `reflow-400-320px` e `text-spacing-1412`, além de snapshots DOM (`captureDomVisualStateSnapshot`).
+- **Orçamento de Acessibilidade e Baseline no CI**: `--min-score`, `--min-grade`, `--max-by-category`, `--max-by-rule`, `--max-by-level` e `--baseline-only` (falha apenas em regressões novas) em `ci-gate.ts` e `.a11yrc.json`.
+- **Auditoria de PDF / PDF-UA e Documentos**: `auditPdfBuffer` (`audit:pdf`) verifica árvore de tags (`/StructTreeRoot` + `/Marked true`), `/Lang`, `/Title` + `/DisplayDocTitle`, `pdfuaid:part`, `/Alt` em figuras, PDF escaneado sem OCR, `/Outlines` e permissões `/Encrypt`, além de links para PDF/Office sem aviso de formato (`eMAG 3.8`).
+- **Mídia Temporal e Formulários Avançados**: audiodescrição (`1.2.3 / 1.2.5`), integridade de `<track>`, autoplay > 3s e embeds (`youtube`/`vimeo`), sincronização visual/semântica de campos obrigatórios (`3.3.2`), anúncio vivo de erros (`3.3.1 / 4.1.3`) e tokens `autocomplete` ampliados (`cc-*`, `organization`, `country-name`, `url`, `one-time-code`).
+- **Simuladores Extras + Ordem de Foco com Setas**: `prefers-contrast: more / less`, **Lupa de Tela** (`ScreenMagnifierController` 2×/3×/4×) e setas direcionais curvas no overlay de `Tab` com etiquetas `↑ salto` / `← recuo`.
+- **Testes E2E com Leitores de Tela Reais**: `createDomScreenReaderDriver`, `createGuidepupAdapter` (`@guidepup/guidepup` NVDA/VoiceOver e `@guidepup/virtual-screen-reader`) e CLI `audit:sr`.
+- **Internacionalização (PT-BR / EN / ES) e Perfis de Conformidade**: relatórios HTML, VPAT 2.5, CSV, SARIF e resumo de PR em `pt-BR`, `en` e `es`, com referências **eMAG 3.1**, **EN 301 549 v3.2.1** e **RGAA 4.1.2**.
+- **Integrações**: Extensão Chrome/Edge DevTools Manifest V3 (`extensions/chrome-devtools/`), GitHub Action reutilizável (`.github/actions/a11y-audit/action.yml`), upload de SARIF para Code Scanning e hook `pre-commit` (`scripts/pre-commit-a11y.ts`).
+
+---
 
 ## O que a ferramenta valida
 
-### 1. Disposição dos links, teclado e interação (WCAG 2.1 / 2.2)
+### 1. Disposição dos links, teclado e interação (WCAG 2.1 / 2.2 A, AA e AAA)
 
-- **Sequência real de `Tab`** (`tabindex > 0` em ordem crescente seguido de `tabindex === 0` na ordem do DOM, ignorando subárvores `inert`), exibida como badges numerados e trilha visual na página.
-- **WCAG 2.4.3 (Ordem do Foco - Nível A)**: detecta saltos visuais para cima (`> 60px`) ou recuos na mesma linha entre paradas consecutivas de `Tab`, além de alertar sobre uso de `tabindex > 0`.
-- **WCAG 2.1.1 (Teclado e Atalhos - Nível A)**: sinaliza `<a>` sem `href`, elementos com `role` interativa sem foco por teclado, elementos clicáveis não nativos (`<div>`/`<span>` com `onclick` ou `cursor: pointer`) e atributos `accesskey` duplicados.
-- **WCAG 2.1.2 / 4.1.2 (Diálogos Modais e Teste Dinâmico de Foco - Nível A)**: verifica rótulos acessíveis, `aria-modal="true"` e controles focáveis em `<dialog>` / `role="dialog"`, além do botão **Testar Foco** que percorre as paradas simulando `Tab` para identificar armadilhas ou perda de foco para `<body>`.
-- **WCAG 2.4.1 (Ignorar Blocos - Nível A)**: verifica a presença de `<main>` / `role="main"` ou link de salto inicial e valida se o `#id` de destino do skip link existe e está visível.
-- **WCAG 2.4.7 / 1.4.11 (Foco Visível e Contraste do Indicador - AA)**: identifica regras `:focus` (ou `focus:outline-none`) sem substituto visual e valida contraste mínimo de **3.0:1** em indicadores customizados.
-- **WCAG 2.4.11 (Foco Não Obscurecido - AA)**: detecta elementos focáveis encobertos (`>= 85%`) por cabeçalhos, rodapés ou banners `position: fixed` / `sticky`.
-- **WCAG 2.5.1 / 2.5.2 (Gestos e Cancelamento de Ponteiro - A)**: detecta áreas baseadas em gestos multiponto/deslize sem botões de ponteiro único e ações disparadas em `onmousedown`/`ontouchstart` sem `click`/`up`.
-- **WCAG 2.5.7 (Movimentos de Arrastar - AA)**: sinaliza elementos `draggable="true"` / `ondragstart` sem alternativa operável por clique único ou teclado.
-- **WCAG 2.5.8 (Tamanho do Alvo - AA)**: sinaliza alvos interativos menores que `24×24px` sem espaçamento equivalente e oferece camada visual **Áreas Alvo** (`Alt+5`).
-- **WCAG 1.4.13 (Conteúdo em Hover ou Foco - AA)**: identifica tooltips `[data-tooltip]` sem `role="tooltip"`/`aria-describedby` e regras `:hover` que revelam menus/popovers sem cobertura de `:focus`/`:focus-within`.
-- **WCAG 3.2.1 / 3.2.2 (Em Foco / Em Entrada - A)**: sinaliza `onfocus` e `onchange` em campos/selects que disparam redirecionamento ou `submit()` automático.
-- **WCAG 2.2.2 / 2.3.3 (Movimento e Animações - AA)**: detecta animações CSS infinitas sem cobertura de `@media (prefers-reduced-motion: reduce)`.
+- **Sequência real de `Tab`** (`tabindex > 0` em ordem crescente seguido de `tabindex === 0` na ordem do DOM, ignorando subárvores `inert`), exibida com badges numerados e **setas direcionais SVG** (curvas vermelhas para saltos/recuos com etiqueta `↑ salto` / `← recuo`).
+- **WCAG 2.4.3 (Ordem do Foco - A)**, **2.1.1 (Teclado e Atalhos - A)**, **2.1.2 / 4.1.2 (Diálogos Modais e Teste Dinâmico de Foco - A)**, **2.4.1 (Ignorar Blocos e Skip Links - A)**, **2.4.7 / 1.4.11 (Foco Visível e Contraste - AA)**, **2.4.11 (Foco Não Obscurecido - AA)**, **2.5.1 / 2.5.2 (Gestos e Cancelamento de Ponteiro - A)**, **2.5.7 (Arrastar - AA)**, **2.5.8 (Alvo 24×24px - AA)**, **2.5.5 (Alvo 44×44px - AAA opt-in)**, **1.4.13 (Hover/Foco - AA)**, **3.2.1 / 3.2.2 (Mudança de Contexto - A)** e **2.2.2 / 2.3.3 (Movimento/Animações - AA)**.
 
 ### 2. Contraste, orientação, refluxo e imagens de texto
 
-- **WCAG 1.4.3 (Contraste Mínimo - Nível AA)**:
-  - **Texto normal**: mínimo **4.5:1**; **Texto grande** (`>= 24px` ou `>= 18.66px` negrito): mínimo **3.0:1**.
-  - **Resolução precisa de fundo**: pilha visual real (`elementsFromPoint`), ancestrais DOM, gradientes CSS, `border-top` / `box-shadow: inset`, pseudo-elementos e amostragem Canvas 2D de `background-image: url(...)`.
-  - **Suporte amplo**: `rgb`/`rgba`, `hsl`/`hsla`, `color(srgb ...)`, hex, cores nomeadas, `::placeholder`, isenção de controles `disabled`/`aria-disabled="true"` e sugestão automática de `#HEX` acessível (com prévia ao vivo).
-- **WCAG 1.4.1 (Uso da Cor - A)** e **1.4.11 (Contraste Não Textual - AA)**: distinção de links em texto corrido, bordas de controles e ícones `<svg>` funcionais (`>= 3.0:1`).
-- **WCAG 1.3.4 (Orientação - AA)**: detecta media queries `@media (orientation: portrait|landscape)` que ocultam ou rotacionam o conteúdo principal.
-- **WCAG 1.4.4 / 1.4.10 (Refluxo e Recorte de Texto - AA)**: detecta estouro horizontal, containers recortando texto por `overflow: hidden` e oferece simulador de **Zoom 200% / 400% / Viewport 320px**.
-- **WCAG 1.4.5 (Imagens de Texto - AA)**: detecta banners/botões em `<img>` com indícios de texto rasterizado e blocos longos de prosa dentro de `<svg>`.
+- **WCAG 1.4.3 (Contraste Mínimo - AA: 4.5:1 / 3.0:1)** e **1.4.6 (Contraste Aprimorado - AAA opt-in: 7.0:1 / 4.5:1)** com resolução de pilha visual real (`elementsFromPoint`), gradientes, `::placeholder`, amostragem Canvas 2D de imagens de fundo e sugestão `#HEX` com prévia ao vivo.
+- **WCAG 1.4.1 (Uso da Cor - A)**, **1.4.11 (Contraste Não Textual - AA)**, **1.3.4 (Orientação - AA)**, **1.4.4 / 1.4.10 (Refluxo e Zoom 200%/400%/320px - AA)** e **1.4.5 (Imagens de Texto - AA)**.
 
-### 3. Leitores de tela, WAI-ARIA, estrutura semântica e formulários (Nível A / AA)
+### 3. Leitores de tela, WAI-ARIA, semântica, mídia, PDF e formulários
 
-- **Nome Acessível, Função (`role`) e Fluxo Linear**: prévia sequencial do anúncio falado e comparação _Falados_ vs. `aria-hidden="true"`.
-- **Estrutura semântica**: além de cabeçalhos vazios/saltos, tabelas sem `<th>`/complexas sem `scope` e landmarks, detecta **listas falsas** (marcadores com `<br>` ou blocos irmãos), **filhos inválidos em `<ul>`/`<ol>`**, **falsos títulos** (`<p>`/`<div>` grandes em negrito sem `<h*>`), **conflitos em tabelas de layout** e **cabeçalhos/rótulos genéricos ou duplicados (2.4.6)**.
-- **WAI-ARIA**: referências quebradas, roles/atributos inválidos, valores inválidos, hierarquia pai/filho (`aria-owns` incluído) e controles interativos aninhados.
-- **Formulários e WCAG 2.2**:
-  - **1.3.5** (`autocomplete`), **3.3.1** (`aria-invalid` sem mensagem), **3.3.3** (mensagem de erro genérica sem sugestão de correção), **3.3.4** (ações críticas/irreversíveis sem confirmação), **3.3.7** (entrada redundante de campos pessoais no mesmo formulário), **3.3.8** (bloqueio de colagem/`autocomplete="off"` em senhas/login e CAPTCHA visual sem alternativa), **3.2.6** (ausência de canal de Ajuda/Suporte em páginas completas) e **4.1.3** (mensagens de status sem `role="status"`/`alert`/`aria-live`).
-- **Mídia, idioma e links**: `<video>`/`<audio>` sem legendas/transcrição, `autoplay` sem `muted`, `<iframe>` sem `title`, `<meta http-equiv="refresh">`, `<meta name="viewport">` bloqueando zoom, `lang` BCP-47, qualidade de `alt` e links com `target="_blank"` sem aviso ou texto duplicado para URLs distintas.
+- **Árvore de acessibilidade e Fluxo Linear**: prévia falada sequencial e comparação _Falados_ vs. `aria-hidden="true"`.
+- **Estrutura semântica**: cabeçalhos vazios/saltos, `2.4.10` seções extensas sem cabeçalho (AAA opt-in), tabelas sem `<th>`/complexas sem `scope`, listas falsas, filhos inválidos em `<ul>`/`<ol>`, falsos títulos, tabelas de layout e `2.4.6` descritividade.
+- **WAI-ARIA**: referências quebradas, roles/atributos/valores inválidos, hierarquia pai/filho (`aria-owns`) e controles interativos aninhados.
+- **Formulários e WCAG 2.2**: `1.3.5` (`autocomplete` incluindo cartão/empresa/país/OTP), `3.3.1 / 4.1.3` (`aria-invalid` e mensagens de erro/status em região viva), `3.3.2` (sincronização visual e semântica de campos obrigatórios), `3.3.3` (sugestão de erro), `3.3.4` (confirmação em ações destrutivas), `3.3.7` (entrada redundante), `3.3.8` (bloqueio de cola/CAPTCHA) e `3.2.6` (ajuda consistente).
+- **Mídia temporal e documentos**: `<track kind="captions|descriptions">`, integridade de `src`/`srclang`/`label`, `autoplay` > 3s ou em iframes YouTube/Vimeo sem `mute=1`, links para documentos (`.pdf`, `.docx`, `.xlsx`, etc.) sem indicação de formato (`eMAG 3.8`) e **auditoria binária completa de PDF/UA** (`auditPdfBuffer`).
 
 ### 4. Linguagem Simples, Sem Gênero, Textos Dúbios e Características Sensoriais
 
-- **Aba `Linguagem`** e Seção 6 do HTML: compara **Versão Atual** × **Versão Sugerida** apenas para textos que precisem de melhoria.
-- **Linguagem Simples (3.1.3 / 3.1.4 / 3.1.5 - AAA)**: juridiquês/burocratês, jargões técnicos, siglas sem explicação na página, frases longas (`> 25` palavras) e índice Flesch PT-BR (`< 50`).
-- **Linguagem Sem Gênero**: sugestões neutras apenas quando não geram ambiguidade gramatical.
-- **Textos Dúbios**: duplas negações, confirmações contraditórias, possessivos ambíguos, _"o mesmo"_, prazos vagos, _"e/ou"_, erros genéricos e acúmulo de gerúndios.
-- **WCAG 1.3.3 (Características Sensoriais - A)**: detecta instruções dependentes apenas de cor, posição visual, forma ou som sem mencionar o rótulo do componente (ex.: _"clique no botão vermelho à direita"_).
+- **Aba `Linguagem`** e Seção 6 do HTML: compara **Versão Atual** × **Versão Sugerida** para juridiquês, jargões, siglas sem explicação (`3.1.4`), frases longas (`> 25` palavras), índice Flesch PT-BR (`3.1.5`), linguagem sem gênero sem ambiguidade, textos dúbios e instruções sensoriais (`1.3.3`).
 
-### 5. Pontuação, eMAG 3.1, VPAT 2.5, Catálogo de Regras e Cruzamento axe-core
+### 5. Pontuação, Perfis (eMAG 3.1 / EN 301 549 / RGAA 4.1), VPAT 2.5 e Catálogo
 
-- **Pontuação de Acessibilidade (0–100, conceitos A–F)** exibida na barra de status do painel, no relatório HTML, no VPAT e na CLI.
-- **Mapeamento eMAG 3.1**: todas as regras exibem a recomendação brasileira eMAG correspondente (nos cards, CSV, HTML, SARIF e VPAT).
-- **Exportação VPAT 2.5 / ACR (`VPAT`)**: gera tabela Markdown consolidada de conformidade WCAG 2.2 A/AA + eMAG 3.1 com observações do checklist manual.
-- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **86 regras** registradas automaticamente no build e via CLI.
-- **Adaptador opcional `axe-core`**: `crossCheckWithAxeResults` / `runOptionalAxeCrossCheck` cruzam os achados do auditor com `window.axe` sem exigir dependências pesadas.
+- **Pontuação (0–100, conceitos A–F)** exibida no painel, HTML, VPAT, PR Summary e CLI.
+- **Perfis de conformidade**: **eMAG 3.1**, **EN 301 549 v3.2.1**, **RGAA 4.1.2**, **WCAG 2.2 AA** e **WCAG 2.2 AAA**.
+- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **105 regras** catalogadas automaticamente no build e via CLI.
 
 ---
 
 ## Como executar no Google Chrome e Microsoft Edge
 
-Abra `dist/index.html` diretamente no navegador (`Invoke-Item .\dist\index.html`). Você terá quatro formas de uso:
-
-1. **Bookmarklet Completo (`dist/bookmarklet.txt`, ~302 KB)**: arraste **"Auditar Completo"** para a Barra de Favoritos (`Ctrl+Shift+B`) para ter 100% dos recursos offline.
-2. **Bookmarklet Lite (`dist/bookmarklet-lite.txt`, ~152 KB)**: versão ~50% menor com todas as regras técnicas WCAG 2.2 + eMAG (sem dicionário de linguagem nem exportadores pesados).
-3. **Gerador de Bookmarklet Loader (URL Interna, ~140 bytes)**: caso hospede `dist/a11y-auditor.bundle.js` na intranet, gere em `dist/index.html` um favorito minúsculo (abaixo do limite de 64 KB da sincronização em nuvem) que carrega o bundle completo sempre atualizado.
-4. **DevTools Snippets / Console (`dist/a11y-auditor.bundle.js`)**: recomendado em ambientes corporativos com CSP restritivo (`F12 -> Sources -> Snippets -> Ctrl + Enter`).
+1. **Extensão Chrome / Edge DevTools (`extensions/chrome-devtools/`)**:
+   - Execute `npm run build`, acesse `chrome://extensions` (ou `edge://extensions`), ative **Modo do desenvolvedor**, clique em **Carregar sem compactação** e selecione `extensions/chrome-devtools`.
+   - Abra o DevTools (**F12** → aba **WCAG Auditor**) para auditar a página, inspecionar nós no Elements, alternar AAA/idioma/perfil e exportar HTML/JSON/SARIF/VPAT, ou use o popup da extensão para injetar o overlay Completo/Lite.
+2. **Portal local (`dist/index.html`)**: abra diretamente no navegador (`Invoke-Item .\dist\index.html`) para usar **Bookmarklet Completo (~357 KB)**, **Bookmarklet Lite (~188 KB)**, **Gerador de Loader por URL Interna (~140 bytes)** ou **DevTools Snippets (`dist/a11y-auditor.bundle.js`)**.
 
 ---
 
 ## Como usar o painel na página
 
-- **Camadas visuais (`Alt+1` a `Alt+5`)**: **Ordem Tab** (`Alt+1`), **Destaques Erro** (`Alt+2`), **Leitor de Tela** (`Alt+3`), **Landmarks/H1-H6** (`Alt+4`) e **Áreas Alvo 24×24px** (`Alt+5`).
-- **Simuladores Visuais e de Tela**: **Daltonismo** (Protanopia, Deuteranopia, Tritanopia, Acromatopsia), **Baixa Visão**, **Baixo Contraste**, **Alto Contraste (`Forced Colors`)**, **Modo Escuro Simulado**, **Contraste Elevado**, **Zoom 200% / 400% / 320px**, **Espaçamento 1.4.12** e **Reduzir Mov.**.
-- **Ferramentas de Teclado e Foco**: **Rastrear Foco** (HUD ao vivo), **Só Teclado** (oculta o cursor na página) e **Testar Foco** (varredura dinâmica de armadilhas 2.1.2).
-- **Inspetor, Escopo, Silenciamento e Exportação**: conta-gotas para auditar só um bloco, prévia de cor ao vivo, comparação JSON _Antes × Depois_, checklist manual (13 itens persistidos por rota em `localStorage`) e exportação em **HTML**, **CSV**, **JSON**, **SARIF 2.1.0** e **VPAT (.md)**.
+- **Camadas visuais (`Alt+1` a `Alt+5`)**: **Ordem Tab** (com setas direcionais, `Alt+1`), **Destaques Erro** (`Alt+2`), **Leitor de Tela** (`Alt+3`), **Landmarks/H1-H6** (`Alt+4`) e **Áreas Alvo 24×24px** (`Alt+5`).
+- **Simuladores Visuais e de Tela**: **Daltonismo**, **Baixa Visão**, **Baixo Contraste**, **Alto Contraste (`Forced Colors`)**, **Modo Escuro**, **Contraste Elevado**, **Preferir Mais/Menos Contraste (`prefers-contrast`)**, **Lupa 2×**, **Zoom 200% / 400% / 320px**, **Espaçamento 1.4.12** e **Reduzir Mov.**.
+- **Teclado, AAA, Idioma e Exportação**: **Rastrear Foco**, **Só Teclado**, **Testar Foco** (2.1.2), toggle **Nível AAA**, seletores de **Idioma (`pt-BR`/`en`/`es`)** e **Perfil (`eMAG 3.1` / `EN 301 549` / `RGAA 4.1`)**, inspetor conta-gotas, comparação JSON, checklist manual (13 itens) e exportação **HTML / CSV / JSON / SARIF 2.1.0 / VPAT 2.5 (.md)**.
 
 ---
 
-## Automação em CI/CD, CLI, Crawler de URLs e Testes
+## Automação em CI/CD, CLI, Navegador Real, PDF, Regressão Visual e Leitores de Tela
 
 ```powershell
-# Auditar arquivo HTML local gerando HTML, SARIF, VPAT e atualizando baseline
-npm run audit:file -- ./pagina.html --max-errors 0 --out-html ./relatorio.html --out-sarif ./relatorio.sarif --out-vpat ./vpat.md --update-baseline ./baseline.json
+# Auditar arquivo HTML com orçamento de CI, perfil EN 301 549, AAA e resumo de PR em inglês
+npm run audit:file -- ./pagina.html --min-score 85 --min-grade B --max-by-category contrast=0 --include-aaa --locale en --profile en-301-549 --out-html ./relatorio.html --out-sarif ./relatorio.sarif --out-vpat ./vpat.md --out-pr-md ./pr-summary.md
 
-# Usar .a11yrc.json e excluir seletores de terceiros
-npm run audit:file -- ./pagina.html --config ./.a11yrc.json --exclude-selectors ".legacy-widget"
+# Modo baseline-only: tolera problemas legados e falha apenas em regressões novas
+npm run audit:file -- ./pagina.html --baseline ./baseline.json --baseline-only --fail-on-new
 
-# Rastrear um site/intranet por URL (crawler mesma origem sem dependências pesadas)
-npm run audit:crawl -- https://intranet.empresa.local/ --max-pages 15 --max-depth 2 --max-errors 0 --out-json ./crawl.json --out-vpat ./crawl-vpat.md
+# Auditar arquivo PDF (PDF/UA, tags, idioma, /Alt, OCR, marcadores)
+npm run audit:pdf -- ./edital.pdf --max-errors 0 --out-json ./pdf-audit.json --out-sarif ./pdf-audit.sarif
 
-# Comparar dois relatórios JSON ou acompanhar tendência histórica
+# Auditar em navegador real (Playwright ou Puppeteer opcional), cruzar com axe-core e capturar 5 estados
+npm run audit:browser -- https://intranet.empresa.local/ --engine playwright --viewport 1280x800 --axe --capture-states ./shots-atual
+
+# Comparar capturas PNG dos 5 estados (default, focus-ring, zoom-200, reflow-400-320px, text-spacing-1412)
+npm run audit:visual-diff -- ./shots-base ./shots-atual --max-diff-ratio 0.01 --out-diff-dir ./shots-diff
+
+# Executar jornada automatizada de leitor de tela (DOM nativo, ou @guidepup/virtual-screen-reader / nvda / voiceover)
+npm run audit:sr -- ./pagina.html --engine dom --max-steps 25 --out-json ./sr-journey.json
+
+# Crawler de URLs, comparação JSON, tendência histórica e catálogo de regras
+npm run audit:crawl -- https://intranet.empresa.local/ --max-pages 15 --max-depth 2 --max-errors 0
 npm run audit:compare -- ./antes.json ./depois.json --fail-on-new
 npm run audit:trend -- ./r1.json ./r2.json ./r3.json
+npm run audit:catalog -- --out-md ./dist/rule-catalog.md --out-json ./dist/rule-catalog.json --locale pt-BR
 
-# Gerar catálogo de regras atualizado
-npm run audit:catalog -- --out-md ./dist/rule-catalog.md --out-json ./dist/rule-catalog.json
+# Instalar hook pre-commit para auditar arquivos HTML em stage automaticamente
+npm run hooks:install
 ```
 
-Um workflow pronto de GitHub Actions está disponível em [.github/workflows/a11y-audit.yml](.github/workflows/a11y-audit.yml).
+### GitHub Action reutilizável e Code Scanning
 
-### Uso programático / Playwright (`dist/a11y-auditor.global.js` e `dist/a11y-auditor.lib.mjs`)
+- **Composite Action**: [.github/actions/a11y-audit/action.yml](.github/actions/a11y-audit/action.yml) (aceita `target`, `mode`, `max-errors`, `min-score`, `baseline`, `baseline-only`, `include-aaa`, `locale`, `profile`, `upload-sarif`).
+- **Workflow completo**: [.github/workflows/a11y-audit.yml](.github/workflows/a11y-audit.yml) com upload de SARIF para **GitHub Code Scanning** (`github/codeql-action/upload-sarif@v3`) e resumo automático no `$GITHUB_STEP_SUMMARY`.
+
+### Uso programático (`dist/a11y-auditor.lib.mjs` e `dist/a11y-auditor.global.js`)
 
 ```ts
 import {
   runAccessibilityAudit,
+  auditPdfBuffer,
   evaluateAuditGate,
-  crossCheckWithAxeResults,
+  formatMarkdownPrSummary,
   serializeReportToVpatMarkdown,
+  createDomScreenReaderDriver,
+  runScreenReaderJourney,
 } from './dist/a11y-auditor.lib.mjs';
 
-const report = runAccessibilityAudit(document, window);
-const gate = evaluateAuditGate(report, { maxErrors: 0 });
-const vpatMarkdown = serializeReportToVpatMarkdown(report, 'Portal Corporativo');
+const report = runAccessibilityAudit(document, window, undefined, {
+  includeAAA: true,
+  profile: 'en-301-549',
+});
+const gate = evaluateAuditGate(report, { maxErrors: 0, minScore: 85 });
+const vpatEn = serializeReportToVpatMarkdown(report, 'Portal', {
+  locale: 'en',
+  profile: 'en-301-549',
+  includeAAA: true,
+});
 ```
 
 ---
 
 ## Desenvolvimento, build e testes
 
-Pré-requisito: Node.js 20+ (testado com Node 22).
+Pré-requisito: Node.js 20+ (testado com Node 22). Dependências opcionais para execução em navegador real / leitores de tela nativos: `playwright` ou `puppeteer`, `axe-core`, `@guidepup/guidepup` ou `@guidepup/virtual-screen-reader`.
 
 ```powershell
 npm install
@@ -132,19 +144,17 @@ npm run format:check
 ## Estrutura do projeto
 
 - `src/analyzers/`:
-  - `color-parsers.ts`, `color-math.ts` e `color-suggestions.ts`: parsing CSS, composições alfa, luminância relativa, razão de contraste WCAG e sugestão automática de `#HEX` acessível.
-  - `background-image-sampler.ts` e `background-resolver.ts`: pré-amostragem via Canvas 2D de `background-image: url(...)` e resolução da pilha visual (`elementsFromPoint`), gradientes e pseudo-elementos.
-  - `contrast-analyzer.ts`, `link-distinction-rule.ts` e `non-text-contrast-rule.ts`: validação WCAG 1.4.3 (incluindo `::placeholder` e isenção de controles inativos), 1.4.1 e 1.4.11.
-  - `keyboard-analyzer.ts`, `focus-style-inspector.ts`, `interaction-rules.ts`, `motion-reflow-rules.ts` e `wcag22-interaction-rules.ts`: sequência de `Tab`, contraste/obstrução/supressão de foco, alvos `2.5.8`, movimento/refluxo e regras WCAG 2.2/interação (`3.3.8`, `3.3.7`, `2.5.7`, `3.2.6`, `1.4.13`, `2.5.1`, `2.5.2`, `3.2.1/3.2.2`, `1.3.4`, `3.3.3`, `3.3.4`).
-  - `screen-reader-analyzer.ts`, `screen-reader-rules.ts`, `aria-validation-rules.ts`, `aria-structure-rules.ts`, `decorative-and-redundancy-rules.ts`, `semantics-media-rules.ts`, `forms-status-rules.ts`, `content-media-quality-rules.ts`, `semantic-structure-rules.ts` e `linear-reading-analyzer.ts`: leitor de tela, WAI-ARIA, semântica estrutural (listas/títulos falsos, skip links, `accesskey`, tabelas de layout, imagens de texto `1.4.5`, descritividade `2.4.6`), `autocomplete`, status `4.1.3` e fluxo linear.
-  - `plain-language-lexicon.ts`, `gender-neutral-rules.ts`, `ambiguous-text-rules.ts`, `sensory-characteristics-rule.ts` e `plain-language-analyzer.ts`: Linguagem Simples (PT-BR), linguagem sem gênero, textos dúbios e características sensoriais (`1.3.3`).
-  - `emag-mapping.ts`, `audit-score.ts`, `rule-catalog.ts`, `remediation-guide.ts`, `axe-bridge.ts`, `manual-checklist.ts` (13 itens), `audit-config.ts`, `ci-gate.ts`, `core-audit-runner.ts` e `audit-runner.ts`: eMAG 3.1, pontuação `0–100`/tendência, catálogo de 86 regras, remediação, adaptador `axe-core`, checklist, gate CI e orquestração Full/Lite.
-- `src/dom/`: travessia profunda em Shadow DOM aberto (`<slot>`) e iframes de mesma origem, visibilidade, seletores e Nome/Função Acessível (`dom-traverser.ts`, `element-inspector.ts`, `accessible-name.ts`).
-- `src/types/`: tipos estritos do relatório, simuladores, tendência, crawler e catálogo (`audit.ts`).
-- `src/exporters/`: exportadores **HTML**, **CSV** (com BOM UTF-8 e coluna `eMAG`), **JSON**, **SARIF 2.1.0**, **VPAT 2.5 / ACR** (`vpat-exporter.ts`) e comparador (`report-comparison.ts`).
-- `src/ui/`: painel acessível no Shadow DOM (`panel-renderer.ts`, `panel-toolbar-builder.ts`, `panel-banners.ts`, `panel-filter-bar.ts`, `panel-issue-card.ts`, `panel-list-renderer.ts`, `panel-language-renderer.ts`, `panel-checklist-renderer.ts`), overlays (`overlay-renderer.ts`), simuladores (`vision-simulator.ts`, `viewport-simulator.ts`, `text-spacing-simulator.ts`), teste dinâmico de foco (`dynamic-focus-tester.ts`), rastreador ao vivo (`focus-live-tracker.ts`), inspetor (`element-picker.ts`), prévia de cor (`live-color-preview.ts`), watcher SPA (`spa-mutation-watcher.ts`) e estilos (`styles.ts`).
-- `src/index.ts`, `src/index-lite.ts` e `src/lib.ts`: pontos de entrada do bundle completo, bundle Lite e biblioteca programática ESM/Global.
-- `scripts/`: build (`build.ts`, `portal-template.ts`), crawler de URLs (`url-crawler.ts`) e CLI (`audit-cli.ts`).
-- `.github/workflows/`: pipeline CI pronta (`a11y-audit.yml`).
-- `dist/`: artefatos prontos (`a11y-auditor.bundle.js`, `bookmarklet.txt`, `a11y-auditor.lite.js`, `bookmarklet-lite.txt`, `a11y-auditor.lib.mjs`, `a11y-auditor.global.js`, `rule-catalog.md`, `rule-catalog.json`, `index.html`).
-- `tests/`: suíte automatizada em Vitest + jsdom (`32` arquivos, `124` testes).
+  - `color-parsers.ts`, `color-math.ts`, `color-suggestions.ts`, `background-image-sampler.ts`, `background-resolver.ts`, `contrast-analyzer.ts`, `link-distinction-rule.ts`, `non-text-contrast-rule.ts`: contraste 1.4.3 / 1.4.1 / 1.4.11.
+  - `keyboard-analyzer.ts`, `focus-style-inspector.ts`, `interaction-rules.ts`, `motion-reflow-rules.ts`, `wcag22-interaction-rules.ts`: navegação por teclado, foco, alvos 2.5.8 e interação WCAG 2.2.
+  - `screen-reader-analyzer.ts`, `screen-reader-rules.ts`, `aria-validation-rules.ts`, `aria-structure-rules.ts`, `decorative-and-redundancy-rules.ts`, `semantics-media-rules.ts`, `forms-status-rules.ts`, `content-media-quality-rules.ts`, `semantic-structure-rules.ts`, `document-media-rules.ts`, `linear-reading-analyzer.ts`: leitor de tela, ARIA, semântica, mídia temporal, documentos e formulários.
+  - `wcag-aaa-rules.ts` e `pdf-accessibility-analyzer.ts`: regras seletivas AAA (`1.4.6`, `2.5.5`, `2.4.10`, `3.1.4`, `3.1.5`) e auditoria binária de PDF/UA.
+  - `plain-language-lexicon.ts`, `gender-neutral-rules.ts`, `ambiguous-text-rules.ts`, `sensory-characteristics-rule.ts` e `plain-language-analyzer.ts`: Linguagem Simples (PT-BR), sem gênero, textos dúbios e características sensoriais (`1.3.3`).
+  - `emag-mapping.ts`, `compliance-profiles.ts`, `audit-score.ts`, `rule-catalog.ts` (105 regras), `remediation-guide.ts`, `axe-bridge.ts`, `manual-checklist.ts` (13 itens), `audit-config.ts`, `ci-gate.ts`, `visual-regression.ts`, `visual-regression-png.ts`, `screen-reader-e2e.ts`, `core-audit-runner.ts`, `audit-runner.ts`.
+- `src/i18n/`: dicionário multilíngue (`pt-BR`, `en`, `es`) em `report-i18n.ts`.
+- `src/dom/`: travessia Shadow DOM/iframes e Nome/Função Acessível (`dom-traverser.ts`, `element-inspector.ts`, `accessible-name.ts`).
+- `src/exporters/`: **HTML**, **CSV**, **JSON**, **SARIF 2.1.0**, **VPAT 2.5**, **PR Summary Markdown** (`pr-summary-exporter.ts`) e comparador (`report-comparison.ts`).
+- `src/ui/`: painel acessível Shadow DOM, overlays com setas direcionais, simuladores de visão (`prefers-contrast`), **Lupa 2×** (`screen-magnifier.ts`), viewport, espaçamento de texto e teste dinâmico de foco.
+- `extensions/chrome-devtools/`: extensão Chrome/Edge DevTools Manifest V3.
+- `scripts/`: `build.ts`, `portal-template.ts`, `audit-cli.ts`, `url-crawler.ts`, `browser-audit-runner.ts`, `screen-reader-runner.ts` e `pre-commit-a11y.ts`.
+- `.github/` e `.githooks/`: action reutilizável (`action.yml`), workflow CI com Code Scanning (`a11y-audit.yml`) e hook `pre-commit`.
+- `tests/`: suíte automatizada em Vitest + jsdom (`38` arquivos, `141` testes).

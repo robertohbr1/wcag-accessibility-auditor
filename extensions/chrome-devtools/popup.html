@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>WCAG Auditor</title>
+    <style>
+      body {
+        width: 260px;
+        margin: 0;
+        padding: 12px;
+        font-family: system-ui, sans-serif;
+        font-size: 13px;
+        color: #0f172a;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 6px;
+      }
+      p {
+        font-size: 12px;
+        color: #475569;
+        margin: 0 0 10px;
+      }
+      button {
+        width: 100%;
+        padding: 8px 10px;
+        margin-bottom: 6px;
+        border-radius: 6px;
+        border: 1px solid #1d4ed8;
+        background: #1d4ed8;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button.lite {
+        background: #0f766e;
+        border-color: #115e59;
+      }
+      #msg {
+        font-size: 11px;
+        color: #166534;
+        min-height: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>WCAG Auditor v3.0</h1>
+    <p>Injete o painel visual na aba ativa ou abra o DevTools (&ldquo;WCAG Auditor&rdquo;).</p>
+    <button id="inject-full" type="button">Auditar Completo na Página</button>
+    <button id="inject-lite" class="lite" type="button">Auditar Lite na Página</button>
+    <div id="msg" aria-live="polite"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -42,7 +42,9 @@ async function buildBundleText(
 async function main(): Promise<void> {
   const rootDir = process.cwd();
   const distDir = resolve(rootDir, 'dist');
+  const extensionLibDir = resolve(rootDir, 'extensions/chrome-devtools/lib');
   await mkdir(distDir, { recursive: true });
+  await mkdir(extensionLibDir, { recursive: true });
 
   const uiOutput = await buildBundleText(resolve(rootDir, 'src/index.ts'), {
     format: 'iife',
@@ -81,6 +83,11 @@ async function main(): Promise<void> {
   await writeFile(resolve(distDir, 'rule-catalog.md'), catalogMd, 'utf8');
   await writeFile(resolve(distDir, 'rule-catalog.json'), `${catalogJson}\n`, 'utf8');
   await writeFile(resolve(distDir, 'index.html'), portalHtml, 'utf8');
+
+  // Sincroniza bundles autocontidos para a extensão Chrome/Edge DevTools
+  await writeFile(resolve(extensionLibDir, 'a11y-auditor.bundle.js'), `${uiOutput}\n`, 'utf8');
+  await writeFile(resolve(extensionLibDir, 'a11y-auditor.lite.js'), `${liteOutput}\n`, 'utf8');
+  await writeFile(resolve(extensionLibDir, 'a11y-auditor.global.js'), `${globalLibCode}\n`, 'utf8');
 
   console.log(`Bundle UI Completo: ${uiOutput.length} bytes (dist/a11y-auditor.bundle.js)`);
   console.log(`Bookmarklet Completo: ${bookmarkletHref.length} bytes (dist/bookmarklet.txt)`);

@@ -6,6 +6,11 @@ export const AUDITOR_HOST_ID = 'wcag-a11y-auditor-host';
 
 export type WcagLevel = 'A' | 'AA' | 'AAA';
 
+export type ReportLocale = 'pt-BR' | 'en' | 'es';
+
+export type ComplianceProfileId =
+  'wcag22-aa' | 'wcag22-aaa' | 'emag-3.1' | 'en-301-549' | 'rgaa-4.1';
+
 export type AuditCategory = 'keyboard' | 'contrast' | 'screen-reader' | 'plain-language';
 
 export type IssueSeverity = 'error' | 'warning';
@@ -90,6 +95,8 @@ export interface AuditIssue {
   wcagLevel: WcagLevel;
   wcagUrl?: string;
   emagRecommendation?: string;
+  en301549Clause?: string;
+  rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
   title: string;
@@ -109,6 +116,8 @@ export interface GroupedIssueBucket {
   wcagLevel: WcagLevel;
   wcagUrl?: string;
   emagRecommendation?: string;
+  en301549Clause?: string;
+  rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
   title: string;
@@ -208,7 +217,9 @@ export type VisionSimulationMode =
   | 'low-contrast'
   | 'forced-colors'
   | 'dark-mode'
-  | 'high-contrast';
+  | 'high-contrast'
+  | 'prefers-contrast-more'
+  | 'prefers-contrast-less';
 
 export type ViewportSimulationMode = 'none' | 'zoom-200' | 'zoom-400' | 'mobile-320';
 
@@ -219,6 +230,14 @@ export interface AuditRunOptions {
   excludedSelectors?: string[];
   ignoredRuleIds?: string[];
   includePlainLanguage?: boolean;
+  includeAAA?: boolean;
+  profile?: ComplianceProfileId;
+}
+
+export interface ReportExportOptions {
+  locale?: ReportLocale;
+  profile?: ComplianceProfileId;
+  includeAAA?: boolean;
 }
 
 export interface InspectedElementSummary {
@@ -296,6 +315,8 @@ export interface RuleCatalogEntry {
   wcagLevel: WcagLevel;
   wcagUrl?: string;
   emagRecommendation?: string;
+  en301549Clause?: string;
+  rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
   title: string;
@@ -380,4 +401,113 @@ export interface SiteCrawlReport {
   totalWarnings: number;
   pages: CrawlPageResult[];
   failedUrls: Array<{ url: string; reason: string }>;
+}
+
+export interface PdfCheckItem {
+  id: string;
+  ruleId: string;
+  wcagCriterion: string;
+  wcagLevel: WcagLevel;
+  passed: boolean;
+  severity: IssueSeverity;
+  title: string;
+  details: string;
+}
+
+export interface PdfAccessibilityReport {
+  sourceName: string;
+  pdfVersion: string;
+  byteLength: number;
+  pageCount: number;
+  isTagged: boolean;
+  isPdfUaCandidate: boolean;
+  hasTextLayer: boolean;
+  hasOutlines: boolean;
+  isEncrypted: boolean;
+  documentLang: string | null;
+  documentTitle: string | null;
+  score: AccessibilityScoreSummary;
+  checks: PdfCheckItem[];
+  issues: AuditIssue[];
+}
+
+export type VisualRegressionStateName =
+  'default' | 'focus-ring' | 'zoom-200' | 'reflow-400-320px' | 'text-spacing-1412';
+
+export interface VisualDiffStateResult {
+  state: VisualRegressionStateName;
+  passed: boolean;
+  width: number;
+  height: number;
+  totalPixels: number;
+  diffPixelCount: number;
+  diffRatio: number;
+  reason?: string;
+  baselinePath?: string;
+  currentPath?: string;
+  diffPath?: string;
+}
+
+export interface VisualRegressionReport {
+  passed: boolean;
+  maxDiffRatio: number;
+  states: VisualDiffStateResult[];
+  failedStatesCount: number;
+}
+
+export interface DomVisualStateSnapshot {
+  url: string;
+  viewportWidth: number;
+  scrollWidth: number;
+  horizontalOverflowPx: number;
+  focusStopsCount: number;
+  focusObscuredCount: number;
+  focusSuppressedCount: number;
+  clippedContainersCount: number;
+}
+
+export interface DomVisualRegressionDiff {
+  passed: boolean;
+  overflowDeltaPx: number;
+  focusObscuredDelta: number;
+  focusSuppressedDelta: number;
+  clippedContainersDelta: number;
+  regressions: string[];
+}
+
+export type ScreenReaderStepAction =
+  | { type: 'next'; count?: number }
+  | { type: 'previous'; count?: number }
+  | { type: 'interact' }
+  | { type: 'act' }
+  | { type: 'type'; text: string };
+
+export interface ScreenReaderStepResult {
+  stepIndex: number;
+  action: ScreenReaderStepAction;
+  spokenPhrases: string[];
+  activeItemText: string;
+}
+
+export type ScreenReaderAssertion =
+  | { kind: 'contains'; text: string; description?: string }
+  | { kind: 'matches'; pattern: string; flags?: string; description?: string }
+  | { kind: 'role-announced'; role: string; description?: string }
+  | { kind: 'landmark-present'; landmark: string; description?: string }
+  | { kind: 'no-empty-announcements'; description?: string }
+  | { kind: 'live-region-announced'; text?: string; description?: string };
+
+export interface ScreenReaderAssertionOutcome {
+  assertion: ScreenReaderAssertion;
+  passed: boolean;
+  details: string;
+}
+
+export interface ScreenReaderJourneyReport {
+  engine: string;
+  totalSteps: number;
+  spokenPhraseLog: string[];
+  steps: ScreenReaderStepResult[];
+  assertions: ScreenReaderAssertionOutcome[];
+  passed: boolean;
 }

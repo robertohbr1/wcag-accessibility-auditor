@@ -7,12 +7,14 @@ import { compareAuditReports, parseAuditReportJson } from '../exporters/report-c
 import {
   AuditComparisonResult,
   AuditReport,
+  ComplianceProfileId,
   DynamicFocusAuditResult,
   InspectedElementSummary,
   ManualCheckItem,
   ManualCheckStatus,
   OverlayVisibilityState,
   PanelDockPosition,
+  ReportLocale,
   ViewportSimulationMode,
   VisionSimulationMode,
 } from '../types/audit';
@@ -61,6 +63,9 @@ export interface PanelCallbacks {
   onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
   onScopeChange?: (element: Element | null) => void;
+  onToggleMagnifier?: () => void;
+  onToggleIncludeAaa?: (includeAAA: boolean) => void;
+  onProfileChange?: (profile: ComplianceProfileId) => void;
 }
 
 const DOCK_CYCLE: PanelDockPosition[] = ['right', 'left', 'bottom'];
@@ -131,6 +136,10 @@ export class AuditorPanelRenderer {
       textSpacingEnabled: false,
       pickerActive: false,
       spaWatchEnabled: false,
+      magnifierEnabled: false,
+      includeAAA: false,
+      exportLocale: 'pt-BR',
+      complianceProfile: 'emag-3.1',
       clippedCount: 0,
     };
     this.manualChecklistState = loadPersistedManualChecklist(this.getPageUrl(), storage);
@@ -263,7 +272,11 @@ export class AuditorPanelRenderer {
   }
 
   private triggerExport(report: AuditReport, format: ReportExportFormat): void {
-    exportPanelReportArtifact(this.doc, this.buildExportableReport(report), format);
+    exportPanelReportArtifact(this.doc, this.buildExportableReport(report), format, {
+      locale: this.toolbarState.exportLocale ?? 'pt-BR',
+      profile: this.toolbarState.complianceProfile ?? 'emag-3.1',
+      includeAAA: Boolean(this.toolbarState.includeAAA),
+    });
     this.announce(`Relatório ${format.toUpperCase()} exportado.`);
   }
 
@@ -296,6 +309,27 @@ export class AuditorPanelRenderer {
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
       onToggleSpaWatch: () => this.callbacks.onToggleSpaWatch?.(),
+      ...(this.callbacks.onToggleMagnifier
+        ? { onToggleMagnifier: () => this.callbacks.onToggleMagnifier?.() }
+        : {}),
+      ...(this.callbacks.onToggleIncludeAaa
+        ? {
+            onToggleIncludeAaa: () => {
+              const next = !this.toolbarState.includeAAA;
+              this.toolbarState.includeAAA = next;
+              this.callbacks.onToggleIncludeAaa?.(next);
+            },
+          }
+        : {}),
+      onExportLocaleChange: (locale: ReportLocale) => {
+        this.toolbarState.exportLocale = locale;
+        this.announce(`Idioma de exportação alterado para ${locale}.`);
+      },
+      onComplianceProfileChange: (profile: ComplianceProfileId) => {
+        this.toolbarState.complianceProfile = profile;
+        this.callbacks.onProfileChange?.(profile);
+        this.announce(`Perfil de conformidade alterado para ${profile}.`);
+      },
     };
   }
 

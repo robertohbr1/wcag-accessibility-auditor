@@ -1,0 +1,106 @@
+name: 'WCAG Accessibility Auditor'
+description: 'Executa auditoria de acessibilidade WCAG 2.2 (A/AA/AAA), eMAG 3.1, EN 301 549 e RGAA com orçamentos de CI, SARIF e VPAT.'
+inputs:
+  target:
+    description: 'Caminho do arquivo HTML ou PDF, ou URL para modo browser/crawl'
+    required: true
+  mode:
+    description: 'Modo de execução: audit, pdf, browser, sr-test'
+    required: false
+    default: 'audit'
+  max-errors:
+    description: 'Número máximo de erros permitidos'
+    required: false
+    default: '0'
+  min-score:
+    description: 'Nota mínima exigida (0-100)'
+    required: false
+    default: '0'
+  baseline:
+    description: 'Caminho opcional para relatório JSON base'
+    required: false
+    default: ''
+  fail-on-new:
+    description: 'Falhar se houver novos problemas em relação ao baseline (true/false)'
+    required: false
+    default: 'false'
+  baseline-only:
+    description: 'Ignorar erros legados e falhar apenas em regressões novas (true/false)'
+    required: false
+    default: 'false'
+  include-aaa:
+    description: 'Ativar regras seletivas WCAG AAA (true/false)'
+    required: false
+    default: 'false'
+  locale:
+    description: 'Idioma dos relatórios: pt-BR, en, es'
+    required: false
+    default: 'pt-BR'
+  profile:
+    description: 'Perfil de conformidade: emag-3.1, en-301-549, rgaa-4.1, wcag22-aa, wcag22-aaa'
+    required: false
+    default: 'emag-3.1'
+  out-dir:
+    description: 'Diretório de saída dos relatórios'
+    required: false
+    default: 'a11y-reports'
+  upload-sarif:
+    description: 'Enviar SARIF ao GitHub Code Scanning (true/false)'
+    required: false
+    default: 'true'
+
+outputs:
+  sarif-file:
+    description: 'Caminho do relatório SARIF gerado'
+    value: ${{ steps.run-audit.outputs.sarif }}
+  pr-summary-file:
+    description: 'Caminho do resumo Markdown gerado'
+    value: ${{ steps.run-audit.outputs.pr_md }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run WCAG Accessibility Audit
+      id: run-audit
+      shell: bash
+      run: |
+        mkdir -p "${{ inputs.out-dir }}"
+        SARIF_PATH="${{ inputs.out-dir }}/report.sarif"
+        HTML_PATH="${{ inputs.out-dir }}/report.html"
+        VPAT_PATH="${{ inputs.out-dir }}/report.vpat.md"
+        PR_MD_PATH="${{ inputs.out-dir }}/pr-summary.md"
+        echo "sarif=$SARIF_PATH" >> "$GITHUB_OUTPUT"
+        echo "pr_md=$PR_MD_PATH" >> "$GITHUB_OUTPUT"
+
+        ARGS=("${{ inputs.mode }}" "${{ inputs.target }}" "--max-errors" "${{ inputs.max-errors }}")
+        if [ "${{ inputs.mode }}" = "audit" ] || [ "${{ inputs.mode }}" = "browser" ]; then
+          ARGS+=("--min-score" "${{ inputs.min-score }}" "--locale" "${{ inputs.locale }}" "--profile" "${{ inputs.profile }}" "--out-html" "$HTML_PATH" "--out-sarif" "$SARIF_PATH" "--out-vpat" "$VPAT_PATH" "--out-pr-md" "$PR_MD_PATH")
+          if [ "${{ inputs.include-aaa }}" = "true" ]; then
+            ARGS+=("--include-aaa")
+          fi
+        elif [ "${{ inputs.mode }}" = "pdf" ]; then
+          ARGS+=("--out-sarif" "$SARIF_PATH" "--out-json" "${{ inputs.out-dir }}/pdf-report.json")
+        fi
+
+        if [ "${{ inputs.mode }}" = "audit" ] && [ -n "${{ inputs.baseline }}" ]; then
+          ARGS+=("--baseline" "${{ inputs.baseline }}")
+          if [ "${{ inputs.fail-on-new }}" = "true" ]; then
+            ARGS+=("--fail-on-new")
+          fi
+          if [ "${{ inputs.baseline-only }}" = "true" ]; then
+            ARGS+=("--baseline-only")
+          fi
+        fi
+
+        npx tsx scripts/audit-cli.ts "${ARGS[@]}"
+        if [ -f "$PR_MD_PATH" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$PR_MD_PATH" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: always() && inputs.upload-sarif == 'true' && hashFiles(format('{0}/report.sarif', inputs.out-dir)) != ''
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.out-dir }}/report.sarif
+        category: wcag-accessibility-auditor

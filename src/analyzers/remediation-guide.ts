@@ -1,4 +1,5 @@
 import { AuditIssue, IssueFixExample } from '../types/audit';
+import { resolveComplianceReferences } from './compliance-profiles';
 import { resolveEmagRecommendation } from './emag-mapping';
 
 const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
@@ -7,6 +8,8 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.1.1': 'non-text-content',
   '1.2.1': 'audio-only-and-video-only-prerecorded',
   '1.2.2': 'captions-prerecorded',
+  '1.2.3': 'audio-description-or-media-alternative-prerecorded',
+  '1.2.5': 'audio-description-prerecorded',
   '1.3.1': 'info-and-relationships',
   '1.3.3': 'sensory-characteristics',
   '1.3.4': 'orientation',
@@ -16,6 +19,7 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.4.3': 'contrast-minimum',
   '1.4.4': 'resize-text',
   '1.4.5': 'images-of-text',
+  '1.4.6': 'contrast-enhanced',
   '1.4.10': 'reflow',
   '1.4.11': 'non-text-contrast',
   '1.4.12': 'text-spacing',
@@ -32,10 +36,12 @@ const WCAG_SLUGS: Record<string, string> = {
   '2.4.5': 'multiple-ways',
   '2.4.6': 'headings-and-labels',
   '2.4.7': 'focus-visible',
+  '2.4.10': 'section-headings',
   '2.4.11': 'focus-not-obscured-minimum',
   '2.5.1': 'pointer-gestures',
   '2.5.2': 'pointer-cancellation',
   '2.5.3': 'label-in-name',
+  '2.5.5': 'target-size-enhanced',
   '2.5.7': 'dragging-movements',
   '2.5.8': 'target-size-minimum',
   '3.1.1': 'language-of-page',
@@ -467,6 +473,98 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     before: fallbackSnippet(issue, 'Clique no botão vermelho à direita para continuar.'),
     after: 'Clique no botão "Cancelar pedido" (vermelho, à direita) para continuar.',
   }),
+  'contrast-enhanced-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="color: #64748b;">Texto</p>'),
+    after: issue.suggestedColorHex
+      ? `color: ${issue.suggestedColorHex}; /* Contraste AAA >= 7.0:1 */`
+      : 'color: #334155; /* Contraste AAA >= 7.0:1 (ou >= 4.5:1 em texto grande) */',
+  }),
+  'target-size-enhanced-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<button class="btn-compact">OK</button> /* < 44×44px */'),
+    after: `${issue.selector} { min-width: 44px; min-height: 44px; padding: 10px 14px; }`,
+  }),
+  'section-headings-missing-aaa': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<section><p>Texto extenso...</p><p>Mais texto...</p></section>',
+    ),
+    after: '<section><h2>Título da Seção</h2><p>Texto extenso...</p></section>',
+  }),
+  'abbreviation-expansion-missing-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<p>Consulte o <abbr>SLA</abbr> do serviço.</p>'),
+    after: '<p>Consulte o <abbr title="Acordo de Nível de Serviço">SLA</abbr> do serviço.</p>',
+  }),
+  'reading-level-complex-aaa': (issue) => ({
+    before: fallbackSnippet(issue, 'Parágrafo extenso com múltiplas orações subordinadas...'),
+    after: 'Frases curtas (até 25 palavras), voz ativa e resumo inicial em linguagem cotidiana.',
+  }),
+  'linked-document-missing-format-notice': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/edital.pdf">Baixar edital</a>'),
+    after: '<a href="/edital.pdf">Baixar edital (PDF, 850 KB)</a>',
+  }),
+  'media-audio-description-missing': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<video src="aula.mp4" controls><track kind="captions" src="cap.vtt" srclang="pt-BR" label="PT"></video>',
+    ),
+    after:
+      '<video src="aula.mp4" controls><track kind="captions" src="cap.vtt" srclang="pt-BR" label="PT"><track kind="descriptions" src="ad.vtt" srclang="pt-BR" label="Audiodescrição"></video>',
+  }),
+  'media-track-invalid-or-empty': (issue) => ({
+    before: fallbackSnippet(issue, '<track kind="captions">'),
+    after: '<track kind="captions" src="legendas.vtt" srclang="pt-BR" label="Português">',
+  }),
+  'media-autoplay-extended-or-embed': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<iframe src="https://www.youtube.com/embed/abc?autoplay=1"></iframe>',
+    ),
+    after: '<iframe src="https://www.youtube.com/embed/abc" title="Vídeo institucional"></iframe>',
+  }),
+  'form-required-indicator-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<label for="nome">Nome *</label><input id="nome" type="text">'),
+    after:
+      '<label for="nome">Nome (obrigatório)</label><input id="nome" type="text" required aria-required="true">',
+  }),
+  'form-error-not-announced-live': (issue) => ({
+    before: fallbackSnippet(issue, '<span id="erro-cpf">CPF inválido.</span>'),
+    after:
+      '<span id="erro-cpf" role="alert" aria-live="polite">Informe 11 dígitos para o CPF.</span>',
+  }),
+  'pdf-untagged-structure': () => ({
+    before: 'PDF sem árvore de tags (/StructTreeRoot ausente)',
+    after: 'Exportar como PDF Marcado (Tagged PDF / PDF/UA) com tags H1, P, L e Table.',
+  }),
+  'pdf-lang-missing': () => ({
+    before: 'Catálogo PDF sem /Lang',
+    after: 'Definir /Lang (pt-BR) nas propriedades avançadas do documento PDF.',
+  }),
+  'pdf-title-missing': () => ({
+    before: 'PDF sem /Title ou /DisplayDocTitle true',
+    after:
+      'Preencher Título nos metadados e ativar /ViewerPreferences << /DisplayDocTitle true >>.',
+  }),
+  'pdf-ua-identifier-missing': () => ({
+    before: 'Metadados XMP sem pdfuaid:part',
+    after: 'Incluir schema pdfuaid:part=1 no XMP após validação PDF/UA.',
+  }),
+  'pdf-figure-alt-missing': () => ({
+    before: '<< /S /Figure >> sem /Alt',
+    after: '<< /S /Figure /Alt (Descrição objetiva da figura) >>',
+  }),
+  'pdf-scanned-no-text-layer': () => ({
+    before: 'PDF composto apenas por imagens escaneadas sem texto',
+    after: 'Aplicar OCR com geração de tags semânticas ou publicar versão HTML acessível.',
+  }),
+  'pdf-bookmarks-missing': () => ({
+    before: 'PDF longo (> 4 páginas) sem /Outlines',
+    after: 'Exportar marcadores de navegação (/Outlines) a partir dos títulos de seção.',
+  }),
+  'pdf-accessibility-permission-blocked': () => ({
+    before: '/Encrypt com permissão de acessibilidade bloqueada (/P bit 10 = 0)',
+    after:
+      'Habilitar extração de texto para dispositivos de leitura de tela nas permissões do PDF.',
+  }),
 };
 
 /**
@@ -503,10 +601,15 @@ export function enrichIssueWithRemediation(issue: AuditIssue): AuditIssue {
   const fixExample = issue.fixExample ?? buildIssueFixExample(issue);
   const emagRecommendation =
     issue.emagRecommendation ?? resolveEmagRecommendation(issue.wcagCriterion, issue.ruleId);
+  const compliance = resolveComplianceReferences(issue.wcagCriterion, issue.ruleId);
+  const en301549Clause = issue.en301549Clause ?? compliance.en301549Clause;
+  const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
   return {
     ...issue,
     wcagUrl,
     fixExample,
     ...(emagRecommendation ? { emagRecommendation } : {}),
+    ...(en301549Clause ? { en301549Clause } : {}),
+    ...(rgaaCriterion ? { rgaaCriterion } : {}),
   };
 }

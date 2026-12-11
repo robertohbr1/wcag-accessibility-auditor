@@ -1,11 +1,17 @@
 import { runAccessibilityAuditAsync } from './analyzers/audit-runner';
-import { AUDITOR_HOST_ID, AuditReport, OverlayVisibilityState } from './types/audit';
+import {
+  AUDITOR_HOST_ID,
+  AuditReport,
+  ComplianceProfileId,
+  OverlayVisibilityState,
+} from './types/audit';
 import { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 import { ElementPickerController } from './ui/element-picker';
 import { FocusLiveTrackerController } from './ui/focus-live-tracker';
 import { LiveColorPreviewController } from './ui/live-color-preview';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
+import { ScreenMagnifierController } from './ui/screen-magnifier';
 import { SpaMutationWatcher } from './ui/spa-mutation-watcher';
 import { AUDITOR_SHADOW_STYLES } from './ui/styles';
 import { TextSpacingSimulatorController } from './ui/text-spacing-simulator';
@@ -71,10 +77,13 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     overlay.highlightHoverBox(box),
   );
   const colorPreview = new LiveColorPreviewController(doc);
+  const magnifier = new ScreenMagnifierController(doc, win, shadowRoot);
 
   let activeScopeRoot: Element | undefined;
   let reducedMotionEnabled = false;
   let keyboardOnlyEnabled = false;
+  let includeAAA = false;
+  let activeProfile: ComplianceProfileId = 'emag-3.1';
   let latestReport: AuditReport | undefined;
   let auditGeneration = 0;
   let isDisposed = false;
@@ -84,7 +93,11 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       activeScopeRoot = undefined;
     }
     const currentGen = ++auditGeneration;
-    const report = await runAccessibilityAuditAsync(doc, win, { scopeRoot: activeScopeRoot });
+    const report = await runAccessibilityAuditAsync(doc, win, {
+      scopeRoot: activeScopeRoot,
+      includeAAA,
+      profile: activeProfile,
+    });
     if (isDisposed || currentGen !== auditGeneration) {
       return report;
     }
@@ -125,6 +138,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     textSpacing.dispose();
     elementPicker.dispose();
     colorPreview.dispose();
+    magnifier.dispose();
     spaWatcher.dispose();
     win.removeEventListener('scroll', onScroll, true);
     win.removeEventListener('resize', onResize);
@@ -250,6 +264,25 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     isColorPreviewActive: (element, ruleId) => colorPreview.isPreviewActive(element, ruleId),
     onScopeChange: (element) => {
       activeScopeRoot = element || undefined;
+      void revalidate();
+    },
+    onToggleMagnifier: () => {
+      const next = !magnifier.isEnabled();
+      magnifier.setEnabled(next);
+      panel.setToolbarState({ magnifierEnabled: next });
+      panel.announce(next ? 'Lupa de tela 2× ativada.' : 'Lupa de tela desativada.');
+    },
+    onToggleIncludeAaa: (nextAaa) => {
+      includeAAA = nextAaa;
+      panel.setToolbarState({ includeAAA: nextAaa });
+      void revalidate();
+    },
+    onProfileChange: (nextProfile) => {
+      activeProfile = nextProfile;
+      if (nextProfile === 'wcag22-aaa') {
+        includeAAA = true;
+        panel.setToolbarState({ includeAAA: true });
+      }
       void revalidate();
     },
   });

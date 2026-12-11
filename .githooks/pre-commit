@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+set -e
+npx tsx scripts/pre-commit-a11y.ts

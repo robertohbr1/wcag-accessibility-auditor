@@ -5,6 +5,10 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
   a11y-gate:
     runs-on: ubuntu-latest
@@ -30,13 +34,29 @@ jobs:
       - name: Build bundles and rule catalog
         run: npm run build
 
-      - name: Audit portal artifact and generate SARIF/HTML/VPAT
+      - name: Audit portal artifact and generate HTML/SARIF/VPAT/PR Summary
         run: |
           npm run audit:file -- ./dist/index.html \
             --max-errors 25 \
+            --min-score 50 \
             --out-html ./dist/portal-audit.html \
             --out-sarif ./dist/portal-audit.sarif \
-            --out-vpat ./dist/portal-audit.vpat.md
+            --out-vpat ./dist/portal-audit.vpat.md \
+            --out-pr-md ./dist/portal-pr-summary.md
+          if [ -f ./dist/portal-pr-summary.md ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat ./dist/portal-pr-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run Screen Reader E2E journey check
+        run: npm run audit:sr -- ./dist/index.html --engine dom --out-json ./dist/sr-journey.json
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: dist/portal-audit.sarif
+          category: wcag-accessibility-auditor
 
       - name: Upload audit reports
         if: always()
@@ -47,4 +67,6 @@ jobs:
             dist/portal-audit.html
             dist/portal-audit.sarif
             dist/portal-audit.vpat.md
+            dist/portal-pr-summary.md
+            dist/sr-journey.json
             dist/rule-catalog.md

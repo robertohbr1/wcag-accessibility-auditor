@@ -1,5 +1,7 @@
 import {
+  ComplianceProfileId,
   OverlayVisibilityState,
+  ReportLocale,
   ViewportSimulationMode,
   VisionSimulationMode,
 } from '../types/audit';
@@ -32,6 +34,10 @@ export interface ToolbarState {
   textSpacingEnabled: boolean;
   pickerActive: boolean;
   spaWatchEnabled: boolean;
+  magnifierEnabled?: boolean;
+  includeAAA?: boolean;
+  exportLocale?: ReportLocale;
+  complianceProfile?: ComplianceProfileId;
   clippedCount: number;
 }
 
@@ -53,6 +59,10 @@ export interface ToolbarCallbacks {
   onToggleTextSpacing: () => void;
   onToggleReducedMotion: () => void;
   onToggleSpaWatch: () => void;
+  onToggleMagnifier?: () => void;
+  onToggleIncludeAaa?: () => void;
+  onExportLocaleChange?: (locale: ReportLocale) => void;
+  onComplianceProfileChange?: (profile: ComplianceProfileId) => void;
 }
 
 function createOverlayToggle(
@@ -305,8 +315,82 @@ export function buildPanelToolbar(
       callbacks.onToggleSpaWatch,
     ),
   );
+  if (callbacks.onToggleMagnifier) {
+    row4.appendChild(
+      createToggleActionPill(
+        doc,
+        'Lupa 2×',
+        Boolean(state.magnifierEnabled),
+        'sim-magnifier',
+        callbacks.onToggleMagnifier,
+      ),
+    );
+  }
+  if (callbacks.onToggleIncludeAaa) {
+    row4.appendChild(
+      createToggleActionPill(
+        doc,
+        'Nível AAA',
+        Boolean(state.includeAAA),
+        'sim-include-aaa',
+        callbacks.onToggleIncludeAaa,
+      ),
+    );
+  }
+
+  const row5 = createUiElement(doc, 'div', 'toolbar-row');
+  if (callbacks.onExportLocaleChange) {
+    const langLabel = createUiElement(doc, 'label', 'vision-label', 'Idioma:');
+    const langSelect = createUiElement(doc, 'select', 'vision-select');
+    langSelect.setAttribute('aria-label', 'Idioma dos relatórios exportados');
+    langSelect.setAttribute('data-focus-key', 'toolbar-locale-select');
+    const locales: Array<{ id: ReportLocale; label: string }> = [
+      { id: 'pt-BR', label: 'Português (BR)' },
+      { id: 'en', label: 'English' },
+      { id: 'es', label: 'Español' },
+    ];
+    for (const loc of locales) {
+      const opt = createUiElement(doc, 'option', '', loc.label);
+      opt.value = loc.id;
+      opt.selected = loc.id === (state.exportLocale ?? 'pt-BR');
+      langSelect.appendChild(opt);
+    }
+    langSelect.addEventListener('change', () =>
+      callbacks.onExportLocaleChange?.(langSelect.value as ReportLocale),
+    );
+    langLabel.appendChild(langSelect);
+    row5.appendChild(langLabel);
+  }
+
+  if (callbacks.onComplianceProfileChange) {
+    const profLabel = createUiElement(doc, 'label', 'vision-label', 'Perfil:');
+    const profSelect = createUiElement(doc, 'select', 'vision-select');
+    profSelect.setAttribute('aria-label', 'Perfil de conformidade');
+    profSelect.setAttribute('data-focus-key', 'toolbar-profile-select');
+    const profiles: Array<{ id: ComplianceProfileId; label: string }> = [
+      { id: 'emag-3.1', label: 'WCAG 2.2 + eMAG 3.1' },
+      { id: 'en-301-549', label: 'EN 301 549 (UE)' },
+      { id: 'rgaa-4.1', label: 'RGAA 4.1 (FR)' },
+      { id: 'wcag22-aa', label: 'WCAG 2.2 AA' },
+      { id: 'wcag22-aaa', label: 'WCAG 2.2 AAA' },
+    ];
+    for (const prof of profiles) {
+      const opt = createUiElement(doc, 'option', '', prof.label);
+      opt.value = prof.id;
+      opt.selected = prof.id === (state.complianceProfile ?? 'emag-3.1');
+      profSelect.appendChild(opt);
+    }
+    profSelect.addEventListener('change', () =>
+      callbacks.onComplianceProfileChange?.(profSelect.value as ComplianceProfileId),
+    );
+    profLabel.appendChild(profSelect);
+    row5.appendChild(profLabel);
+  }
 
   toolbar.append(row1, row2, row3, row4);
+  if (row5.children.length > 0) {
+    toolbar.appendChild(row5);
+  }
   return toolbar;
 }
 

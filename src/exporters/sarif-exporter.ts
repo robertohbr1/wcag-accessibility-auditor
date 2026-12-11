@@ -37,6 +37,8 @@ interface SarifResultEntry {
     wcagCriterion: string;
     wcagLevel: string;
     emagRecommendation?: string;
+    en301549Clause?: string;
+    rgaaCriterion?: string;
     suggestedColorHex?: string;
   };
 }
@@ -89,6 +91,8 @@ function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEn
       wcagCriterion: issue.wcagCriterion,
       wcagLevel: issue.wcagLevel,
       ...(issue.emagRecommendation ? { emagRecommendation: issue.emagRecommendation } : {}),
+      ...(issue.en301549Clause ? { en301549Clause: issue.en301549Clause } : {}),
+      ...(issue.rgaaCriterion ? { rgaaCriterion: issue.rgaaCriterion } : {}),
       ...(issue.suggestedColorHex ? { suggestedColorHex: issue.suggestedColorHex } : {}),
     },
   };
@@ -97,7 +101,7 @@ function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEn
 /**
  * Serializa o relatório de acessibilidade no padrão SARIF 2.1.0 para integração com GitHub Code Scanning e Azure DevOps.
  */
-export function serializeReportToSarif(report: AuditReport, toolVersion = '2.0.0'): string {
+export function serializeReportToSarif(report: AuditReport, toolVersion = '3.0.0'): string {
   const artifactUri = report.url || 'index.html';
   const payload = {
     $schema: SARIF_SCHEMA_URL,
@@ -107,7 +111,8 @@ export function serializeReportToSarif(report: AuditReport, toolVersion = '2.0.0
         tool: {
           driver: {
             name: 'wcag-accessibility-auditor',
-            fullName: 'Validador de Acessibilidade Web WCAG A/AA',
+            fullName:
+              'Validador de Acessibilidade Web WCAG 2.2 A/AA/AAA + eMAG 3.1 + EN 301 549 + RGAA',
             version: toolVersion,
             rules: buildRuleDescriptors(report.issues),
           },

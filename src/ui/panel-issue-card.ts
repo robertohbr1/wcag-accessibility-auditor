@@ -14,6 +14,7 @@ import {
   BoundingBox,
   DynamicFocusAuditResult,
   InspectedElementSummary,
+  ReportExportOptions,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import {
@@ -309,19 +310,20 @@ export function exportPanelReportArtifact(
   doc: Document,
   report: AuditReport,
   format: ReportExportFormat,
+  exportOptions?: ReportExportOptions,
 ): void {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
   const ext = format === 'vpat' ? 'vpat.md' : format;
   const filename = `acessibilidade-wcag-${stamp}.${ext}`;
   const content =
     format === 'html'
-      ? serializeReportToHtml(report)
+      ? serializeReportToHtml(report, exportOptions)
       : format === 'csv'
         ? serializeReportToCsv(report)
         : format === 'sarif'
           ? serializeReportToSarif(report)
           : format === 'vpat'
-            ? serializeReportToVpatMarkdown(report)
+            ? serializeReportToVpatMarkdown(report, undefined, exportOptions)
             : serializeReportToJson(report);
   triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
 }
@@ -344,14 +346,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Linguagem v2.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v3.0'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'Teclado · Contraste · Leitor · eMAG · Linguagem · Manual',
+      'A/AA/AAA · eMAG · EN 301 549 · RGAA · Linguagem · Manual',
     ),
   );
 

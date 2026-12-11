@@ -11,12 +11,15 @@ import {
 } from '../types/audit';
 import { calculateAccessibilityScore } from './audit-score';
 import { BackgroundImageLookup } from './background-image-sampler';
+import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
+import { analyzeDocumentAndMediaRules } from './document-media-rules';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
 import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
 import { analyzeSemanticStructureRules } from './semantic-structure-rules';
+import { analyzeWcagAaaRules } from './wcag-aaa-rules';
 import { analyzeWcag22AndInteractionRules } from './wcag22-interaction-rules';
 
 export interface CoreAuditExtras {
@@ -39,7 +42,15 @@ function sortIssuesBySeverity(issues: AuditIssue[]): AuditIssue[] {
 function defaultLiteIssueEnricher(issue: AuditIssue): AuditIssue {
   const emagRecommendation =
     issue.emagRecommendation ?? resolveEmagRecommendation(issue.wcagCriterion, issue.ruleId);
-  return emagRecommendation ? { ...issue, emagRecommendation } : issue;
+  const compliance = resolveComplianceReferences(issue.wcagCriterion, issue.ruleId);
+  const en301549Clause = issue.en301549Clause ?? compliance.en301549Clause;
+  const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
+  return {
+    ...issue,
+    ...(emagRecommendation ? { emagRecommendation } : {}),
+    ...(en301549Clause ? { en301549Clause } : {}),
+    ...(rgaaCriterion ? { rgaaCriterion } : {}),
+  };
 }
 
 function buildCoreSummary(
@@ -134,6 +145,20 @@ export function runCoreAccessibilityAudit(
     auditableElements,
     sharedCounter,
   );
+  const documentMediaIssues = analyzeDocumentAndMediaRules(
+    doc,
+    win,
+    auditableElements,
+    sharedCounter,
+  );
+  const aaaIssues = analyzeWcagAaaRules(
+    doc,
+    win,
+    auditableElements,
+    contrastResult.measurements,
+    sharedCounter,
+    options,
+  );
 
   const ignoredRules = new Set(
     (options?.ignoredRuleIds || []).map((rule) => rule.trim()).filter(Boolean),
@@ -147,6 +172,8 @@ export function runCoreAccessibilityAudit(
     ...motionReflowIssues,
     ...wcag22InteractionIssues,
     ...semanticStructureIssues,
+    ...documentMediaIssues,
+    ...aaaIssues,
     ...(extras?.extraIssues || []),
   ])
     .filter((issue) => !ignoredRules.has(issue.ruleId))
