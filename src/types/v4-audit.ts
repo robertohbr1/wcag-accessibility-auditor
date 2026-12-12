@@ -94,10 +94,14 @@ export type DisabilityImpactGroup =
   | 'blind-screen-reader'
   | 'low-vision'
   | 'color-blind'
-  | 'keyboard-motor'
   | 'deaf-hard-of-hearing'
+  | 'limited-hearing'
+  | 'speech-voice-control'
+  | 'keyboard-motor'
+  | 'limited-reach'
+  | 'photosensitive-vestibular'
   | 'cognitive-dyslexia'
-  | 'photosensitive-vestibular';
+  | 'privacy-assistive';
 
 export type ImpactPriorityTier = 'blocker' | 'critical' | 'high' | 'moderate' | 'quick-win';
 
@@ -113,6 +117,9 @@ export interface PrioritizedIssueBucket {
   tier: ImpactPriorityTier;
   estimatedEffort: 'low' | 'medium' | 'high';
   affectedGroups: DisabilityImpactGroup[];
+  affectedUsers?: import('./v5-disability').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  howItAffects?: string;
   sampleSelectors: string[];
 }
 

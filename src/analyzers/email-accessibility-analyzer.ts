@@ -1,6 +1,7 @@
 import { AuditIssue, EmailAccessibilityReport, WcagLevel } from '../types/audit';
 import { calculateAccessibilityScore } from './audit-score';
 import { resolveComplianceReferences } from './compliance-profiles';
+import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { buildIssueFixExample, resolveWcagReferenceUrl } from './remediation-guide';
 
@@ -37,7 +38,7 @@ function createEmailIssue(
     snippet,
   };
   const fixExample = buildIssueFixExample(baseIssue);
-  return fixExample ? { ...baseIssue, fixExample } : baseIssue;
+  return enrichIssueWithDisabilityImpact(fixExample ? { ...baseIssue, fixExample } : baseIssue);
 }
 
 function parseLineHeightRatio(rawLineHeight: string, fontSizePx: number): number | null {

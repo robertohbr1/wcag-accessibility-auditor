@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "4.0.0",
-  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2/3.0 APCA Níveis A, AA e AAA seletivo, eMAG 3.1, EN 301 549, RGAA 4.1, Estados Dinâmicos, PDF/UA, Office DOCX/XLSX/PPTX, E-mail HTML, Linter Estático JSX/TSX/Vue/Svelte, Multi-Motor, Priorização por Impacto, Matriz de Preferências, Dashboard de Tendência, VPAT 2.5, Linguagem Simples, Shadow DOM/iframes, Simuladores, Regressão Visual, Navegador Real, Leitor de Tela E2E, Extensão Chrome DevTools e CI/CLI)",
+  "version": "5.0.0",
+  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2/3.0 APCA Níveis A, AA e AAA seletivo, mapeamento explícito EN 301 549 4.2 por deficiência e tecnologia assistiva, eMAG 3.1, RGAA 4.1, Consistência Multipágina, Estados Dinâmicos, PDF/UA, Office DOCX/XLSX/PPTX, E-mail HTML, Linter Estático, Multi-Motor, Simuladores de Voz/Cortina/Tremor/Túnel/Dislexia, VPAT 2.5 Cláusula 4, Extensão Chrome DevTools e CI/CLI)",
   "private": true,
   "type": "module",
   "scripts": {

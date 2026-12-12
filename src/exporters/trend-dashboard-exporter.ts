@@ -1,5 +1,9 @@
-import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { computeAuditTrend } from '../analyzers/audit-score';
+import {
+  formatDisabilityGroupLabel,
+  formatDisabilityImpactBadgeText,
+} from '../analyzers/disability-impact-metadata';
+import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { AuditReport, ReportLocale } from '../types/audit';
 import { escapeHtml } from './report-html-template';
 
@@ -99,14 +103,19 @@ export function serializeTrendToHtmlDashboard(
   const priorityRows = latestImpact
     ? latestImpact.prioritizedBuckets
         .slice(0, 10)
-        .map(
-          (b) =>
+        .map((b) => {
+          const groupText =
+            (b.affectedUsers ?? []).length > 0
+              ? b.affectedUsers!.map((u) => formatDisabilityImpactBadgeText(u, locale)).join(', ')
+              : b.affectedGroups.map((g) => formatDisabilityGroupLabel(g, locale, true)).join(', ');
+          return (
             `<tr><td><span class="badge badge-${b.severity}">${escapeHtml(b.tier.toUpperCase())}</span></td>` +
             `<td><strong>${b.impactScore}/100</strong></td>` +
             `<td><code>${escapeHtml(b.ruleId)}</code> (${b.occurrences}×)</td>` +
             `<td>${escapeHtml(b.wcagCriterion)} (${escapeHtml(b.wcagLevel)})</td>` +
-            `<td>${escapeHtml(b.affectedGroups.join(', '))}</td></tr>`,
-        )
+            `<td>${escapeHtml(groupText)}</td></tr>`
+          );
+        })
         .join('')
     : '';
 

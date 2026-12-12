@@ -1,14 +1,30 @@
 import { formatProfileReference } from '../analyzers/compliance-profiles';
+import {
+  ALL_DISABILITY_GROUPS,
+  DISABILITY_GROUP_METADATA,
+  formatAssistiveTechLabel,
+  formatDisabilityGroupLabel,
+  formatDisabilityImpactBadgeText,
+  formatIntensityLabel,
+} from '../analyzers/disability-impact-metadata';
+import {
+  resolveRuleUserImpact,
+  summarizeImpactByEn301549Clause,
+} from '../analyzers/disability-impact-registry';
 import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
 import {
+  AssistiveTechnologyId,
+  AuditCategory,
   AuditIssue,
   AuditReport,
   ComplianceProfileId,
+  DisabilityGroupImpactEntry,
   ManualCheckStatus,
   PlainLanguageFindingKind,
   ReportExportOptions,
+  ReportLocale,
 } from '../types/audit';
 import { groupIssuesByRule } from './report-comparison';
 
@@ -63,6 +79,45 @@ function renderIssueSolutionCell(issue: AuditIssue, strings: ReportI18nStrings):
   return parts.join('');
 }
 
+function renderDisabilityImpactBadgesHtml(
+  ruleId: string,
+  wcagCriterion: string,
+  category: AuditCategory,
+  locale: ReportLocale,
+  explicitDisabilities?: DisabilityGroupImpactEntry[],
+  explicitTechs?: AssistiveTechnologyId[],
+  explicitHowItAffects?: string,
+): { badgesHtml: string; howHtml: string; groupKeys: string[] } {
+  const fallback = resolveRuleUserImpact(ruleId, wcagCriterion, category);
+  const disabilities = explicitDisabilities ?? fallback.affectedUsers;
+  const techs = explicitTechs ?? fallback.assistiveTechnologies;
+  const how = explicitHowItAffects ?? fallback.howItAffects;
+
+  const badgesHtml = disabilities
+    .map((entry) => {
+      const meta = DISABILITY_GROUP_METADATA[entry.group];
+      const title = meta
+        ? `${meta.en301549Names[locale] || meta.en301549Names['pt-BR']}`
+        : entry.en301549Clause;
+      return `<span class="badge badge-impact-${escapeHtml(entry.intensity)}" title="${escapeHtml(title)}">${escapeHtml(formatDisabilityImpactBadgeText(entry, locale))}</span>`;
+    })
+    .join(' ');
+
+  const techLine =
+    techs.length > 0
+      ? `<div class="impact-at-line"><strong>${escapeHtml(locale === 'en' ? 'AT:' : locale === 'es' ? 'TA:' : 'TA:')}</strong> ${escapeHtml(techs.map((t) => formatAssistiveTechLabel(t, locale)).join(' · '))}</div>`
+      : '';
+  const howLine = how
+    ? `<div class="impact-how-box"><strong>${escapeHtml(locale === 'en' ? 'How it affects:' : locale === 'es' ? 'Cómo afecta:' : 'Como isso afeta:')}</strong> ${escapeHtml(how)}</div>`
+    : '';
+
+  return {
+    badgesHtml,
+    howHtml: `<div class="impact-badges-row">${badgesHtml}</div>${techLine}${howLine}`,
+    groupKeys: disabilities.map((d) => d.group),
+  };
+}
+
 function renderDetailedIssuesRows(
   report: AuditReport,
   strings: ReportI18nStrings,
@@ -77,12 +132,21 @@ function renderDetailedIssuesRows(
         ? `<div class="snippet-wrap"><code class="snippet-code">${escapeHtml(issue.snippet)}</code></div>`
         : '';
       const profileRef = formatProfileReference(issue, profile);
+      const impact = renderDisabilityImpactBadgesHtml(
+        issue.ruleId,
+        issue.wcagCriterion,
+        issue.category,
+        strings.locale,
+        issue.affectedDisabilities,
+        issue.assistiveTechnologies,
+        issue.userImpactSummary,
+      );
       return (
-        `<tr data-severity="${escapeHtml(issue.severity)}" data-category="${escapeHtml(issue.category)}">` +
+        `<tr data-severity="${escapeHtml(issue.severity)}" data-category="${escapeHtml(issue.category)}" data-disabilities="${escapeHtml(impact.groupKeys.join(','))}">` +
         `<td><span class="badge badge-${escapeHtml(issue.severity)}">${issue.severity === 'error' ? escapeHtml(strings.sevError) : escapeHtml(strings.sevWarning)}</span></td>` +
         `<td>${escapeHtml(issue.category)}</td>` +
         `<td>${renderCriterionCell(issue.wcagCriterion, issue.wcagLevel, issue.wcagUrl, profileRef)}</td>` +
-        `<td><strong>${escapeHtml(issue.title)}</strong><br><small>${escapeHtml(issue.description)}</small>${snippetBlock}</td>` +
+        `<td><strong>${escapeHtml(issue.title)}</strong><br><small>${escapeHtml(issue.description)}</small>${impact.howHtml}${snippetBlock}</td>` +
         `<td>${renderIssueSolutionCell(issue, strings)}</td>` +
         `<td><code>${escapeHtml(issue.selector)}</code></td></tr>`
       );
@@ -108,12 +172,21 @@ function renderGroupedIssuesRows(
       const profileRef = sample
         ? formatProfileReference(sample, profile)
         : bucket.emagRecommendation;
+      const impact = renderDisabilityImpactBadgesHtml(
+        bucket.ruleId,
+        bucket.wcagCriterion,
+        bucket.category,
+        strings.locale,
+        bucket.affectedDisabilities ?? sample?.affectedDisabilities,
+        bucket.assistiveTechnologies ?? sample?.assistiveTechnologies,
+        bucket.userImpactSummary ?? sample?.userImpactSummary,
+      );
       return (
         `<tr>` +
         `<td><span class="badge badge-${escapeHtml(bucket.severity)}">${bucket.severity === 'error' ? escapeHtml(strings.sevError) : escapeHtml(strings.sevWarning)}</span></td>` +
         `<td><strong>${bucket.issues.length}×</strong></td>` +
         `<td>${renderCriterionCell(bucket.wcagCriterion, bucket.wcagLevel, bucket.wcagUrl, profileRef)}</td>` +
-        `<td><strong>${escapeHtml(bucket.title)}</strong><br><small>Rule: <code>${escapeHtml(bucket.ruleId)}</code></small></td>` +
+        `<td><strong>${escapeHtml(bucket.title)}</strong><br><small>Rule: <code>${escapeHtml(bucket.ruleId)}</code></small>${impact.howHtml}</td>` +
         `<td>${escapeHtml(bucket.recommendation)}</td>` +
         `<td>${selectorsHtml}</td></tr>`
       );
@@ -311,22 +384,85 @@ function renderPlainLanguageSection(report: AuditReport, strings: ReportI18nStri
   );
 }
 
-function renderImpactPrioritySection(report: AuditReport): string {
+function renderDisabilityImpactChartSection(
+  report: AuditReport,
+  strings: ReportI18nStrings,
+): string {
+  if (report.issues.length === 0) {
+    return '';
+  }
+  const summaries = summarizeImpactByEn301549Clause(report.issues);
+  const maxTotal = Math.max(1, ...summaries.map((s) => s.totalCount));
+  const locale = strings.locale;
+
+  const barsHtml = summaries
+    .filter((s) => s.totalCount > 0)
+    .map((s) => {
+      const meta = DISABILITY_GROUP_METADATA[s.group];
+      const blocksPct = Math.round((s.blocksCount / maxTotal) * 100);
+      const hindersPct = Math.round((s.hindersCount / maxTotal) * 100);
+      const incPct = Math.round((s.inconveniencesCount / maxTotal) * 100);
+      const techText = s.assistiveTechnologies
+        .map((t) => formatAssistiveTechLabel(t, locale))
+        .join(', ');
+      const breakdown =
+        `${formatIntensityLabel('blocks', locale)}: ${s.blocksCount}, ` +
+        `${formatIntensityLabel('hinders', locale)}: ${s.hindersCount}, ` +
+        `${formatIntensityLabel('inconveniences', locale)}: ${s.inconveniencesCount}`;
+
+      return (
+        `<div class="disability-chart-row">` +
+        `<div class="disability-chart-label"><strong>${escapeHtml(meta.icon)} ${escapeHtml(formatDisabilityGroupLabel(s.group, locale))}</strong> <small>[EN 301 549 ${escapeHtml(s.clause)}]</small></div>` +
+        `<div class="disability-bar-track" role="img" aria-label="${escapeHtml(`${formatDisabilityGroupLabel(s.group, locale)}: ${s.totalCount} (${breakdown})`)}">` +
+        (blocksPct > 0
+          ? `<span class="disability-bar-seg seg-blocks" style="width:${blocksPct}%" title="${escapeHtml(formatIntensityLabel('blocks', locale))}: ${s.blocksCount}"></span>`
+          : '') +
+        (hindersPct > 0
+          ? `<span class="disability-bar-seg seg-hinders" style="width:${hindersPct}%" title="${escapeHtml(formatIntensityLabel('hinders', locale))}: ${s.hindersCount}"></span>`
+          : '') +
+        (incPct > 0
+          ? `<span class="disability-bar-seg seg-inc" style="width:${incPct}%" title="${escapeHtml(formatIntensityLabel('inconveniences', locale))}: ${s.inconveniencesCount}"></span>`
+          : '') +
+        `</div>` +
+        `<div class="disability-chart-meta"><strong>${s.totalCount}</strong> (${escapeHtml(breakdown)})${techText ? ` · <em>${escapeHtml(techText)}</em>` : ''}</div>` +
+        `</div>`
+      );
+    })
+    .join('');
+
+  return (
+    `<h2>${escapeHtml(strings.secDisabilityImpact)}</h2>` +
+    `<p class="meta">${escapeHtml(strings.disabilityChartSubtitle)}</p>` +
+    `<div class="disability-chart" aria-label="${escapeHtml(strings.secDisabilityImpact)}">${barsHtml}</div>`
+  );
+}
+
+function renderImpactPrioritySection(report: AuditReport, locale: ReportLocale): string {
   if (report.issues.length === 0) {
     return '';
   }
   const impact = prioritizeAuditIssues(report.issues);
   const rows = impact.prioritizedBuckets
     .slice(0, 12)
-    .map(
-      (b) =>
+    .map((b) => {
+      const groupBadges = (b.affectedUsers ?? [])
+        .map(
+          (entry) =>
+            `<span class="badge badge-impact-${escapeHtml(entry.intensity)}">${escapeHtml(formatDisabilityImpactBadgeText(entry, locale))}</span>`,
+        )
+        .join(' ');
+      const fallbackLabels = b.affectedGroups
+        .map((g) => escapeHtml(formatDisabilityGroupLabel(g, locale, true)))
+        .join(', ');
+      return (
         `<tr>` +
         `<td><span class="badge ${b.severity === 'error' ? 'badge-error' : 'badge-warning'}">${escapeHtml(b.tier.toUpperCase())}</span></td>` +
         `<td><strong>${b.impactScore}/100</strong></td>` +
         `<td>${escapeHtml(b.estimatedEffort)}</td>` +
         `<td><code>${escapeHtml(b.ruleId)}</code> (${b.occurrences}×)</td>` +
-        `<td>${escapeHtml(b.affectedGroups.join(', '))}</td></tr>`,
-    )
+        `<td>${groupBadges || fallbackLabels}</td></tr>`
+      );
+    })
     .join('');
 
   return (
@@ -357,16 +493,31 @@ const REPORT_HTML_STYLE =
   '.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}.badge-error{background:#fee2e2;color:#991b1b}' +
   '.badge-warning{background:#fef3c7;color:#92400e}.badge-ok{background:#dcfce7;color:#166534}.badge-placeholder{background:#e0e7ff;color:#3730a3}.badge-hidden{background:#f3e8ff;color:#6b21a8}' +
   '.swatch{display:inline-block;width:12px;height:12px;border:1px solid #64748b;vertical-align:middle;border-radius:2px}' +
+  '.impact-badges-row{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 3px}' +
+  '.badge-impact-blocks{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}' +
+  '.badge-impact-hinders{background:#fef3c7;color:#92400e;border:1px solid #fde68a}' +
+  '.badge-impact-inconveniences{background:#e0f2fe;color:#075985;border:1px solid #bae6fd}' +
+  '.impact-at-line{font-size:11px;color:#334155;margin:2px 0}' +
+  '.impact-how-box{font-size:12px;color:#1e293b;background:#f8fafc;border-left:3px solid #3b82f6;padding:4px 8px;border-radius:4px;margin:4px 0}' +
+  '.disability-chart{display:flex;flex-direction:column;gap:10px;margin:12px 0 22px;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}' +
+  '.disability-chart-row{display:flex;flex-direction:column;gap:4px}' +
+  '.disability-chart-label{font-size:13px;color:#0f172a}' +
+  '.disability-bar-track{display:flex;height:14px;width:100%;background:#e2e8f0;border-radius:999px;overflow:hidden}' +
+  '.disability-bar-seg{display:block;height:100%}.seg-blocks{background:#dc2626}.seg-hinders{background:#d97706}.seg-inc{background:#0284c7}' +
+  '.disability-chart-meta{font-size:12px;color:#475569}' +
+  '.flt-select{background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}' +
   '[hidden]{display:none!important}@media print{.filter-controls{display:none!important}body{background:#fff;padding:0}.container{box-shadow:none;padding:0}}';
 
 const REPORT_INTERACTIVE_SCRIPT =
   '(function(){' +
-  'var sev="all",cat="all",cStatus="all",lStatus="all",langKind="all",grouped=false;' +
+  'var sev="all",cat="all",dis="all",cStatus="all",lStatus="all",langKind="all",grouped=false;' +
   'function setPressed(sel,attr,val){document.querySelectorAll(sel).forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute(attr)===val?"true":"false");});}' +
   'function applyIssueFilters(){document.querySelectorAll("#issues-detailed-body tr[data-severity]").forEach(function(r){' +
   'var okS=sev==="all"||r.getAttribute("data-severity")===sev;' +
   'var okC=cat==="all"||r.getAttribute("data-category")===cat;' +
-  'r.hidden=!(okS&&okC);});}' +
+  'var dList=(r.getAttribute("data-disabilities")||"").split(",");' +
+  'var okD=dis==="all"||dList.indexOf(dis)!==-1;' +
+  'r.hidden=!(okS&&okC&&okD);});}' +
   'function applyContrastFilters(){document.querySelectorAll("#contrast-body tr[data-status]").forEach(function(r){' +
   'r.hidden=!(cStatus==="all"||r.getAttribute("data-status")===cStatus);});}' +
   'function applyLinearFilters(){document.querySelectorAll("#linear-flow-body tr[data-linear-status]").forEach(function(r){' +
@@ -377,6 +528,8 @@ const REPORT_INTERACTIVE_SCRIPT =
   'sev=btn.getAttribute("data-issue-sev")||"all";setPressed("[data-issue-sev]","data-issue-sev",sev);applyIssueFilters();});});' +
   'document.querySelectorAll("[data-issue-cat]").forEach(function(btn){btn.addEventListener("click",function(){' +
   'cat=btn.getAttribute("data-issue-cat")||"all";setPressed("[data-issue-cat]","data-issue-cat",cat);applyIssueFilters();});});' +
+  'var disSel=document.getElementById("issue-disability-filter");' +
+  'if(disSel){disSel.addEventListener("change",function(){dis=disSel.value||"all";applyIssueFilters();});}' +
   'document.querySelectorAll("[data-contrast-filter]").forEach(function(btn){btn.addEventListener("click",function(){' +
   'cStatus=btn.getAttribute("data-contrast-filter")||"all";setPressed("[data-contrast-filter]","data-contrast-filter",cStatus);applyContrastFilters();});});' +
   'document.querySelectorAll("[data-linear-filter]").forEach(function(btn){btn.addEventListener("click",function(){' +
@@ -434,6 +587,13 @@ export function buildInteractiveHtmlReport(
     `<button type="button" class="flt-btn" data-issue-cat="contrast" aria-pressed="false">${escapeHtml(strings.catContrast)}</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">${escapeHtml(strings.catScreenReader)}</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">${escapeHtml(strings.catPlainLanguage)}</button></div>` +
+    `<div class="filter-group"><label for="issue-disability-filter">${escapeHtml(strings.filterDisability)}</label> ` +
+    `<select id="issue-disability-filter" class="flt-select"><option value="all">${escapeHtml(strings.filterDisabilityAll)}</option>` +
+    ALL_DISABILITY_GROUPS.map((g) => {
+      const m = DISABILITY_GROUP_METADATA[g];
+      return `<option value="${escapeHtml(g)}">${escapeHtml(`${m.icon} ${formatDisabilityGroupLabel(g, strings.locale, true)} [${m.en301549Code}]`)}</option>`;
+    }).join('') +
+    `</select></div>` +
     `<button type="button" id="toggle-group-btn" class="flt-btn" aria-pressed="false">${escapeHtml(strings.groupByRule)}</button>` +
     `</div>` +
     `<div id="issues-detailed-wrap"><table><thead><tr><th>${escapeHtml(strings.colSeverity)}</th><th>${escapeHtml(strings.colArea)}</th><th>${escapeHtml(strings.colWcag)}</th><th>${escapeHtml(strings.colIssue)}</th><th>${escapeHtml(strings.colSolution)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
@@ -457,7 +617,8 @@ export function buildInteractiveHtmlReport(
     `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colType)}</th><th>${escapeHtml(strings.colExpectedAnnouncement)}</th><th>${escapeHtml(strings.colStatus)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
     `<tbody>${renderScreenReaderTableRows(report, strings)}</tbody></table>` +
     renderLinearReadingSection(report, strings) +
-    renderImpactPrioritySection(report) +
+    renderDisabilityImpactChartSection(report, strings) +
+    renderImpactPrioritySection(report, strings.locale) +
     renderManualChecklistSection(report, strings) +
     renderPlainLanguageSection(report, strings) +
     `<script>${REPORT_INTERACTIVE_SCRIPT}</script>` +

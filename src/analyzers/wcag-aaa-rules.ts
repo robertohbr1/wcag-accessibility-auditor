@@ -16,6 +16,11 @@ import {
   computePortugueseFleschScore,
 } from './plain-language-lexicon';
 import { checkFocusAppearanceAaa } from './safety-and-preferences-rules';
+import {
+  checkAccessibleAuthEnhancedAaa,
+  checkProgrammaticPurposeAaa,
+  checkTimeoutDataLossWarningAaa,
+} from './wcag-aaa-cognitive-rules';
 
 const AAA_TARGET_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="switch"]';
@@ -361,5 +366,8 @@ export function analyzeWcagAaaRules(
     ...checkAbbreviationsAaa(doc, win, elements, issueCounter),
     ...checkReadingLevelAaa(win, elements, issueCounter),
     ...checkFocusAppearanceAaa(doc, win, elements, issueCounter),
+    ...checkTimeoutDataLossWarningAaa(win, elements, issueCounter),
+    ...checkProgrammaticPurposeAaa(doc, win, elements, issueCounter),
+    ...checkAccessibleAuthEnhancedAaa(doc, win, elements, issueCounter),
   ];
 }

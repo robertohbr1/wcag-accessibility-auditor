@@ -1,5 +1,6 @@
 import { preloadBackgroundImageSamples } from './analyzers/background-image-sampler';
 import { runCoreAccessibilityAudit } from './analyzers/core-audit-runner';
+import { formatDisabilityImpactBadgeText } from './analyzers/disability-impact-metadata';
 import { AUDITOR_HOST_ID, AuditReport, OverlayVisibilityState } from './types/audit';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 
@@ -92,7 +93,7 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
   const hdr = doc.createElement('div');
   hdr.className = 'lite-hdr';
   const title = doc.createElement('h2');
-  title.textContent = 'WCAG 2.2 + eMAG Lite v3.0';
+  title.textContent = 'WCAG 2.2 + eMAG Lite v5.0';
   const closeBtn = doc.createElement('button');
   closeBtn.className = 'lite-btn';
   closeBtn.type = 'button';
@@ -165,6 +166,14 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
       cardTitle.className = 'lite-title';
       cardTitle.textContent = issue.title;
 
+      const impactEl = doc.createElement('div');
+      impactEl.className = 'lite-meta';
+      if (issue.affectedDisabilities && issue.affectedDisabilities.length > 0) {
+        impactEl.textContent = issue.affectedDisabilities
+          .map((d) => formatDisabilityImpactBadgeText(d, 'pt-BR'))
+          .join(' · ');
+      }
+
       const rec = doc.createElement('div');
       rec.textContent = issue.recommendation;
 
@@ -172,7 +181,11 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
       sel.className = 'lite-sel';
       sel.textContent = issue.selector;
 
-      card.append(meta, cardTitle, rec, sel);
+      card.append(meta, cardTitle);
+      if (impactEl.textContent) {
+        card.appendChild(impactEl);
+      }
+      card.append(rec, sel);
       listEl.appendChild(card);
     }
   };

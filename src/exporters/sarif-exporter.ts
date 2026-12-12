@@ -1,7 +1,21 @@
-import { AuditIssue, AuditReport } from '../types/audit';
+import { formatDisabilityGroupLabel } from '../analyzers/disability-impact-metadata';
+import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
+import {
+  AssistiveTechnologyId,
+  AuditIssue,
+  AuditReport,
+  DisabilityGroupImpactEntry,
+} from '../types/audit';
 
 const SARIF_SCHEMA_URL =
   'https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json';
+
+interface SarifDisabilityEntry {
+  group: string;
+  label: string;
+  intensity: string;
+  en301549Clause: string;
+}
 
 interface SarifReportingDescriptor {
   id: string;
@@ -13,6 +27,10 @@ interface SarifReportingDescriptor {
     wcagCriterion: string;
     wcagLevel: string;
     category: string;
+    tags: string[];
+    affectedDisabilities: SarifDisabilityEntry[];
+    assistiveTechnologies: AssistiveTechnologyId[];
+    userImpactSummary: string;
   };
 }
 
@@ -40,7 +58,41 @@ interface SarifResultEntry {
     en301549Clause?: string;
     rgaaCriterion?: string;
     suggestedColorHex?: string;
+    affectedDisabilities: SarifDisabilityEntry[];
+    assistiveTechnologies: AssistiveTechnologyId[];
+    userImpactSummary: string;
   };
+}
+
+function buildSarifImpactPayload(issue: AuditIssue): {
+  disabilities: SarifDisabilityEntry[];
+  techs: AssistiveTechnologyId[];
+  summary: string;
+  tags: string[];
+} {
+  const fallback = resolveRuleUserImpact(issue.ruleId, issue.wcagCriterion, issue.category);
+  const rawEntries: DisabilityGroupImpactEntry[] =
+    issue.affectedDisabilities ?? fallback.affectedUsers;
+  const techs = issue.assistiveTechnologies ?? fallback.assistiveTechnologies;
+  const summary = issue.userImpactSummary ?? fallback.howItAffects;
+  const wcagCode = issue.wcagCriterion.match(/\b(\d+\.\d+\.\d+)\b/)?.[1];
+
+  const disabilities = rawEntries.map((entry) => ({
+    group: entry.group,
+    label: formatDisabilityGroupLabel(entry.group, 'pt-BR'),
+    intensity: entry.intensity,
+    en301549Clause: entry.en301549Clause,
+  }));
+
+  const tags = [
+    'accessibility',
+    `wcag-${issue.wcagLevel.toLowerCase()}`,
+    ...(wcagCode ? [`wcag-${wcagCode}`] : []),
+    ...rawEntries.map((e) => `en-301-549-${e.en301549Clause}`),
+    ...rawEntries.map((e) => `disability-${e.group}`),
+  ];
+
+  return { disabilities, techs, summary, tags: Array.from(new Set(tags)) };
 }
 
 function buildRuleDescriptors(issues: AuditIssue[]): SarifReportingDescriptor[] {
@@ -49,16 +101,21 @@ function buildRuleDescriptors(issues: AuditIssue[]): SarifReportingDescriptor[] 
     if (byRuleId.has(issue.ruleId)) {
       continue;
     }
+    const impact = buildSarifImpactPayload(issue);
     byRuleId.set(issue.ruleId, {
       id: issue.ruleId,
       name: issue.ruleId,
       shortDescription: { text: issue.title },
-      fullDescription: { text: issue.recommendation },
+      fullDescription: { text: `${issue.recommendation} (${impact.summary})` },
       ...(issue.wcagUrl ? { helpUri: issue.wcagUrl } : {}),
       properties: {
         wcagCriterion: issue.wcagCriterion,
         wcagLevel: issue.wcagLevel,
         category: issue.category,
+        tags: impact.tags,
+        affectedDisabilities: impact.disabilities,
+        assistiveTechnologies: impact.techs,
+        userImpactSummary: impact.summary,
       },
     });
   }
@@ -66,6 +123,7 @@ function buildRuleDescriptors(issues: AuditIssue[]): SarifReportingDescriptor[] 
 }
 
 function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEntry {
+  const impact = buildSarifImpactPayload(issue);
   return {
     ruleId: issue.ruleId,
     level: issue.severity === 'error' ? 'error' : 'warning',
@@ -94,6 +152,9 @@ function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEn
       ...(issue.en301549Clause ? { en301549Clause: issue.en301549Clause } : {}),
       ...(issue.rgaaCriterion ? { rgaaCriterion: issue.rgaaCriterion } : {}),
       ...(issue.suggestedColorHex ? { suggestedColorHex: issue.suggestedColorHex } : {}),
+      affectedDisabilities: impact.disabilities,
+      assistiveTechnologies: impact.techs,
+      userImpactSummary: impact.summary,
     },
   };
 }
@@ -101,7 +162,7 @@ function buildSarifResult(issue: AuditIssue, artifactUri: string): SarifResultEn
 /**
  * Serializa o relatório de acessibilidade no padrão SARIF 2.1.0 para integração com GitHub Code Scanning e Azure DevOps.
  */
-export function serializeReportToSarif(report: AuditReport, toolVersion = '3.0.0'): string {
+export function serializeReportToSarif(report: AuditReport, toolVersion = '5.0.0'): string {
   const artifactUri = report.url || 'index.html';
   const payload = {
     $schema: SARIF_SCHEMA_URL,

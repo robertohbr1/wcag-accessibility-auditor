@@ -13,6 +13,7 @@ import { calculateAccessibilityScore } from './audit-score';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
+import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { analyzeDocumentAndMediaRules } from './document-media-rules';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
@@ -20,6 +21,7 @@ import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
 import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
 import { analyzeSemanticStructureRules } from './semantic-structure-rules';
+import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
 import { analyzeWcagAaaRules } from './wcag-aaa-rules';
 import { analyzeWcag22AndInteractionRules } from './wcag22-interaction-rules';
 
@@ -46,12 +48,12 @@ function defaultLiteIssueEnricher(issue: AuditIssue): AuditIssue {
   const compliance = resolveComplianceReferences(issue.wcagCriterion, issue.ruleId);
   const en301549Clause = issue.en301549Clause ?? compliance.en301549Clause;
   const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
-  return {
+  return enrichIssueWithDisabilityImpact({
     ...issue,
     ...(emagRecommendation ? { emagRecommendation } : {}),
     ...(en301549Clause ? { en301549Clause } : {}),
     ...(rgaaCriterion ? { rgaaCriterion } : {}),
-  };
+  });
 }
 
 function buildCoreSummary(
@@ -158,6 +160,12 @@ export function runCoreAccessibilityAudit(
     auditableElements,
     sharedCounter,
   );
+  const timingSessionIssues = analyzeTimingAndSessionRules(
+    doc,
+    win,
+    auditableElements,
+    sharedCounter,
+  );
   const aaaIssues = analyzeWcagAaaRules(
     doc,
     win,
@@ -181,6 +189,7 @@ export function runCoreAccessibilityAudit(
     ...semanticStructureIssues,
     ...documentMediaIssues,
     ...safetyPreferenceIssues,
+    ...timingSessionIssues,
     ...aaaIssues,
     ...(extras?.extraIssues || []),
   ])

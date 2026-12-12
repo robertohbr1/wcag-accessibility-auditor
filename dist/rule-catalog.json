@@ -10,7 +10,36 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
     "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
     "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
-    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier",
+      "screen-reader",
+      "switch-control"
+    ],
+    "howItAffects": "Ao pressionar Tab, o cursor salta para partes inesperadas da tela, desorientando quem navega por teclado, lupa ou leitor de tela."
   },
   {
     "ruleId": "positive-tabindex",
@@ -23,7 +52,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
     "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
     "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
-    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control"
+    ],
+    "howItAffects": "A ordem de Tab deixa de seguir o layout natural, obrigando o usuário de teclado a percorrer a página em sequência confusa."
   },
   {
     "ruleId": "anchor-without-href",
@@ -36,7 +88,31 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
-    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "Links sem href não recebem foco via Tab e não são reconhecidos como links por leitores de tela nem acionadores."
   },
   {
     "ruleId": "interactive-role-not-focusable",
@@ -49,7 +125,31 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
-    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "O controle parece clicável na tela, mas não recebe foco do teclado e impede que pessoas sem mouse o ativem."
   },
   {
     "ruleId": "clickable-element-not-focusable",
@@ -62,7 +162,31 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
-    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "Um elemento genérico clicável ignora Tab, Enter e Espaço, bloqueando usuários de teclado, acionadores e leitores de tela."
   },
   {
     "ruleId": "bypass-blocks-missing",
@@ -75,7 +199,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
     "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
     "en301549Clause": "EN 301 549 9.2.4.1 Bypass blocks",
-    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères"
+    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control"
+    ],
+    "howItAffects": "Sem link de salto ou <main>, quem navega por teclado ou acionador precisa tabular por dezenas de itens de menu em cada página."
   },
   {
     "ruleId": "skip-link-broken-target",
@@ -88,7 +235,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
     "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
     "en301549Clause": "EN 301 549 9.2.4.1 Bypass blocks",
-    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères"
+    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Ao ativar \"Pular para o conteúdo\", o foco não se move para o conteúdo principal, deixando o usuário preso no topo."
   },
   {
     "ruleId": "duplicate-accesskey",
@@ -101,7 +265,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
-    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Atalhos repetidos disparam ações ambíguas ou conflitam com atalhos do navegador e do leitor de tela."
   },
   {
     "ruleId": "dialog-missing-label",
@@ -114,7 +295,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Ao abrir o modal, o leitor de tela anuncia apenas \"diálogo\" sem informar título ou finalidade da janela."
   },
   {
     "ruleId": "dialog-missing-modal-trap",
@@ -127,7 +325,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.2 No keyboard trap",
-    "rgaaCriterion": "RGAA 7.3 Absence de piège au clavier"
+    "rgaaCriterion": "RGAA 7.3 Absence de piège au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "O foco do Tab escapa para elementos atrás do modal aberto, confundindo quem usa teclado ou leitor de tela."
   },
   {
     "ruleId": "focus-outline-suppressed",
@@ -140,7 +360,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
     "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
     "en301549Clause": "EN 301 549 9.2.4.7 Focus visible",
-    "rgaaCriterion": "RGAA 10.7 Visibilité de la prise de focus"
+    "rgaaCriterion": "RGAA 10.7 Visibilité de la prise de focus",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier",
+      "switch-control"
+    ],
+    "howItAffects": "Sem indicador visual de foco, quem usa apenas teclado ou lupa não consegue enxergar qual botão ou link está selecionado."
   },
   {
     "ruleId": "focus-indicator-low-contrast",
@@ -153,7 +396,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
-    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.3"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "O contorno de foco tem contraste fraco frente ao fundo e desaparece para pessoas com baixa visão ou em telas com brilho alto."
   },
   {
     "ruleId": "focus-obscured-by-fixed",
@@ -166,7 +432,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
     "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
     "en301549Clause": "EN 301 549 9.2.4.11 Focus not obscured (WCAG 2.2)",
-    "rgaaCriterion": "RGAA 10.7+ Focus non masqué (WCAG 2.2)"
+    "rgaaCriterion": "RGAA 10.7+ Focus non masqué (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Barras fixas cobrem o elemento focado, impedindo que usuários de teclado e lupa vejam o botão ou campo que vão acionar."
   },
   {
     "ruleId": "target-size-minimum",
@@ -179,7 +467,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.5.8 Target size (minimum - WCAG 2.2)",
-    "rgaaCriterion": "RGAA 13.13 Taille minimale de cible (WCAG 2.2)"
+    "rgaaCriterion": "RGAA 13.13 Taille minimale de cible (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Botões menores que 24×24px causam cliques acidentais em pessoas com tremor motor, destreza reduzida ou em telas sensíveis ao toque."
   },
   {
     "ruleId": "animation-ignores-reduced-motion",
@@ -192,7 +502,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html",
     "emagRecommendation": "2.7 Assegurar o controle do usuário sobre alterações temporais do conteúdo",
     "en301549Clause": "EN 301 549 9.2.2.2 Pause, stop, hide",
-    "rgaaCriterion": "RGAA 13.8 Contenu en mouvement contrôlable"
+    "rgaaCriterion": "RGAA 13.8 Contenu en mouvement contrôlable",
+    "affectedUsers": [
+      {
+        "group": "photosensitive-vestibular",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.9"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reduced-motion-os",
+      "reading-assistant"
+    ],
+    "howItAffects": "Animações contínuas ignoram a preferência do sistema por movimento reduzido, podendo causar tontura, enjoo e distração severa."
   },
   {
     "ruleId": "dragging-without-alternative",
@@ -205,7 +532,36 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.5.7 Dragging movements (WCAG 2.2)",
-    "rgaaCriterion": "RGAA 13.11+ Alternative au glisser-déposer"
+    "rgaaCriterion": "RGAA 13.11+ Alternative au glisser-déposer",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "switch-control",
+      "voice-control",
+      "screen-reader"
+    ],
+    "howItAffects": "Ações que exigem arrastar e soltar bloqueiam quem usa teclado, controle por voz, acionador ou tem dificuldade em manter pressão contínua."
   },
   {
     "ruleId": "hover-focus-content-not-dismissible",
@@ -218,7 +574,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.1.4.13 Content on hover or focus",
-    "rgaaCriterion": "RGAA 10.13 Contenus au survol ou au focus"
+    "rgaaCriterion": "RGAA 10.13 Contenus au survol ou au focus",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier",
+      "screen-reader"
+    ],
+    "howItAffects": "Tooltips ou menus que só abrem com mouse (:hover) ficam inacessíveis via teclado e podem tampar conteúdo sob a lupa."
   },
   {
     "ruleId": "pointer-gesture-without-alternative",
@@ -231,7 +610,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.5.1 Pointer gestures",
-    "rgaaCriterion": "RGAA 13.11 Gestes complexes avec alternative"
+    "rgaaCriterion": "RGAA 13.11 Gestes complexes avec alternative",
+    "affectedUsers": [
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "keyboard-only",
+      "voice-control"
+    ],
+    "howItAffects": "Gestos de deslize ou pinça sem botões simples impedem o uso por pessoas com tremor, próteses ou ponteiros adaptados."
   },
   {
     "ruleId": "pointer-down-event-cancellation",
@@ -244,7 +646,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.5.2 Pointer cancellation",
-    "rgaaCriterion": "RGAA 13.12 Annulation au relâchement du pointeur"
+    "rgaaCriterion": "RGAA 13.12 Annulation au relâchement du pointeur",
+    "affectedUsers": [
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Ações disparadas ao tocar (mousedown/touchstart) impedem cancelar um toque acidental antes de soltar o dedo ou botão."
   },
   {
     "ruleId": "unexpected-context-change-on-focus-or-input",
@@ -257,7 +681,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/on-focus.html",
     "emagRecommendation": "6.4 Não provocar automaticamente alteração no contexto",
     "en301549Clause": "EN 301 549 9.3.2.1 On focus",
-    "rgaaCriterion": "RGAA 7.4 Changement de contexte à la prise de focus"
+    "rgaaCriterion": "RGAA 7.4 Changement de contexte à la prise de focus",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Redirecionar ou enviar o formulário ao mover as setas ou focar um campo pega o usuário de surpresa antes de concluir sua escolha."
   },
   {
     "ruleId": "color-contrast-minimum",
@@ -270,7 +716,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
-    "rgaaCriterion": "RGAA 3.2 Contraste des textes"
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Texto com pouco contraste fica ilegível para pessoas com baixa visão, daltonismo, presbiopia ou em ambientes muito iluminados."
   },
   {
     "ruleId": "color-contrast-placeholder",
@@ -283,7 +751,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
-    "rgaaCriterion": "RGAA 3.2 Contraste des textes"
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Placeholders claros demais somem para quem tem baixa visão, escondendo dicas de preenchimento do campo."
   },
   {
     "ruleId": "color-contrast-image-manual",
@@ -296,7 +786,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
-    "rgaaCriterion": "RGAA 3.2 Contraste des textes"
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.3"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Texto sobre fotografia ou imagem externa pode se misturar ao fundo e ficar ilegível sem camada de contraste."
   },
   {
     "ruleId": "link-color-distinction",
@@ -309,7 +816,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
     "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos",
     "en301549Clause": "EN 301 549 9.1.4.1 Use of colour",
-    "rgaaCriterion": "RGAA 3.1 Information par la couleur"
+    "rgaaCriterion": "RGAA 3.1 Information par la couleur",
+    "affectedUsers": [
+      {
+        "group": "color-blind",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "high-contrast-mode",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Links diferenciados só pela cor sem sublinhado ficam invisíveis no meio do parágrafo para pessoas com daltonismo ou acromatopsia."
   },
   {
     "ruleId": "non-text-contrast-border",
@@ -322,7 +846,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
-    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Bordas de campos muito claras impedem identificar onde clicar ou digitar em formulários para quem tem visão limitada."
   },
   {
     "ruleId": "non-text-contrast-icon",
@@ -335,7 +881,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
-    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.3"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Ícones funcionais com contraste abaixo de 3:1 desaparecem para pessoas com baixa visão ou daltonismo."
   },
   {
     "ruleId": "reflow-horizontal-overflow",
@@ -348,7 +911,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
     "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
     "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
-    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal"
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Com zoom de 400% ou tela de 320px, a página exige rolar horizontalmente a cada linha, tornando a leitura exaustiva."
   },
   {
     "ruleId": "text-overflow-clipped",
@@ -361,7 +946,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
     "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
     "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
-    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères"
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Ao aumentar o espaçamento ou tamanho da fonte, palavras são cortadas e desaparecem dentro de caixas com altura fixa."
   },
   {
     "ruleId": "orientation-lock-detected",
@@ -374,7 +976,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/orientation.html",
     "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
     "en301549Clause": "EN 301 549 9.1.3.4 Orientation",
-    "rgaaCriterion": "RGAA 13.9 Orientation portrait et paysage"
+    "rgaaCriterion": "RGAA 13.9 Orientation portrait et paysage",
+    "affectedUsers": [
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Travar a tela em retrato ou paisagem impede o uso por pessoas cujo tablet ou celular está fixado em apenas uma posição."
   },
   {
     "ruleId": "image-of-text-suspect",
@@ -387,7 +1011,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.4.5 Images of text",
-    "rgaaCriterion": "RGAA 1.8 Image de texte"
+    "rgaaCriterion": "RGAA 1.8 Image de texte",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "screen-reader",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Texto dentro de imagem pixeliza ao ampliar na lupa e não se adapta a fontes de dislexia nem ao modo Alto Contraste."
   },
   {
     "ruleId": "document-title-missing",
@@ -400,7 +1047,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
     "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página",
     "en301549Clause": "EN 301 549 9.2.4.2 Page titled",
-    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent"
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Ao abrir ou alternar abas do navegador, o leitor de tela anuncia apenas a URL em vez de identificar a página."
   },
   {
     "ruleId": "html-lang-missing",
@@ -413,7 +1077,25 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
     "emagRecommendation": "3.1 Identificar o idioma principal da página",
     "en301549Clause": "EN 301 549 9.3.1.1 Language of page",
-    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie"
+    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem <html lang>, o sintetizador de voz lê português com sotaque em inglês ou outro idioma, tornando a fala incompreensível."
   },
   {
     "ruleId": "duplicate-accessibility-id",
@@ -426,7 +1108,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "IDs repetidos quebram vínculos de <label> e aria-labelledby, fazendo o leitor de tela anunciar o rótulo errado."
   },
   {
     "ruleId": "focusable-aria-hidden",
@@ -439,7 +1138,25 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "keyboard-only"
+    ],
+    "howItAffects": "O Tab para em um botão invisível para o leitor de tela, criando um \"elemento fantasma\" silencioso na navegação."
   },
   {
     "ruleId": "img-alt-missing",
@@ -452,7 +1169,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Quem usa NVDA, JAWS ou VoiceOver ouve o nome do arquivo ou nada, perdendo totalmente o conteúdo da imagem."
   },
   {
     "ruleId": "img-alt-quality-suspect",
@@ -465,7 +1204,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Textos alternativos como \"IMG_001.jpg\" ou \"imagem\" não comunicam a informação visual ao usuário de leitor de tela."
   },
   {
     "ruleId": "role-img-name-missing",
@@ -478,7 +1234,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Gráficos ou SVGs marcados como imagem sem aria-label são anunciados como \"gráfico\" vazio sem descrição."
   },
   {
     "ruleId": "link-name-missing",
@@ -491,7 +1259,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
     "emagRecommendation": "3.5 Descrever links clara e sucintamente",
     "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
-    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "voice-control"
+    ],
+    "howItAffects": "Links só com ícone sem texto acessível são lidos apenas como \"link\", sem indicar para onde levam nem permitir comando de voz."
   },
   {
     "ruleId": "link-generic-text",
@@ -504,7 +1295,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
     "emagRecommendation": "3.5 Descrever links clara e sucintamente",
     "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
-    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Ao listar os links da página no leitor de tela ou ditar um link por voz, vários \"Clique aqui\" não distinguem os destinos."
   },
   {
     "ruleId": "link-same-text-different-href",
@@ -517,7 +1330,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
     "emagRecommendation": "3.5 Descrever links clara e sucintamente",
     "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
-    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Links com texto idêntico para destinos diferentes confundem quem navega pela lista de links ou escolhe comandos de voz."
   },
   {
     "ruleId": "link-new-window-without-warning",
@@ -530,7 +1365,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
     "emagRecommendation": "1.9 Não abrir novas instâncias sem a solicitação do usuário",
     "en301549Clause": "EN 301 549 9.3.2.5 Change on request",
-    "rgaaCriterion": "RGAA 13.2 Ouverture de nouvelle fenêtre annoncée"
+    "rgaaCriterion": "RGAA 13.2 Ouverture de nouvelle fenêtre annoncée",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Abrir nova aba sem aviso quebra o botão Voltar do navegador e desorienta usuários de leitor de tela, lupa e cognitivo."
   },
   {
     "ruleId": "heading-empty",
@@ -543,7 +1400,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 Hiérarchie de titres"
+    "rgaaCriterion": "RGAA 9.1 Hiérarchie de titres",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Cabeçalhos vazios poluem a lista de títulos no leitor de tela com paradas mudas que não levam a nenhuma seção."
   },
   {
     "ruleId": "heading-order-skip",
@@ -556,7 +1430,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 Hiérarchie de titres"
+    "rgaaCriterion": "RGAA 9.1 Hiérarchie de titres",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Pular de h1 para h3 quebra a árvore hierárquica usada por leitores de tela para entender a estrutura e navegar por seções."
   },
   {
     "ruleId": "heading-or-label-not-descriptive",
@@ -569,7 +1460,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html",
     "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
     "en301549Clause": "EN 301 549 9.2.4.6 Headings and labels",
-    "rgaaCriterion": "RGAA 9.1 / 11.2 Titres et étiquettes pertinents"
+    "rgaaCriterion": "RGAA 9.1 / 11.2 Titres et étiquettes pertinents",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant",
+      "voice-control"
+    ],
+    "howItAffects": "Títulos ou rótulos genéricos/repetidos dificultam entender qual seção ou campo deve ser preenchido."
   },
   {
     "ruleId": "form-control-label-missing",
@@ -582,7 +1496,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "voice-control"
+    ],
+    "howItAffects": "Quem usa leitor de tela ouve apenas \"caixa de edição\" sem saber que dado digitar, e quem usa voz não consegue focar o campo pelo nome."
   },
   {
     "ruleId": "button-name-missing",
@@ -595,7 +1532,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "voice-control"
+    ],
+    "howItAffects": "Quem usa leitor de tela ouve apenas \"botão\" sem saber o que ele faz, e quem usa controle por voz não consegue acioná-lo pelo nome."
   },
   {
     "ruleId": "table-missing-headers",
@@ -608,7 +1568,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "3.9 Em tabelas, utilizar títulos e resumos de forma apropriada",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 5.6 / 5.7 En-têtes de tableau de données"
+    "rgaaCriterion": "RGAA 5.6 / 5.7 En-têtes de tableau de données",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem células <th>, o leitor de tela lê valores soltos na tabela sem anunciar a qual coluna ou linha cada dado pertence."
   },
   {
     "ruleId": "table-complex-missing-scope",
@@ -621,7 +1598,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "3.10 Associar as células de dados às células de cabeçalho",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 5.7 Association cellules et en-têtes"
+    "rgaaCriterion": "RGAA 5.7 Association cellules et en-têtes",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Em tabelas com múltiplos cabeçalhos, a falta de scope/headers impede associar corretamente cada célula ao seu cabeçalho."
   },
   {
     "ruleId": "layout-table-semantic-conflict",
@@ -634,7 +1628,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.6 Não utilizar tabelas para diagramação",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 5.8 Tableau de mise en forme"
+    "rgaaCriterion": "RGAA 5.8 Tableau de mise en forme",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Tabelas usadas só para layout são anunciadas com contagem de linhas e colunas, poluindo a leitura linear."
   },
   {
     "ruleId": "list-invalid-children",
@@ -647,7 +1653,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.3 Liste structurée correctement"
+    "rgaaCriterion": "RGAA 9.3 Liste structurée correctement",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Elementos fora de <li> quebram a contagem de itens anunciada por leitores de tela em listas."
   },
   {
     "ruleId": "fake-list-detected",
@@ -660,7 +1678,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.3 Liste structurée"
+    "rgaaCriterion": "RGAA 9.3 Liste structurée",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Listas feitas com traços ou bolinhas em parágrafos não permitem atalhos de navegação por lista nem anunciam quantos itens existem."
   },
   {
     "ruleId": "fake-heading-detected",
@@ -673,7 +1708,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Textos grandes e em negrito sem <h2>–<h6> impedem que usuários de leitor de tela saltem rapidamente entre seções pela tecla H."
   },
   {
     "ruleId": "broken-aria-reference",
@@ -686,7 +1738,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Atributos aria-labelledby/aria-describedby apontam para um ID inexistente, deixando o controle ou erro sem descrição."
   },
   {
     "ruleId": "invalid-aria-role",
@@ -699,7 +1768,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Papel ARIA inválido impede o leitor de tela e ferramentas de comando de voz de reconhecerem o tipo do componente."
   },
   {
     "ruleId": "invalid-aria-attribute",
@@ -712,7 +1798,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Atributos aria-* desconhecidos são ignorados pelos leitores de tela, omitindo estados importantes."
   },
   {
     "ruleId": "invalid-aria-attribute-value",
@@ -725,7 +1823,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Valores inválidos (como \"sim\" em vez de \"true\") fazem tecnologias assistivas descartarem o estado do controle."
   },
   {
     "ruleId": "aria-required-attr-missing",
@@ -738,7 +1848,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem atributos obrigatórios como aria-checked ou aria-valuenow, o leitor não anuncia se o componente está marcado ou seu valor."
   },
   {
     "ruleId": "aria-required-parent-missing",
@@ -751,7 +1878,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Papéis filhos soltos fora do container pai (ex.: tab fora de tablist) quebram a navegação estruturada do leitor de tela."
   },
   {
     "ruleId": "nested-interactive-control",
@@ -764,7 +1903,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Colocar um botão dentro de outro ou dentro de um link causa duplo disparo de ações e confusão no anúncio do leitor de tela."
   },
   {
     "ruleId": "label-in-name-mismatch",
@@ -777,7 +1939,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html",
     "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
     "en301549Clause": "EN 301 549 9.2.5.3 Label in name",
-    "rgaaCriterion": "RGAA 11.1+ Étiquette visible dans le nom accessible"
+    "rgaaCriterion": "RGAA 11.1+ Étiquette visible dans le nom accessible",
+    "affectedUsers": [
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "voice-control",
+      "screen-reader"
+    ],
+    "howItAffects": "Quem usa controle por voz diz o texto visível na tela (ex.: \"Salvar\"), mas o comando falha porque o aria-label diz outra palavra."
   },
   {
     "ruleId": "decorative-svg-missing-aria-hidden",
@@ -790,7 +1969,18 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader"
+    ],
+    "howItAffects": "Leitores de tela param em SVGs decorativos ou leem códigos internos sem significado útil."
   },
   {
     "ruleId": "icon-font-missing-aria-hidden",
@@ -803,7 +1993,18 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader"
+    ],
+    "howItAffects": "Ícones de fonte decorativos podem ser lidos como caracteres privados estranhos ou glifos sem sentido."
   },
   {
     "ruleId": "decorative-separator-missing-aria-hidden",
@@ -816,7 +2017,18 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader"
+    ],
+    "howItAffects": "Separadores visuais como \"/\", \"|\" ou \"•\" interrompem a leitura contínua de breadcrumbs e menus com pausas repetitivas."
   },
   {
     "ruleId": "redundant-title-attribute",
@@ -829,7 +2041,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "O leitor de tela lê o mesmo rótulo duas vezes seguidas e tooltips nativos podem obstruir texto ampliado na lupa."
   },
   {
     "ruleId": "viewport-zoom-disabled",
@@ -842,7 +2071,28 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
     "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
     "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
-    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères"
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier"
+    ],
+    "howItAffects": "Bloquear o gesto de pinça no celular impede que pessoas com baixa visão ampliem o texto para conseguir ler."
   },
   {
     "ruleId": "iframe-title-missing",
@@ -855,7 +2105,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "2.2 Garantir que os objetos programados sejam acessíveis",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Ao navegar por quadros/frames, o leitor de tela anuncia apenas \"frame\" ou a URL técnica sem explicar o conteúdo embutido."
   },
   {
     "ruleId": "media-captions-missing",
@@ -868,7 +2135,28 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-only-and-video-only-prerecorded.html",
     "emagRecommendation": "5.2 Fornecer alternativa para áudio",
     "en301549Clause": "EN 301 549 9.1.2.1 Audio-only and video-only",
-    "rgaaCriterion": "RGAA 4.1 Média temporel (transcription)"
+    "rgaaCriterion": "RGAA 4.1 Média temporel (transcription)",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.5"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Pessoas surdas ou com deficiência auditiva ficam totalmente impedidas de compreender falas e sons importantes do vídeo ou áudio."
   },
   {
     "ruleId": "media-autoplay-without-control",
@@ -881,7 +2169,34 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html",
     "emagRecommendation": "5.4 Fornecer controle de áudio para som",
     "en301549Clause": "EN 301 549 9.1.4.2 Audio control",
-    "rgaaCriterion": "RGAA 4.10 Son déclenché automatiquement"
+    "rgaaCriterion": "RGAA 4.10 Son déclenché automatiquement",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.5"
+      },
+      {
+        "group": "privacy-assistive",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.11"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "captions-transcript"
+    ],
+    "howItAffects": "Áudio que toca sozinho fala por cima do leitor de tela (impedindo ouvir a navegação), distrai o foco cognitivo e expõe som em público."
   },
   {
     "ruleId": "meta-refresh-or-obsolete-motion",
@@ -894,7 +2209,35 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html",
     "emagRecommendation": "2.3 Não criar páginas com atualização automática periódica",
     "en301549Clause": "EN 301 549 9.2.2.1 Timing adjustable",
-    "rgaaCriterion": "RGAA 13.1 Limite de temps contrôlable"
+    "rgaaCriterion": "RGAA 13.1 Limite de temps contrôlable",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "photosensitive-vestibular",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.9"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier",
+      "reduced-motion-os"
+    ],
+    "howItAffects": "Recarregar a página sozinha ou usar texto piscante tira o usuário do ponto de leitura sem aviso."
   },
   {
     "ruleId": "radio-checkbox-group-missing-fieldset",
@@ -907,7 +2250,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "6.7 Agrupar campos de formulário",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Ao navegar entre opções de rádio ou checkbox, o leitor de tela lê \"Sim\" ou \"Não\" sem repetir a pergunta principal do grupo."
   },
   {
     "ruleId": "aria-invalid-missing-error-message",
@@ -920,7 +2280,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
     "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
     "en301549Clause": "EN 301 549 9.3.3.1 Error identification",
-    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées"
+    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "O leitor anuncia que o campo está inválido, mas não lê o motivo do erro nem como corrigi-lo."
   },
   {
     "ruleId": "form-error-suggestion-missing",
@@ -933,7 +2310,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
     "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
     "en301549Clause": "EN 301 549 9.3.3.3 Error suggestion",
-    "rgaaCriterion": "RGAA 11.11 Suggestion de correction d’erreur"
+    "rgaaCriterion": "RGAA 11.11 Suggestion de correction d’erreur",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Mensagens vagas como \"Campo inválido\" não explicam o formato aceito, aumentando erros repetidos e frustração."
   },
   {
     "ruleId": "destructive-action-missing-confirmation",
@@ -946,7 +2340,35 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
     "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
     "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
-    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques"
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "switch-control",
+      "screen-reader"
+    ],
+    "howItAffects": "Um clique ou Enter acidental por tremor motor ou leitura apressada pode excluir dados ou finalizar pagamentos irreversivelmente."
   },
   {
     "ruleId": "input-autocomplete-missing",
@@ -959,7 +2381,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html",
     "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
     "en301549Clause": "EN 301 549 9.1.3.5 Identify input purpose",
-    "rgaaCriterion": "RGAA 11.13 Finalité de saisie (autocomplete)"
+    "rgaaCriterion": "RGAA 11.13 Finalité de saisie (autocomplete)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "keyboard-only"
+    ],
+    "howItAffects": "Impede preenchimento automático do navegador e ícones cognitivos de propósito, exigindo digitar tudo manualmente."
   },
   {
     "ruleId": "auth-paste-blocked-or-no-autocomplete",
@@ -972,7 +2416,35 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html",
     "emagRecommendation": "6.8 Fornecer estratégias de segurança específicas (CAPTCHA acessível)",
     "en301549Clause": "EN 301 549 9.3.3.8 Accessible authentication (WCAG 2.2)",
-    "rgaaCriterion": "RGAA 11.15+ Authentification accessible (WCAG 2.2)"
+    "rgaaCriterion": "RGAA 11.15+ Authentification accessible (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "privacy-assistive",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.11"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Bloquear colagem ou autocomplete impede uso de gerenciadores de senhas e CAPTCHAs visuais bloqueiam quem não enxerga ou tem dislexia."
   },
   {
     "ruleId": "redundant-entry-duplicate-field",
@@ -985,7 +2457,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html",
     "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
     "en301549Clause": "EN 301 549 9.3.3.7 Redundant entry (WCAG 2.2)",
-    "rgaaCriterion": "RGAA 11.14+ Saisie redondante évitée (WCAG 2.2)"
+    "rgaaCriterion": "RGAA 11.14+ Saisie redondante évitée (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Pedir o mesmo dado duas vezes na mesma jornada multiplica a fadiga motora, de memória e o risco de erro."
   },
   {
     "ruleId": "consistent-help-missing-contact",
@@ -998,7 +2492,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html",
     "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
     "en301549Clause": "EN 301 549 9.3.2.6 Consistent help (WCAG 2.2)",
-    "rgaaCriterion": "RGAA 12.11 Aide cohérente (WCAG 2.2)"
+    "rgaaCriterion": "RGAA 12.11 Aide cohérente (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Sem link consistente de ajuda ou suporte, pessoas com dificuldades cognitivas não sabem onde buscar auxílio quando travam."
   },
   {
     "ruleId": "status-message-missing-live-region",
@@ -1011,7 +2522,25 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
     "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
     "en301549Clause": "EN 301 549 9.4.1.3 Status messages",
-    "rgaaCriterion": "RGAA 7.5 Messages de statut restitués"
+    "rgaaCriterion": "RGAA 7.5 Messages de statut restitués",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Avisos dinâmicos (\"Salvo com sucesso\", \"Erro\") aparecem na tela sem que o leitor de tela os anuncie automaticamente."
   },
   {
     "ruleId": "inline-lang-invalid",
@@ -1024,7 +2553,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html",
     "emagRecommendation": "3.2 Informar mudança de idioma no conteúdo",
     "en301549Clause": "EN 301 549 9.3.1.2 Language of parts",
-    "rgaaCriterion": "RGAA 8.7 Changement de langue signalé"
+    "rgaaCriterion": "RGAA 8.7 Changement de langue signalé",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Idioma inválido em um trecho impede a troca de pronúncia ou tabela Braille do leitor de tela."
   },
   {
     "ruleId": "multiple-main-landmarks",
@@ -1037,7 +2583,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.8 Dividir as áreas de informação",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 12.6 Zone principale unique"
+    "rgaaCriterion": "RGAA 12.6 Zone principale unique",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Múltiplas regiões <main> confundem o atalho de ir direto ao conteúdo principal em leitores de tela."
   },
   {
     "ruleId": "duplicate-landmark-missing-label",
@@ -1050,7 +2613,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.8 Dividir as áreas de informação",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 12.6 Zones de repère distinctes"
+    "rgaaCriterion": "RGAA 12.6 Zones de repère distinctes",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Menus <nav> ou <aside> repetidos sem aria-label distinto aparecem idênticos na lista de regiões do leitor de tela."
   },
   {
     "ruleId": "page-missing-h1",
@@ -1063,7 +2638,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 Titre principal H1"
+    "rgaaCriterion": "RGAA 9.1 Titre principal H1",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem <h1>, quem navega por cabeçalhos não identifica de imediato o assunto principal ao abrir a página."
   },
   {
     "ruleId": "plain-language-complex-text",
@@ -1076,7 +2668,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
     "emagRecommendation": "3.12 Disponibilizar uma explicação para siglas, abreviaturas e palavras incomuns",
     "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
-    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Juridiquês, siglas e frases longas dificultam a compreensão para pessoas com dislexia, deficiência intelectual, TDAH ou surdos sinalizantes de Libras."
   },
   {
     "ruleId": "gender-neutral-language",
@@ -1089,7 +2703,18 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
     "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
     "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
-    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant"
+    ],
+    "howItAffects": "Linguagem mais inclusiva e clara evita ambiguidade e torna a comunicação pública mais acolhedora e compreensível."
   },
   {
     "ruleId": "ambiguous-text-clarity",
@@ -1102,7 +2727,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
     "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
     "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
-    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Duplas negações e prazos vagos geram dúvidas e erros para pessoas com deficiência cognitiva, TDAH ou ansiedade."
   },
   {
     "ruleId": "sensory-characteristics-instruction",
@@ -1115,7 +2757,34 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/sensory-characteristics.html",
     "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos",
     "en301549Clause": "EN 301 549 9.1.3.3 Sensory characteristics",
-    "rgaaCriterion": "RGAA 10.9 Information par forme/taille/position"
+    "rgaaCriterion": "RGAA 10.9 Information par forme/taille/position",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Instruções como \"clique no botão verde à direita\" não fazem sentido para quem é cego, daltônico ou usa zoom ampliado."
   },
   {
     "ruleId": "contrast-enhanced-aaa",
@@ -1128,7 +2797,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html",
     "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
     "en301549Clause": "EN 301 549 9.1.4.6 Contrast (enhanced - AAA)",
-    "rgaaCriterion": "RGAA 3.2+ Contraste renforcé (AAA)"
+    "rgaaCriterion": "RGAA 3.2+ Contraste renforcé (AAA)",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.3"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Contraste entre 4.5:1 e 7.0:1 ainda pode cansar ou dificultar a leitura para pessoas com baixa visão acentuada."
   },
   {
     "ruleId": "target-size-enhanced-aaa",
@@ -1141,7 +2827,28 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.5.5 Target size (enhanced - AAA)",
-    "rgaaCriterion": "RGAA 13.13+ Taille de cible 44px (AAA)"
+    "rgaaCriterion": "RGAA 13.13+ Taille de cible 44px (AAA)",
+    "affectedUsers": [
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control"
+    ],
+    "howItAffects": "Alvos menores que 44×44px aumentam o esforço motor e erros de toque em pessoas com tremor severo ou baixa destreza."
   },
   {
     "ruleId": "section-headings-missing-aaa",
@@ -1154,7 +2861,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/section-headings.html",
     "emagRecommendation": "1.3 Utilizar corretamente os níveis de cabeçalho",
     "en301549Clause": "EN 301 549 9.2.4.10 Section headings (AAA)",
-    "rgaaCriterion": "RGAA 9.1+ Titres de section (AAA)"
+    "rgaaCriterion": "RGAA 9.1+ Titres de section (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Textos extensos sem subtítulos dificultam a leitura escaneada e a navegação rápida por cabeçalhos no leitor de tela."
   },
   {
     "ruleId": "abbreviation-expansion-missing-aaa",
@@ -1167,7 +2891,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/abbreviations.html",
     "emagRecommendation": "3.12 Disponibilizar uma explicação para siglas, abreviaturas e palavras incomuns",
     "en301549Clause": "EN 301 549 9.3.1.4 Abbreviations (AAA)",
-    "rgaaCriterion": "RGAA 13.6+ Sigles et abréviations (AAA)"
+    "rgaaCriterion": "RGAA 13.6+ Sigles et abréviations (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.4"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Siglas sem significado por extenso impedem entender termos técnicos e podem ser soletradas de forma confusa pelo leitor de tela."
   },
   {
     "ruleId": "reading-level-complex-aaa",
@@ -1180,7 +2926,23 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
     "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
     "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
-    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)"
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.4"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant"
+    ],
+    "howItAffects": "Textos muito densos ou acadêmicos sem resumo dificultam a autonomia de leitores com dislexia, deficiência cognitiva ou escolaridade básica."
   },
   {
     "ruleId": "linked-document-missing-format-notice",
@@ -1193,7 +2955,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
-    "rgaaCriterion": "RGAA 13.3 Document bureautique en téléchargement"
+    "rgaaCriterion": "RGAA 13.3 Document bureautique en téléchargement",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "O usuário abre um PDF ou documento externo de surpresa sem saber o formato nem ter alternativa acessível avisada."
   },
   {
     "ruleId": "media-audio-description-missing",
@@ -1206,7 +2990,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-description-or-media-alternative-prerecorded.html",
     "emagRecommendation": "5.3 Oferecer audiodescrição para vídeo pré-gravado",
     "en301549Clause": "EN 301 549 9.1.2.3 Audio description or media alternative",
-    "rgaaCriterion": "RGAA 4.5 Audiodescription"
+    "rgaaCriterion": "RGAA 4.5 Audiodescription",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Pessoas cegas perdem informações visuais cruciais do vídeo (ações silenciosas, textos na tela, gráficos) sem audiodescrição."
   },
   {
     "ruleId": "media-track-invalid-or-empty",
@@ -1219,7 +3015,23 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
     "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
     "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
-    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés"
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.5"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Faixas <track> quebradas impedem o carregamento das legendas, deixando pessoas surdas sem acesso ao áudio."
   },
   {
     "ruleId": "media-autoplay-extended-or-embed",
@@ -1232,7 +3044,34 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/audio-control.html",
     "emagRecommendation": "5.4 Fornecer controle de áudio para som",
     "en301549Clause": "EN 301 549 9.1.4.2 Audio control",
-    "rgaaCriterion": "RGAA 4.10 Son déclenché automatiquement"
+    "rgaaCriterion": "RGAA 4.10 Son déclenché automatiquement",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.5"
+      },
+      {
+        "group": "privacy-assistive",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.11"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "captions-transcript"
+    ],
+    "howItAffects": "Players incorporados tocando som automaticamente abafam a voz do leitor de tela e quebram a concentração."
   },
   {
     "ruleId": "form-required-indicator-missing",
@@ -1245,7 +3084,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
     "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
     "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
-    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie"
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Divergência entre o asterisco visual e o atributo required faz o usuário descobrir só após enviar que o campo era obrigatório."
   },
   {
     "ruleId": "form-error-not-announced-live",
@@ -1258,7 +3119,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
     "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
     "en301549Clause": "EN 301 549 9.3.3.1 Error identification",
-    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées"
+    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Erros exibidos dinamicamente sem aria-live/role=\"alert\" passam despercebidos por quem não enxerga a mudança visual."
   },
   {
     "ruleId": "pdf-untagged-structure",
@@ -1271,7 +3149,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.1.3.1 Info and relationships (Non-web docs)",
-    "rgaaCriterion": "RGAA 13.3 Document PDF balisé (PDF/UA)"
+    "rgaaCriterion": "RGAA 13.3 Document PDF balisé (PDF/UA)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem estrutura de tags, o leitor de tela lê o PDF fora de ordem, mistura colunas ou não identifica títulos, listas e tabelas."
   },
   {
     "ruleId": "pdf-lang-missing",
@@ -1284,7 +3184,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
     "emagRecommendation": "3.1 Identificar o idioma principal da página",
     "en301549Clause": "EN 301 549 10.3.1.1 Language of document (Non-web docs)",
-    "rgaaCriterion": "RGAA 13.3 / 8.3 Langue du document PDF"
+    "rgaaCriterion": "RGAA 13.3 / 8.3 Langue du document PDF",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem idioma declarado no PDF, o leitor de tela aplica pronúncia e tabela Braille erradas em todo o documento."
   },
   {
     "ruleId": "pdf-title-missing",
@@ -1297,7 +3214,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
     "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página",
     "en301549Clause": "EN 301 549 10.2.4.2 Document titled (Non-web docs)",
-    "rgaaCriterion": "RGAA 13.3 / 8.5 Titre du document PDF"
+    "rgaaCriterion": "RGAA 13.3 / 8.5 Titre du document PDF",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "O leitor anuncia o nome técnico do arquivo (ex.: doc_final_v2.pdf) na janela em vez do título legível do documento."
   },
   {
     "ruleId": "pdf-ua-identifier-missing",
@@ -1310,7 +3244,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.4.1.2 PDF/UA conformance",
-    "rgaaCriterion": "RGAA 13.3 Identifiant PDF/UA"
+    "rgaaCriterion": "RGAA 13.3 Identifiant PDF/UA",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Ferramentas assistivas e validadores não recebem confirmação formal de que o PDF segue o padrão acessível PDF/UA."
   },
   {
     "ruleId": "pdf-figure-alt-missing",
@@ -1323,7 +3269,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 10.1.1.1 Non-text content (Non-web docs)",
-    "rgaaCriterion": "RGAA 13.3 / 1.1 Alternative aux figures PDF"
+    "rgaaCriterion": "RGAA 13.3 / 1.1 Alternative aux figures PDF",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Gráficos, fotos e diagramas no PDF são ignorados ou lidos como \"figura vazia\" sem descrição alternativa."
   },
   {
     "ruleId": "pdf-scanned-no-text-layer",
@@ -1336,7 +3299,31 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.1.4.5 Images of text (Non-web docs)",
-    "rgaaCriterion": "RGAA 13.3 PDF numérisé sans couche texte"
+    "rgaaCriterion": "RGAA 13.3 PDF numérisé sans couche texte",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Um PDF composto apenas por imagem escaneada sem OCR é completamente mudo no leitor de tela e não permite seleção ou busca."
   },
   {
     "ruleId": "pdf-bookmarks-missing",
@@ -1349,7 +3336,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html",
     "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
     "en301549Clause": "EN 301 549 10.2.4.5 Multiple ways (Non-web docs)",
-    "rgaaCriterion": "RGAA 13.3 Signets de navigation PDF"
+    "rgaaCriterion": "RGAA 13.3 Signets de navigation PDF",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Em PDFs longos sem marcadores, o usuário precisa percorrer página por página até achar a seção desejada."
   },
   {
     "ruleId": "pdf-accessibility-permission-blocked",
@@ -1362,7 +3371,25 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.4.1.2 Assistive access permissions",
-    "rgaaCriterion": "RGAA 13.3 Permissions d’accessibilité PDF"
+    "rgaaCriterion": "RGAA 13.3 Permissions d’accessibilité PDF",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "reading-assistant"
+    ],
+    "howItAffects": "As restrições de segurança do PDF bloqueiam o acesso da API de acessibilidade, impedindo qualquer leitura pelo leitor de tela."
   },
   {
     "ruleId": "flashing-animation-seizure-risk",
@@ -1375,7 +3402,23 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html",
     "emagRecommendation": "2.6 Não incluir situações com intermitência de tela",
     "en301549Clause": "EN 301 549 9.2.3.1 Three flashes or below threshold",
-    "rgaaCriterion": "RGAA 13.7 Flashs lumineux contrôlés"
+    "rgaaCriterion": "RGAA 13.7 Flashs lumineux contrôlés",
+    "affectedUsers": [
+      {
+        "group": "photosensitive-vestibular",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.9"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reduced-motion-os"
+    ],
+    "howItAffects": "Piscadas rápidas acima de 3 Hz oferecem risco direto de crise convulsiva em pessoas com epilepsia fotossensível."
   },
   {
     "ruleId": "single-char-shortcut-risk",
@@ -1388,7 +3431,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.4 Character key shortcuts",
-    "rgaaCriterion": "RGAA 7.3+ Raccourcis clavier à une touche"
+    "rgaaCriterion": "RGAA 7.3+ Raccourcis clavier à une touche",
+    "affectedUsers": [
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "voice-control",
+      "keyboard-only"
+    ],
+    "howItAffects": "Atalhos de uma única letra disparam comandos indesejados quando o usuário dita texto pelo controle por voz."
   },
   {
     "ruleId": "motion-actuation-no-ui-fallback",
@@ -1401,7 +3461,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/motion-actuation.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.5.4 Motion actuation",
-    "rgaaCriterion": "RGAA 13.11+ Activation par mouvement avec alternative"
+    "rgaaCriterion": "RGAA 13.11+ Activation par mouvement avec alternative",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "keyboard-only",
+      "voice-control"
+    ],
+    "howItAffects": "Funções acionadas apenas ao agitar ou inclinar o aparelho bloqueiam quem usa dispositivo fixado em cadeira de rodas ou suporte."
   },
   {
     "ruleId": "forced-colors-outline-none",
@@ -1414,7 +3497,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
     "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
     "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
-    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques"
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "high-contrast-mode",
+      "keyboard-only"
+    ],
+    "howItAffects": "O modo Alto Contraste do Windows descarta box-shadow; com outline: none, o indicador de foco desaparece totalmente."
   },
   {
     "ruleId": "focus-appearance-aaa",
@@ -1427,7 +3527,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html",
     "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
     "en301549Clause": "EN 301 549 9.2.4.13 Focus appearance (AAA)",
-    "rgaaCriterion": "RGAA 10.7+ Apparence du focus (AAA)"
+    "rgaaCriterion": "RGAA 10.7+ Apparence du focus (AAA)",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Contornos de foco muito finos (< 2px) são difíceis de localizar rapidamente por pessoas com visão subnormal."
   },
   {
     "ruleId": "disclosure-aria-expanded-not-toggled",
@@ -1440,7 +3557,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "O leitor de tela continua anunciando \"recolhido\" mesmo após o painel abrir, fazendo a pessoa achar que o botão não funcionou."
   },
   {
     "ruleId": "tab-selection-not-updated",
@@ -1453,7 +3587,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Ao trocar de aba, aria-selected não atualiza e o leitor de tela não informa qual aba está ativa no momento."
   },
   {
     "ruleId": "modal-focus-not-moved-on-open",
@@ -1466,7 +3617,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
     "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
     "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
-    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only",
+      "screen-magnifier"
+    ],
+    "howItAffects": "O foco permanece fora do modal aberto, obrigando o usuário a tabular pela página inteira até encontrar a janela."
   },
   {
     "ruleId": "modal-escape-not-closing",
@@ -1479,7 +3653,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.2 No keyboard trap",
-    "rgaaCriterion": "RGAA 7.3 Absence de piège au clavier"
+    "rgaaCriterion": "RGAA 7.3 Absence de piège au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Pressionar Escape não fecha o modal, dificultando a saída rápida para quem depende exclusivamente do teclado."
   },
   {
     "ruleId": "modal-focus-not-restored-on-close",
@@ -1492,7 +3683,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
     "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
     "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
-    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Ao fechar o modal, o foco volta ao topo da página em vez do botão de origem, obrigando o usuário a refazer toda a navegação."
   },
   {
     "ruleId": "form-submit-error-not-announced",
@@ -1505,7 +3719,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
     "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
     "en301549Clause": "EN 301 549 9.3.3.1 Error identification",
-    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées"
+    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Erros após enviar o formulário não são anunciados em região viva nem recebem foco, deixando a pessoa sem saber por que não avançou."
   },
   {
     "ruleId": "office-title-missing",
@@ -1518,7 +3754,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.2.4.2 Document titled (Non-web docs)",
-    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent"
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem título nos metadados, quem abre o documento ouve apenas o nome do arquivo sem contexto do conteúdo."
   },
   {
     "ruleId": "office-lang-missing",
@@ -1531,7 +3784,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.3.1.1 Language of document (Non-web docs)",
-    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie"
+    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem idioma definido no documento Office, a leitura em voz alta usa pronúncia incorreta e dificulta a revisão ortográfica."
   },
   {
     "ruleId": "office-image-alt-missing",
@@ -1544,7 +3814,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.1.1.1 Non-text content (Non-web docs)",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Imagens, gráficos ou formas sem Texto Alternativo no Word/PowerPoint/Excel ficam invisíveis para quem usa leitor de tela."
   },
   {
     "ruleId": "office-docx-headings-missing",
@@ -1557,7 +3844,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.1.3.1 Info and relationships (Non-web docs)",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Usar só negrito/fonte grande no lugar de Título 1–6 impede gerar sumário navegável e saltar entre capítulos no leitor de tela."
   },
   {
     "ruleId": "office-docx-table-header-missing",
@@ -1570,7 +3874,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.1.3.1 Info and relationships (Non-web docs)",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem linha de cabeçalho marcada no Word, o leitor de tela não associa as células aos nomes das colunas."
   },
   {
     "ruleId": "office-generic-link-text",
@@ -1583,7 +3904,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.2.4.4 Link purpose (Non-web docs)",
-    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite"
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Links com texto \"clique aqui\" em documentos não revelam o destino quando listados isoladamente."
   },
   {
     "ruleId": "office-pptx-slide-title-missing",
@@ -1596,7 +3934,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.2.4.2 Slide titled (Non-web docs)",
-    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent"
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Slides sem placeholder de título aparecem sem nome na estrutura de tópicos do PowerPoint, desorientando quem navega por slides."
   },
   {
     "ruleId": "office-xlsx-generic-sheet-name",
@@ -1609,7 +3964,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.2.4.2 Sheet titled (Non-web docs)",
-    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent"
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Abas chamadas \"Planilha1\" não informam o conteúdo de cada guia ao alternar entre folhas no Excel."
   },
   {
     "ruleId": "office-xlsx-merged-cells",
@@ -1622,7 +3994,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "3.8 Disponibilizar documentos em formatos acessíveis, sempre que possível",
     "en301549Clause": "EN 301 549 10.1.3.1 Info and relationships (Non-web docs)",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Células mescladas quebram as coordenadas de linha e coluna anunciadas por leitores de tela durante a navegação na planilha."
   },
   {
     "ruleId": "email-lang-or-dir-missing",
@@ -1635,7 +4024,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
     "emagRecommendation": "3.1 Identificar o idioma principal da página",
     "en301549Clause": "EN 301 549 9.3.1.1 Language of page",
-    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie"
+    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem lang e dir no e-mail HTML, o leitor de tela lê o conteúdo no idioma padrão do cliente de e-mail em vez do idioma da mensagem."
   },
   {
     "ruleId": "email-title-missing",
@@ -1648,7 +4054,18 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
     "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página",
     "en301549Clause": "EN 301 549 9.2.4.2 Page titled",
-    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent"
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader"
+    ],
+    "howItAffects": "Ao abrir o e-mail no navegador ou modo leitura, a ausência de <title> oculta a identificação rápida da mensagem."
   },
   {
     "ruleId": "email-layout-table-missing-role",
@@ -1661,7 +4078,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
     "emagRecommendation": "1.6 Não utilizar tabelas para diagramação",
     "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
-    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations"
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Leitores de tela anunciam \"tabela com 14 linhas e 3 colunas\" a cada bloco visual do e-mail, poluindo totalmente a leitura."
   },
   {
     "ruleId": "email-image-alt-or-dimensions-missing",
@@ -1674,7 +4103,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Banners e botões em imagem sem alt no e-mail impedem o destinatário cego de saber o conteúdo da mensagem ou ação."
   },
   {
     "ruleId": "email-image-only-low-text",
@@ -1687,7 +4133,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.4.5 Images of text",
-    "rgaaCriterion": "RGAA 1.8 Image de texte"
+    "rgaaCriterion": "RGAA 1.8 Image de texte",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "E-mails feitos de uma única imagem não adaptam tamanho de fonte, não funcionam em Alto Contraste e bloqueiam leitura se imagens estiverem ocultas."
   },
   {
     "ruleId": "email-small-font-or-tight-line-height",
@@ -1700,7 +4169,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
     "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
     "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
-    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères"
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Letras menores que 14px ou linhas coladas dificultam a leitura para pessoas com baixa visão, presbiopia e dislexia."
   },
   {
     "ruleId": "email-justified-text",
@@ -1713,7 +4199,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html",
     "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
     "en301549Clause": "EN 301 549 9.1.4.8 Visual presentation (AAA)",
-    "rgaaCriterion": "RGAA 10.10 Présentation visuelle (AAA)"
+    "rgaaCriterion": "RGAA 10.10 Présentation visuelle (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Texto justificado cria espaços irregulares (\"rios em branco\") que atrapalham o rastreamento visual na dislexia e na lupa."
   },
   {
     "ruleId": "src-img-missing-alt",
@@ -1726,7 +4229,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
     "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
     "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
-    "rgaaCriterion": "RGAA 1.1 Alternative textuelle"
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Imagens renderizadas sem atributo alt chegam à produção mudas para leitores de tela e linhas Braille."
   },
   {
     "ruleId": "src-clickable-non-interactive",
@@ -1739,7 +4259,31 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
-    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "Elementos <div>/<span> com onClick sem role nem teclado impedem uso por Tab, Enter, leitor de tela e controle por voz."
   },
   {
     "ruleId": "src-anchor-invalid-href",
@@ -1752,7 +4296,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
     "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
     "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
-    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier"
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Links com href=\"#\" ou javascript: confundem o leitor de tela sobre ser link ou botão e causam saltos inesperados na página."
   },
   {
     "ruleId": "src-positive-tabindex",
@@ -1765,7 +4326,24 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
     "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
     "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
-    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "tabIndex maior que zero altera a sequência lógica do Tab e quebra a previsibilidade para quem não usa mouse."
   },
   {
     "ruleId": "src-autofocus-used",
@@ -1778,7 +4356,29 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
     "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
     "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
-    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent"
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "autoFocus puxa o cursor direto para o meio do formulário ao abrir a tela, fazendo o leitor pular o título e instruções iniciais."
   },
   {
     "ruleId": "src-iframe-missing-title",
@@ -1791,7 +4391,19 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "2.2 Garantir que os objetos programados sejam acessíveis",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem title no <iframe>, o usuário de leitor de tela não consegue identificar qual conteúdo incorporado está dentro do quadro."
   },
   {
     "ruleId": "src-empty-icon-button",
@@ -1804,7 +4416,25 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
     "emagRecommendation": "1.1 Respeitar os padrões Web",
     "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
-    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)"
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "voice-control"
+    ],
+    "howItAffects": "Botões só com ícone sem aria-label são anunciados apenas como \"botão\" e não têm comando falado no controle por voz."
   },
   {
     "ruleId": "src-input-missing-label",
@@ -1817,7 +4447,30 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
     "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
     "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
-    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie"
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control",
+      "reading-assistant"
+    ],
+    "howItAffects": "Campos que dependem apenas de placeholder perdem o rótulo assim que a pessoa começa a digitar e ficam sem nome no leitor de tela."
   },
   {
     "ruleId": "src-video-missing-track",
@@ -1830,7 +4483,23 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
     "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
     "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
-    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés"
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.5"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Vídeos publicados sem <track kind=\"captions\"> impedem pessoas surdas ou com perda auditiva de acompanhar o conteúdo."
   },
   {
     "ruleId": "src-css-outline-none-no-fallback",
@@ -1843,6 +4512,250 @@
     "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
     "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
     "en301549Clause": "EN 301 549 9.2.4.7 Focus visible",
-    "rgaaCriterion": "RGAA 10.7 Visibilité de la prise de focus"
+    "rgaaCriterion": "RGAA 10.7 Visibilité de la prise de focus",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "high-contrast-mode",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Remover outline no CSS sem fallback transparente apaga o indicador de foco no teclado e no modo Alto Contraste (Forced Colors)."
+  },
+  {
+    "ruleId": "inconsistent-navigation-order",
+    "wcagCriterion": "3.2.3 Navegação Consistente",
+    "wcagLevel": "AA",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Ordem relativa dos links de navegação principal diverge entre páginas",
+    "recommendation": "Mantenha os links repetidos do menu principal na mesma ordem relativa em todo o site.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-navigation.html",
+    "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
+    "en301549Clause": "EN 301 549 9.3.2.3 Consistent navigation",
+    "rgaaCriterion": "RGAA 12.2 Navigation cohérente",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Menus que mudam a ordem dos links entre páginas forçam o usuário a reaprender a navegação a cada tela, quebrando a memória espacial."
+  },
+  {
+    "ruleId": "inconsistent-component-identification",
+    "wcagCriterion": "3.2.4 Identificação Consistente",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Componentes com a mesma função usam rótulos diferentes entre páginas",
+    "recommendation": "Padronize o nome acessível de botões e links equivalentes entre todas as páginas.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.3.2.4 Consistent identification",
+    "rgaaCriterion": "RGAA 12.3 Identification cohérente",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control",
+      "reading-assistant"
+    ],
+    "howItAffects": "A mesma ação receber nomes diferentes entre páginas (\"Buscar\" vs \"Pesquisar\") confunde o leitor de tela, a memória cognitiva e comandos de voz."
+  },
+  {
+    "ruleId": "session-timeout-without-extension",
+    "wcagCriterion": "2.2.1 Tempo Ajustável",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Aviso ou contador de expiração de sessão sem controle para estender ou pausar",
+    "recommendation": "Forneça opção acessível para estender, renovar ou pausar o tempo limite de sessão.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html",
+    "emagRecommendation": "2.5 Fornecer alternativa para modificar limite de tempo",
+    "en301549Clause": "EN 301 549 9.2.2.1 Timing adjustable",
+    "rgaaCriterion": "RGAA 13.1 Limite de temps contrôlable",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Sessão expirar sem botão para estender o tempo faz quem lê ou digita mais devagar com tecnologias assistivas perder o trabalho feito."
+  },
+  {
+    "ruleId": "timeout-data-loss-warning-missing-aaa",
+    "wcagCriterion": "2.2.6 Tempos Limite",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Formulário extenso sem aviso de prazo de inatividade ou salvamento automático",
+    "recommendation": "Avise sobre o tempo de inatividade antes de perder dados ou ative salvamento automático.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/timeouts.html",
+    "emagRecommendation": "2.5 Fornecer alternativa para modificar limite de tempo",
+    "en301549Clause": "EN 301 549 9.2.2.6 Timeouts (AAA)",
+    "rgaaCriterion": "RGAA 13.1+ Avertissement d’expiration (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Formulários extensos sem aviso de tempo de inatividade ou salvamento automático colocam o usuário em risco de perder tudo sem saber o prazo."
+  },
+  {
+    "ruleId": "purpose-not-programmatically-determinable-aaa",
+    "wcagCriterion": "1.3.6 Identificar Propósito",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Região estrutural ou campo de entrada sem semântica determinável por programa",
+    "recommendation": "Use landmarks nativos e type/autocomplete semânticos para ferramentas cognitivas.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/identify-purpose.html",
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.6 Identify purpose (AAA)",
+    "rgaaCriterion": "RGAA 9.1+ Identification de finalité (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Sem marcas semânticas/landmarks e tipos de entrada claros, ferramentas de simplificação e extensões cognitivas não conseguem adaptar a página."
+  },
+  {
+    "ruleId": "auth-cognitive-test-no-exception-aaa",
+    "wcagCriterion": "3.3.9 Autenticação Acessível (Aprimorado)",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Autenticação exige teste cognitivo (CAPTCHA/pergunta secreta) sem alternativa sem teste",
+    "recommendation": "Ofereça passkey (WebAuthn), link mágico ou gerenciador de senhas sem desafio cognitivo.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-enhanced.html",
+    "emagRecommendation": "6.8 Fornecer estratégias de segurança específicas (CAPTCHA acessível)",
+    "en301549Clause": "EN 301 549 9.3.3.9 Accessible authentication (enhanced - AAA)",
+    "rgaaCriterion": "RGAA 11.15+ Authentification sans test cognitif (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "privacy-assistive",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.11"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Testes de memória, quebra-cabeças ou reconhecimento de objetos sem passkey/link mágico bloqueiam pessoas com deficiência cognitiva ou de memória."
   }
 ]

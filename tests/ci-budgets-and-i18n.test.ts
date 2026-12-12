@@ -194,7 +194,7 @@ describe('CI budgets, baseline-only gate, compliance profiles & i18n exporters',
         results: Array<{ properties: { en301549Clause?: string; rgaaCriterion?: string } }>;
       }>;
     };
-    expect(sarif.runs[0].tool.driver.version).toBe('3.0.0');
+    expect(sarif.runs[0].tool.driver.version).toBe('5.0.0');
     expect(sarif.runs[0].results[0].properties.en301549Clause).toContain('9.1.4.6');
     expect(sarif.runs[0].results[0].properties.rgaaCriterion).toContain('RGAA');
 

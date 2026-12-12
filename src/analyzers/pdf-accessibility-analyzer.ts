@@ -1,6 +1,7 @@
 import { AuditIssue, PdfAccessibilityReport, PdfCheckItem } from '../types/audit';
 import { calculateAccessibilityScore } from './audit-score';
 import { resolveComplianceReferences } from './compliance-profiles';
+import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { buildIssueFixExample, resolveWcagReferenceUrl } from './remediation-guide';
 
@@ -118,7 +119,7 @@ function createPdfIssue(
     snippet: sourceName,
   };
   const fixExample = buildIssueFixExample(baseIssue);
-  return fixExample ? { ...baseIssue, fixExample } : baseIssue;
+  return enrichIssueWithDisabilityImpact(fixExample ? { ...baseIssue, fixExample } : baseIssue);
 }
 
 /**

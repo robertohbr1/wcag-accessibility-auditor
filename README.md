@@ -1,8 +1,23 @@
-# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + eMAG 3.1 + EN 301 549 + RGAA 4.1 — v4.0)
+# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v5.0)
 
-Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets e CLI/Navegador Real/Crawler/CI) para auditar páginas web, estados interativos dinâmicos, PDFs, documentos Office (DOCX/XLSX/PPTX), e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS) sem envio de dados para servidores externos.
+Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets e CLI/Navegador Real/Crawler/CI) para auditar páginas web, consistência multipágina, estados interativos dinâmicos, PDFs, documentos Office (DOCX/XLSX/PPTX), e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, sem envio de dados para servidores externos.
 
-## O que há de novo na v4.0
+## O que há de novo na v5.0
+
+- **Mapeamento Explícito por Deficiência (EN 301 549 Cláusula 4.2 — 4.2.1 a 4.2.11)** (`src/analyzers/disability-impact-metadata.ts`, `src/analyzers/disability-impact-registry.ts`):
+  - Todas as **148 regras** possuem mapeamento explícito (sem heurística frágil) para os 11 perfis funcionais da EN 301 549 (`4.2.1` Cegueira, `4.2.2` Baixa Visão, `4.2.3` Daltonismo, `4.2.4` Surdez, `4.2.5` Audição Limitada, `4.2.6` Controle por Voz/Fala, `4.2.7` Motora/Teclado, `4.2.8` Alcance Limitado, `4.2.9` Fotossensibilidade, `4.2.10` Cognitiva/Dislexia e `4.2.11` Privacidade TA).
+  - Cada ocorrência informa a **intensidade do impacto** (`Bloqueia`, `Dificulta`, `Incomoda`), **tecnologias assistivas afetadas** e um exemplo prático **"Como isso afeta"**, protegidos por teste automatizado no build.
+- **Painel, Extensão DevTools e Relatórios Orientados ao Usuário**:
+  - **Filtro por deficiência** e badges traduzidos (`pt-BR`, `en`, `es`) no painel lateral, na extensão Chrome/Edge DevTools e no relatório HTML.
+  - **Gráfico de Impacto por Deficiência** no HTML, **Seção EN 301 549 Cláusula 4** automática no **VPAT 2.5**, tags `en-301-549-4.2.*` no **SARIF 2.1.0** e colunas no **CSV**, **PR Summary**, **Dashboard de Tendência** e **Catálogo**.
+- **6 Novas Regras de Validação (`148` regras)**:
+  - **WCAG 3.2.3** (`inconsistent-navigation-order`) e **WCAG 3.2.4** (`inconsistent-component-identification`) integradas ao crawler multipágina (`scripts/url-crawler.ts`).
+  - **WCAG 2.2.1** (`session-timeout-without-extension`) para contadores e avisos de expiração de sessão sem botão de extensão/pausa (`src/analyzers/timing-and-session-rules.ts`).
+  - **WCAG 2.2.6 AAA** (`timeout-data-loss-warning-missing-aaa`), **WCAG 1.3.6 AAA** (`purpose-not-programmatically-determinable-aaa`) e **WCAG 3.3.9 AAA** (`auth-cognitive-test-no-exception-aaa`) em `src/analyzers/wcag-aaa-cognitive-rules.ts`.
+- **5 Novos Simuladores Interativos na UI**:
+  - **Voz (`VoiceControlSimulatorController`)** com numeração e comandos falados (e alertas WCAG 2.5.3), **Cortina de Tela (`ScreenCurtainController`)** com leitura simulada ao vivo, **Tremor Motor (`MotorTremorSimulatorController`)**, **Visão em Túnel (`tunnel-vision`)** e **Dislexia (`dyslexia`)**.
+
+## Recursos consolidados (v4.0 e v3.0)
 
 - **Auditoria de Estados Dinâmicos Interativos (`src/analyzers/dynamic-state-auditor.ts`, `audit:states` e botão `Testar Estados`)**: descobre e aciona `<details>`, controles `aria-expanded`, abas `[role="tab"]`, diálogos modais e submissão de formulários com erro para auditar conteúdo antes oculto e verificar regras comportamentais (atualização de `aria-expanded`/`aria-selected`, entrada e retorno de foco no modal, fechamento com `Esc` e anúncio de erros).
 - **Contraste Perceptual APCA — Rascunho WCAG 3.0 (`src/analyzers/apca-contrast.ts`)**: calcula `apcaLc` (`Lc` com polaridade) e `apcaRequiredLc` por tamanho/peso de fonte em `ContrastMeasurement`, no inspetor conta-gotas (`Inspecionar`) e no relatório HTML.
@@ -29,7 +44,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 ### 1. Disposição dos links, teclado, segurança e estados dinâmicos (WCAG 2.1 / 2.2 A, AA e AAA)
 
 - **Sequência real de `Tab`** (`tabindex > 0` em ordem crescente seguido de `tabindex === 0` na ordem do DOM, ignorando subárvores `inert`), exibida com badges numerados e **setas direcionais SVG** (curvas vermelhas para saltos/recuos com etiqueta `↑ salto` / `← recuo`).
-- **WCAG 2.4.3 (Ordem do Foco - A)**, **2.1.1 / 2.1.4 (Teclado e Atalhos de Caractere Único - A)**, **2.1.2 / 4.1.2 (Diálogos Modais, Teste Dinâmico de Foco e Estados Dinâmicos - A)**, **2.3.1 (Flashes >= 3 Hz - A)**, **2.5.4 (Acionamento por Movimento - A)**, **2.4.1 (Ignorar Blocos e Skip Links - A)**, **2.4.7 / 1.4.11 (Foco Visível, Contraste e Forced Colors - AA)**, **2.4.11 (Foco Não Obscurecido - AA)**, **2.4.13 (Aparência do Foco - AAA opt-in)**, **2.5.1 / 2.5.2 (Gestos e Cancelamento de Ponteiro - A)**, **2.5.7 (Arrastar - AA)**, **2.5.8 (Alvo 24×24px - AA)**, **2.5.5 (Alvo 44×44px - AAA opt-in)**, **1.4.13 (Hover/Foco - AA)**, **3.2.1 / 3.2.2 (Mudança de Contexto - A)** e **2.2.2 / 2.3.3 (Movimento/Animações - AA)**.
+- **WCAG 2.4.3 (Ordem do Foco - A)**, **2.1.1 / 2.1.4 (Teclado e Atalhos de Caractere Único - A)**, **2.1.2 / 4.1.2 (Diálogos Modais, Teste Dinâmico de Foco e Estados Dinâmicos - A)**, **2.2.1 / 2.2.6 (Tempo Ajustável - A e Tempos Limite - AAA opt-in)**, **2.3.1 (Flashes >= 3 Hz - A)**, **2.5.4 (Acionamento por Movimento - A)**, **2.4.1 (Ignorar Blocos e Skip Links - A)**, **2.4.7 / 1.4.11 (Foco Visível, Contraste e Forced Colors - AA)**, **2.4.11 (Foco Não Obscurecido - AA)**, **2.4.13 (Aparência do Foco - AAA opt-in)**, **2.5.1 / 2.5.2 (Gestos e Cancelamento de Ponteiro - A)**, **2.5.7 (Arrastar - AA)**, **2.5.8 (Alvo 24×24px - AA)**, **2.5.5 (Alvo 44×44px - AAA opt-in)**, **1.4.13 (Hover/Foco - AA)**, **3.2.1 / 3.2.2 / 3.2.3 / 3.2.4 (Mudança de Contexto - A e Consistência Multipágina - AA)** e **2.2.2 / 2.3.3 (Movimento/Animações - AA)**.
 
 ### 2. Contraste WCAG 2.2 + APCA (WCAG 3.0 Draft), orientação, refluxo e imagens de texto
 
@@ -40,7 +55,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 - **Árvore de acessibilidade e Fluxo Linear**: prévia falada sequencial e comparação _Falados_ vs. `aria-hidden="true"`.
 - **Estrutura semântica e WAI-ARIA**: cabeçalhos vazios/saltos, `2.4.10` seções extensas sem cabeçalho (AAA opt-in), tabelas sem `<th>`/complexas sem `scope`, listas falsas, filhos inválidos em `<ul>`/`<ol>`, falsos títulos, tabelas de layout, referências ARIA quebradas e controles aninhados.
-- **Formulários e WCAG 2.2**: `1.3.5` (`autocomplete`), `3.3.1 / 4.1.3` (`aria-invalid` e regiões vivas), `3.3.2` (sincronização visual/semântica de campos obrigatórios), `3.3.3` (sugestão de erro), `3.3.4` (confirmação em ações destrutivas), `3.3.7` (entrada redundante), `3.3.8` (bloqueio de cola/CAPTCHA) e `3.2.6` (ajuda consistente).
+- **Formulários e WCAG 2.2**: `1.3.5` (`autocomplete`), `1.3.6` (propósito programático AAA opt-in), `3.3.1 / 4.1.3` (`aria-invalid` e regiões vivas), `3.3.2` (sincronização visual/semântica de campos obrigatórios), `3.3.3` (sugestão de erro), `3.3.4` (confirmação em ações destrutivas), `3.3.7` (entrada redundante), `3.3.8 / 3.3.9` (bloqueio de cola/CAPTCHA e autenticação sem teste cognitivo AAA opt-in) e `3.2.6` (ajuda consistente).
 - **Mídia e Documentos**: `<track>`, `autoplay` > 3s / embeds, auditoria binária de **PDF/UA** (`auditPdfBuffer`), auditoria de **Office OOXML (`.docx`, `.xlsx`, `.pptx`)** (`auditOfficeDocumentBuffer`) e **e-mail HTML** (`auditHtmlEmail`).
 
 ### 4. Linguagem Simples, Sem Gênero, Textos Dúbios e Características Sensoriais
@@ -49,9 +64,9 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 ### 5. Pontuação, Impacto, Perfis, VPAT 2.5 e Catálogo
 
-- **Pontuação (0–100, conceitos A–F)** + **Priorização por Impacto** (bloqueadores, quick wins e grupos de usuários afetados).
+- **Pontuação (0–100, conceitos A–F)** + **Priorização por Impacto** (bloqueadores, quick wins, intensidade `Bloqueia`/`Dificulta`/`Incomoda` e 11 grupos da **EN 301 549 Cláusula 4.2**).
 - **Perfis de conformidade**: **eMAG 3.1**, **EN 301 549 v3.2.1**, **RGAA 4.1.2**, **WCAG 2.2 AA** e **WCAG 2.2 AAA**.
-- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **142 regras** catalogadas automaticamente no build e via CLI.
+- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **148 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
 
 ---
 
@@ -67,7 +82,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 ## Como usar o painel na página
 
 - **Camadas visuais (`Alt+1` a `Alt+5`)**: **Ordem Tab** (com setas direcionais, `Alt+1`), **Destaques Erro** (`Alt+2`), **Leitor de Tela** (`Alt+3`), **Landmarks/H1-H6** (`Alt+4`) e **Áreas Alvo 24×24px** (`Alt+5`).
-- **Simuladores Visuais e de Tela**: **Daltonismo**, **Baixa Visão**, **Baixo Contraste**, **Alto Contraste (`Forced Colors`)**, **Modo Escuro**, **Contraste Elevado**, **Preferir Mais/Menos Contraste (`prefers-contrast`)**, **Lupa 2×**, **Zoom 200% / 400% / 320px**, **Espaçamento 1.4.12** e **Reduzir Mov.**.
+- **Simuladores Visuais, Motores e Cognitivos**: **Daltonismo**, **Baixa Visão**, **Baixo Contraste**, **Visão em Túnel**, **Dislexia**, **Alto Contraste (`Forced Colors`)**, **Modo Escuro**, **Contraste Elevado**, **Preferir Mais/Menos Contraste (`prefers-contrast`)**, **Lupa 2×**, **Voz (Voice Access)**, **Cortina de Tela**, **Tremor Motor**, **Zoom 200% / 400% / 320px**, **Espaçamento 1.4.12** e **Reduzir Mov.**.
 - **Teclado, Estados Dinâmicos, AAA, Idioma e Exportação**: **Rastrear Foco**, **Só Teclado**, **Testar Foco** (2.1.2), **Testar Estados** (modais, abas, acordeões, validação), toggle **Nível AAA**, seletores de **Idioma (`pt-BR`/`en`/`es`)** e **Perfil (`eMAG 3.1` / `EN 301 549` / `RGAA 4.1`)**, inspetor conta-gotas (com WCAG + APCA), comparação JSON, checklist manual (13 itens) e exportação **HTML / CSV / JSON / SARIF 2.1.0 / VPAT 2.5 (.md)**.
 
 ---
@@ -161,16 +176,16 @@ npm run format:check
 
 - `src/analyzers/`:
   - `color-parsers.ts`, `color-math.ts`, `apca-contrast.ts`, `color-suggestions.ts`, `background-image-sampler.ts`, `background-resolver.ts`, `contrast-analyzer.ts`, `link-distinction-rule.ts`, `non-text-contrast-rule.ts`: contraste 1.4.3 / 1.4.1 / 1.4.11 + APCA (WCAG 3.0 Draft).
-  - `keyboard-analyzer.ts`, `focus-style-inspector.ts`, `interaction-rules.ts`, `motion-reflow-rules.ts`, `wcag22-interaction-rules.ts`, `safety-and-preferences-rules.ts`, `dynamic-state-auditor.ts`: teclado, foco, alvos 2.5.8, interação WCAG 2.2, flashes (`2.3.1`), atalhos (`2.1.4`), movimento (`2.5.4`), `forced-colors`, aparência do foco (`2.4.13`) e estados dinâmicos.
+  - `keyboard-analyzer.ts`, `focus-style-inspector.ts`, `interaction-rules.ts`, `motion-reflow-rules.ts`, `wcag22-interaction-rules.ts`, `safety-and-preferences-rules.ts`, `timing-and-session-rules.ts`, `cross-page-consistency-analyzer.ts`, `dynamic-state-auditor.ts`: teclado, foco, alvos 2.5.8, interação WCAG 2.2, flashes (`2.3.1`), atalhos (`2.1.4`), movimento (`2.5.4`), `forced-colors`, aparência do foco (`2.4.13`), sessão/tempo (`2.2.1`), consistência multipágina (`3.2.3`/`3.2.4`) e estados dinâmicos.
   - `screen-reader-analyzer.ts`, `screen-reader-rules.ts`, `aria-validation-rules.ts`, `aria-structure-rules.ts`, `decorative-and-redundancy-rules.ts`, `semantics-media-rules.ts`, `forms-status-rules.ts`, `content-media-quality-rules.ts`, `semantic-structure-rules.ts`, `document-media-rules.ts`, `linear-reading-analyzer.ts`: leitor de tela, ARIA, semântica, mídia temporal, documentos e formulários.
-  - `wcag-aaa-rules.ts`, `pdf-accessibility-analyzer.ts`, `zip-reader.ts`, `office-document-analyzer.ts`, `email-accessibility-analyzer.ts`, `source-a11y-linter.ts`: regras AAA, PDF/UA, Office OOXML (`DOCX`/`XLSX`/`PPTX`), e-mail HTML e linter estático de código-fonte.
+  - `wcag-aaa-rules.ts`, `wcag-aaa-cognitive-rules.ts`, `pdf-accessibility-analyzer.ts`, `zip-reader.ts`, `office-document-analyzer.ts`, `email-accessibility-analyzer.ts`, `source-a11y-linter.ts`: regras AAA (`1.4.6`, `2.5.5`, `2.4.10`, `3.1.4`, `3.1.5`, `2.4.13`, `2.2.6`, `1.3.6`, `3.3.9`), PDF/UA, Office OOXML (`DOCX`/`XLSX`/`PPTX`), e-mail HTML e linter estático de código-fonte.
   - `plain-language-lexicon.ts`, `gender-neutral-rules.ts`, `ambiguous-text-rules.ts`, `sensory-characteristics-rule.ts`, `plain-language-analyzer.ts`: Linguagem Simples (PT-BR), sem gênero, textos dúbios e características sensoriais (`1.3.3`).
-  - `emag-mapping.ts`, `compliance-profiles.ts`, `audit-score.ts`, `impact-prioritizer.ts`, `rule-catalog.ts` (142 regras), `remediation-guide.ts`, `axe-bridge.ts`, `multi-engine-bridge.ts`, `manual-checklist.ts` (13 itens), `user-testing-session.ts`, `audit-config.ts`, `ci-gate.ts`, `visual-regression.ts`, `visual-regression-png.ts`, `screen-reader-e2e.ts`, `core-audit-runner.ts`, `audit-runner.ts`.
+  - `disability-impact-metadata.ts`, `disability-impact-rules-web.ts`, `disability-impact-rules-docs.ts`, `disability-impact-registry.ts`, `emag-mapping.ts`, `compliance-profiles.ts`, `audit-score.ts`, `impact-prioritizer.ts`, `rule-catalog.ts` (148 regras), `remediation-guide.ts`, `axe-bridge.ts`, `multi-engine-bridge.ts`, `manual-checklist.ts` (13 itens), `user-testing-session.ts`, `audit-config.ts`, `ci-gate.ts`, `visual-regression.ts`, `visual-regression-png.ts`, `screen-reader-e2e.ts`, `core-audit-runner.ts`, `audit-runner.ts`.
 - `src/i18n/`: dicionário multilíngue (`pt-BR`, `en`, `es`) em `report-i18n.ts`.
 - `src/dom/`: travessia Shadow DOM/iframes e Nome/Função Acessível (`dom-traverser.ts`, `element-inspector.ts`, `accessible-name.ts`).
-- `src/exporters/`: **HTML**, **CSV**, **JSON**, **SARIF 2.1.0**, **VPAT 2.5**, **PR Summary Markdown** (`pr-summary-exporter.ts`), **Trend HTML Dashboard** (`trend-dashboard-exporter.ts`) e comparador (`report-comparison.ts`).
-- `src/ui/`: painel acessível Shadow DOM (incluindo `Testar Estados` e `APCA Lc`), overlays com setas direcionais, simuladores de visão (`prefers-contrast`), **Lupa 2×**, viewport, espaçamento de texto e teste dinâmico de foco.
+- `src/exporters/`: **HTML**, **CSV**, **JSON**, **SARIF 2.1.0**, **VPAT 2.5** (incluindo Cláusula 4 EN 301 549), **PR Summary Markdown** (`pr-summary-exporter.ts`), **Trend HTML Dashboard** (`trend-dashboard-exporter.ts`) e comparador (`report-comparison.ts`).
+- `src/ui/`: painel acessível Shadow DOM (com filtro e badges por deficiência, `Testar Estados` e `APCA Lc`), overlays com setas direcionais, simuladores de visão (`prefers-contrast`, visão em túnel, dislexia), **Controle por Voz**, **Cortina de Tela**, **Tremor Motor**, **Lupa 2×**, viewport, espaçamento de texto e teste dinâmico de foco.
 - `extensions/chrome-devtools/`: extensão Chrome/Edge DevTools Manifest V3.
 - `scripts/`: `build.ts`, `portal-template.ts`, `audit-cli.ts`, `audit-cli-v4-handlers.ts`, `url-crawler.ts`, `browser-audit-runner.ts`, `screen-reader-runner.ts` e `pre-commit-a11y.ts`.
 - `.github/` e `.githooks/`: action reutilizável (`action.yml`), workflow CI com Code Scanning (`a11y-audit.yml`) e hook `pre-commit`.
-- `tests/`: suíte automatizada em Vitest + jsdom (`44` arquivos, `157` testes).
+- `tests/`: suíte automatizada em Vitest + jsdom (`46` arquivos, `164` testes).

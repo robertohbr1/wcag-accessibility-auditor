@@ -111,6 +111,9 @@ export interface AuditIssue {
   snippet: string;
   box?: BoundingBox;
   elementRef?: Element;
+  affectedDisabilities?: import('./v5-disability').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  userImpactSummary?: string;
 }
 
 export interface GroupedIssueBucket {
@@ -125,6 +128,9 @@ export interface GroupedIssueBucket {
   severity: IssueSeverity;
   title: string;
   recommendation: string;
+  affectedDisabilities?: import('./v5-disability').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  userImpactSummary?: string;
   issues: AuditIssue[];
 }
 
@@ -226,7 +232,9 @@ export type VisionSimulationMode =
   | 'dark-mode'
   | 'high-contrast'
   | 'prefers-contrast-more'
-  | 'prefers-contrast-less';
+  | 'prefers-contrast-less'
+  | 'tunnel-vision'
+  | 'dyslexia';
 
 export type ViewportSimulationMode = 'none' | 'zoom-200' | 'zoom-400' | 'mobile-320';
 
@@ -330,6 +338,9 @@ export interface RuleCatalogEntry {
   severity: IssueSeverity;
   title: string;
   recommendation: string;
+  affectedUsers?: import('./v5-disability').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  howItAffects?: string;
 }
 
 export interface AuditTrendPoint {
@@ -410,6 +421,8 @@ export interface SiteCrawlReport {
   totalWarnings: number;
   pages: CrawlPageResult[];
   failedUrls: Array<{ url: string; reason: string }>;
+  crossPageConsistency?: import('./v5-disability').CrossPageConsistencyReport;
+  crossPageIssues?: AuditIssue[];
 }
 
 export interface PdfCheckItem {
@@ -522,3 +535,4 @@ export interface ScreenReaderJourneyReport {
 }
 
 export * from './v4-audit';
+export * from './v5-disability';

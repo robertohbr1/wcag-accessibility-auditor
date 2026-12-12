@@ -1,22 +1,15 @@
 import {
   AuditCategory,
   AuditIssue,
+  DisabilityGroupImpactEntry,
   DisabilityImpactGroup,
   ImpactPrioritizationSummary,
   ImpactPriorityTier,
   PrioritizedIssueBucket,
   WcagLevel,
 } from '../types/audit';
-
-const ALL_DISABILITY_GROUPS: ReadonlyArray<DisabilityImpactGroup> = [
-  'blind-screen-reader',
-  'low-vision',
-  'color-blind',
-  'keyboard-motor',
-  'deaf-hard-of-hearing',
-  'cognitive-dyslexia',
-  'photosensitive-vestibular',
-];
+import { ALL_DISABILITY_GROUPS } from './disability-impact-metadata';
+import { resolveRuleUserImpact } from './disability-impact-registry';
 
 const QUICK_WIN_RULES = new Set<string>([
   'html-lang-missing',
@@ -43,85 +36,23 @@ const HIGH_EFFORT_RULES = new Set<string>([
   'reflow-horizontal-overflow',
   'dragging-without-alternative',
   'pointer-gesture-without-alternative',
+  'inconsistent-navigation-order',
+  'inconsistent-component-identification',
+  'auth-cognitive-test-no-exception-aaa',
 ]);
 
 /**
- * Mapeia uma regra/critério para os grupos de pessoas com deficiência mais diretamente afetados.
+ * Mapeia uma regra/critério para os grupos de pessoas com deficiência mais diretamente afetados
+ * usando o registro explícito EN 301 549 4.2 (com fallback conservador apenas para regras desconhecidas).
  */
 export function resolveAffectedDisabilityGroups(
   ruleId: string,
   wcagCriterion: string,
   category: AuditCategory,
 ): DisabilityImpactGroup[] {
-  const groups = new Set<DisabilityImpactGroup>();
-  const code = wcagCriterion.match(/\b(\d+\.\d+\.\d+)\b/)?.[1] || '';
-
-  if (
-    code === '2.3.1' ||
-    code === '2.3.3' ||
-    code === '2.2.2' ||
-    ruleId.includes('flash') ||
-    ruleId.includes('motion')
-  ) {
-    groups.add('photosensitive-vestibular');
-  }
-  if (code.startsWith('1.2.') || ruleId.includes('media-') || ruleId.includes('track')) {
-    groups.add('deaf-hard-of-hearing');
-    groups.add('blind-screen-reader');
-  }
-  if (code === '1.4.1' || ruleId.includes('color') || ruleId.includes('contrast')) {
-    groups.add('low-vision');
-    groups.add('color-blind');
-  }
-  if (
-    code === '1.4.4' ||
-    code === '1.4.10' ||
-    code === '1.4.12' ||
-    code === '1.4.6' ||
-    ruleId.includes('reflow') ||
-    ruleId.includes('clip')
-  ) {
-    groups.add('low-vision');
-    groups.add('cognitive-dyslexia');
-  }
-
-  if (category === 'keyboard') {
-    groups.add('keyboard-motor');
-    if (
-      code === '2.1.2' ||
-      code === '2.4.1' ||
-      code === '2.4.3' ||
-      code === '2.4.7' ||
-      code === '2.4.11'
-    ) {
-      groups.add('blind-screen-reader');
-      groups.add('low-vision');
-    }
-  } else if (category === 'screen-reader') {
-    groups.add('blind-screen-reader');
-    if (
-      code === '3.3.1' ||
-      code === '3.3.2' ||
-      code === '3.3.3' ||
-      code === '3.3.4' ||
-      code === '3.3.7' ||
-      code === '3.3.8'
-    ) {
-      groups.add('cognitive-dyslexia');
-      groups.add('keyboard-motor');
-    }
-  } else if (category === 'plain-language') {
-    groups.add('cognitive-dyslexia');
-    groups.add('blind-screen-reader');
-  } else if (category === 'contrast') {
-    groups.add('low-vision');
-  }
-
-  if (groups.size === 0) {
-    groups.add('blind-screen-reader');
-  }
-
-  return Array.from(groups);
+  return resolveRuleUserImpact(ruleId, wcagCriterion, category).affectedUsers.map(
+    (entry) => entry.group,
+  );
 }
 
 function estimateEffort(ruleId: string): 'low' | 'medium' | 'high' {
@@ -142,6 +73,20 @@ function levelWeight(level: WcagLevel): number {
     return 16;
   }
   return 8;
+}
+
+function computeGroupReachWeight(entries: DisabilityGroupImpactEntry[]): number {
+  let raw = 0;
+  for (const entry of entries) {
+    if (entry.intensity === 'blocks') {
+      raw += 8;
+    } else if (entry.intensity === 'hinders') {
+      raw += 6;
+    } else {
+      raw += 3;
+    }
+  }
+  return Math.min(20, raw);
 }
 
 function resolvePriorityTier(
@@ -179,15 +124,10 @@ export function prioritizeAuditIssues(issues: AuditIssue[]): ImpactPrioritizatio
     byRule.set(issue.ruleId, list);
   }
 
-  const impactByGroup: Record<DisabilityImpactGroup, number> = {
-    'blind-screen-reader': 0,
-    'low-vision': 0,
-    'color-blind': 0,
-    'keyboard-motor': 0,
-    'deaf-hard-of-hearing': 0,
-    'cognitive-dyslexia': 0,
-    'photosensitive-vestibular': 0,
-  };
+  const impactByGroup = {} as Record<DisabilityImpactGroup, number>;
+  for (const grp of ALL_DISABILITY_GROUPS) {
+    impactByGroup[grp] = 0;
+  }
 
   const buckets: PrioritizedIssueBucket[] = [];
 
@@ -195,18 +135,18 @@ export function prioritizeAuditIssues(issues: AuditIssue[]): ImpactPrioritizatio
     const sample = ruleIssues[0];
     const hasError = ruleIssues.some((i) => i.severity === 'error');
     const severity = hasError ? 'error' : sample.severity;
-    const affectedGroups = resolveAffectedDisabilityGroups(
-      ruleId,
-      sample.wcagCriterion,
-      sample.category,
-    );
+    const profile = resolveRuleUserImpact(ruleId, sample.wcagCriterion, sample.category);
+    const affectedUsers = sample.affectedDisabilities ?? profile.affectedUsers;
+    const assistiveTechnologies = sample.assistiveTechnologies ?? profile.assistiveTechnologies;
+    const howItAffects = sample.userImpactSummary ?? profile.howItAffects;
+    const affectedGroups = affectedUsers.map((u) => u.group);
 
     for (const grp of affectedGroups) {
-      impactByGroup[grp] += ruleIssues.length;
+      impactByGroup[grp] = (impactByGroup[grp] || 0) + ruleIssues.length;
     }
 
     const severityWeight = severity === 'error' ? 40 : 18;
-    const groupWeight = Math.min(20, affectedGroups.length * 7);
+    const groupWeight = computeGroupReachWeight(affectedUsers);
     const volumeWeight = Math.min(15, ruleIssues.length * 3);
     const impactScore = Math.min(
       100,
@@ -227,15 +167,14 @@ export function prioritizeAuditIssues(issues: AuditIssue[]): ImpactPrioritizatio
       tier,
       estimatedEffort,
       affectedGroups,
+      affectedUsers,
+      assistiveTechnologies,
+      howItAffects,
       sampleSelectors: ruleIssues.slice(0, 3).map((i) => i.selector),
     });
   }
 
   buckets.sort((a, b) => b.impactScore - a.impactScore || b.occurrences - a.occurrences);
-
-  for (const grp of ALL_DISABILITY_GROUPS) {
-    impactByGroup[grp] = impactByGroup[grp] || 0;
-  }
 
   return {
     totalIssues: issues.length,

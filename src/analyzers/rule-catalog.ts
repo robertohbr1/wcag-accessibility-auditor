@@ -1,10 +1,18 @@
 import { getReportI18n } from '../i18n/report-i18n';
 import { ReportLocale, RuleCatalogEntry } from '../types/audit';
 import { resolveComplianceReferences } from './compliance-profiles';
+import {
+  formatAssistiveTechLabel,
+  formatDisabilityImpactBadgeText,
+} from './disability-impact-metadata';
+import { resolveRuleUserImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { resolveWcagReferenceUrl } from './remediation-guide';
 
-type RawRuleCatalogEntry = Omit<RuleCatalogEntry, 'wcagUrl' | 'emagRecommendation'>;
+type RawRuleCatalogEntry = Omit<
+  RuleCatalogEntry,
+  'wcagUrl' | 'emagRecommendation' | 'affectedUsers' | 'assistiveTechnologies' | 'howItAffects'
+>;
 
 const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
   // --- Teclado, Foco e Interação ---
@@ -1313,17 +1321,87 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
     title: 'Linter CSS: :focus remove outline sem fallback transparente/Forced Colors',
     recommendation: 'Use outline: 2px solid transparent ou preserve o anel de foco.',
   },
+
+  // --- Consistência Multipágina, Sessão/Tempo e Cognição AAA (v5.0) ---
+  {
+    ruleId: 'inconsistent-navigation-order',
+    wcagCriterion: '3.2.3 Navegação Consistente',
+    wcagLevel: 'AA',
+    category: 'keyboard',
+    severity: 'warning',
+    title: 'Ordem relativa dos links de navegação principal diverge entre páginas',
+    recommendation:
+      'Mantenha os links repetidos do menu principal na mesma ordem relativa em todo o site.',
+  },
+  {
+    ruleId: 'inconsistent-component-identification',
+    wcagCriterion: '3.2.4 Identificação Consistente',
+    wcagLevel: 'AA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Componentes com a mesma função usam rótulos diferentes entre páginas',
+    recommendation:
+      'Padronize o nome acessível de botões e links equivalentes entre todas as páginas.',
+  },
+  {
+    ruleId: 'session-timeout-without-extension',
+    wcagCriterion: '2.2.1 Tempo Ajustável',
+    wcagLevel: 'A',
+    category: 'keyboard',
+    severity: 'warning',
+    title: 'Aviso ou contador de expiração de sessão sem controle para estender ou pausar',
+    recommendation:
+      'Forneça opção acessível para estender, renovar ou pausar o tempo limite de sessão.',
+  },
+  {
+    ruleId: 'timeout-data-loss-warning-missing-aaa',
+    wcagCriterion: '2.2.6 Tempos Limite',
+    wcagLevel: 'AAA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Formulário extenso sem aviso de prazo de inatividade ou salvamento automático',
+    recommendation:
+      'Avise sobre o tempo de inatividade antes de perder dados ou ative salvamento automático.',
+  },
+  {
+    ruleId: 'purpose-not-programmatically-determinable-aaa',
+    wcagCriterion: '1.3.6 Identificar Propósito',
+    wcagLevel: 'AAA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title: 'Região estrutural ou campo de entrada sem semântica determinável por programa',
+    recommendation:
+      'Use landmarks nativos e type/autocomplete semânticos para ferramentas cognitivas.',
+  },
+  {
+    ruleId: 'auth-cognitive-test-no-exception-aaa',
+    wcagCriterion: '3.3.9 Autenticação Acessível (Aprimorado)',
+    wcagLevel: 'AAA',
+    category: 'screen-reader',
+    severity: 'warning',
+    title:
+      'Autenticação exige teste cognitivo (CAPTCHA/pergunta secreta) sem alternativa sem teste',
+    recommendation:
+      'Ofereça passkey (WebAuthn), link mágico ou gerenciador de senhas sem desafio cognitivo.',
+  },
 ];
 
 /**
- * Catálogo completo de regras implementadas pelo auditor com referências WCAG 2.2, eMAG 3.1, EN 301 549 e RGAA 4.1.
+ * Catálogo completo de regras implementadas pelo auditor com referências WCAG 2.2, eMAG 3.1,
+ * EN 301 549, RGAA 4.1 e mapeamento explícito de deficiências (Cláusula 4.2) e tecnologias assistivas.
  */
-export const RULE_CATALOG: ReadonlyArray<RuleCatalogEntry> = RAW_RULE_CATALOG.map((entry) => ({
-  ...entry,
-  wcagUrl: resolveWcagReferenceUrl(entry.wcagCriterion),
-  emagRecommendation: resolveEmagRecommendation(entry.wcagCriterion, entry.ruleId),
-  ...resolveComplianceReferences(entry.wcagCriterion, entry.ruleId),
-}));
+export const RULE_CATALOG: ReadonlyArray<RuleCatalogEntry> = RAW_RULE_CATALOG.map((entry) => {
+  const userImpact = resolveRuleUserImpact(entry.ruleId, entry.wcagCriterion, entry.category);
+  return {
+    ...entry,
+    wcagUrl: resolveWcagReferenceUrl(entry.wcagCriterion),
+    emagRecommendation: resolveEmagRecommendation(entry.wcagCriterion, entry.ruleId),
+    ...resolveComplianceReferences(entry.wcagCriterion, entry.ruleId),
+    affectedUsers: userImpact.affectedUsers,
+    assistiveTechnologies: userImpact.assistiveTechnologies,
+    howItAffects: userImpact.howItAffects,
+  };
+});
 
 /**
  * Gera documentação Markdown tabular com todas as regras do catálogo.
@@ -1333,13 +1411,15 @@ export function formatRuleCatalogMarkdown(
   locale: ReportLocale = 'pt-BR',
 ): string {
   const strings = getReportI18n(locale);
+  const sanitizeCell = (raw: string): string =>
+    raw.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
   const header = [
     `# ${strings.catalogTitle}`,
     '',
     strings.catalogSubtitle(entries.length),
     '',
-    `| \`ruleId\` | ${strings.vpatColCriterion} | ${strings.vpatColLevel} | eMAG 3.1 | EN 301 549 | RGAA 4.1 | ${strings.colArea} | ${strings.colSeverity} | Título |`,
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    `| \`ruleId\` | ${strings.vpatColCriterion} | ${strings.vpatColLevel} | eMAG 3.1 | EN 301 549 | RGAA 4.1 | ${strings.colArea} | ${strings.colSeverity} | ${strings.colDisabilities} | ${strings.colAssistiveTech} | ${strings.colHowItAffects} | Título |`,
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ];
 
   const rows = entries.map((entry) => {
@@ -1349,7 +1429,15 @@ export function formatRuleCatalogMarkdown(
     const emagCell = entry.emagRecommendation || '-';
     const enCell = entry.en301549Clause || '-';
     const rgaaCell = entry.rgaaCriterion || '-';
-    return `| \`${entry.ruleId}\` | ${criterionCell} | ${entry.wcagLevel} | ${emagCell} | ${enCell} | ${rgaaCell} | ${entry.category} | ${entry.severity} | ${entry.title} |`;
+    const userImpact = resolveRuleUserImpact(entry.ruleId, entry.wcagCriterion, entry.category);
+    const affectedList = (entry.affectedUsers ?? userImpact.affectedUsers)
+      .map((u) => `${formatDisabilityImpactBadgeText(u, locale)} [${u.en301549Clause}]`)
+      .join(', ');
+    const techList = (entry.assistiveTechnologies ?? userImpact.assistiveTechnologies)
+      .map((t) => formatAssistiveTechLabel(t, locale))
+      .join(', ');
+    const howItAffects = entry.howItAffects ?? userImpact.howItAffects;
+    return `| \`${entry.ruleId}\` | ${criterionCell} | ${entry.wcagLevel} | ${emagCell} | ${enCell} | ${rgaaCell} | ${entry.category} | ${entry.severity} | ${sanitizeCell(affectedList)} | ${sanitizeCell(techList)} | ${sanitizeCell(howItAffects)} | ${sanitizeCell(entry.title)} |`;
   });
 
   return [...header, ...rows, ''].join('\n');

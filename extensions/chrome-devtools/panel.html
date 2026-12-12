@@ -9,8 +9,8 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v3.0</h1>
-        <p class="subtitle">WCAG 2.2 A/AA/AAA · eMAG 3.1 · EN 301 549 · RGAA 4.1</p>
+        <h1>WCAG Accessibility Auditor v5.0</h1>
+        <p class="subtitle">EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1</p>
       </div>
       <div class="controls">
         <label class="chk"> <input id="opt-aaa" type="checkbox" /> Incluir Nível AAA </label>
@@ -47,6 +47,20 @@
         <option value="A">Nível A</option>
         <option value="AA">Nível AA</option>
         <option value="AAA">Nível AAA</option>
+      </select>
+      <select id="flt-disability" aria-label="Filtrar por deficiência atingida">
+        <option value="all">Todas deficiências (EN 301 549)</option>
+        <option value="blind-screen-reader">🦯 Cegueira (4.2.1)</option>
+        <option value="low-vision">🔍 Baixa Visão (4.2.2)</option>
+        <option value="color-blind">🎨 Daltonismo (4.2.3)</option>
+        <option value="deaf-hard-of-hearing">🧏 Surdez (4.2.4)</option>
+        <option value="limited-hearing">🦻 Audição Limitada (4.2.5)</option>
+        <option value="speech-voice-control">🎙️ Voz / Fala (4.2.6)</option>
+        <option value="keyboard-motor">⌨️ Motora / Teclado (4.2.7)</option>
+        <option value="limited-reach">🖐️ Alcance Limitado (4.2.8)</option>
+        <option value="photosensitive-vestibular">⚡ Fotossensível (4.2.9)</option>
+        <option value="cognitive-dyslexia">🧠 Cognitiva / Dislexia (4.2.10)</option>
+        <option value="privacy-assistive">🔒 Privacidade TA (4.2.11)</option>
       </select>
       <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
       <div class="exports">

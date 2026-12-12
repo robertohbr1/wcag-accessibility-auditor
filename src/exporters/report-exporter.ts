@@ -1,3 +1,8 @@
+import {
+  formatAssistiveTechLabel,
+  formatDisabilityImpactBadgeText,
+} from '../analyzers/disability-impact-metadata';
+import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { AuditReport, ReportExportOptions } from '../types/audit';
 import { formatMarkdownPrSummary } from './pr-summary-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
@@ -64,12 +69,23 @@ export function serializeReportToCsv(report: AuditReport): string {
     'eMAG',
     'EN_301_549',
     'RGAA',
+    'Deficiencias_Afetadas',
+    'Tecnologias_Assistivas',
+    'Como_Afeta',
   ].join(';');
 
   const rows = report.issues.map((issue) => {
     const fixText = issue.fixExample
       ? `ANTES: ${issue.fixExample.before} | DEPOIS: ${issue.fixExample.after}`
       : '';
+    const profile = resolveRuleUserImpact(issue.ruleId, issue.wcagCriterion, issue.category);
+    const disabilitiesText = (issue.affectedDisabilities ?? profile.affectedUsers)
+      .map((d) => `${formatDisabilityImpactBadgeText(d, 'pt-BR')} [${d.en301549Clause}]`)
+      .join(' | ');
+    const techText = (issue.assistiveTechnologies ?? profile.assistiveTechnologies)
+      .map((t) => formatAssistiveTechLabel(t, 'pt-BR'))
+      .join(' | ');
+    const howText = issue.userImpactSummary ?? profile.howItAffects;
     return [
       escapeCsvCell(issue.id),
       escapeCsvCell(issue.category),
@@ -87,6 +103,9 @@ export function serializeReportToCsv(report: AuditReport): string {
       escapeCsvCell(issue.emagRecommendation || ''),
       escapeCsvCell(issue.en301549Clause || ''),
       escapeCsvCell(issue.rgaaCriterion || ''),
+      escapeCsvCell(disabilitiesText),
+      escapeCsvCell(techText),
+      escapeCsvCell(howText),
     ].join(';');
   });
 

@@ -31,6 +31,27 @@ export {
 } from './analyzers/compliance-profiles';
 export { runCoreAccessibilityAudit } from './analyzers/core-audit-runner';
 export {
+  analyzeCrossPageConsistency,
+  extractPageConsistencySnapshot,
+} from './analyzers/cross-page-consistency-analyzer';
+export {
+  ALL_DISABILITY_GROUPS,
+  ASSISTIVE_TECH_LABELS,
+  DISABILITY_GROUP_METADATA,
+  formatAssistiveTechLabel,
+  formatDisabilityGroupLabel,
+  formatDisabilityImpactBadgeText,
+  formatIntensityLabel,
+  INTENSITY_LABELS,
+} from './analyzers/disability-impact-metadata';
+export {
+  enrichIssueWithDisabilityImpact,
+  getExplicitRuleImpact,
+  resolveRuleUserImpact,
+  RULE_DISABILITY_IMPACT_MAP,
+  summarizeImpactByEn301549Clause,
+} from './analyzers/disability-impact-registry';
+export {
   discoverInteractiveTriggers,
   runDynamicStateAudit,
 } from './analyzers/dynamic-state-auditor';
@@ -106,6 +127,12 @@ export {
   type RgbaImageBuffer,
 } from './analyzers/visual-regression';
 export { analyzeWcagAaaRules } from './analyzers/wcag-aaa-rules';
+export { analyzeTimingAndSessionRules } from './analyzers/timing-and-session-rules';
+export {
+  checkAccessibleAuthEnhancedAaa,
+  checkProgrammaticPurposeAaa,
+  checkTimeoutDataLossWarningAaa,
+} from './analyzers/wcag-aaa-cognitive-rules';
 export { createStoredZipBuffer, inflateRawDeflate, readZipEntries } from './analyzers/zip-reader';
 export { formatMarkdownPrSummary, type PrSummaryOptions } from './exporters/pr-summary-exporter';
 export {
@@ -137,4 +164,10 @@ export {
   type MagnifierTargetSummary,
   type MagnifierZoomFactor,
 } from './ui/screen-magnifier';
+export {
+  MotorTremorSimulatorController,
+  type MotorTremorPointerState,
+} from './ui/motor-cognitive-simulator';
+export { ScreenCurtainController } from './ui/screen-curtain';
+export { VoiceControlSimulatorController } from './ui/voice-control-simulator';
 export * from './types/audit';

@@ -1,4 +1,11 @@
 import { AuditGateResult } from '../analyzers/ci-gate';
+import {
+  DISABILITY_GROUP_METADATA,
+  formatDisabilityGroupLabel,
+  formatDisabilityImpactBadgeText,
+  formatIntensityLabel,
+} from '../analyzers/disability-impact-metadata';
+import { summarizeImpactByEn301549Clause } from '../analyzers/disability-impact-registry';
 import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { getReportI18n } from '../i18n/report-i18n';
 import { AuditReport, ReportExportOptions } from '../types/audit';
@@ -67,6 +74,7 @@ export function formatMarkdownPrSummary(
     }
 
     const impact = prioritizeAuditIssues(gate.filteredIssues);
+    const locale = options.locale ?? 'pt-BR';
     if (impact.prioritizedBuckets.length > 0) {
       lines.push(
         '',
@@ -76,9 +84,38 @@ export function formatMarkdownPrSummary(
         '| --- | --- | --- | --- | --- |',
       );
       for (const item of impact.prioritizedBuckets.slice(0, 6)) {
+        const affectedLabel =
+          (item.affectedUsers ?? []).length > 0
+            ? item.affectedUsers!.map((u) => formatDisabilityImpactBadgeText(u, locale)).join(', ')
+            : item.affectedGroups
+                .map((g) => formatDisabilityGroupLabel(g, locale, true))
+                .join(', ');
         lines.push(
-          `| ${item.tier.toUpperCase()} | ${item.impactScore}/100 | ${item.estimatedEffort} | \`${item.ruleId}\` (${item.occurrences}×) | ${item.affectedGroups.join(', ')} |`,
+          `| ${item.tier.toUpperCase()} | ${item.impactScore}/100 | ${item.estimatedEffort} | \`${item.ruleId}\` (${item.occurrences}×) | ${affectedLabel} |`,
         );
+      }
+
+      const clauseSummaries = summarizeImpactByEn301549Clause(gate.filteredIssues).filter(
+        (c) => c.totalCount > 0,
+      );
+      if (clauseSummaries.length > 0) {
+        lines.push(
+          '',
+          `### ${strings.secDisabilityImpact}`,
+          '',
+          '| EN 301 549 | Grupo | Total | Detalhe |',
+          '| --- | --- | --- | --- |',
+        );
+        for (const c of clauseSummaries) {
+          const meta = DISABILITY_GROUP_METADATA[c.group];
+          const detail =
+            `${formatIntensityLabel('blocks', locale)}: ${c.blocksCount}, ` +
+            `${formatIntensityLabel('hinders', locale)}: ${c.hindersCount}, ` +
+            `${formatIntensityLabel('inconveniences', locale)}: ${c.inconveniencesCount}`;
+          lines.push(
+            `| ${c.clause} | ${meta.icon} ${formatDisabilityGroupLabel(c.group, locale, true)} | ${c.totalCount} | ${detail} |`,
+          );
+        }
       }
     }
   }

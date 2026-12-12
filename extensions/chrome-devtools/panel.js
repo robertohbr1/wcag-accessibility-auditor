@@ -54,6 +54,39 @@ async function injectPageOverlay() {
   await evalInPage(code);
 }
 
+const DISABILITY_SHORT_LABELS = {
+  'blind-screen-reader': '🦯 Cegueira',
+  'low-vision': '🔍 Baixa Visão',
+  'color-blind': '🎨 Daltonismo',
+  'deaf-hard-of-hearing': '🧏 Surdez',
+  'limited-hearing': '🦻 Audição Limitada',
+  'speech-voice-control': '🎙️ Voz / Fala',
+  'keyboard-motor': '⌨️ Motora / Teclado',
+  'limited-reach': '🖐️ Alcance Limitado',
+  'photosensitive-vestibular': '⚡ Fotossensível',
+  'cognitive-dyslexia': '🧠 Cognitiva / Dislexia',
+  'privacy-assistive': '🔒 Privacidade (TA)',
+};
+
+const INTENSITY_SHORT_LABELS = {
+  blocks: 'Bloqueia',
+  hinders: 'Dificulta',
+  inconveniences: 'Incomoda',
+};
+
+const AT_SHORT_LABELS = {
+  'screen-reader': 'Leitor de tela',
+  'braille-display': 'Linha Braille',
+  'screen-magnifier': 'Lupa / Zoom',
+  'keyboard-only': 'Só teclado',
+  'voice-control': 'Controle por voz',
+  'switch-control': 'Acionador',
+  'captions-transcript': 'Legendas / Transcrição',
+  'high-contrast-mode': 'Alto Contraste',
+  'reduced-motion-os': 'Reduzir Movimento',
+  'reading-assistant': 'Auxiliar de leitura',
+};
+
 function renderReport() {
   const summaryBar = document.getElementById('summary-bar');
   const resultsEl = document.getElementById('results');
@@ -74,15 +107,20 @@ function renderReport() {
 
   const sev = document.getElementById('flt-severity').value;
   const lvl = document.getElementById('flt-level').value;
+  const disability = document.getElementById('flt-disability').value;
   const query = document.getElementById('flt-search').value.trim().toLowerCase();
   const profile = document.getElementById('opt-profile').value;
 
   const filtered = latestReport.issues.filter((issue) => {
     if (sev !== 'all' && issue.severity !== sev) return false;
     if (lvl !== 'all' && issue.wcagLevel !== lvl) return false;
+    if (disability !== 'all') {
+      const list = issue.affectedDisabilities || [];
+      if (!list.some((d) => d.group === disability)) return false;
+    }
     if (query) {
       const hay =
-        `${issue.title} ${issue.ruleId} ${issue.selector} ${issue.wcagCriterion}`.toLowerCase();
+        `${issue.title} ${issue.ruleId} ${issue.selector} ${issue.wcagCriterion} ${issue.userImpactSummary || ''}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -124,6 +162,41 @@ function renderReport() {
     desc.className = 'card-desc';
     desc.textContent = `${issue.description} Ação: ${issue.recommendation}`;
 
+    card.append(meta, title);
+
+    const disabilities = issue.affectedDisabilities || [];
+    if (disabilities.length > 0) {
+      const impactRow = document.createElement('div');
+      impactRow.className = 'impact-row';
+      for (const entry of disabilities) {
+        const badge = document.createElement('span');
+        badge.className = `pill-impact pill-impact-${entry.intensity}`;
+        badge.title = `EN 301 549 ${entry.en301549Clause}`;
+        const grpLabel = DISABILITY_SHORT_LABELS[entry.group] || entry.group;
+        const intLabel = INTENSITY_SHORT_LABELS[entry.intensity] || entry.intensity;
+        badge.textContent = `${grpLabel} (${intLabel})`;
+        impactRow.appendChild(badge);
+      }
+      card.appendChild(impactRow);
+    }
+
+    const techs = issue.assistiveTechnologies || [];
+    if (techs.length > 0) {
+      const atEl = document.createElement('div');
+      atEl.className = 'impact-at';
+      atEl.textContent = `TA: ${techs.map((t) => AT_SHORT_LABELS[t] || t).join(' · ')}`;
+      card.appendChild(atEl);
+    }
+
+    if (issue.userImpactSummary) {
+      const howEl = document.createElement('div');
+      howEl.className = 'impact-how';
+      const strong = document.createElement('strong');
+      strong.textContent = 'Como isso afeta: ';
+      howEl.append(strong, document.createTextNode(issue.userImpactSummary));
+      card.appendChild(howEl);
+    }
+
     const footer = document.createElement('div');
     footer.className = 'card-footer';
     const code = document.createElement('code');
@@ -138,7 +211,7 @@ function renderReport() {
     });
 
     footer.append(code, inspectBtn);
-    card.append(meta, title, desc, footer);
+    card.append(desc, footer);
     resultsEl.appendChild(card);
   }
 }
@@ -183,6 +256,7 @@ document.getElementById('btn-audit').addEventListener('click', () => void runDev
 document.getElementById('btn-overlay').addEventListener('click', () => void injectPageOverlay());
 document.getElementById('flt-severity').addEventListener('change', renderReport);
 document.getElementById('flt-level').addEventListener('change', renderReport);
+document.getElementById('flt-disability').addEventListener('change', renderReport);
 document.getElementById('flt-search').addEventListener('input', renderReport);
 document.getElementById('opt-profile').addEventListener('change', renderReport);
 document.getElementById('exp-html').addEventListener('click', () => void downloadExport('html'));

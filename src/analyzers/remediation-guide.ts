@@ -1,5 +1,6 @@
 import { AuditIssue, IssueFixExample } from '../types/audit';
 import { resolveComplianceReferences } from './compliance-profiles';
+import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 
 const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
@@ -14,6 +15,7 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.3.3': 'sensory-characteristics',
   '1.3.4': 'orientation',
   '1.3.5': 'identify-input-purpose',
+  '1.3.6': 'identify-purpose',
   '1.4.1': 'use-of-color',
   '1.4.2': 'audio-control',
   '1.4.3': 'contrast-minimum',
@@ -30,6 +32,7 @@ const WCAG_SLUGS: Record<string, string> = {
   '2.1.4': 'character-key-shortcuts',
   '2.2.1': 'timing-adjustable',
   '2.2.2': 'pause-stop-hide',
+  '2.2.6': 'timeouts',
   '2.3.1': 'three-flashes-or-below-threshold',
   '2.3.3': 'animation-from-interactions',
   '2.4.1': 'bypass-blocks',
@@ -66,6 +69,7 @@ const WCAG_SLUGS: Record<string, string> = {
   '3.3.4': 'error-prevention-legal-financial-data',
   '3.3.7': 'redundant-entry',
   '3.3.8': 'accessible-authentication-minimum',
+  '3.3.9': 'accessible-authentication-enhanced',
   '4.1.2': 'name-role-value',
   '4.1.3': 'status-messages',
 };
@@ -731,6 +735,46 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     after:
       '.btn:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px #1d4ed8; }',
   }),
+  'inconsistent-navigation-order': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<nav><a href="/ajuda">Ajuda</a><a href="/inicio">Início</a></nav>',
+    ),
+    after:
+      '<nav><a href="/inicio">Início</a><a href="/ajuda">Ajuda</a></nav> <!-- mesma ordem em todo o site -->',
+  }),
+  'inconsistent-component-identification': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<button data-action="search">Pesquisar</button> /* página B usa "Buscar" */',
+    ),
+    after: '<button data-action="search">Buscar</button> <!-- mesmo rótulo em todas as páginas -->',
+  }),
+  'session-timeout-without-extension': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="timer">Sua sessão expira em 02:00</div>'),
+    after:
+      '<div role="timer">Sua sessão expira em 02:00 <button type="button" onclick="extendSession()">Continuar conectado</button></div>',
+  }),
+  'timeout-data-loss-warning-missing-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<form class="wizard-step">...</form>'),
+    after:
+      '<form class="wizard-step" data-autosave="true"><p>Seu rascunho é salvo automaticamente a cada alteração (inatividade máxima: 30 min).</p>...</form>',
+  }),
+  'purpose-not-programmatically-determinable-aaa': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div class="main-nav">...</div> <input type="text" placeholder="E-mail">',
+    ),
+    after: '<nav class="main-nav">...</nav> <input type="email" autocomplete="email">',
+  }),
+  'auth-cognitive-test-no-exception-aaa': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<form><input type="password" autocomplete="off"><div class="g-recaptcha"></div></form>',
+    ),
+    after:
+      '<form><input type="password" autocomplete="current-password"><button type="button">Entrar com Passkey / Link mágico</button></form>',
+  }),
 };
 
 /**
@@ -770,12 +814,12 @@ export function enrichIssueWithRemediation(issue: AuditIssue): AuditIssue {
   const compliance = resolveComplianceReferences(issue.wcagCriterion, issue.ruleId);
   const en301549Clause = issue.en301549Clause ?? compliance.en301549Clause;
   const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
-  return {
+  return enrichIssueWithDisabilityImpact({
     ...issue,
     wcagUrl,
     fixExample,
     ...(emagRecommendation ? { emagRecommendation } : {}),
     ...(en301549Clause ? { en301549Clause } : {}),
     ...(rgaaCriterion ? { rgaaCriterion } : {}),
-  };
+  });
 }

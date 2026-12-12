@@ -37,6 +37,9 @@ export interface ToolbarState {
   pickerActive: boolean;
   spaWatchEnabled: boolean;
   magnifierEnabled?: boolean;
+  voiceControlEnabled?: boolean;
+  screenCurtainEnabled?: boolean;
+  motorTremorEnabled?: boolean;
   includeAAA?: boolean;
   exportLocale?: ReportLocale;
   complianceProfile?: ComplianceProfileId;
@@ -63,6 +66,9 @@ export interface ToolbarCallbacks {
   onToggleReducedMotion: () => void;
   onToggleSpaWatch: () => void;
   onToggleMagnifier?: () => void;
+  onToggleVoiceControl?: () => void;
+  onToggleScreenCurtain?: () => void;
+  onToggleMotorTremor?: () => void;
   onToggleIncludeAaa?: () => void;
   onExportLocaleChange?: (locale: ReportLocale) => void;
   onComplianceProfileChange?: (profile: ComplianceProfileId) => void;
@@ -334,6 +340,39 @@ export function buildPanelToolbar(
         Boolean(state.magnifierEnabled),
         'sim-magnifier',
         callbacks.onToggleMagnifier,
+      ),
+    );
+  }
+  if (callbacks.onToggleVoiceControl) {
+    row4.appendChild(
+      createToggleActionPill(
+        doc,
+        'Voz (Voice)',
+        Boolean(state.voiceControlEnabled),
+        'sim-voice-control',
+        callbacks.onToggleVoiceControl,
+      ),
+    );
+  }
+  if (callbacks.onToggleScreenCurtain) {
+    row4.appendChild(
+      createToggleActionPill(
+        doc,
+        'Cortina Tela',
+        Boolean(state.screenCurtainEnabled),
+        'sim-screen-curtain',
+        callbacks.onToggleScreenCurtain,
+      ),
+    );
+  }
+  if (callbacks.onToggleMotorTremor) {
+    row4.appendChild(
+      createToggleActionPill(
+        doc,
+        'Tremor Motor',
+        Boolean(state.motorTremorEnabled),
+        'sim-motor-tremor',
+        callbacks.onToggleMotorTremor,
       ),
     );
   }

@@ -124,6 +124,16 @@ export interface ReportI18nStrings {
   prBaselineDiff: (newCount: number, resolvedCount: number) => string;
   catalogTitle: string;
   catalogSubtitle: (count: number) => string;
+  colDisabilities: string;
+  colAssistiveTech: string;
+  colHowItAffects: string;
+  filterDisability: string;
+  filterDisabilityAll: string;
+  secDisabilityImpact: string;
+  disabilityChartSubtitle: string;
+  vpatEnClause4Heading: string;
+  vpatEnClause4ColStatement: string;
+  vpatEnClause4ColImpact: string;
 }
 
 const PT_BR_STRINGS: ReportI18nStrings = {
@@ -252,6 +262,18 @@ const PT_BR_STRINGS: ReportI18nStrings = {
     `Comparação com baseline: ${newCount} novo(s), ${resolvedCount} resolvido(s).`,
   catalogTitle: 'Catálogo de Regras — Validador WCAG 2.2 + eMAG 3.1 + EN 301 549 + RGAA',
   catalogSubtitle: (count) => `Total de regras catalogadas: **${count}**`,
+  colDisabilities: 'Deficiências (EN 301 549 4.2)',
+  colAssistiveTech: 'Tecnologias Assistivas',
+  colHowItAffects: 'Como isso afeta',
+  filterDisability: 'Deficiência:',
+  filterDisabilityAll: 'Todas deficiências',
+  secDisabilityImpact: 'Impacto por Deficiência (EN 301 549 — Cláusula 4.2)',
+  disabilityChartSubtitle:
+    'Distribuição das ocorrências por categoria de pessoa usuária e intensidade (Bloqueia, Dificulta, Incomoda).',
+  vpatEnClause4Heading:
+    'EN 301 549 Cláusula 4 — Declarações de Desempenho Funcional (Categorias de Pessoas Afetadas)',
+  vpatEnClause4ColStatement: 'Declaração Funcional (EN 301 549 4.2)',
+  vpatEnClause4ColImpact: 'Resumo de Impacto e Tecnologias Assistivas',
 };
 
 const EN_STRINGS: ReportI18nStrings = {
@@ -380,6 +402,18 @@ const EN_STRINGS: ReportI18nStrings = {
     `Baseline comparison: ${newCount} new, ${resolvedCount} resolved.`,
   catalogTitle: 'Rule Catalog — WCAG 2.2 + eMAG 3.1 + EN 301 549 + RGAA Auditor',
   catalogSubtitle: (count) => `Total cataloged rules: **${count}**`,
+  colDisabilities: 'Disabilities (EN 301 549 4.2)',
+  colAssistiveTech: 'Assistive Technologies',
+  colHowItAffects: 'How It Affects Users',
+  filterDisability: 'Disability:',
+  filterDisabilityAll: 'All disabilities',
+  secDisabilityImpact: 'Impact by Disability (EN 301 549 — Clause 4.2)',
+  disabilityChartSubtitle:
+    'Occurrence breakdown by user group and severity (Blocks, Hinders, Inconveniences).',
+  vpatEnClause4Heading:
+    'EN 301 549 Clause 4 — Functional Performance Statements (Affected User Groups)',
+  vpatEnClause4ColStatement: 'Functional Statement (EN 301 549 4.2)',
+  vpatEnClause4ColImpact: 'Impact Summary & Assistive Technologies',
 };
 
 const ES_STRINGS: ReportI18nStrings = {
@@ -508,6 +542,18 @@ const ES_STRINGS: ReportI18nStrings = {
     `Comparación con baseline: ${newCount} nuevo(s), ${resolvedCount} resuelto(s).`,
   catalogTitle: 'Catálogo de Reglas — Validador WCAG 2.2 + eMAG 3.1 + EN 301 549 + RGAA',
   catalogSubtitle: (count) => `Total de reglas catalogadas: **${count}**`,
+  colDisabilities: 'Discapacidades (EN 301 549 4.2)',
+  colAssistiveTech: 'Tecnologías de Apoyo',
+  colHowItAffects: 'Cómo Afecta',
+  filterDisability: 'Discapacidad:',
+  filterDisabilityAll: 'Todas las discapacidades',
+  secDisabilityImpact: 'Impacto por Discapacidad (EN 301 549 — Cláusula 4.2)',
+  disabilityChartSubtitle:
+    'Distribución de incidencias por grupo de usuarios e intensidad (Bloquea, Dificulta, Incomoda).',
+  vpatEnClause4Heading:
+    'EN 301 549 Cláusula 4 — Declaraciones de Desempeño Funcional (Personas Afectadas)',
+  vpatEnClause4ColStatement: 'Declaración Funcional (EN 301 549 4.2)',
+  vpatEnClause4ColImpact: 'Resumen de Impacto y Tecnologías de Apoyo',
 };
 
 const DICTIONARY_BY_LOCALE: Readonly<Record<ReportLocale, ReportI18nStrings>> = {

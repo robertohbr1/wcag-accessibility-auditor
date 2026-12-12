@@ -1,14 +1,30 @@
-import { AuditCategory, AuditIssue, AuditReport, IssueSeverity, WcagLevel } from '../types/audit';
+import {
+  ALL_DISABILITY_GROUPS,
+  DISABILITY_GROUP_METADATA,
+  formatAssistiveTechLabel,
+  formatDisabilityGroupLabel,
+} from '../analyzers/disability-impact-metadata';
+import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
+import {
+  AuditCategory,
+  AuditIssue,
+  AuditReport,
+  DisabilityImpactGroup,
+  IssueSeverity,
+  WcagLevel,
+} from '../types/audit';
 import { LinearFlowFilter } from './panel-checklist-renderer';
 
 export type IssueFilter = 'all' | AuditCategory;
 export type SeverityFilter = 'all' | IssueSeverity;
 export type WcagLevelFilter = 'all' | WcagLevel;
+export type DisabilityFilter = 'all' | DisabilityImpactGroup;
 
 export interface IssueFilterState {
   category: IssueFilter;
   severity: SeverityFilter;
   wcagLevel: WcagLevelFilter;
+  disability?: DisabilityFilter;
   query: string;
   groupByRule: boolean;
   mutedRuleIds: Set<string>;
@@ -18,6 +34,7 @@ export interface IssueFilterBarCallbacks {
   onCategoryChange: (next: IssueFilter) => void;
   onSeverityChange: (next: SeverityFilter) => void;
   onWcagLevelChange: (next: WcagLevelFilter) => void;
+  onDisabilityChange?: (next: DisabilityFilter) => void;
   onQueryChange: (next: string) => void;
   onToggleGroupByRule: () => void;
   onRestoreMutedRules: () => void;
@@ -97,6 +114,7 @@ export function copyTextWithFeedback(
  */
 export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState): AuditIssue[] {
   const normalizedQuery = state.query.trim().toLowerCase();
+  const disabilityFilter = state.disability ?? 'all';
 
   return issues.filter((issue) => {
     if (state.mutedRuleIds.has(issue.ruleId)) {
@@ -111,9 +129,23 @@ export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState)
     if (state.wcagLevel !== 'all' && issue.wcagLevel !== state.wcagLevel) {
       return false;
     }
+    const profile = resolveRuleUserImpact(issue.ruleId, issue.wcagCriterion, issue.category);
+    const affectedEntries = issue.affectedDisabilities ?? profile.affectedUsers;
+    if (
+      disabilityFilter !== 'all' &&
+      !affectedEntries.some((entry) => entry.group === disabilityFilter)
+    ) {
+      return false;
+    }
     if (!normalizedQuery) {
       return true;
     }
+    const disabilityTerms = affectedEntries
+      .map((entry) => `${formatDisabilityGroupLabel(entry.group, 'pt-BR')} ${entry.en301549Clause}`)
+      .join(' ');
+    const techTerms = (issue.assistiveTechnologies ?? profile.assistiveTechnologies)
+      .map((tech) => formatAssistiveTechLabel(tech, 'pt-BR'))
+      .join(' ');
     const haystack = [
       issue.title,
       issue.description,
@@ -121,6 +153,9 @@ export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState)
       issue.wcagCriterion,
       issue.selector,
       issue.snippet,
+      issue.userImpactSummary ?? profile.howItAffects,
+      disabilityTerms,
+      techTerms,
     ]
       .join(' ')
       .toLowerCase();
@@ -223,6 +258,44 @@ export function buildIssueFilterBar(
     'filter-group-rule',
     callbacks.onToggleGroupByRule,
   );
+
+  if (callbacks.onDisabilityChange) {
+    const countsByGroup = new Map<DisabilityImpactGroup, number>();
+    for (const issue of report.issues) {
+      const entries =
+        issue.affectedDisabilities ??
+        resolveRuleUserImpact(issue.ruleId, issue.wcagCriterion, issue.category).affectedUsers;
+      for (const entry of entries) {
+        countsByGroup.set(entry.group, (countsByGroup.get(entry.group) || 0) + 1);
+      }
+    }
+    const disabilitySelect = createUiElement(doc, 'select', 'disability-filter-select');
+    disabilitySelect.setAttribute('aria-label', 'Filtrar problemas por deficiência atingida');
+    disabilitySelect.setAttribute('data-focus-key', 'filter-disability');
+
+    const allOpt = createUiElement(doc, 'option', '', 'Todas deficiências');
+    allOpt.value = 'all';
+    allOpt.selected = (state.disability ?? 'all') === 'all';
+    disabilitySelect.appendChild(allOpt);
+
+    for (const group of ALL_DISABILITY_GROUPS) {
+      const meta = DISABILITY_GROUP_METADATA[group];
+      const count = countsByGroup.get(group) || 0;
+      const opt = createUiElement(
+        doc,
+        'option',
+        '',
+        `${meta.icon} ${meta.shortLabels['pt-BR']} (${count}) [${meta.en301549Code}]`,
+      );
+      opt.value = group;
+      opt.selected = state.disability === group;
+      disabilitySelect.appendChild(opt);
+    }
+    disabilitySelect.addEventListener('change', () =>
+      callbacks.onDisabilityChange?.(disabilitySelect.value as DisabilityFilter),
+    );
+    bar.appendChild(disabilitySelect);
+  }
 
   if (state.mutedRuleIds.size > 0) {
     const mutedRow = createUiElement(doc, 'div', 'muted-rules-bar');

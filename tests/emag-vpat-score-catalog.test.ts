@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { calculateAccessibilityScore, computeAuditTrend } from '../src/analyzers/audit-score';
+import { ALL_DISABILITY_GROUPS } from '../src/analyzers/disability-impact-metadata';
+import { getExplicitRuleImpact } from '../src/analyzers/disability-impact-registry';
 import { resolveEmagRecommendation } from '../src/analyzers/emag-mapping';
 import { buildIssueFixExample } from '../src/analyzers/remediation-guide';
 import {
@@ -133,13 +135,30 @@ describe('eMAG 3.1, VPAT 2.5, Accessibility Score/Trend & Rule Catalog', () => {
     expect(md).toContain('Menu + busca disponíveis');
   });
 
-  it('registers every analyzer ruleId in RULE_CATALOG with valid wcagUrl, eMAG, and fixExample', () => {
+  it('registers every analyzer ruleId in RULE_CATALOG with valid wcagUrl, eMAG, fixExample, and explicit EN 301 549 4.2 disability impact', () => {
     const catalogIds = new Set(RULE_CATALOG.map((r) => r.ruleId));
     expect(catalogIds.size).toBe(RULE_CATALOG.length);
+    expect(RULE_CATALOG.length).toBe(148);
+    const validGroupSet = new Set(ALL_DISABILITY_GROUPS);
 
     for (const entry of RULE_CATALOG) {
       expect(entry.wcagUrl).toMatch(/^https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\//);
       expect(entry.emagRecommendation).toBeTruthy();
+
+      const explicitImpact = getExplicitRuleImpact(entry.ruleId);
+      expect(
+        explicitImpact,
+        `Missing explicit disability impact mapping for ${entry.ruleId}`,
+      ).toBeDefined();
+      expect(explicitImpact!.affectedUsers.length).toBeGreaterThanOrEqual(1);
+      for (const item of explicitImpact!.affectedUsers) {
+        expect(validGroupSet.has(item.group)).toBe(true);
+        expect(['blocks', 'hinders', 'inconveniences']).toContain(item.intensity);
+        expect(item.en301549Clause).toMatch(/^4\.2\.([1-9]|1[01])$/);
+      }
+      expect(explicitImpact!.assistiveTechnologies.length).toBeGreaterThanOrEqual(1);
+      expect(explicitImpact!.howItAffects.trim().length).toBeGreaterThanOrEqual(20);
+
       const fix = buildIssueFixExample({
         id: 'sample',
         ruleId: entry.ruleId,
@@ -175,10 +194,16 @@ describe('eMAG 3.1, VPAT 2.5, Accessibility Score/Trend & Rule Catalog', () => {
 
     for (const emittedRuleId of ruleIdMatches) {
       expect(catalogIds.has(emittedRuleId), `Unregistered ruleId: ${emittedRuleId}`).toBe(true);
+      expect(
+        getExplicitRuleImpact(emittedRuleId),
+        `Unmapped emitted ruleId: ${emittedRuleId}`,
+      ).toBeDefined();
     }
 
     const md = formatRuleCatalogMarkdown();
     expect(md).toContain('`auth-paste-blocked-or-no-autocomplete`');
+    expect(md).toContain('Deficiências (EN 301 549 4.2)');
+    expect(md).toContain('Como isso afeta');
     expect(JSON.parse(serializeRuleCatalogJson())).toHaveLength(RULE_CATALOG.length);
   });
 });

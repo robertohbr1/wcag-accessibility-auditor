@@ -1,5 +1,11 @@
 import { calculateAccessibilityScore } from '../analyzers/audit-score';
 import { resolveEn301549Clause, resolveRgaaCriterion } from '../analyzers/compliance-profiles';
+import {
+  DISABILITY_GROUP_METADATA,
+  formatAssistiveTechLabel,
+  formatIntensityLabel,
+} from '../analyzers/disability-impact-metadata';
+import { summarizeImpactByEn301549Clause } from '../analyzers/disability-impact-registry';
 import { resolveEmagRecommendation } from '../analyzers/emag-mapping';
 import { getProfileColumnHeading, getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
 import {
@@ -381,6 +387,15 @@ const VPAT_CRITERIA: ReadonlyArray<VpatCriterionDefinition> = [
 
 const VPAT_AAA_CRITERIA: ReadonlyArray<VpatCriterionDefinition> = [
   {
+    code: '1.3.6',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Identificar Propósito',
+      en: 'Identify Purpose',
+      es: 'Identificar el Propósito',
+    },
+  },
+  {
     code: '1.4.6',
     level: 'AAA',
     names: {
@@ -390,9 +405,27 @@ const VPAT_AAA_CRITERIA: ReadonlyArray<VpatCriterionDefinition> = [
     },
   },
   {
+    code: '2.2.6',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Tempos Limite',
+      en: 'Timeouts',
+      es: 'Tiempos de Espera',
+    },
+  },
+  {
     code: '2.4.10',
     level: 'AAA',
     names: { 'pt-BR': 'Cabeçalhos de Seção', en: 'Section Headings', es: 'Encabezados de Sección' },
+  },
+  {
+    code: '2.4.13',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Aparência do Foco',
+      en: 'Focus Appearance',
+      es: 'Apariencia del Foco',
+    },
   },
   {
     code: '2.5.5',
@@ -412,6 +445,15 @@ const VPAT_AAA_CRITERIA: ReadonlyArray<VpatCriterionDefinition> = [
     code: '3.1.5',
     level: 'AAA',
     names: { 'pt-BR': 'Nível de Leitura', en: 'Reading Level', es: 'Nivel de Lectura' },
+  },
+  {
+    code: '3.3.9',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Autenticação Acessível (Aprimorado)',
+      en: 'Accessible Authentication (Enhanced)',
+      es: 'Autenticación Accesible (Mejorado)',
+    },
   },
 ];
 
@@ -484,9 +526,56 @@ function renderVpatCriteriaRows(
   return rows;
 }
 
+function renderEn301549FunctionalPerformanceSection(
+  report: AuditReport,
+  strings: ReportI18nStrings,
+): string[] {
+  const summaries = summarizeImpactByEn301549Clause(report.issues);
+  const locale = strings.locale;
+  const rows = summaries.map((item) => {
+    const meta = DISABILITY_GROUP_METADATA[item.group];
+    const statement = `${meta.icon} ${meta.en301549Names[locale] || meta.en301549Names['pt-BR']}`;
+    let supportLevel: string;
+    if (item.blocksCount > 0 && item.errorCount > 0) {
+      supportLevel = strings.vpatSupportNone;
+    } else if (item.totalCount > 0) {
+      supportLevel = strings.vpatSupportPartial;
+    } else {
+      supportLevel = strings.vpatSupportFull;
+    }
+
+    let remarks: string;
+    if (item.totalCount === 0) {
+      remarks = strings.vpatNoAutomatedFail;
+    } else {
+      const breakdown =
+        `${formatIntensityLabel('blocks', locale)}: ${item.blocksCount}, ` +
+        `${formatIntensityLabel('hinders', locale)}: ${item.hindersCount}, ` +
+        `${formatIntensityLabel('inconveniences', locale)}: ${item.inconveniencesCount}`;
+      const techs = item.assistiveTechnologies
+        .map((t) => formatAssistiveTechLabel(t, locale))
+        .join(', ');
+      const rules = item.topRuleIds.map((r) => `\`${r}\``).join(', ');
+      remarks = `${breakdown}. Rules: ${rules}.${techs ? ` AT: ${techs}.` : ''}`;
+    }
+
+    return `| ${sanitizeTableCell(statement)} | ${supportLevel} | ${sanitizeTableCell(remarks)} |`;
+  });
+
+  return [
+    '',
+    `## ${strings.vpatEnClause4Heading}`,
+    '',
+    `| ${strings.vpatEnClause4ColStatement} | ${strings.vpatColSupport} | ${strings.vpatEnClause4ColImpact} |`,
+    '| --- | --- | --- |',
+    ...rows,
+  ];
+}
+
 /**
  * Gera um Relatório de Conformidade de Acessibilidade (ACR / VPAT 2.5) em Markdown,
- * com suporte multilíngue (`pt-BR`, `en`, `es`), perfis (`eMAG 3.1`, `EN 301 549`, `RGAA 4.1`) e seção AAA seletiva.
+ * com suporte multilíngue (`pt-BR`, `en`, `es`), perfis (`eMAG 3.1`, `EN 301 549`, `RGAA 4.1`),
+ * Declarações de Desempenho Funcional EN 301 549 Cláusula 4 (4.2.1–4.2.11) e seção AAA seletiva.
  */
 export function serializeReportToVpatMarkdown(
   report: AuditReport,
@@ -530,6 +619,7 @@ export function serializeReportToVpatMarkdown(
     );
   }
 
+  lines.push(...renderEn301549FunctionalPerformanceSection(report, strings));
   lines.push('');
   return lines.join('\n');
 }

@@ -2,6 +2,30 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [5.0.0] - 2026-12-12
+
+### Adicionado
+
+- **Mapeamento Explícito de Impacto por Deficiência (EN 301 549 Cláusula 4.2 — 4.2.1 a 4.2.11)** (`src/types/v5-disability.ts`, `src/analyzers/disability-impact-metadata.ts`, `src/analyzers/disability-impact-rules-web.ts`, `src/analyzers/disability-impact-rules-docs.ts`, `src/analyzers/disability-impact-registry.ts`):
+  - **100% das 148 regras** mapeadas explicitamente para as 11 declarações funcionais da EN 301 549 (`4.2.1` Cegueira, `4.2.2` Baixa Visão, `4.2.3` Daltonismo, `4.2.4` Surdez, `4.2.5` Audição Limitada, `4.2.6` Controle por Voz/Fala, `4.2.7` Motora/Teclado, `4.2.8` Alcance Limitado, `4.2.9` Fotossensibilidade, `4.2.10` Cognitiva/Dislexia, `4.2.11` Privacidade TA), removendo deduções heurísticas imprecisas.
+  - Intensidade por grupo (`blocks` / `hinders` / `inconveniences`), lista de **tecnologias assistivas** afetadas e exemplo prático **"Como isso afeta"** anexados em `AuditIssue`, `RuleCatalogEntry` e `PrioritizedIssueBucket`.
+  - **Teste de proteção** em `tests/emag-vpat-score-catalog.test.ts` garantindo cobertura explícita de 100% das regras do catálogo e emissores.
+- **Interface, Extensão DevTools e Exportadores orientados a Pessoas Usuárias**:
+  - Painel lateral (`panel-filter-bar.ts`, `panel-issue-card.ts`) e Extensão Chrome DevTools (`extensions/chrome-devtools/`) com **filtro por deficiência**, badges traduzidos com intensidade, tecnologias assistivas e bloco **"Como isso afeta"**.
+  - Relatório HTML (`report-html-template.ts`) com **gráfico empilhado de Impacto por Deficiência**, filtro por deficiência e rótulos traduzidos (`pt-BR`/`en`/`es`).
+  - **VPAT 2.5** (`vpat-exporter.ts`) com tabela automática da **EN 301 549 Cláusula 4 (4.2.1–4.2.11)** e critérios AAA `1.3.6`, `2.2.6`, `2.4.13` e `3.3.9`.
+  - **SARIF 2.1.0**, **CSV**, **PR Summary**, **Trend Dashboard** e **Catálogo de Regras** enriquecidos com grupos traduzidos, cláusulas `en-301-549-4.2.*`, TAs e impacto humano.
+- **6 Novas Regras de Validação (`148` regras totais)**:
+  - **WCAG 3.2.3** (`inconsistent-navigation-order`) e **WCAG 3.2.4** (`inconsistent-component-identification`) em `cross-page-consistency-analyzer.ts` integradas ao crawler (`scripts/url-crawler.ts`).
+  - **WCAG 2.2.1** (`session-timeout-without-extension`) em `timing-and-session-rules.ts`.
+  - **WCAG 2.2.6 AAA** (`timeout-data-loss-warning-missing-aaa`), **WCAG 1.3.6 AAA** (`purpose-not-programmatically-determinable-aaa`) e **WCAG 3.3.9 AAA** (`auth-cognitive-test-no-exception-aaa`) em `wcag-aaa-cognitive-rules.ts`.
+- **5 Novos Simuladores Interativos na UI**:
+  - **Controle por Voz (`VoiceControlSimulatorController`)**: numera controles, gera comandos falados e sinaliza divergências WCAG 2.5.3.
+  - **Cortina de Tela (`ScreenCurtainController`)**: oculta visualmente a página e exibe em tempo real o anúncio simulado de leitor de tela.
+  - **Tremor Motor (`MotorTremorSimulatorController`)**: simula cursor oscilante (±8px) e alerta sobre alvos `< 24×24px`.
+  - **Visão em Túnel (`tunnel-vision`)** e **Dislexia (`dyslexia`)** em `VisionSimulatorController`.
+- **Cobertura ampliada**: **148 regras** catalogadas em `RULE_CATALOG` e **164 testes** em `46` suítes.
+
 ## [4.0.0] - 2026-12-11
 
 ### Adicionado

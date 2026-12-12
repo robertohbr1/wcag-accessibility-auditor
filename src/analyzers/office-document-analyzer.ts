@@ -7,6 +7,7 @@ import {
 } from '../types/audit';
 import { calculateAccessibilityScore } from './audit-score';
 import { resolveComplianceReferences } from './compliance-profiles';
+import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { buildIssueFixExample, resolveWcagReferenceUrl } from './remediation-guide';
 import { readZipEntries } from './zip-reader';
@@ -125,7 +126,7 @@ function createOfficeIssue(
     snippet: sourceName,
   };
   const fixExample = buildIssueFixExample(baseIssue);
-  return fixExample ? { ...baseIssue, fixExample } : baseIssue;
+  return enrichIssueWithDisabilityImpact(fixExample ? { ...baseIssue, fixExample } : baseIssue);
 }
 
 function countImagesMissingAltInAttrs(xml: string, tagPattern: RegExp): number {

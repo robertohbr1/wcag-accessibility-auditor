@@ -1,3 +1,9 @@
+import {
+  DISABILITY_GROUP_METADATA,
+  formatAssistiveTechLabel,
+  formatDisabilityImpactBadgeText,
+} from '../analyzers/disability-impact-metadata';
+import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { groupIssuesByRule } from '../exporters/report-comparison';
 import {
   serializeReportToCsv,
@@ -8,10 +14,13 @@ import {
   triggerReportDownload,
 } from '../exporters/report-exporter';
 import {
+  AssistiveTechnologyId,
+  AuditCategory,
   AuditComparisonResult,
   AuditIssue,
   AuditReport,
   BoundingBox,
+  DisabilityGroupImpactEntry,
   DynamicFocusAuditResult,
   DynamicStateAuditReport,
   InspectedElementSummary,
@@ -64,6 +73,54 @@ export function appendColorSuggestion(
   row.appendChild(swatch);
   row.appendChild(doc.createTextNode(` ${hex}${ratioText}`));
   parent.appendChild(row);
+}
+
+function appendUserImpactSection(
+  doc: Document,
+  parent: HTMLElement,
+  ruleId: string,
+  wcagCriterion: string,
+  category: AuditCategory,
+  explicitDisabilities?: DisabilityGroupImpactEntry[],
+  explicitTechs?: AssistiveTechnologyId[],
+  explicitHowItAffects?: string,
+): void {
+  const fallback = resolveRuleUserImpact(ruleId, wcagCriterion, category);
+  const disabilities = explicitDisabilities ?? fallback.affectedUsers;
+  const techs = explicitTechs ?? fallback.assistiveTechnologies;
+  const howItAffects = explicitHowItAffects ?? fallback.howItAffects;
+
+  if (disabilities.length > 0) {
+    const strip = createUiElement(doc, 'div', 'impact-strip');
+    for (const entry of disabilities) {
+      const meta = DISABILITY_GROUP_METADATA[entry.group];
+      const badge = createUiElement(
+        doc,
+        'span',
+        `pill pill-impact-${entry.intensity}`,
+        formatDisabilityImpactBadgeText(entry, 'pt-BR'),
+      );
+      badge.title = meta
+        ? `${meta.en301549Names['pt-BR']} — ${meta.labels['pt-BR']}`
+        : entry.en301549Clause;
+      strip.appendChild(badge);
+    }
+    parent.appendChild(strip);
+  }
+
+  if (techs.length > 0) {
+    const techNames = techs.map((t) => formatAssistiveTechLabel(t, 'pt-BR')).join(' · ');
+    parent.appendChild(
+      createUiElement(doc, 'div', 'impact-at', `Tecnologias assistivas: ${techNames}`),
+    );
+  }
+
+  if (howItAffects) {
+    const box = createUiElement(doc, 'div', 'impact-how');
+    box.appendChild(createUiElement(doc, 'strong', '', 'Como isso afeta: '));
+    box.appendChild(doc.createTextNode(howItAffects));
+    parent.appendChild(box);
+  }
 }
 
 function appendFixPreview(doc: Document, parent: HTMLElement, issue: AuditIssue): void {
@@ -158,6 +215,17 @@ export function renderDetailedIssuesList(
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-desc', issue.description));
     card.appendChild(focusBtn);
+
+    appendUserImpactSection(
+      doc,
+      card,
+      issue.ruleId,
+      issue.wcagCriterion,
+      issue.category,
+      issue.affectedDisabilities,
+      issue.assistiveTechnologies,
+      issue.userImpactSummary,
+    );
 
     if (issue.snippet) {
       card.appendChild(createUiElement(doc, 'code', 'card-snippet', issue.snippet));
@@ -274,6 +342,16 @@ export function renderGroupedIssuesList(
 
     card.appendChild(meta);
     card.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
+    appendUserImpactSection(
+      doc,
+      card,
+      bucket.ruleId,
+      bucket.wcagCriterion,
+      bucket.category,
+      bucket.affectedDisabilities,
+      bucket.assistiveTechnologies,
+      bucket.userImpactSummary,
+    );
     card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${bucket.recommendation}`));
 
     const sampleIssue = bucket.issues[0];
@@ -348,14 +426,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v4.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v5.0'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'A/AA/AAA · eMAG · EN 301 549 · RGAA · Linguagem · Manual',
+      'EN 301 549 4.2 · A/AA/AAA · eMAG · RGAA · Simuladores · Manual',
     ),
   );
 

@@ -1,7 +1,16 @@
 import { JSDOM } from 'jsdom';
 import { calculateAccessibilityScore } from '../src/analyzers/audit-score';
 import { runAccessibilityAudit } from '../src/analyzers/audit-runner';
-import { AuditRunOptions, CrawlPageResult, SiteCrawlReport } from '../src/types/audit';
+import {
+  analyzeCrossPageConsistency,
+  extractPageConsistencySnapshot,
+} from '../src/analyzers/cross-page-consistency-analyzer';
+import {
+  AuditRunOptions,
+  CrawlPageResult,
+  PageConsistencySnapshot,
+  SiteCrawlReport,
+} from '../src/types/audit';
 
 export interface CrawlFetchResponse {
   statusCode: number;
@@ -90,6 +99,7 @@ export async function crawlSiteUrls(
   const visited = new Set<string>([entryUrl]);
   const queue: Array<{ url: string; depth: number }> = [{ url: entryUrl, depth: 0 }];
   const pages: CrawlPageResult[] = [];
+  const consistencySnapshots: PageConsistencySnapshot[] = [];
   const failedUrls: Array<{ url: string; reason: string }> = [];
 
   while (queue.length > 0 && pages.length < maxPages) {
@@ -128,6 +138,14 @@ export async function crawlSiteUrls(
         report,
       });
 
+      consistencySnapshots.push(
+        extractPageConsistencySnapshot(
+          dom.window.document,
+          dom.window as unknown as Window,
+          effectiveUrl,
+        ),
+      );
+
       if (current.depth < maxDepth) {
         const discovered = extractSameOriginLinks(dom.window.document, effectiveUrl, origin);
         for (const nextUrl of discovered) {
@@ -142,9 +160,14 @@ export async function crawlSiteUrls(
     }
   }
 
+  const crossPageConsistency = analyzeCrossPageConsistency(consistencySnapshots);
+  const crossPageIssues = crossPageConsistency.issues;
+  const crossErrors = crossPageIssues.filter((i) => i.severity === 'error').length;
+  const crossWarnings = crossPageIssues.filter((i) => i.severity === 'warning').length;
+
   const totalPages = pages.length;
-  const totalErrors = pages.reduce((acc, p) => acc + p.errorCount, 0);
-  const totalWarnings = pages.reduce((acc, p) => acc + p.warningCount, 0);
+  const totalErrors = pages.reduce((acc, p) => acc + p.errorCount, 0) + crossErrors;
+  const totalWarnings = pages.reduce((acc, p) => acc + p.warningCount, 0) + crossWarnings;
   const averageScore =
     totalPages > 0 ? Math.round(pages.reduce((acc, p) => acc + p.score, 0) / totalPages) : 0;
 
@@ -157,5 +180,7 @@ export async function crawlSiteUrls(
     totalWarnings,
     pages,
     failedUrls,
+    crossPageConsistency,
+    crossPageIssues,
   };
 }

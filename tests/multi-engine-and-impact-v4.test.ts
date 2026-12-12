@@ -130,7 +130,7 @@ describe('Multi-Engine Bridge (axe + Pa11y + Lighthouse) & Impact Prioritizer (v
   it('prioritizes issues by disability group reach, severity, WCAG level, and volume', () => {
     expect(
       resolveAffectedDisabilityGroups('flashing-animation-seizure-risk', '2.3.1', 'keyboard'),
-    ).toContain('photosensitive-vestibular');
+    ).toEqual(['photosensitive-vestibular', 'cognitive-dyslexia']);
 
     const issues: AuditIssue[] = [
       {
@@ -181,6 +181,7 @@ describe('Multi-Engine Bridge (axe + Pa11y + Lighthouse) & Impact Prioritizer (v
     );
     expect(summary.quickWins.some((q) => q.ruleId === 'positive-tabindex')).toBe(true);
     expect(summary.impactByGroup['photosensitive-vestibular']).toBe(1);
-    expect(summary.impactByGroup['keyboard-motor']).toBeGreaterThanOrEqual(2);
+    expect(summary.impactByGroup['keyboard-motor']).toBe(1);
+    expect(summary.impactByGroup['blind-screen-reader']).toBe(2);
   });
 });

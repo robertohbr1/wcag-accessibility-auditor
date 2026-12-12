@@ -1,9 +1,11 @@
+import { getElementBoundingBox, isInsideAuditorHost } from '../dom/element-inspector';
 import { AUDITOR_HOST_ID, VisionSimulationMode } from '../types/audit';
 
 export const VISION_FILTERS_SVG_ID = 'wcag-vision-filters';
 export const VISION_THEME_STYLE_ID = 'wcag-vision-theme-sim';
 export const REDUCED_MOTION_STYLE_ID = 'wcag-reduced-motion-sim';
 export const KEYBOARD_ONLY_STYLE_ID = 'wcag-keyboard-only-sim';
+export const TUNNEL_VISION_OVERLAY_ID = 'wcag-tunnel-vision-overlay';
 
 export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   none: 'Visão Normal',
@@ -13,6 +15,8 @@ export const VISION_SIMULATION_LABELS: Record<VisionSimulationMode, string> = {
   achromatopsia: 'Acromatopsia (P&B)',
   'low-vision-blur': 'Baixa Visão (desfoque)',
   'low-contrast': 'Baixo Contraste',
+  'tunnel-vision': 'Visão em Túnel (glaucoma)',
+  dyslexia: 'Dislexia (leitura embaralhada)',
   'forced-colors': 'Alto Contraste (Forced Colors)',
   'dark-mode': 'Modo Escuro Simulado',
   'high-contrast': 'Contraste Elevado',
@@ -34,7 +38,7 @@ const CSS_VISION_FILTERS: Partial<Record<VisionSimulationMode, string>> = {
   'low-contrast': 'contrast(0.55) brightness(1.1)',
 };
 
-const PAGE_SCOPE_SELECTOR = `body > *:not(#${AUDITOR_HOST_ID}):not(#${VISION_FILTERS_SVG_ID}), body > *:not(#${AUDITOR_HOST_ID}):not(#${VISION_FILTERS_SVG_ID}) *`;
+const PAGE_SCOPE_SELECTOR = `body > *:not(#${AUDITOR_HOST_ID}):not(#${VISION_FILTERS_SVG_ID}):not(#${TUNNEL_VISION_OVERLAY_ID}), body > *:not(#${AUDITOR_HOST_ID}):not(#${VISION_FILTERS_SVG_ID}):not(#${TUNNEL_VISION_OVERLAY_ID}) *`;
 
 const THEME_SIMULATION_CSS: Partial<Record<VisionSimulationMode, string>> = {
   'forced-colors':
@@ -54,13 +58,45 @@ const THEME_SIMULATION_CSS: Partial<Record<VisionSimulationMode, string>> = {
   'prefers-contrast-less': `${PAGE_SCOPE_SELECTOR}{filter:contrast(0.75) saturate(0.88)!important}`,
 };
 
+const DYSLEXIA_SKIP_TAGS = new Set([
+  'SCRIPT',
+  'STYLE',
+  'NOSCRIPT',
+  'CODE',
+  'PRE',
+  'TEXTAREA',
+  'INPUT',
+  'SELECT',
+]);
+
+function scrambleWordForDyslexia(word: string): string {
+  if (word.length < 5) {
+    return word;
+  }
+  const chars = Array.from(word);
+  // Transposição determinística no meio da palavra preservando a primeira e a última letra
+  const mid = Math.floor(chars.length / 2);
+  const swapIdx = mid > 1 ? mid - 1 : 1;
+  const tmp = chars[swapIdx];
+  chars[swapIdx] = chars[swapIdx + 1];
+  chars[swapIdx + 1] = tmp;
+  return chars.join('');
+}
+
+function scrambleTextForDyslexia(raw: string): string {
+  return raw.replace(/\p{L}{5,}/gu, scrambleWordForDyslexia);
+}
+
 /**
- * Controla a simulação visual de deficiências de visão de cores, temas de contraste e modo somente teclado
- * nos containers da página sem distorcer o painel do validador (`AUDITOR_HOST_ID`).
+ * Controla a simulação visual de deficiências de visão de cores, visão em túnel, dislexia,
+ * temas de contraste e modo somente teclado sem distorcer o painel do validador (`AUDITOR_HOST_ID`).
  */
 export class VisionSimulatorController {
   private readonly doc: Document;
   private readonly originalFilters = new Map<HTMLElement, string>();
+  private readonly originalDyslexiaTexts = new Map<Text, string>();
+  private tunnelMoveHandler: ((event: MouseEvent) => void) | null = null;
+  private tunnelFocusHandler: ((event: FocusEvent) => void) | null = null;
 
   constructor(doc: Document) {
     this.doc = doc;
@@ -104,12 +140,103 @@ export class VisionSimulatorController {
     this.doc.getElementById(VISION_THEME_STYLE_ID)?.remove();
   }
 
+  private applyTunnelVision(): void {
+    if (!this.doc.body) {
+      return;
+    }
+    const overlay = this.doc.createElement('div');
+    overlay.id = TUNNEL_VISION_OVERLAY_ID;
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.style.cssText =
+      'position:fixed;inset:0;pointer-events:none;z-index:2147483635;' +
+      'background:radial-gradient(circle 140px at 50% 50%, transparent 0, transparent 125px, rgba(2,6,23,0.94) 170px);';
+
+    const updateCenter = (x: number, y: number): void => {
+      overlay.style.background =
+        `radial-gradient(circle 140px at ${Math.round(x)}px ${Math.round(y)}px, ` +
+        'transparent 0, transparent 125px, rgba(2,6,23,0.94) 170px)';
+    };
+
+    this.tunnelMoveHandler = (event: MouseEvent): void => {
+      updateCenter(event.clientX, event.clientY);
+    };
+    this.tunnelFocusHandler = (event: FocusEvent): void => {
+      const target = event.target instanceof Element ? event.target : null;
+      const win = this.doc.defaultView;
+      if (!target || !win || isInsideAuditorHost(target)) {
+        return;
+      }
+      const box = getElementBoundingBox(target, win);
+      updateCenter(
+        box.left - (win.scrollX || 0) + box.width / 2,
+        box.top - (win.scrollY || 0) + box.height / 2,
+      );
+    };
+
+    this.doc.addEventListener('mousemove', this.tunnelMoveHandler, true);
+    this.doc.addEventListener('focusin', this.tunnelFocusHandler, true);
+    this.doc.body.appendChild(overlay);
+  }
+
+  private clearTunnelVision(): void {
+    if (this.tunnelMoveHandler) {
+      this.doc.removeEventListener('mousemove', this.tunnelMoveHandler, true);
+      this.tunnelMoveHandler = null;
+    }
+    if (this.tunnelFocusHandler) {
+      this.doc.removeEventListener('focusin', this.tunnelFocusHandler, true);
+      this.tunnelFocusHandler = null;
+    }
+    this.doc.getElementById(TUNNEL_VISION_OVERLAY_ID)?.remove();
+  }
+
+  private applyDyslexiaSimulation(): void {
+    if (!this.doc.body) {
+      return;
+    }
+    const walker = this.doc.createTreeWalker(this.doc.body, 4 /* NodeFilter.SHOW_TEXT */);
+    let current = walker.nextNode();
+    while (current) {
+      const textNode = current as Text;
+      current = walker.nextNode();
+      const parent = textNode.parentElement;
+      if (!parent || isInsideAuditorHost(parent) || DYSLEXIA_SKIP_TAGS.has(parent.tagName)) {
+        continue;
+      }
+      const raw = textNode.nodeValue || '';
+      if (!raw.trim()) {
+        continue;
+      }
+      const scrambled = scrambleTextForDyslexia(raw);
+      if (scrambled !== raw) {
+        this.originalDyslexiaTexts.set(textNode, raw);
+        textNode.nodeValue = scrambled;
+      }
+    }
+  }
+
+  private clearDyslexiaSimulation(): void {
+    for (const [node, original] of this.originalDyslexiaTexts.entries()) {
+      node.nodeValue = original;
+    }
+    this.originalDyslexiaTexts.clear();
+  }
+
   /**
    * Aplica o modo de simulação selecionado nos filhos diretos do `<body>` (exceto o próprio auditor).
    */
   public apply(mode: VisionSimulationMode): void {
     this.reset();
     if (mode === 'none' || !this.doc.body) {
+      return;
+    }
+
+    if (mode === 'tunnel-vision') {
+      this.applyTunnelVision();
+      return;
+    }
+    if (mode === 'dyslexia') {
+      this.applyDyslexiaSimulation();
       return;
     }
 
@@ -129,7 +256,11 @@ export class VisionSimulatorController {
 
     const filterCss = cssFilter || `url(#wcag-sim-${mode})`;
     for (const child of Array.from(this.doc.body.children)) {
-      if (child.id === AUDITOR_HOST_ID || child.id === VISION_FILTERS_SVG_ID) {
+      if (
+        child.id === AUDITOR_HOST_ID ||
+        child.id === VISION_FILTERS_SVG_ID ||
+        child.id === TUNNEL_VISION_OVERLAY_ID
+      ) {
         continue;
       }
       if (!('style' in child)) {
@@ -195,6 +326,8 @@ export class VisionSimulatorController {
     }
     this.originalFilters.clear();
     this.clearThemeStyle();
+    this.clearTunnelVision();
+    this.clearDyslexiaSimulation();
   }
 
   /**

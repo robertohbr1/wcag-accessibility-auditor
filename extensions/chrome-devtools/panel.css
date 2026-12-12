@@ -157,6 +157,45 @@ input[type='search'] {
   gap: 8px;
   margin-top: 6px;
 }
+.pill-impact {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pill-impact-blocks {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.pill-impact-hinders {
+  background: #fef3c7;
+  color: #92400e;
+}
+.pill-impact-inconveniences {
+  background: #e0f2fe;
+  color: #075985;
+}
+.impact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+.impact-at {
+  font-size: 10px;
+  color: #475569;
+  margin-bottom: 3px;
+}
+.impact-how {
+  font-size: 11px;
+  color: #1e293b;
+  background: #f8fafc;
+  border-left: 3px solid #3b82f6;
+  padding: 4px 7px;
+  border-radius: 4px;
+  margin: 4px 0;
+}
 code {
   background: #f1f5f9;
   padding: 2px 5px;

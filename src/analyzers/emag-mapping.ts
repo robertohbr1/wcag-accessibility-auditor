@@ -139,6 +139,12 @@ const RULE_ID_EMAG_OVERRIDES: Readonly<Record<string, string>> = {
   'src-input-missing-label': 'eMAG 6.2',
   'src-video-missing-track': 'eMAG 5.1',
   'src-css-outline-none-no-fallback': 'eMAG 4.4',
+  'inconsistent-navigation-order': 'eMAG 3.4',
+  'inconsistent-component-identification': 'eMAG 3.5',
+  'session-timeout-without-extension': 'eMAG 2.5',
+  'timeout-data-loss-warning-missing-aaa': 'eMAG 2.5',
+  'purpose-not-programmatically-determinable-aaa': 'eMAG 1.2',
+  'auth-cognitive-test-no-exception-aaa': 'eMAG 6.8',
 };
 
 const WCAG_TO_EMAG_MAP: Readonly<Record<string, string>> = {
@@ -152,6 +158,7 @@ const WCAG_TO_EMAG_MAP: Readonly<Record<string, string>> = {
   '1.3.3': 'eMAG 4.2',
   '1.3.4': 'eMAG 4.3',
   '1.3.5': 'eMAG 6.5',
+  '1.3.6': 'eMAG 1.2',
   '1.4.1': 'eMAG 4.2',
   '1.4.2': 'eMAG 5.4',
   '1.4.3': 'eMAG 4.1',
@@ -168,6 +175,7 @@ const WCAG_TO_EMAG_MAP: Readonly<Record<string, string>> = {
   '2.1.4': 'eMAG 2.1',
   '2.2.1': 'eMAG 2.5',
   '2.2.2': 'eMAG 2.7',
+  '2.2.6': 'eMAG 2.5',
   '2.3.1': 'eMAG 2.6',
   '2.3.3': 'eMAG 2.7',
   '2.4.1': 'eMAG 1.5',
@@ -204,6 +212,7 @@ const WCAG_TO_EMAG_MAP: Readonly<Record<string, string>> = {
   '3.3.4': 'eMAG 6.6',
   '3.3.7': 'eMAG 6.5',
   '3.3.8': 'eMAG 6.8',
+  '3.3.9': 'eMAG 6.8',
   '4.1.2': 'eMAG 1.1',
   '4.1.3': 'eMAG 6.6',
 };

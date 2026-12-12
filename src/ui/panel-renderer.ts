@@ -27,6 +27,7 @@ import {
   buildPanelTablist,
   captureFocusSnapshot,
   createUiElement,
+  DisabilityFilter,
   IssueFilterState,
   restoreFocusSnapshot,
 } from './panel-filter-bar';
@@ -66,6 +67,9 @@ export interface PanelCallbacks {
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
   onScopeChange?: (element: Element | null) => void;
   onToggleMagnifier?: () => void;
+  onToggleVoiceControl?: () => void;
+  onToggleScreenCurtain?: () => void;
+  onToggleMotorTremor?: () => void;
   onToggleIncludeAaa?: (includeAAA: boolean) => void;
   onProfileChange?: (profile: ComplianceProfileId) => void;
 }
@@ -99,6 +103,7 @@ export class AuditorPanelRenderer {
     category: 'all',
     severity: 'all',
     wcagLevel: 'all',
+    disability: 'all',
     query: '',
     groupByRule: false,
     mutedRuleIds: new Set<string>(),
@@ -140,6 +145,9 @@ export class AuditorPanelRenderer {
       pickerActive: false,
       spaWatchEnabled: false,
       magnifierEnabled: false,
+      voiceControlEnabled: false,
+      screenCurtainEnabled: false,
+      motorTremorEnabled: false,
       includeAAA: false,
       exportLocale: 'pt-BR',
       complianceProfile: 'emag-3.1',
@@ -331,6 +339,15 @@ export class AuditorPanelRenderer {
       ...(this.callbacks.onToggleMagnifier
         ? { onToggleMagnifier: () => this.callbacks.onToggleMagnifier?.() }
         : {}),
+      ...(this.callbacks.onToggleVoiceControl
+        ? { onToggleVoiceControl: () => this.callbacks.onToggleVoiceControl?.() }
+        : {}),
+      ...(this.callbacks.onToggleScreenCurtain
+        ? { onToggleScreenCurtain: () => this.callbacks.onToggleScreenCurtain?.() }
+        : {}),
+      ...(this.callbacks.onToggleMotorTremor
+        ? { onToggleMotorTremor: () => this.callbacks.onToggleMotorTremor?.() }
+        : {}),
       ...(this.callbacks.onToggleIncludeAaa
         ? {
             onToggleIncludeAaa: () => {
@@ -434,6 +451,8 @@ export class AuditorPanelRenderer {
           onCategoryChange: (category) => this.updateIssueFilters({ category }),
           onSeverityChange: (severity) => this.updateIssueFilters({ severity }),
           onWcagLevelChange: (wcagLevel) => this.updateIssueFilters({ wcagLevel }),
+          onDisabilityChange: (disability: DisabilityFilter) =>
+            this.updateIssueFilters({ disability }),
           onQueryChange: (query) => this.updateIssueFilters({ query }),
           onToggleGroupByRule: () =>
             this.updateIssueFilters({ groupByRule: !this.issueFilters.groupByRule }),

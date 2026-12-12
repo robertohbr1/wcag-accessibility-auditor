@@ -10,14 +10,17 @@ import { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 import { ElementPickerController } from './ui/element-picker';
 import { FocusLiveTrackerController } from './ui/focus-live-tracker';
 import { LiveColorPreviewController } from './ui/live-color-preview';
+import { MotorTremorSimulatorController } from './ui/motor-cognitive-simulator';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
+import { ScreenCurtainController } from './ui/screen-curtain';
 import { ScreenMagnifierController } from './ui/screen-magnifier';
 import { SpaMutationWatcher } from './ui/spa-mutation-watcher';
 import { AUDITOR_SHADOW_STYLES } from './ui/styles';
 import { TextSpacingSimulatorController } from './ui/text-spacing-simulator';
 import { ViewportSimulatorController } from './ui/viewport-simulator';
 import { VisionSimulatorController } from './ui/vision-simulator';
+import { VoiceControlSimulatorController } from './ui/voice-control-simulator';
 
 interface ActiveAuditorHandle {
   teardown: () => void;
@@ -79,6 +82,9 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   );
   const colorPreview = new LiveColorPreviewController(doc);
   const magnifier = new ScreenMagnifierController(doc, win, shadowRoot);
+  const voiceControl = new VoiceControlSimulatorController(doc, win, shadowRoot);
+  const screenCurtain = new ScreenCurtainController(doc, win, shadowRoot);
+  const motorTremor = new MotorTremorSimulatorController(doc, win, shadowRoot);
 
   let activeScopeRoot: Element | undefined;
   let reducedMotionEnabled = false;
@@ -104,6 +110,9 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     }
     latestReport = report;
     overlay.render(latestReport, visibilityState);
+    if (voiceControl.isEnabled()) {
+      voiceControl.refresh();
+    }
     panel.render(latestReport);
     panel.announce(
       `Auditoria concluída: ${report.summary.errorCount} erro(s) e ${report.summary.warningCount} aviso(s).`,
@@ -117,7 +126,10 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     }
   });
 
-  const onScroll = (): void => overlay.syncScrollOffset();
+  const onScroll = (): void => {
+    overlay.syncScrollOffset();
+    voiceControl.syncScrollOffset();
+  };
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   const onResize = (): void => {
     if (resizeTimer) {
@@ -140,6 +152,9 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     elementPicker.dispose();
     colorPreview.dispose();
     magnifier.dispose();
+    voiceControl.dispose();
+    screenCurtain.dispose();
+    motorTremor.dispose();
     spaWatcher.dispose();
     win.removeEventListener('scroll', onScroll, true);
     win.removeEventListener('resize', onResize);
@@ -279,6 +294,32 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       magnifier.setEnabled(next);
       panel.setToolbarState({ magnifierEnabled: next });
       panel.announce(next ? 'Lupa de tela 2× ativada.' : 'Lupa de tela desativada.');
+    },
+    onToggleVoiceControl: () => {
+      const next = !voiceControl.isEnabled();
+      voiceControl.setEnabled(next);
+      panel.setToolbarState({ voiceControlEnabled: next });
+      panel.announce(
+        next
+          ? 'Simulador de Controle por Voz ativado.'
+          : 'Simulador de Controle por Voz desativado.',
+      );
+    },
+    onToggleScreenCurtain: () => {
+      const next = !screenCurtain.isEnabled();
+      screenCurtain.setEnabled(next);
+      panel.setToolbarState({ screenCurtainEnabled: next });
+      panel.announce(
+        next ? 'Cortina de Tela ativada (navegue com Tab).' : 'Cortina de Tela desativada.',
+      );
+    },
+    onToggleMotorTremor: () => {
+      const next = !motorTremor.isEnabled();
+      motorTremor.setEnabled(next);
+      panel.setToolbarState({ motorTremorEnabled: next });
+      panel.announce(
+        next ? 'Simulador de Tremor Motor ativado.' : 'Simulador de Tremor Motor desativado.',
+      );
     },
     onToggleIncludeAaa: (nextAaa) => {
       includeAAA = nextAaa;

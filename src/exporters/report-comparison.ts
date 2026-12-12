@@ -19,10 +19,16 @@ export function groupIssuesByRule(issues: AuditIssue[]): GroupedIssueBucket[] {
         wcagCriterion: issue.wcagCriterion,
         wcagLevel: issue.wcagLevel,
         wcagUrl: issue.wcagUrl,
+        emagRecommendation: issue.emagRecommendation,
+        en301549Clause: issue.en301549Clause,
+        rgaaCriterion: issue.rgaaCriterion,
         category: issue.category,
         severity: issue.severity,
         title: issue.title,
         recommendation: issue.recommendation,
+        affectedDisabilities: issue.affectedDisabilities,
+        assistiveTechnologies: issue.assistiveTechnologies,
+        userImpactSummary: issue.userImpactSummary,
         issues: [issue],
       });
       continue;
