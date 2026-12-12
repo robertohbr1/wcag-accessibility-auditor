@@ -9,6 +9,7 @@ import {
   AuditReport,
   ComplianceProfileId,
   DynamicFocusAuditResult,
+  DynamicStateAuditReport,
   InspectedElementSummary,
   ManualCheckItem,
   ManualCheckStatus,
@@ -55,6 +56,7 @@ export interface PanelCallbacks {
   onViewportModeChange?: (mode: ViewportSimulationMode) => void;
   onToggleKeyboardOnly?: () => void;
   onRunDynamicFocusTest?: () => void;
+  onRunDynamicStateAudit?: () => void;
   onTogglePicker?: () => void;
   onToggleFocusTracker?: () => void;
   onToggleTextSpacing?: () => void;
@@ -109,6 +111,7 @@ export class AuditorPanelRenderer {
   private comparisonError: string | null = null;
   private inspectedSummary: InspectedElementSummary | null = null;
   private dynamicFocusResult: DynamicFocusAuditResult | null = null;
+  private dynamicStateResult: DynamicStateAuditReport | null = null;
   private manualChecklistState: ManualCheckItem[];
   private toolbarState: ToolbarState;
   private pendingFocusKey: string | null = null;
@@ -250,6 +253,19 @@ export class AuditorPanelRenderer {
   }
 
   /**
+   * Exibe ou limpa o resultado da auditoria interativa de estados dinâmicos.
+   */
+  public setDynamicStateResult(result: DynamicStateAuditReport | null): void {
+    this.dynamicStateResult = result;
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+    if (result) {
+      this.announce(result.summaryMessage);
+    }
+  }
+
+  /**
    * Exibe indicador temporário enquanto imagens de fundo estão sendo carregadas/amostradas.
    */
   public renderLoading(): void {
@@ -305,6 +321,9 @@ export class AuditorPanelRenderer {
       },
       onToggleKeyboardOnly: () => this.callbacks.onToggleKeyboardOnly?.(),
       onRunDynamicFocusTest: () => this.callbacks.onRunDynamicFocusTest?.(),
+      ...(this.callbacks.onRunDynamicStateAudit
+        ? { onRunDynamicStateAudit: () => this.callbacks.onRunDynamicStateAudit?.() }
+        : {}),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
@@ -355,10 +374,12 @@ export class AuditorPanelRenderer {
       comparisonResult: this.comparisonResult,
       comparisonError: this.comparisonError,
       dynamicFocusResult: this.dynamicFocusResult,
+      dynamicStateResult: this.dynamicStateResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onClearInspected: () => this.setInspectedElement(null),
       onClearDynamicFocus: () => this.setDynamicFocusResult(null),
+      onClearDynamicState: () => this.setDynamicStateResult(null),
       onClearComparison: () => {
         this.baselineReport = null;
         this.comparisonResult = null;

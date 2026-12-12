@@ -1,6 +1,7 @@
 import {
   AuditComparisonResult,
   DynamicFocusAuditResult,
+  DynamicStateAuditReport,
   InspectedElementSummary,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
@@ -143,12 +144,16 @@ export function buildInspectorBanner(
 
   if (summary.contrastRatio !== undefined && summary.requiredRatio !== undefined) {
     const contrastOk = summary.contrastRatio >= summary.requiredRatio;
+    const apcaPart =
+      summary.apcaLc !== undefined && summary.apcaRequiredLc !== undefined
+        ? ` · APCA Lc ${summary.apcaLc} (mín. ${summary.apcaRequiredLc})`
+        : '';
     banner.appendChild(
       createUiElement(
         doc,
         'div',
         'card-desc',
-        `Contraste: ${summary.contrastRatio.toFixed(2)}:1 (mín. ${summary.requiredRatio.toFixed(1)}:1 — ${contrastOk ? 'OK' : 'Falha'}) · ${summary.foregroundHex} / ${summary.backgroundHex}`,
+        `Contraste: ${summary.contrastRatio.toFixed(2)}:1 (mín. ${summary.requiredRatio.toFixed(1)}:1 — ${contrastOk ? 'OK' : 'Falha'})${apcaPart} · ${summary.foregroundHex} / ${summary.backgroundHex}`,
       ),
     );
   }
@@ -222,6 +227,46 @@ export function buildDynamicFocusBanner(
         `Armadilhas: ${result.trappedSelectors.join(', ')}`,
       ),
     );
+  }
+  return banner;
+}
+
+/**
+ * Constrói o banner de resultado da auditoria interativa de estados dinâmicos (modais, abas, acordeões, formulários).
+ */
+export function buildDynamicStateBanner(
+  doc: Document,
+  result: DynamicStateAuditReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(doc, 'div', 'dynamic-state-banner');
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      result.passed
+        ? 'Auditoria de estados dinâmicos: Aprovado'
+        : 'Auditoria de estados dinâmicos: Achados detectados',
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado da auditoria de estados dinâmicos');
+  closeBtn.setAttribute('data-focus-key', 'close-dynamic-states');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  banner.appendChild(createUiElement(doc, 'div', 'card-desc', result.summaryMessage));
+  const combined = [...result.behavioralIssues, ...result.discoveredIssues];
+  if (combined.length > 0) {
+    const previewList = combined
+      .slice(0, 4)
+      .map((i) => `${i.ruleId} (${i.selector})`)
+      .join(' · ');
+    banner.appendChild(createUiElement(doc, 'code', 'card-snippet', previewList));
   }
   return banner;
 }

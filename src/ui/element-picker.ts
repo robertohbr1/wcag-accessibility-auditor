@@ -1,3 +1,4 @@
+import { evaluateApcaContrast } from '../analyzers/apca-contrast';
 import {
   resolveEffectiveBackground,
   resolveEffectiveElementOpacity,
@@ -96,8 +97,11 @@ export function inspectElementDetails(
       };
       const fontSizePx = parseFloat(style.fontSize) || 16;
       const fontWeight = parseFontWeightNumber(style.fontWeight);
+      const apca = evaluateApcaContrast(effectiveFg, bg.color, fontSizePx, fontWeight);
       summary.contrastRatio = Math.round(computeContrastRatio(effectiveFg, bg.color) * 100) / 100;
       summary.requiredRatio = getRequiredContrastRatio(fontSizePx, fontWeight);
+      summary.apcaLc = apca.apcaLc;
+      summary.apcaRequiredLc = apca.apcaRequiredLc;
       summary.foregroundHex = rgbaToHex(blendColors(effectiveFg, bg.color));
       summary.backgroundHex = rgbaToHex(bg.color);
     }

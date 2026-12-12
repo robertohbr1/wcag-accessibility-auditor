@@ -8,6 +8,7 @@ import {
 import {
   buildComparisonBanner,
   buildDynamicFocusBanner,
+  buildDynamicStateBanner,
   buildInspectorBanner,
   buildScopeBanner,
   type InspectorBannerCallbacks,
@@ -19,6 +20,7 @@ import { VISION_SIMULATION_LABELS } from './vision-simulator';
 export {
   buildComparisonBanner,
   buildDynamicFocusBanner,
+  buildDynamicStateBanner,
   buildInspectorBanner,
   buildScopeBanner,
   type InspectorBannerCallbacks,
@@ -55,6 +57,7 @@ export interface ToolbarCallbacks {
   onViewportModeChange: (mode: ViewportSimulationMode) => void;
   onToggleKeyboardOnly: () => void;
   onRunDynamicFocusTest: () => void;
+  onRunDynamicStateAudit?: () => void;
   onToggleFocusTracker: () => void;
   onToggleTextSpacing: () => void;
   onToggleReducedMotion: () => void;
@@ -287,6 +290,14 @@ export function buildPanelToolbar(
   focusTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-focus-test');
   focusTestBtn.addEventListener('click', callbacks.onRunDynamicFocusTest);
   row4.appendChild(focusTestBtn);
+
+  if (callbacks.onRunDynamicStateAudit) {
+    const stateTestBtn = createUiElement(doc, 'button', 'secondary-btn', 'Testar Estados');
+    stateTestBtn.type = 'button';
+    stateTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-states-test');
+    stateTestBtn.addEventListener('click', callbacks.onRunDynamicStateAudit);
+    row4.appendChild(stateTestBtn);
+  }
 
   row4.appendChild(
     createToggleActionPill(

@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AuditConfigFile, parseAuditConfigJson } from '../src/analyzers/audit-config';
 import { formatCiSummary } from '../src/analyzers/ci-gate';
+import { lintMultipleSources } from '../src/analyzers/source-a11y-linter';
 import { auditHtmlContent } from './audit-cli';
 
 /**
@@ -16,11 +17,25 @@ export function filterStagedHtmlFiles(stagedPaths: string[]): string[] {
     .filter((p) => /\.(html?|xhtml)$/i.test(p) && !/^dist[/\\]/i.test(p));
 }
 
+/**
+ * Filtra caminhos em stage mantendo componentes e estilos lintáveis (`.jsx`, `.tsx`, `.vue`, `.svelte`, `.css`).
+ */
+export function filterStagedLintableFiles(stagedPaths: string[]): string[] {
+  return stagedPaths
+    .map((p) => p.trim())
+    .filter(
+      (p) =>
+        /\.(jsx|tsx|vue|svelte|css)$/i.test(p) &&
+        !/^(?:dist|extensions[/\\][^/\\]+[/\\]lib)[/\\]/i.test(p),
+    );
+}
+
 export async function runPreCommitAudit(
   stagedFiles: string[],
   config: AuditConfigFile = {},
 ): Promise<{ passed: boolean; checkedCount: number; summaries: string[] }> {
   const htmlFiles = filterStagedHtmlFiles(stagedFiles).filter((p) => existsSync(resolve(p)));
+  const lintFiles = filterStagedLintableFiles(stagedFiles).filter((p) => existsSync(resolve(p)));
   const summaries: string[] = [];
   let passed = true;
 
@@ -45,7 +60,25 @@ export async function runPreCommitAudit(
     }
   }
 
-  return { passed, checkedCount: htmlFiles.length, summaries };
+  if (lintFiles.length > 0) {
+    const sources = await Promise.all(
+      lintFiles.map(async (file) => ({
+        path: file,
+        content: await readFile(resolve(file), 'utf8'),
+      })),
+    );
+    const lintReport = lintMultipleSources(sources, config.ignoredRuleIds || []);
+    const lintMaxErrors = config.maxErrors ?? 0;
+    const lintPassed = lintReport.errorCount <= lintMaxErrors;
+    summaries.push(
+      `[Lint ${lintPassed ? 'PASS' : 'FAIL'}] ${lintReport.filesScanned} arquivo(s) | Erros: ${lintReport.errorCount} | Avisos: ${lintReport.warningCount}`,
+    );
+    if (!lintPassed) {
+      passed = false;
+    }
+  }
+
+  return { passed, checkedCount: htmlFiles.length + lintFiles.length, summaries };
 }
 
 async function main(): Promise<void> {
@@ -60,7 +93,9 @@ async function main(): Promise<void> {
 
   const outcome = await runPreCommitAudit(stagedFiles, config);
   if (outcome.checkedCount === 0) {
-    console.log('Pre-commit A11y: nenhum arquivo HTML em stage para auditar.');
+    console.log(
+      'Pre-commit A11y: nenhum arquivo HTML/JSX/TSX/Vue/Svelte/CSS em stage para auditar.',
+    );
     return;
   }
   for (const summary of outcome.summaries) {

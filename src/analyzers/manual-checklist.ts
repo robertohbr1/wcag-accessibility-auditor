@@ -24,6 +24,11 @@ const DEFAULT_MANUAL_ITEMS: ReadonlyArray<Omit<ManualCheckItem, 'status' | 'note
     title: 'Navegação integral apenas pelo teclado',
     guidance:
       'Percorra toda a página usando Tab, Shift+Tab, Enter, Espaço, Setas e Esc sem depender do mouse e sem ficar preso em modais ou menus.',
+    steps: [
+      'Ative o modo "Só Teclado" no painel para ocultar o cursor.',
+      'Percorra cabeçalho, menu, conteúdo e rodapé apenas com Tab/Shift+Tab.',
+      'Abra e feche modais, menus e abas usando Enter, Espaço, Setas e Esc.',
+    ],
   },
   {
     id: 'manual-focus-visible',

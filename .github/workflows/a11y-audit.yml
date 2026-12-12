@@ -50,6 +50,12 @@ jobs:
       - name: Run Screen Reader E2E journey check
         run: npm run audit:sr -- ./dist/index.html --engine dom --out-json ./dist/sr-journey.json
 
+      - name: Run Dynamic Interactive States check
+        run: npm run audit:states -- ./dist/index.html --max-states 10 --out-json ./dist/dynamic-states.json
+
+      - name: Run Static Source Linter on Extension UI
+        run: npm run audit:lint -- ./extensions/chrome-devtools/panel.html ./extensions/chrome-devtools/popup.html --out-sarif ./dist/source-lint.sarif
+
       - name: Upload SARIF to GitHub Code Scanning
         if: always()
         continue-on-error: true

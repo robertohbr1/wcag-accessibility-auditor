@@ -49,6 +49,9 @@ export interface ContrastMeasurement {
   isLargeText: boolean;
   passed: boolean;
   needsManualReview?: boolean;
+  apcaLc?: number;
+  apcaRequiredLc?: number;
+  apcaPassed?: boolean;
   suggestedForegroundHex?: string;
   suggestedContrastRatio?: number;
   sourceType?: 'text' | 'placeholder';
@@ -205,6 +208,10 @@ export interface ManualCheckItem {
   guidance: string;
   status: ManualCheckStatus;
   notes: string;
+  steps?: string[];
+  testedAtIso?: string;
+  testerName?: string;
+  evidenceNote?: string;
 }
 
 export type VisionSimulationMode =
@@ -252,6 +259,8 @@ export interface InspectedElementSummary {
   box: BoundingBox;
   contrastRatio?: number;
   requiredRatio?: number;
+  apcaLc?: number;
+  apcaRequiredLc?: number;
   foregroundHex?: string;
   backgroundHex?: string;
   elementRef: Element;
@@ -511,3 +520,5 @@ export interface ScreenReaderJourneyReport {
   assertions: ScreenReaderAssertionOutcome[];
   passed: boolean;
 }
+
+export * from './v4-audit';

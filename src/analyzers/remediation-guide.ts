@@ -20,14 +20,17 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.4.4': 'resize-text',
   '1.4.5': 'images-of-text',
   '1.4.6': 'contrast-enhanced',
+  '1.4.8': 'visual-presentation',
   '1.4.10': 'reflow',
   '1.4.11': 'non-text-contrast',
   '1.4.12': 'text-spacing',
   '1.4.13': 'content-on-hover-or-focus',
   '2.1.1': 'keyboard',
   '2.1.2': 'no-keyboard-trap',
+  '2.1.4': 'character-key-shortcuts',
   '2.2.1': 'timing-adjustable',
   '2.2.2': 'pause-stop-hide',
+  '2.3.1': 'three-flashes-or-below-threshold',
   '2.3.3': 'animation-from-interactions',
   '2.4.1': 'bypass-blocks',
   '2.4.2': 'page-titled',
@@ -38,9 +41,11 @@ const WCAG_SLUGS: Record<string, string> = {
   '2.4.7': 'focus-visible',
   '2.4.10': 'section-headings',
   '2.4.11': 'focus-not-obscured-minimum',
+  '2.4.13': 'focus-appearance',
   '2.5.1': 'pointer-gestures',
   '2.5.2': 'pointer-cancellation',
   '2.5.3': 'label-in-name',
+  '2.5.4': 'motion-actuation',
   '2.5.5': 'target-size-enhanced',
   '2.5.7': 'dragging-movements',
   '2.5.8': 'target-size-minimum',
@@ -564,6 +569,167 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     before: '/Encrypt com permissão de acessibilidade bloqueada (/P bit 10 = 0)',
     after:
       'Habilitar extração de texto para dispositivos de leitura de tela nas permissões do PDF.',
+  }),
+  'flashing-animation-seizure-risk': (issue) => ({
+    before: fallbackSnippet(issue, '<div style="animation: blink 0.2s infinite">Alerta</div>'),
+    after:
+      '.alerta { animation: blink 1.2s ease-in-out 2; } @media (prefers-reduced-motion: reduce) { .alerta { animation: none; } }',
+  }),
+  'single-char-shortcut-risk': (issue) => ({
+    before: fallbackSnippet(issue, '<button aria-keyshortcuts="s">Salvar</button>'),
+    after: '<button aria-keyshortcuts="Alt+S">Salvar</button>',
+  }),
+  'motion-actuation-no-ui-fallback': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div data-shake-action="undo">Agite o aparelho para desfazer</div>',
+    ),
+    after: '<div data-shake-action="undo"><button type="button">Desfazer ação</button></div>',
+  }),
+  'forced-colors-outline-none': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      'button:focus { outline: none; box-shadow: 0 0 0 3px #2563eb; }',
+    ),
+    after:
+      'button:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 3px #2563eb; }',
+  }),
+  'focus-appearance-aaa': (issue) => ({
+    before: fallbackSnippet(issue, 'button:focus-visible { outline: 1px solid #1d4ed8; }'),
+    after: 'button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }',
+  }),
+  'disclosure-aria-expanded-not-toggled': (issue) => ({
+    before: fallbackSnippet(issue, '<button aria-expanded="false">Detalhes</button>'),
+    after: '<button aria-expanded="true" aria-controls="painel">Detalhes</button>',
+  }),
+  'tab-selection-not-updated': (issue) => ({
+    before: fallbackSnippet(issue, '<button role="tab" aria-selected="false">Aba 2</button>'),
+    after: '<button role="tab" aria-selected="true">Aba 2</button>',
+  }),
+  'modal-focus-not-moved-on-open': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="dialog" aria-modal="true">...</div>'),
+    after: '// Ao abrir o modal: dialogEl.focus(); ou closeBtn.focus();',
+  }),
+  'modal-escape-not-closing': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="dialog" aria-modal="true">...</div>'),
+    after:
+      'dialogEl.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });',
+  }),
+  'modal-focus-not-restored-on-close': (issue) => ({
+    before: fallbackSnippet(issue, '<button aria-haspopup="dialog">Abrir</button>'),
+    after: 'function closeModal() { modal.hidden = true; triggerBtn.focus(); }',
+  }),
+  'form-submit-error-not-announced': (issue) => ({
+    before: fallbackSnippet(issue, '<form><input required><button>Enviar</button></form>'),
+    after:
+      '<form><input required aria-invalid="true"><div role="alert">Preencha os campos obrigatórios.</div></form>',
+  }),
+  'office-title-missing': () => ({
+    before: 'docProps/core.xml sem <dc:title>',
+    after: '<dc:title>Relatório Anual de Acessibilidade</dc:title>',
+  }),
+  'office-lang-missing': () => ({
+    before: 'Documento OOXML sem idioma declarado',
+    after: '<w:lang w:val="pt-BR"/> (ou idioma do documento nas propriedades)',
+  }),
+  'office-image-alt-missing': () => ({
+    before: '<wp:docPr id="1" name="Imagem 1"/>',
+    after: '<wp:docPr id="1" name="Imagem 1" descr="Gráfico comparativo de acessibilidade 2026"/>',
+  }),
+  'office-docx-headings-missing': () => ({
+    before: '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Seção 1</w:t></w:r></w:p>',
+    after: '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Seção 1</w:t></w:r></w:p>',
+  }),
+  'office-docx-table-header-missing': () => ({
+    before: '<w:tbl><w:tr><w:tc>...</w:tc></w:tr></w:tbl>',
+    after: '<w:tbl><w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc>...</w:tc></w:tr></w:tbl>',
+  }),
+  'office-generic-link-text': () => ({
+    before: '<w:hyperlink><w:r><w:t>Clique aqui</w:t></w:r></w:hyperlink>',
+    after: '<w:hyperlink><w:r><w:t>Acessar manual completo em PDF</w:t></w:r></w:hyperlink>',
+  }),
+  'office-pptx-slide-title-missing': () => ({
+    before: 'Slide sem <p:ph type="title"/>',
+    after: 'Usar layout com placeholder de título único em cada slide.',
+  }),
+  'office-xlsx-generic-sheet-name': () => ({
+    before: '<sheet name="Planilha1" sheetId="1"/>',
+    after: '<sheet name="Resumo Orçamentário 2026" sheetId="1"/>',
+  }),
+  'office-xlsx-merged-cells': () => ({
+    before: '<mergeCells><mergeCell ref="A1:C1"/></mergeCells>',
+    after: 'Remover células mescladas e estruturar cabeçalhos planos por coluna/linha.',
+  }),
+  'email-lang-or-dir-missing': () => ({
+    before: '<html>',
+    after: '<html lang="pt-BR" dir="ltr">',
+  }),
+  'email-title-missing': () => ({
+    before: '<head><meta charset="UTF-8"></head>',
+    after: '<head><meta charset="UTF-8"><title>Boletim Mensal</title></head>',
+  }),
+  'email-layout-table-missing-role': (issue) => ({
+    before: fallbackSnippet(issue, '<table width="600"><tr><td>...</td></tr></table>'),
+    after: '<table role="presentation" width="600"><tr><td>...</td></tr></table>',
+  }),
+  'email-image-alt-or-dimensions-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<img src="banner.png">'),
+    after: '<img src="banner.png" alt="Campanha de inclusão digital" width="600" height="200">',
+  }),
+  'email-image-only-low-text': () => ({
+    before: '<body><img src="convite.jpg" alt="Convite"></body>',
+    after:
+      '<body><h1>Convite</h1><p>Detalhes do evento em texto HTML...</p><img src="ilustracao.jpg" alt=""></body>',
+  }),
+  'email-small-font-or-tight-line-height': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="font-size: 11px; line-height: 1.1;">Texto</p>'),
+    after: '<p style="font-size: 15px; line-height: 1.5;">Texto legível</p>',
+  }),
+  'email-justified-text': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="text-align: justify;">Texto</p>'),
+    after: '<p style="text-align: left;">Texto alinhado à esquerda</p>',
+  }),
+  'src-img-missing-alt': (issue) => ({
+    before: fallbackSnippet(issue, '<img src={logo} />'),
+    after: '<img src={logo} alt="Logotipo da instituição" />',
+  }),
+  'src-clickable-non-interactive': (issue) => ({
+    before: fallbackSnippet(issue, '<div onClick={handleSave}>Salvar</div>'),
+    after: '<button type="button" onClick={handleSave}>Salvar</button>',
+  }),
+  'src-anchor-invalid-href': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#" onClick={open}>Abrir</a>'),
+    after: '<button type="button" onClick={open}>Abrir</button>',
+  }),
+  'src-positive-tabindex': (issue) => ({
+    before: fallbackSnippet(issue, 'tabIndex={2}'),
+    after: 'tabIndex={0}',
+  }),
+  'src-autofocus-used': (issue) => ({
+    before: fallbackSnippet(issue, '<input autoFocus />'),
+    after: '<input /> <!-- Mova foco apenas sob ação explícita -->',
+  }),
+  'src-iframe-missing-title': (issue) => ({
+    before: fallbackSnippet(issue, '<iframe src="https://exemplo.com" />'),
+    after: '<iframe src="https://exemplo.com" title="Mapa interativo" />',
+  }),
+  'src-empty-icon-button': (issue) => ({
+    before: fallbackSnippet(issue, '<button><svg /></button>'),
+    after: '<button aria-label="Fechar janela"><svg aria-hidden="true" /></button>',
+  }),
+  'src-input-missing-label': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="email" placeholder="E-mail" />'),
+    after: '<label htmlFor="email">E-mail</label><input id="email" type="email" />',
+  }),
+  'src-video-missing-track': (issue) => ({
+    before: fallbackSnippet(issue, '<video src="demo.mp4" controls></video>'),
+    after:
+      '<video src="demo.mp4" controls><track kind="captions" src="demo.vtt" srclang="pt-BR" label="Português" /></video>',
+  }),
+  'src-css-outline-none-no-fallback': (issue) => ({
+    before: fallbackSnippet(issue, '.btn:focus { outline: none; box-shadow: 0 0 0 2px #1d4ed8; }'),
+    after:
+      '.btn:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px #1d4ed8; }',
   }),
 };
 

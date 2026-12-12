@@ -17,6 +17,7 @@ import { analyzeDocumentAndMediaRules } from './document-media-rules';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
 import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
+import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
 import { analyzeSemanticStructureRules } from './semantic-structure-rules';
 import { analyzeWcagAaaRules } from './wcag-aaa-rules';
@@ -151,6 +152,12 @@ export function runCoreAccessibilityAudit(
     auditableElements,
     sharedCounter,
   );
+  const safetyPreferenceIssues = analyzeSafetyAndPreferencesRules(
+    doc,
+    win,
+    auditableElements,
+    sharedCounter,
+  );
   const aaaIssues = analyzeWcagAaaRules(
     doc,
     win,
@@ -173,6 +180,7 @@ export function runCoreAccessibilityAudit(
     ...wcag22InteractionIssues,
     ...semanticStructureIssues,
     ...documentMediaIssues,
+    ...safetyPreferenceIssues,
     ...aaaIssues,
     ...(extras?.extraIssues || []),
   ])

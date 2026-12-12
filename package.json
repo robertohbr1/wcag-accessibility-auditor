@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "3.0.0",
-  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2 Níveis A, AA e AAA seletivo, eMAG 3.1, EN 301 549, RGAA 4.1, PDF/UA, VPAT 2.5, Linguagem Simples, Shadow DOM/iframes, Simuladores, Regressão Visual, Navegador Real, Leitor de Tela E2E, Extensão Chrome DevTools e CI/CLI)",
+  "version": "4.0.0",
+  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2/3.0 APCA Níveis A, AA e AAA seletivo, eMAG 3.1, EN 301 549, RGAA 4.1, Estados Dinâmicos, PDF/UA, Office DOCX/XLSX/PPTX, E-mail HTML, Linter Estático JSX/TSX/Vue/Svelte, Multi-Motor, Priorização por Impacto, Matriz de Preferências, Dashboard de Tendência, VPAT 2.5, Linguagem Simples, Shadow DOM/iframes, Simuladores, Regressão Visual, Navegador Real, Leitor de Tela E2E, Extensão Chrome DevTools e CI/CLI)",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,11 @@
     "audit:trend": "tsx scripts/audit-cli.ts trend",
     "audit:catalog": "tsx scripts/audit-cli.ts catalog",
     "audit:pdf": "tsx scripts/audit-cli.ts pdf",
+    "audit:office": "tsx scripts/audit-cli.ts office",
+    "audit:email": "tsx scripts/audit-cli.ts email",
+    "audit:states": "tsx scripts/audit-cli.ts states",
+    "audit:lint": "tsx scripts/audit-cli.ts lint",
+    "audit:usability-guide": "tsx scripts/audit-cli.ts usability-guide",
     "audit:browser": "tsx scripts/audit-cli.ts browser",
     "audit:visual-diff": "tsx scripts/audit-cli.ts visual-diff",
     "audit:sr": "tsx scripts/audit-cli.ts sr-test",

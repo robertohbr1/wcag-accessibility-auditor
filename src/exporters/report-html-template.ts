@@ -1,4 +1,5 @@
 import { formatProfileReference } from '../analyzers/compliance-profiles';
+import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
 import {
@@ -140,9 +141,13 @@ function renderContrastTableRows(report: AuditReport, strings: ReportI18nStrings
         : m.needsManualReview
           ? strings.statusManual
           : strings.statusFailed;
+      const apcaSuffix =
+        m.apcaLc !== undefined && m.apcaRequiredLc !== undefined
+          ? `<br><small>APCA Lc: ${m.apcaLc} (mín. ${m.apcaRequiredLc})</small>`
+          : '';
       const ratioLabel = m.needsManualReview
         ? `Imagem (mín. ${m.requiredRatio.toFixed(1)}:1)`
-        : `<strong>${m.contrastRatio.toFixed(2)}:1</strong> (mín. ${m.requiredRatio.toFixed(1)}:1)`;
+        : `<strong>${m.contrastRatio.toFixed(2)}:1</strong> (mín. ${m.requiredRatio.toFixed(1)}:1)${apcaSuffix}`;
       const suggestionHtml =
         !m.passed && m.suggestedForegroundHex
           ? `<div class="suggested-color">${escapeHtml(strings.suggestionLabel)} <span class="swatch" style="background:${escapeHtml(m.suggestedForegroundHex)}"></span> <code>${escapeHtml(m.suggestedForegroundHex)}</code>` +
@@ -306,6 +311,31 @@ function renderPlainLanguageSection(report: AuditReport, strings: ReportI18nStri
   );
 }
 
+function renderImpactPrioritySection(report: AuditReport): string {
+  if (report.issues.length === 0) {
+    return '';
+  }
+  const impact = prioritizeAuditIssues(report.issues);
+  const rows = impact.prioritizedBuckets
+    .slice(0, 12)
+    .map(
+      (b) =>
+        `<tr>` +
+        `<td><span class="badge ${b.severity === 'error' ? 'badge-error' : 'badge-warning'}">${escapeHtml(b.tier.toUpperCase())}</span></td>` +
+        `<td><strong>${b.impactScore}/100</strong></td>` +
+        `<td>${escapeHtml(b.estimatedEffort)}</td>` +
+        `<td><code>${escapeHtml(b.ruleId)}</code> (${b.occurrences}×)</td>` +
+        `<td>${escapeHtml(b.affectedGroups.join(', '))}</td></tr>`,
+    )
+    .join('');
+
+  return (
+    `<h2>Priorização por Impacto Real (${impact.prioritizedBuckets.length} regra(s))</h2>` +
+    `<table><thead><tr><th>Prioridade</th><th>Impacto</th><th>Esforço</th><th>Regra</th><th>Grupos Afetados</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table>`
+  );
+}
+
 const REPORT_HTML_STYLE =
   'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1e293b;background:#f8fafc;margin:0;padding:24px;line-height:1.5}' +
   '.container{max-width:1240px;margin:0 auto;background:#fff;padding:28px;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.08)}' +
@@ -427,6 +457,7 @@ export function buildInteractiveHtmlReport(
     `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colType)}</th><th>${escapeHtml(strings.colExpectedAnnouncement)}</th><th>${escapeHtml(strings.colStatus)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
     `<tbody>${renderScreenReaderTableRows(report, strings)}</tbody></table>` +
     renderLinearReadingSection(report, strings) +
+    renderImpactPrioritySection(report) +
     renderManualChecklistSection(report, strings) +
     renderPlainLanguageSection(report, strings) +
     `<script>${REPORT_INTERACTIVE_SCRIPT}</script>` +

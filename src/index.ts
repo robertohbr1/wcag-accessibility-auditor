@@ -1,4 +1,5 @@
 import { runAccessibilityAuditAsync } from './analyzers/audit-runner';
+import { runDynamicStateAudit } from './analyzers/dynamic-state-auditor';
 import {
   AUDITOR_HOST_ID,
   AuditReport,
@@ -185,6 +186,13 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       const stops = latestReport?.keyboardStops || [];
       const result = runDynamicFocusTrapTest(doc, win, stops);
       panel.setDynamicFocusResult(result);
+    },
+    onRunDynamicStateAudit: () => {
+      const result = runDynamicStateAudit(doc, win, {
+        includeAAA,
+        profile: activeProfile,
+      });
+      panel.setDynamicStateResult(result);
     },
     onTogglePicker: () => {
       if (elementPicker.isActive()) {

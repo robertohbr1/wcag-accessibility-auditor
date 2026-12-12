@@ -33,6 +33,7 @@ import {
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
 } from '../src/exporters/report-exporter';
+import { serializeTrendToHtmlDashboard } from '../src/exporters/trend-dashboard-exporter';
 import { normalizeLocale } from '../src/i18n/report-i18n';
 import {
   AuditCategory,
@@ -43,7 +44,28 @@ import {
   ReportLocale,
   WcagLevel,
 } from '../src/types/audit';
-import { BrowserEngineName, runRealBrowserAudit } from './browser-audit-runner';
+import {
+  ParsedEmailCommand,
+  ParsedLintCommand,
+  ParsedOfficeCommand,
+  ParsedStatesCommand,
+  ParsedUsabilityGuideCommand,
+  parseEmailArgs,
+  parseLintArgs,
+  parseOfficeArgs,
+  parseStatesArgs,
+  parseUsabilityGuideArgs,
+  runEmailSubcommand,
+  runLintSubcommand,
+  runOfficeSubcommand,
+  runStatesSubcommand,
+  runUsabilityGuideSubcommand,
+} from './audit-cli-v4-handlers';
+import {
+  BrowserEngineName,
+  runBrowserPreferenceMatrix,
+  runRealBrowserAudit,
+} from './browser-audit-runner';
 import { runScreenReaderAuditOnHtml, ScreenReaderEngineName } from './screen-reader-runner';
 import { crawlSiteUrls } from './url-crawler';
 
@@ -97,6 +119,8 @@ export interface ParsedCrawlCommand {
 export interface ParsedTrendCommand {
   mode: 'trend';
   reportPaths: string[];
+  outHtml?: string;
+  locale?: ReportLocale;
 }
 
 export interface ParsedCatalogCommand {
@@ -121,6 +145,8 @@ export interface ParsedBrowserCommand {
   viewportWidth: number;
   viewportHeight: number;
   runAxe: boolean;
+  runMatrix?: boolean;
+  runDynamicStates?: boolean;
   captureStatesDir?: string;
   maxErrors: number;
   maxWarnings?: number;
@@ -161,7 +187,12 @@ export type ParsedCliCommand =
   | ParsedPdfCommand
   | ParsedBrowserCommand
   | ParsedVisualDiffCommand
-  | ParsedScreenReaderCommand;
+  | ParsedScreenReaderCommand
+  | ParsedStatesCommand
+  | ParsedOfficeCommand
+  | ParsedEmailCommand
+  | ParsedLintCommand
+  | ParsedUsabilityGuideCommand;
 
 const VALID_PROFILES = new Set<ComplianceProfileId>([
   'wcag22-aa',
@@ -330,11 +361,37 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
 }
 
 function parseTrendArgs(rest: string[]): ParsedTrendCommand {
-  const reportPaths = rest.filter((arg) => !arg.startsWith('--'));
+  const reportPaths: string[] = [];
+  let outHtml: string | undefined;
+  let locale: ReportLocale | undefined;
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (arg === '--out-html') {
+      outHtml = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--locale') {
+      locale = normalizeLocale(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith('--')) {
+      throw new Error(`Unknown trend option "${arg}".`);
+    }
+    reportPaths.push(arg);
+  }
+
   if (reportPaths.length < 2) {
     throw new Error('Expected at least 2 JSON report paths for "trend <r1.json> <r2.json>".');
   }
-  return { mode: 'trend', reportPaths };
+  return {
+    mode: 'trend',
+    reportPaths,
+    ...(outHtml ? { outHtml } : {}),
+    ...(locale ? { locale } : {}),
+  };
 }
 
 function parseCatalogArgs(rest: string[]): ParsedCatalogCommand {
@@ -414,6 +471,8 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let viewportWidth = 1280;
   let viewportHeight = 800;
   let runAxe = false;
+  let runMatrix = false;
+  let runDynamicStates = false;
   let captureStatesDir: string | undefined;
   let maxErrors = 0;
   let maxWarnings: number | undefined;
@@ -455,6 +514,14 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     }
     if (arg === '--axe') {
       runAxe = true;
+      continue;
+    }
+    if (arg === '--matrix') {
+      runMatrix = true;
+      continue;
+    }
+    if (arg === '--dynamic-states') {
+      runDynamicStates = true;
       continue;
     }
     if (arg === '--capture-states') {
@@ -530,6 +597,8 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     viewportWidth,
     viewportHeight,
     runAxe,
+    ...(runMatrix ? { runMatrix } : {}),
+    ...(runDynamicStates ? { runDynamicStates } : {}),
     maxErrors,
     ...(captureStatesDir ? { captureStatesDir } : {}),
     ...(maxWarnings !== undefined ? { maxWarnings } : {}),
@@ -669,9 +738,24 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'sr-test') {
     return parseScreenReaderArgs(argv.slice(1));
   }
+  if (subcommand === 'states') {
+    return parseStatesArgs(argv.slice(1));
+  }
+  if (subcommand === 'office') {
+    return parseOfficeArgs(argv.slice(1));
+  }
+  if (subcommand === 'email') {
+    return parseEmailArgs(argv.slice(1));
+  }
+  if (subcommand === 'lint') {
+    return parseLintArgs(argv.slice(1));
+  }
+  if (subcommand === 'usability-guide') {
+    return parseUsabilityGuideArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", or "sr-test".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", or "usability-guide".`,
     );
   }
 
@@ -1092,6 +1176,12 @@ async function runTrendSubcommand(cmd: ParsedTrendCommand): Promise<number> {
     cmd.reportPaths.map(async (p) => parseAuditReportJson(await readFile(resolve(p), 'utf8'))),
   );
   const trend = computeAuditTrend(reports);
+  if (cmd.outHtml) {
+    await writeReportOutput(
+      cmd.outHtml,
+      serializeTrendToHtmlDashboard(reports, { locale: cmd.locale }),
+    );
+  }
   console.log(
     `Tendência (${trend.direction}): Δ Nota=${trend.scoreDelta} | Δ Erros=${trend.errorDelta} | Δ Avisos=${trend.warningDelta}`,
   );
@@ -1166,10 +1256,28 @@ async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> 
     profile: cmd.profile ?? 'emag-3.1',
     includeAAA: cmd.includeAAA,
   };
+  if (cmd.runMatrix) {
+    const matrix = await runBrowserPreferenceMatrix(cmd.target, {
+      engine: cmd.engine,
+      auditOptions: {
+        includeAAA: cmd.includeAAA,
+        profile: cmd.profile,
+      },
+    });
+    if (cmd.outJson) {
+      await writeReportOutput(cmd.outJson, JSON.stringify(matrix, null, 2));
+    }
+    console.log(
+      `Browser Preference Matrix (${matrix.entries.length} modos): exclusivos=${matrix.totalUniqueExclusiveIssues} | ${matrix.passed ? 'PASS' : 'FAIL'}`,
+    );
+    return matrix.passed ? 0 : 1;
+  }
+
   const result = await runRealBrowserAudit(cmd.target, {
     engine: cmd.engine,
     viewport: { width: cmd.viewportWidth, height: cmd.viewportHeight },
     runAxe: cmd.runAxe,
+    runDynamicStates: cmd.runDynamicStates,
     captureStatesDir: cmd.captureStatesDir,
     auditOptions: {
       includeAAA: cmd.includeAAA,
@@ -1273,8 +1381,18 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runBrowserSubcommand(parsed);
   } else if (parsed.mode === 'visual-diff') {
     exitCode = await runVisualDiffSubcommand(parsed);
-  } else {
+  } else if (parsed.mode === 'sr-test') {
     exitCode = await runScreenReaderSubcommand(parsed);
+  } else if (parsed.mode === 'states') {
+    exitCode = await runStatesSubcommand(parsed);
+  } else if (parsed.mode === 'office') {
+    exitCode = await runOfficeSubcommand(parsed);
+  } else if (parsed.mode === 'email') {
+    exitCode = await runEmailSubcommand(parsed);
+  } else if (parsed.mode === 'lint') {
+    exitCode = await runLintSubcommand(parsed);
+  } else {
+    exitCode = await runUsabilityGuideSubcommand(parsed);
   }
   process.exitCode = exitCode;
 }

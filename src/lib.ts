@@ -2,6 +2,7 @@ export {
   analyzeAmbiguousText,
   type AmbiguousTextAnalysisResult,
 } from './analyzers/ambiguous-text-rules';
+export { computeApcaLc, evaluateApcaContrast, getRequiredApcaLc } from './analyzers/apca-contrast';
 export {
   mergeAuditConfig,
   parseAuditConfigJson,
@@ -29,11 +30,20 @@ export {
   resolveRgaaCriterion,
 } from './analyzers/compliance-profiles';
 export { runCoreAccessibilityAudit } from './analyzers/core-audit-runner';
+export {
+  discoverInteractiveTriggers,
+  runDynamicStateAudit,
+} from './analyzers/dynamic-state-auditor';
+export { auditHtmlEmail } from './analyzers/email-accessibility-analyzer';
 export { EMAG_RECOMMENDATION_LABELS, resolveEmagRecommendation } from './analyzers/emag-mapping';
 export {
   analyzeGenderNeutralText,
   type GenderNeutralAnalysisResult,
 } from './analyzers/gender-neutral-rules';
+export {
+  prioritizeAuditIssues,
+  resolveAffectedDisabilityGroups,
+} from './analyzers/impact-prioritizer';
 export {
   buildManualChecklistStorageKey,
   createDefaultManualChecklist,
@@ -43,6 +53,12 @@ export {
   type ManualChecklistSummary,
 } from './analyzers/manual-checklist';
 export { findObscuringFixedElement } from './analyzers/motion-reflow-rules';
+export {
+  crossCheckMultiEngines,
+  normalizeLighthouseAudits,
+  normalizePa11yIssues,
+} from './analyzers/multi-engine-bridge';
+export { auditOfficeDocumentBuffer } from './analyzers/office-document-analyzer';
 export { auditPdfBuffer } from './analyzers/pdf-accessibility-analyzer';
 export {
   analyzePlainLanguage,
@@ -71,6 +87,16 @@ export {
   type SensoryCharacteristicsResult,
 } from './analyzers/sensory-characteristics-rule';
 export {
+  lintMarkupSource,
+  lintMultipleSources,
+  serializeSourceLintToSarif,
+} from './analyzers/source-a11y-linter';
+export {
+  createUserTestingProtocol,
+  formatUserTestingProtocolMarkdown,
+  summarizeUserTestingSession,
+} from './analyzers/user-testing-session';
+export {
   captureDomVisualStateSnapshot,
   compareDomVisualSnapshots,
   comparePixelBuffers,
@@ -80,7 +106,12 @@ export {
   type RgbaImageBuffer,
 } from './analyzers/visual-regression';
 export { analyzeWcagAaaRules } from './analyzers/wcag-aaa-rules';
+export { createStoredZipBuffer, inflateRawDeflate, readZipEntries } from './analyzers/zip-reader';
 export { formatMarkdownPrSummary, type PrSummaryOptions } from './exporters/pr-summary-exporter';
+export {
+  serializeTrendToHtmlDashboard,
+  type TrendDashboardOptions,
+} from './exporters/trend-dashboard-exporter';
 export {
   compareAuditReports,
   groupIssuesByRule,

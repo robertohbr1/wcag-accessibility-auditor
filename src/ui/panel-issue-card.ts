@@ -13,6 +13,7 @@ import {
   AuditReport,
   BoundingBox,
   DynamicFocusAuditResult,
+  DynamicStateAuditReport,
   InspectedElementSummary,
   ReportExportOptions,
 } from '../types/audit';
@@ -20,6 +21,7 @@ import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import {
   buildComparisonBanner,
   buildDynamicFocusBanner,
+  buildDynamicStateBanner,
   buildInspectorBanner,
   buildScopeBanner,
 } from './panel-toolbar-builder';
@@ -346,7 +348,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v3.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v4.0'),
   );
   titleGroup.appendChild(
     createUiElement(
@@ -413,11 +415,13 @@ export interface TopBannersContext {
   comparisonResult: AuditComparisonResult | null;
   comparisonError: string | null;
   dynamicFocusResult?: DynamicFocusAuditResult | null;
+  dynamicStateResult?: DynamicStateAuditReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onClearInspected: () => void;
   onClearComparison: () => void;
   onClearDynamicFocus?: () => void;
+  onClearDynamicState?: () => void;
   onAnnounce: (msg: string) => void;
 }
 
@@ -435,6 +439,11 @@ export function appendPanelTopBanners(
   if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
     bodyEl.appendChild(
       buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
+    );
+  }
+  if (ctx.dynamicStateResult && ctx.onClearDynamicState) {
+    bodyEl.appendChild(
+      buildDynamicStateBanner(doc, ctx.dynamicStateResult, ctx.onClearDynamicState),
     );
   }
   if (ctx.inspectedSummary) {

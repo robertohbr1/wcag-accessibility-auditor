@@ -1,4 +1,5 @@
 import { AuditGateResult } from '../analyzers/ci-gate';
+import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { getReportI18n } from '../i18n/report-i18n';
 import { AuditReport, ReportExportOptions } from '../types/audit';
 import { compareAuditReports, groupIssuesByRule } from './report-comparison';
@@ -63,6 +64,22 @@ export function formatMarkdownPrSummary(
       lines.push(
         `| ${b.severity.toUpperCase()} | ${b.issues.length} | \`${b.ruleId}\` | ${b.wcagCriterion} (${b.wcagLevel}) | ${b.title.replace(/\|/g, '\\|')} |`,
       );
+    }
+
+    const impact = prioritizeAuditIssues(gate.filteredIssues);
+    if (impact.prioritizedBuckets.length > 0) {
+      lines.push(
+        '',
+        '### Prioridade por Impacto (Severidade × Alcance × Esforço)',
+        '',
+        '| Tier | Impacto | Esforço | `ruleId` | Grupos Afetados |',
+        '| --- | --- | --- | --- | --- |',
+      );
+      for (const item of impact.prioritizedBuckets.slice(0, 6)) {
+        lines.push(
+          `| ${item.tier.toUpperCase()} | ${item.impactScore}/100 | ${item.estimatedEffort} | \`${item.ruleId}\` (${item.occurrences}×) | ${item.affectedGroups.join(', ')} |`,
+        );
+      }
     }
   }
 

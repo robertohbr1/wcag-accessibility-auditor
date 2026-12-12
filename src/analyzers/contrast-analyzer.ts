@@ -30,6 +30,7 @@ import {
   tryParseCssColor,
 } from './color-math';
 import { suggestAccessibleForegroundColor } from './color-suggestions';
+import { evaluateApcaContrast } from './apca-contrast';
 import { checkInlineLinkColorDistinction } from './link-distinction-rule';
 import { analyzeNonTextContrast } from './non-text-contrast-rule';
 
@@ -103,6 +104,12 @@ function evaluateContrastSample(ctx: ContrastCheckContext): {
   const roundedRatio = Math.round(ratio * 100) / 100;
   const passed = ratio >= requiredRatio;
   const needsManualReview = !passed && ctx.bgResolution.hasUnreadableBackgroundImage;
+  const apca = evaluateApcaContrast(
+    ctx.effectiveFg,
+    ctx.bgResolution.color,
+    ctx.fontSizePx,
+    ctx.fontWeight,
+  );
 
   const foregroundHex = rgbaToHex(blendColors(ctx.effectiveFg, ctx.bgResolution.color));
   const backgroundHex = rgbaToHex(ctx.bgResolution.color);
@@ -129,6 +136,9 @@ function evaluateContrastSample(ctx: ContrastCheckContext): {
     isLargeText: largeText,
     passed,
     needsManualReview,
+    apcaLc: apca.apcaLc,
+    apcaRequiredLc: apca.apcaRequiredLc,
+    apcaPassed: apca.apcaPassed,
     suggestedForegroundHex: suggestion?.hex,
     suggestedContrastRatio: suggestion?.contrastRatio,
     sourceType: ctx.sourceType,

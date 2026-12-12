@@ -12,7 +12,7 @@ function escapeHtmlText(raw: string): string {
 
 /**
  * Gera o portal HTML local (`dist/index.html`) com Bookmarklet Completo, Bookmarklet Lite,
- * Gerador de Loader por URL Interna, Script de Console/Snippets e ambiente de demonstração v3.0.
+ * Gerador de Loader por URL Interna, Script de Console/Snippets e ambiente de demonstração v4.0.
  */
 export function buildPortalHtml(
   consoleBundle: string,
@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade Corporativa v3.0 — WCAG 2.2 (A/AA/AAA) + eMAG + EN 301 549 + RGAA</title>
+  <title>Validador de Acessibilidade Corporativa v4.0 — WCAG 2.2 / APCA + eMAG + EN 301 549 + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -74,7 +74,7 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade Web v3.0 — WCAG 2.2 + eMAG 3.1 + EN 301 549 + RGAA</h1>
+      <h1>Validador de Acessibilidade Web v4.0 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</h1>
       <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong>, <strong>eMAG 3.1 / EN 301 549 / RGAA 4.1</strong>, <strong>PDF/UA e mídia temporal</strong>, <strong>nota, orçamentos de CI e VPAT 2.5 (PT/EN/ES)</strong>, <strong>setas na ordem de Tab + Lupa 2× + simuladores</strong>, <strong>navegador real (Playwright/Puppeteer), regressão visual e leitor de tela E2E</strong>, além da <strong>Extensão Chrome DevTools</strong>.</p>
     </div>
   </header>

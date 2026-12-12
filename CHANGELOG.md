@@ -2,6 +2,29 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [4.0.0] - 2026-12-11
+
+### Adicionado
+
+- **Auditoria de Estados Dinâmicos Interativos** (`src/analyzers/dynamic-state-auditor.ts`, botão **Testar Estados** na UI e CLI `audit:states`):
+  - Descobre e aciona `<details>`, `[aria-expanded="false"]`, abas `[role="tab"]`, modais e formulários com validação para auditar conteúdo antes oculto e verificar `disclosure-aria-expanded-not-toggled`, `tab-selection-not-updated`, `modal-focus-not-moved-on-open`, `modal-escape-not-closing`, `modal-focus-not-restored-on-close` e `form-submit-error-not-announced`.
+- **Contraste Perceptual APCA (WCAG 3.0 Draft)** (`src/analyzers/apca-contrast.ts`):
+  - Cálculo de `apcaLc`, `apcaRequiredLc` e `apcaPassed` em `ContrastMeasurement`, no inspetor de elemento e no relatório HTML.
+- **Regras de Segurança, Preferências e Foco** (`src/analyzers/safety-and-preferences-rules.ts`):
+  - `flashing-animation-seizure-risk` (`2.3.1` >= 3 Hz), `single-char-shortcut-risk` (`2.1.4`), `motion-actuation-no-ui-fallback` (`2.5.4`), `forced-colors-outline-none` (`1.4.11 / 2.4.7`) e `focus-appearance-aaa` (`2.4.13` AAA opt-in).
+- **Ponte Multi-Motor & Priorização por Impacto** (`src/analyzers/multi-engine-bridge.ts`, `src/analyzers/impact-prioritizer.ts`):
+  - Normalização e cruzamento de `axe-core`, `Pa11y` e `Lighthouse` com o auditor interno (`crossCheckMultiEngines`).
+  - Priorização de ocorrências por severidade, nível WCAG, grupos de deficiência afetados e esforço (`blocker`, `critical`, `high`, `moderate`, `quick-win`), integrada no HTML e no PR Summary.
+- **Auditoria de Documentos Office (DOCX/XLSX/PPTX) e E-mail HTML** (`src/analyzers/zip-reader.ts`, `src/analyzers/office-document-analyzer.ts`, `src/analyzers/email-accessibility-analyzer.ts`):
+  - Leitor ZIP e inflador RFC 1951 DEFLATE em TypeScript puro (compatível com browser e Node) e subcomandos `audit:office` e `audit:email`.
+- **Linter Estático de Código-Fonte e Pre-Commit Ampliado** (`src/analyzers/source-a11y-linter.ts`, `scripts/pre-commit-a11y.ts`):
+  - Regras `src-*` para `.jsx`, `.tsx`, `.vue`, `.svelte`, `.html` e `.css` com linha/coluna exatas, exportação SARIF 2.1.0 e subcomando `audit:lint`.
+- **Matriz de Preferências em Navegador Real** (`scripts/browser-audit-runner.ts`):
+  - Subcomando `browser --matrix` executando 7 presets (`desktop-default`, `dark-mode`, `forced-colors`, `reduced-motion`, `high-contrast`, `mobile-320-reflow`, `mobile-375-touch`) e `browser --dynamic-states`.
+- **Dashboard HTML de Tendência e Protocolo de Testes com Usuários Reais** (`src/exporters/trend-dashboard-exporter.ts`, `src/analyzers/user-testing-session.ts`):
+  - `trend --out-html` com gráfico SVG acessível e subcomando `audit:usability-guide` para roteiros e consolidação de sessões reais.
+- **Catálogo ampliado**: **142 regras** catalogadas em `RULE_CATALOG` e **157 testes** em `44` suítes.
+
 ## [3.0.0] - 2026-12-11
 
 ### Adicionado

@@ -6,10 +6,16 @@ import { crossCheckWithAxeResults } from '../src/analyzers/axe-bridge';
 import { AuditGateOptions, AuditGateResult, evaluateAuditGate } from '../src/analyzers/ci-gate';
 import { VISUAL_REGRESSION_STATES } from '../src/analyzers/visual-regression';
 import {
+  AuditIssue,
   AuditReport,
   AuditRunOptions,
   AxeCrossCheckSummary,
   AxeRunResultsLike,
+  BrowserEmulatedPreferences,
+  BrowserMatrixEntry,
+  BrowserMatrixPreset,
+  BrowserPreferenceMatrixReport,
+  DynamicStateAuditReport,
   VisualRegressionStateName,
 } from '../src/types/audit';
 
@@ -18,6 +24,7 @@ export type BrowserEngineName = 'playwright' | 'puppeteer';
 export interface RealBrowserPageHandle {
   goto: (url: string) => Promise<void>;
   setViewportSize: (width: number, height: number) => Promise<void>;
+  emulateMedia?: (prefs: BrowserEmulatedPreferences) => Promise<void>;
   addScriptTag: (scriptContent: string) => Promise<void>;
   addStyleTag: (cssContent: string) => Promise<void>;
   evaluate: <T>(fn: string | ((...args: never[]) => T | Promise<T>)) => Promise<T>;
@@ -39,6 +46,7 @@ export interface RealBrowserAuditOptions {
   auditOptions?: AuditRunOptions;
   gateOptions?: AuditGateOptions;
   runAxe?: boolean;
+  runDynamicStates?: boolean;
   axeScriptContent?: string;
   captureStatesDir?: string;
 }
@@ -49,8 +57,59 @@ export interface RealBrowserAuditResult {
   report: AuditReport;
   gate: AuditGateResult;
   axeCrossCheck?: AxeCrossCheckSummary;
+  dynamicStates?: DynamicStateAuditReport;
   capturedStatePaths: Partial<Record<VisualRegressionStateName, string>>;
 }
+
+export const DEFAULT_BROWSER_MATRIX_PRESETS: ReadonlyArray<BrowserMatrixPreset> = [
+  {
+    id: 'desktop-default',
+    label: 'Desktop Padrão (1280×800)',
+    viewport: { width: 1280, height: 800 },
+    preferences: {
+      colorScheme: 'light',
+      reducedMotion: 'no-preference',
+      forcedColors: 'none',
+      contrast: 'no-preference',
+    },
+  },
+  {
+    id: 'dark-mode',
+    label: 'Modo Escuro (prefers-color-scheme: dark)',
+    viewport: { width: 1280, height: 800 },
+    preferences: { colorScheme: 'dark' },
+  },
+  {
+    id: 'forced-colors',
+    label: 'Alto Contraste Forçado (forced-colors: active)',
+    viewport: { width: 1280, height: 800 },
+    preferences: { forcedColors: 'active' },
+  },
+  {
+    id: 'reduced-motion',
+    label: 'Redução de Movimento (prefers-reduced-motion: reduce)',
+    viewport: { width: 1280, height: 800 },
+    preferences: { reducedMotion: 'reduce' },
+  },
+  {
+    id: 'high-contrast',
+    label: 'Contraste Aumentado (prefers-contrast: more)',
+    viewport: { width: 1280, height: 800 },
+    preferences: { contrast: 'more' },
+  },
+  {
+    id: 'mobile-320-reflow',
+    label: 'Refluxo 320px (WCAG 1.4.10)',
+    viewport: { width: 320, height: 640 },
+    preferences: {},
+  },
+  {
+    id: 'mobile-375-touch',
+    label: 'Mobile 375px (Alvos e Refluxo)',
+    viewport: { width: 375, height: 812 },
+    preferences: {},
+  },
+];
 
 interface DynamicModuleLoader {
   (specifier: string): Promise<Record<string, unknown>>;
@@ -78,6 +137,7 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
         newPage: () => Promise<{
           goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
           setViewportSize: (size: { width: number; height: number }) => Promise<void>;
+          emulateMedia: (opts: Record<string, string | null>) => Promise<void>;
           addScriptTag: (opts: { content: string }) => Promise<unknown>;
           addStyleTag: (opts: { content: string }) => Promise<unknown>;
           evaluate: <T>(fn: unknown) => Promise<T>;
@@ -102,6 +162,14 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
         },
         setViewportSize: async (width, height) => {
           await page.setViewportSize({ width, height });
+        },
+        emulateMedia: async (prefs) => {
+          const mediaOpts: Record<string, string | null> = {};
+          if (prefs.colorScheme) mediaOpts.colorScheme = prefs.colorScheme;
+          if (prefs.reducedMotion) mediaOpts.reducedMotion = prefs.reducedMotion;
+          if (prefs.forcedColors) mediaOpts.forcedColors = prefs.forcedColors;
+          if (prefs.contrast) mediaOpts.contrast = prefs.contrast;
+          await page.emulateMedia(mediaOpts);
         },
         addScriptTag: async (content) => {
           await page.addScriptTag({ content });
@@ -141,6 +209,7 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
   const launchFn = launcher.launch as (opts?: Record<string, unknown>) => Promise<{
     newPage: () => Promise<{
       setViewport: (vp: { width: number; height: number }) => Promise<void>;
+      emulateMediaFeatures: (features: Array<{ name: string; value: string }>) => Promise<void>;
       goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
       addScriptTag: (opts: { content: string }) => Promise<unknown>;
       addStyleTag: (opts: { content: string }) => Promise<unknown>;
@@ -163,6 +232,19 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
         },
         setViewportSize: async (width, height) => {
           await page.setViewport({ width, height });
+        },
+        emulateMedia: async (prefs) => {
+          const features: Array<{ name: string; value: string }> = [];
+          if (prefs.colorScheme)
+            features.push({ name: 'prefers-color-scheme', value: prefs.colorScheme });
+          if (prefs.reducedMotion)
+            features.push({ name: 'prefers-reduced-motion', value: prefs.reducedMotion });
+          if (prefs.forcedColors)
+            features.push({ name: 'forced-colors', value: prefs.forcedColors });
+          if (prefs.contrast) features.push({ name: 'prefers-contrast', value: prefs.contrast });
+          if (features.length > 0) {
+            await page.emulateMediaFeatures(features);
+          }
         },
         addScriptTag: async (content) => {
           await page.addScriptTag({ content });
@@ -298,6 +380,13 @@ export async function runRealBrowserAudit(
       }
     }
 
+    let dynamicStates: DynamicStateAuditReport | undefined;
+    if (options.runDynamicStates) {
+      dynamicStates = await page.evaluate<DynamicStateAuditReport>(
+        `window.WcagAuditor.runDynamicStateAudit(document, window, ${serializedAuditOptions})`,
+      );
+    }
+
     const capturedStatePaths = options.captureStatesDir
       ? await captureRegressionStateScreenshots(page, viewport, options.captureStatesDir)
       : {};
@@ -310,9 +399,112 @@ export async function runRealBrowserAudit(
       report,
       gate,
       ...(axeCrossCheck ? { axeCrossCheck } : {}),
+      ...(dynamicStates ? { dynamicStates } : {}),
       capturedStatePaths,
     };
   } finally {
     await page.close();
   }
+}
+
+function issueFingerprint(issue: AuditIssue): string {
+  return `${issue.ruleId}::${issue.selector}`;
+}
+
+/**
+ * Executa a auditoria em navegador real através de uma matriz de preferências do usuário
+ * (`dark-mode`, `forced-colors`, `reduced-motion`, `prefers-contrast: more`, `320px` e `375px`),
+ * identificando problemas exclusivos de cada modo.
+ */
+export async function runBrowserPreferenceMatrix(
+  targetUrlOrFile: string,
+  options: Omit<RealBrowserAuditOptions, 'viewport' | 'captureStatesDir'> & {
+    presets?: ReadonlyArray<BrowserMatrixPreset>;
+  } = {},
+): Promise<BrowserPreferenceMatrixReport> {
+  const presets = options.presets ?? DEFAULT_BROWSER_MATRIX_PRESETS;
+  const targetUrl = resolveTargetUrl(targetUrlOrFile);
+  const bundlePath = resolve(options.bundlePath ?? 'dist/a11y-auditor.global.js');
+  if (!existsSync(bundlePath)) {
+    throw new Error(
+      `Auditor bundle not found at "${bundlePath}". Run "npm run build" first to generate dist/a11y-auditor.global.js.`,
+    );
+  }
+  const bundleCode = await readFile(bundlePath, 'utf8');
+  const adapter = options.adapter ?? (await resolveBrowserAdapter(options.engine ?? 'playwright'));
+  const serializedAuditOptions = JSON.stringify({
+    ...(options.auditOptions?.excludedSelectors
+      ? { excludedSelectors: options.auditOptions.excludedSelectors }
+      : {}),
+    ...(options.auditOptions?.ignoredRuleIds
+      ? { ignoredRuleIds: options.auditOptions.ignoredRuleIds }
+      : {}),
+    ...(options.auditOptions?.includePlainLanguage !== undefined
+      ? { includePlainLanguage: options.auditOptions.includePlainLanguage }
+      : {}),
+    ...(options.auditOptions?.includeAAA !== undefined
+      ? { includeAAA: options.auditOptions.includeAAA }
+      : {}),
+    ...(options.auditOptions?.profile ? { profile: options.auditOptions.profile } : {}),
+  });
+
+  const rawResults: Array<{ preset: BrowserMatrixPreset; report: AuditReport }> = [];
+  const page = await adapter.openPage(presets[0]?.viewport ?? { width: 1280, height: 800 });
+
+  try {
+    await page.goto(targetUrl);
+    await page.addScriptTag(bundleCode);
+
+    for (const preset of presets) {
+      await page.setViewportSize(preset.viewport.width, preset.viewport.height);
+      if (page.emulateMedia) {
+        await page.emulateMedia(preset.preferences);
+      }
+      const report = await page.evaluate<AuditReport>(
+        `window.WcagAuditor.runAccessibilityAuditAsync(document, window, ${serializedAuditOptions})`,
+      );
+      rawResults.push({ preset, report });
+    }
+  } finally {
+    await page.close();
+  }
+
+  const baselineEntry = rawResults[0];
+  const baselinePresetId = baselineEntry?.preset.id ?? 'desktop-default';
+  const baselineFingerprints = new Set((baselineEntry?.report.issues || []).map(issueFingerprint));
+  const exclusiveFingerprints = new Set<string>();
+
+  const entries: BrowserMatrixEntry[] = rawResults.map(({ preset, report }, idx) => {
+    const onlyInPresetIssues =
+      idx === 0
+        ? []
+        : report.issues.filter((issue) => !baselineFingerprints.has(issueFingerprint(issue)));
+    for (const item of onlyInPresetIssues) {
+      exclusiveFingerprints.add(issueFingerprint(item));
+    }
+    const scoreSummary = report.summary.accessibilityScore;
+    return {
+      presetId: preset.id,
+      label: preset.label,
+      viewport: preset.viewport,
+      preferences: preset.preferences,
+      score: scoreSummary?.score ?? 0,
+      grade: scoreSummary?.grade ?? 'F',
+      errorCount: report.summary.errorCount,
+      warningCount: report.summary.warningCount,
+      onlyInPresetIssues,
+      report,
+    };
+  });
+
+  const passed = entries.every((entry) => entry.errorCount === 0);
+
+  return {
+    targetUrl,
+    auditedAtIso: new Date().toISOString(),
+    entries,
+    baselinePresetId,
+    totalUniqueExclusiveIssues: exclusiveFingerprints.size,
+    passed,
+  };
 }
