@@ -44,10 +44,23 @@
     </style>
   </head>
   <body>
-    <h1>WCAG Auditor v3.0</h1>
+    <h1>WCAG Auditor v5.0</h1>
     <p>Injete o painel visual na aba ativa ou abra o DevTools (&ldquo;WCAG Auditor&rdquo;).</p>
-    <button id="inject-full" type="button">Auditar Completo na Página</button>
-    <button id="inject-lite" class="lite" type="button">Auditar Lite na Página</button>
+    <button
+      id="inject-full"
+      type="button"
+      title="Carrega o painel completo com todos os simuladores (visão, voz, cortina, tremor), contrastes, linguagem simples, exportações (SARIF/VPAT) e checklist manual."
+    >
+      Auditar Completo na Página
+    </button>
+    <button
+      id="inject-lite"
+      class="lite"
+      type="button"
+      title="Carrega versão enxuta e mais rápida do auditor, ideal para páginas muito pesadas."
+    >
+      Auditar Lite na Página
+    </button>
     <div id="msg" aria-live="polite"></div>
     <script src="popup.js"></script>
   </body>

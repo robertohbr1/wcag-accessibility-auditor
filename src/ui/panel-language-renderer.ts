@@ -1,5 +1,6 @@
 import { BoundingBox, PlainLanguageFinding, PlainLanguageFindingKind } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
+import { applyControlHint, PanelHintKey } from './panel-hints';
 
 export type PlainLanguageFilter = 'all' | PlainLanguageFindingKind;
 
@@ -24,11 +25,23 @@ export function buildPlainLanguageFilterBar(
   const countByKind = (kind: PlainLanguageFindingKind): number =>
     findings.filter((item) => item.kind === kind).length;
 
-  const options: Array<{ id: PlainLanguageFilter; label: string }> = [
-    { id: 'all', label: `Todos (${findings.length})` },
-    { id: 'plain-language', label: `Linguagem Simples (${countByKind('plain-language')})` },
-    { id: 'gender-neutral', label: `Sem Gênero (${countByKind('gender-neutral')})` },
-    { id: 'ambiguous-text', label: `Texto Dúbio (${countByKind('ambiguous-text')})` },
+  const options: Array<{ id: PlainLanguageFilter; label: string; hintKey: PanelHintKey }> = [
+    { id: 'all', label: `Todos (${findings.length})`, hintKey: 'lang-filter-all' },
+    {
+      id: 'plain-language',
+      label: `Linguagem Simples (${countByKind('plain-language')})`,
+      hintKey: 'lang-filter-plain-language',
+    },
+    {
+      id: 'gender-neutral',
+      label: `Sem Gênero (${countByKind('gender-neutral')})`,
+      hintKey: 'lang-filter-gender-neutral',
+    },
+    {
+      id: 'ambiguous-text',
+      label: `Texto Dúbio (${countByKind('ambiguous-text')})`,
+      hintKey: 'lang-filter-ambiguous-text',
+    },
   ];
 
   for (const opt of options) {
@@ -42,6 +55,7 @@ export function buildPlainLanguageFilterBar(
     pill.type = 'button';
     pill.setAttribute('aria-pressed', String(isActive));
     pill.setAttribute('data-focus-key', `lang-filter-${opt.id}`);
+    applyControlHint(pill, opt.hintKey);
     pill.addEventListener('click', () => onFilterChange(opt.id));
     bar.appendChild(pill);
   }
@@ -114,6 +128,7 @@ export function renderPlainLanguageTabContent(
     const actions = createUiElement(doc, 'div', 'card-footer-actions');
     const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar sugestão');
     copyBtn.type = 'button';
+    applyControlHint(copyBtn, 'lang-copy-suggestion');
     copyBtn.addEventListener('click', () =>
       copyTextWithFeedback(
         doc,

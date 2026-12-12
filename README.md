@@ -10,6 +10,8 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 - **Painel, Extensão DevTools e Relatórios Orientados ao Usuário**:
   - **Filtro por deficiência** e badges traduzidos (`pt-BR`, `en`, `es`) no painel lateral, na extensão Chrome/Edge DevTools e no relatório HTML.
   - **Gráfico de Impacto por Deficiência** no HTML, **Seção EN 301 549 Cláusula 4** automática no **VPAT 2.5**, tags `en-301-549-4.2.*` no **SARIF 2.1.0** e colunas no **CSV**, **PR Summary**, **Dashboard de Tendência** e **Catálogo**.
+  - **Regiões de filtros recolhíveis** (`Ocultar ferramentas e simuladores`, `Ocultar filtros` e atalho rápido `⤢ Ampliar erros` no painel lateral; `Ocultar opções` e `Ocultar filtros` no DevTools) para ampliar a área de visualização dos erros mantendo o resumo numérico de filtros ativos.
+  - **Hints/tooltips acessíveis (WCAG 1.4.13)** (`src/ui/panel-hints.ts`) em todos os controles e botões técnicos (`SARIF`, `VPAT`, `Landmarks/H1-H6`, `Áreas Alvo`, `Espaçamento 1.4.12`, `Testar Foco`, `Testar Estados`, `Auto SPA`, `Voz`, `Cortina Tela`, `Tremor Motor`, `Nível A/AA/AAA`, `Só aria-hidden`, etc.), exibidos em hover e foco de teclado (`Tab`) e dispensáveis com `Esc`.
 - **6 Novas Regras de Validação (`148` regras)**:
   - **WCAG 3.2.3** (`inconsistent-navigation-order`) e **WCAG 3.2.4** (`inconsistent-component-identification`) integradas ao crawler multipágina (`scripts/url-crawler.ts`).
   - **WCAG 2.2.1** (`session-timeout-without-extension`) para contadores e avisos de expiração de sessão sem botão de extensão/pausa (`src/analyzers/timing-and-session-rules.ts`).
@@ -84,6 +86,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 - **Camadas visuais (`Alt+1` a `Alt+5`)**: **Ordem Tab** (com setas direcionais, `Alt+1`), **Destaques Erro** (`Alt+2`), **Leitor de Tela** (`Alt+3`), **Landmarks/H1-H6** (`Alt+4`) e **Áreas Alvo 24×24px** (`Alt+5`).
 - **Simuladores Visuais, Motores e Cognitivos**: **Daltonismo**, **Baixa Visão**, **Baixo Contraste**, **Visão em Túnel**, **Dislexia**, **Alto Contraste (`Forced Colors`)**, **Modo Escuro**, **Contraste Elevado**, **Preferir Mais/Menos Contraste (`prefers-contrast`)**, **Lupa 2×**, **Voz (Voice Access)**, **Cortina de Tela**, **Tremor Motor**, **Zoom 200% / 400% / 320px**, **Espaçamento 1.4.12** e **Reduzir Mov.**.
 - **Teclado, Estados Dinâmicos, AAA, Idioma e Exportação**: **Rastrear Foco**, **Só Teclado**, **Testar Foco** (2.1.2), **Testar Estados** (modais, abas, acordeões, validação), toggle **Nível AAA**, seletores de **Idioma (`pt-BR`/`en`/`es`)** e **Perfil (`eMAG 3.1` / `EN 301 549` / `RGAA 4.1`)**, inspetor conta-gotas (com WCAG + APCA), comparação JSON, checklist manual (13 itens) e exportação **HTML / CSV / JSON / SARIF 2.1.0 / VPAT 2.5 (.md)**.
+- **Foco na lista de erros e Hints explicativos**: recolha independentemente as duas regiões de controles/filtros ou use `⤢ Ampliar erros` para maximizar a área de ocorrências; passe o cursor ou navegue com `Tab` sobre qualquer botão ou seletor para ver hints acessíveis (WCAG 1.4.13, dispensáveis com `Esc`) explicando os conceitos técnicos e critérios aplicados.
 
 ---
 
@@ -184,8 +187,8 @@ npm run format:check
 - `src/i18n/`: dicionário multilíngue (`pt-BR`, `en`, `es`) em `report-i18n.ts`.
 - `src/dom/`: travessia Shadow DOM/iframes e Nome/Função Acessível (`dom-traverser.ts`, `element-inspector.ts`, `accessible-name.ts`).
 - `src/exporters/`: **HTML**, **CSV**, **JSON**, **SARIF 2.1.0**, **VPAT 2.5** (incluindo Cláusula 4 EN 301 549), **PR Summary Markdown** (`pr-summary-exporter.ts`), **Trend HTML Dashboard** (`trend-dashboard-exporter.ts`) e comparador (`report-comparison.ts`).
-- `src/ui/`: painel acessível Shadow DOM (com filtro e badges por deficiência, `Testar Estados` e `APCA Lc`), overlays com setas direcionais, simuladores de visão (`prefers-contrast`, visão em túnel, dislexia), **Controle por Voz**, **Cortina de Tela**, **Tremor Motor**, **Lupa 2×**, viewport, espaçamento de texto e teste dinâmico de foco.
+- `src/ui/`: painel acessível Shadow DOM (com filtro e badges por deficiência, regiões de filtros recolhíveis, hints/tooltips WCAG 1.4.13 em `panel-hints.ts`, `Testar Estados` e `APCA Lc`), overlays com setas direcionais, simuladores de visão (`prefers-contrast`, visão em túnel, dislexia), **Controle por Voz**, **Cortina de Tela**, **Tremor Motor**, **Lupa 2×**, viewport, espaçamento de texto e teste dinâmico de foco.
 - `extensions/chrome-devtools/`: extensão Chrome/Edge DevTools Manifest V3.
 - `scripts/`: `build.ts`, `portal-template.ts`, `audit-cli.ts`, `audit-cli-v4-handlers.ts`, `url-crawler.ts`, `browser-audit-runner.ts`, `screen-reader-runner.ts` e `pre-commit-a11y.ts`.
 - `.github/` e `.githooks/`: action reutilizável (`action.yml`), workflow CI com Code Scanning (`a11y-audit.yml`) e hook `pre-commit`.
-- `tests/`: suíte automatizada em Vitest + jsdom (`46` arquivos, `164` testes).
+- `tests/`: suíte automatizada em Vitest + jsdom (`46` arquivos, `167` testes).

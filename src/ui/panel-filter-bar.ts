@@ -14,6 +14,7 @@ import {
   WcagLevel,
 } from '../types/audit';
 import { LinearFlowFilter } from './panel-checklist-renderer';
+import { applyControlHint, PanelHintKey } from './panel-hints';
 
 export type IssueFilter = 'all' | AuditCategory;
 export type SeverityFilter = 'all' | IssueSeverity;
@@ -170,11 +171,15 @@ function appendFilterPill(
   active: boolean,
   focusKey: string,
   onClick: () => void,
+  hintKey?: PanelHintKey,
 ): void {
   const pill = createUiElement(doc, 'button', `filter-pill ${active ? 'active' : ''}`, label);
   pill.type = 'button';
   pill.setAttribute('aria-pressed', String(active));
   pill.setAttribute('data-focus-key', focusKey);
+  if (hintKey) {
+    applyControlHint(pill, hintKey);
+  }
   pill.addEventListener('click', onClick);
   parent.appendChild(pill);
 }
@@ -199,12 +204,28 @@ export function buildIssueFilterBar(
   searchInput.addEventListener('input', () => callbacks.onQueryChange(searchInput.value));
   bar.appendChild(searchInput);
 
-  const categories: Array<{ id: IssueFilter; label: string }> = [
-    { id: 'all', label: `Todos (${report.summary.totalIssues})` },
-    { id: 'keyboard', label: `Teclado (${report.summary.keyboardIssuesCount})` },
-    { id: 'contrast', label: `Contraste (${report.summary.contrastIssuesCount})` },
-    { id: 'screen-reader', label: `Leitor (${report.summary.screenReaderIssuesCount})` },
-    { id: 'plain-language', label: `Linguagem (${report.summary.plainLanguageIssuesCount ?? 0})` },
+  const categories: Array<{ id: IssueFilter; label: string; hintKey: PanelHintKey }> = [
+    { id: 'all', label: `Todos (${report.summary.totalIssues})`, hintKey: 'filter-cat-all' },
+    {
+      id: 'keyboard',
+      label: `Teclado (${report.summary.keyboardIssuesCount})`,
+      hintKey: 'filter-cat-keyboard',
+    },
+    {
+      id: 'contrast',
+      label: `Contraste (${report.summary.contrastIssuesCount})`,
+      hintKey: 'filter-cat-contrast',
+    },
+    {
+      id: 'screen-reader',
+      label: `Leitor (${report.summary.screenReaderIssuesCount})`,
+      hintKey: 'filter-cat-screen-reader',
+    },
+    {
+      id: 'plain-language',
+      label: `Linguagem (${report.summary.plainLanguageIssuesCount ?? 0})`,
+      hintKey: 'filter-cat-plain-language',
+    },
   ];
   for (const item of categories) {
     appendFilterPill(
@@ -214,13 +235,14 @@ export function buildIssueFilterBar(
       state.category === item.id,
       `filter-cat-${item.id}`,
       () => callbacks.onCategoryChange(item.id),
+      item.hintKey,
     );
   }
 
-  const severities: Array<{ id: SeverityFilter; label: string }> = [
-    { id: 'all', label: 'Erros + Avisos' },
-    { id: 'error', label: 'Só Erros' },
-    { id: 'warning', label: 'Só Avisos' },
+  const severities: Array<{ id: SeverityFilter; label: string; hintKey: PanelHintKey }> = [
+    { id: 'all', label: 'Erros + Avisos', hintKey: 'filter-sev-all' },
+    { id: 'error', label: 'Só Erros', hintKey: 'filter-sev-error' },
+    { id: 'warning', label: 'Só Avisos', hintKey: 'filter-sev-warning' },
   ];
   for (const item of severities) {
     appendFilterPill(
@@ -230,14 +252,15 @@ export function buildIssueFilterBar(
       state.severity === item.id,
       `filter-sev-${item.id}`,
       () => callbacks.onSeverityChange(item.id),
+      item.hintKey,
     );
   }
 
-  const levels: Array<{ id: WcagLevelFilter; label: string }> = [
-    { id: 'all', label: 'A + AA + AAA' },
-    { id: 'A', label: 'Nível A' },
-    { id: 'AA', label: 'Nível AA' },
-    { id: 'AAA', label: 'Nível AAA' },
+  const levels: Array<{ id: WcagLevelFilter; label: string; hintKey: PanelHintKey }> = [
+    { id: 'all', label: 'A + AA + AAA', hintKey: 'filter-lvl-all' },
+    { id: 'A', label: 'Nível A', hintKey: 'filter-lvl-A' },
+    { id: 'AA', label: 'Nível AA', hintKey: 'filter-lvl-AA' },
+    { id: 'AAA', label: 'Nível AAA', hintKey: 'filter-lvl-AAA' },
   ];
   for (const item of levels) {
     appendFilterPill(
@@ -247,6 +270,7 @@ export function buildIssueFilterBar(
       state.wcagLevel === item.id,
       `filter-lvl-${item.id}`,
       () => callbacks.onWcagLevelChange(item.id),
+      item.hintKey,
     );
   }
 
@@ -257,6 +281,7 @@ export function buildIssueFilterBar(
     state.groupByRule,
     'filter-group-rule',
     callbacks.onToggleGroupByRule,
+    'filter-group-rule',
   );
 
   if (callbacks.onDisabilityChange) {
@@ -272,6 +297,7 @@ export function buildIssueFilterBar(
     const disabilitySelect = createUiElement(doc, 'select', 'disability-filter-select');
     disabilitySelect.setAttribute('aria-label', 'Filtrar problemas por deficiência atingida');
     disabilitySelect.setAttribute('data-focus-key', 'filter-disability');
+    applyControlHint(disabilitySelect, 'filter-disability');
 
     const allOpt = createUiElement(doc, 'option', '', 'Todas deficiências');
     allOpt.value = 'all';
@@ -311,12 +337,14 @@ export function buildIssueFilterBar(
     const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar');
     restoreBtn.type = 'button';
     restoreBtn.setAttribute('data-focus-key', 'restore-muted-rules');
+    applyControlHint(restoreBtn, 'restore-muted-rules');
     restoreBtn.addEventListener('click', callbacks.onRestoreMutedRules);
     mutedRow.appendChild(restoreBtn);
 
     const copyFlagBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar --ignore-rules');
     copyFlagBtn.type = 'button';
     copyFlagBtn.setAttribute('data-focus-key', 'copy-ignore-rules');
+    applyControlHint(copyFlagBtn, 'copy-ignore-rules');
     copyFlagBtn.addEventListener('click', () => {
       const rules = Array.from(state.mutedRuleIds).join(',');
       copyTextWithFeedback(
@@ -348,15 +376,33 @@ export function buildLinearFilterBar(
   const nodes = report.linearReadingFlow || [];
   const hiddenCount = nodes.filter((n) => n.status === 'aria-hidden').length;
 
-  const options: Array<{ id: LinearFlowFilter; label: string }> = [
-    { id: 'components', label: `Componentes (${report.screenReaderItems.length})` },
-    { id: 'linear-all', label: `Fluxo Linear (${nodes.length})` },
-    { id: 'linear-hidden', label: `Só aria-hidden (${hiddenCount})` },
+  const options: Array<{ id: LinearFlowFilter; label: string; hintKey: PanelHintKey }> = [
+    {
+      id: 'components',
+      label: `Componentes (${report.screenReaderItems.length})`,
+      hintKey: 'linear-filter-components',
+    },
+    {
+      id: 'linear-all',
+      label: `Fluxo Linear (${nodes.length})`,
+      hintKey: 'linear-filter-linear-all',
+    },
+    {
+      id: 'linear-hidden',
+      label: `Só aria-hidden (${hiddenCount})`,
+      hintKey: 'linear-filter-linear-hidden',
+    },
   ];
 
   for (const opt of options) {
-    appendFilterPill(doc, bar, opt.label, activeFilter === opt.id, `linear-filter-${opt.id}`, () =>
-      onFilterChange(opt.id),
+    appendFilterPill(
+      doc,
+      bar,
+      opt.label,
+      activeFilter === opt.id,
+      `linear-filter-${opt.id}`,
+      () => onFilterChange(opt.id),
+      opt.hintKey,
     );
   }
 
@@ -366,6 +412,7 @@ export function buildLinearFilterBar(
 export interface PanelTabDefinition<T extends string> {
   id: T;
   label: string;
+  hintKey?: PanelHintKey;
 }
 
 /**
@@ -390,6 +437,9 @@ export function buildPanelTablist<T extends string>(
     btn.setAttribute('aria-controls', `wcag-tabpanel-${def.id}`);
     btn.setAttribute('data-focus-key', `tab-${def.id}`);
     btn.tabIndex = isSelected ? 0 : -1;
+    if (def.hintKey) {
+      applyControlHint(btn, def.hintKey);
+    }
 
     btn.addEventListener('click', () => onSelectTab(def.id, false));
     btn.addEventListener('keydown', (event) => {
@@ -468,4 +518,66 @@ export function restoreFocusSnapshot(shadowRoot: ShadowRoot, snapshot: FocusSnap
       // Alguns tipos de input não suportam setSelectionRange
     }
   }
+}
+
+export interface SectionToggleBarOptions {
+  expanded: boolean;
+  controlsId: string;
+  focusKey: string;
+  expandedLabel: string;
+  collapsedLabel: string;
+  hintKey?: PanelHintKey;
+  summaryText?: string;
+  rightAction?: HTMLElement;
+  onToggle: () => void;
+}
+
+/**
+ * Conta quantos critérios de filtro estão ativos no painel de problemas.
+ */
+export function countActiveIssueFilters(state: IssueFilterState): number {
+  let count = 0;
+  if (state.category !== 'all') count += 1;
+  if (state.severity !== 'all') count += 1;
+  if (state.wcagLevel !== 'all') count += 1;
+  if ((state.disability ?? 'all') !== 'all') count += 1;
+  if (state.query.trim().length > 0) count += 1;
+  if (state.groupByRule) count += 1;
+  if (state.mutedRuleIds.size > 0) count += 1;
+  return count;
+}
+
+/**
+ * Constrói uma barra compacta com botão acessível para recolher ou expandir seções de filtros/controles.
+ */
+export function buildSectionToggleBar(
+  doc: Document,
+  options: SectionToggleBarOptions,
+): HTMLElement {
+  const bar = createUiElement(doc, 'div', 'section-toggle-bar');
+  const arrow = options.expanded ? '▾' : '▸';
+  const label = options.expanded ? options.expandedLabel : options.collapsedLabel;
+  const toggleBtn = createUiElement(doc, 'button', 'section-toggle-btn', `${arrow} ${label}`);
+  toggleBtn.type = 'button';
+  toggleBtn.setAttribute('aria-expanded', String(options.expanded));
+  toggleBtn.setAttribute('aria-controls', options.controlsId);
+  toggleBtn.setAttribute('data-focus-key', options.focusKey);
+  if (options.hintKey) {
+    applyControlHint(toggleBtn, options.hintKey);
+  }
+  toggleBtn.addEventListener('click', options.onToggle);
+  bar.appendChild(toggleBtn);
+
+  if (options.summaryText || options.rightAction) {
+    const rightGroup = createUiElement(doc, 'div', 'section-toggle-summary');
+    if (options.summaryText) {
+      rightGroup.appendChild(createUiElement(doc, 'span', '', options.summaryText));
+    }
+    if (options.rightAction) {
+      rightGroup.appendChild(options.rightAction);
+    }
+    bar.appendChild(rightGroup);
+  }
+
+  return bar;
 }

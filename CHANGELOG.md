@@ -24,7 +24,12 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
   - **Cortina de Tela (`ScreenCurtainController`)**: oculta visualmente a página e exibe em tempo real o anúncio simulado de leitor de tela.
   - **Tremor Motor (`MotorTremorSimulatorController`)**: simula cursor oscilante (±8px) e alerta sobre alvos `< 24×24px`.
   - **Visão em Túnel (`tunnel-vision`)** e **Dislexia (`dyslexia`)** em `VisionSimulatorController`.
-- **Cobertura ampliada**: **148 regras** catalogadas em `RULE_CATALOG` e **164 testes** em `46` suítes.
+- **Cobertura ampliada**: **148 regras** catalogadas em `RULE_CATALOG` e **167 testes** em `46` suítes.
+
+### Melhorado
+
+- **Regiões recolhíveis de ferramentas e filtros** (`src/ui/panel-filter-bar.ts`, `src/ui/panel-renderer.ts`, `extensions/chrome-devtools/`): permite ocultar independentemente ou em conjunto (`⤢ Ampliar erros` no painel; `Ocultar opções` e `Ocultar filtros` no DevTools) as duas regiões superiores de controles/filtros para ampliar a lista de erros, preservando resumo numérico de filtros ativos e foco acessível.
+- **Hints/tooltips acessíveis nos botões (WCAG 1.4.13)** (`src/ui/panel-hints.ts`, `src/ui/styles.ts`, `extensions/chrome-devtools/`): **73 hints explicativos** no painel Shadow DOM e tooltips na extensão DevTools explicando botões técnicos (`SARIF`, `VPAT`, `Landmarks/H1-H6`, `Áreas Alvo`, `Espaçamento 1.4.12`, `Testar Foco`, `Testar Estados`, `Auto SPA`, `Voz`, `Cortina Tela`, `Tremor Motor`, `Nível A/AA/AAA`, `Só aria-hidden`, etc.), acessíveis via mouse, teclado (`Tab` com `aria-describedby`), hoverable e dispensáveis com `Esc`.
 
 ## [4.0.0] - 2026-12-11
 

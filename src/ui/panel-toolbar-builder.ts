@@ -14,6 +14,7 @@ import {
   type InspectorBannerCallbacks,
 } from './panel-banners';
 import { createUiElement } from './panel-filter-bar';
+import { applyControlHint, PanelHintKey } from './panel-hints';
 import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
 
@@ -79,13 +80,16 @@ function createOverlayToggle(
   labelText: string,
   checked: boolean,
   focusKey: string,
+  hintKey: PanelHintKey,
   onChange: (isChecked: boolean) => void,
 ): HTMLLabelElement {
   const label = createUiElement(doc, 'label', 'toggle-label');
+  applyControlHint(label, hintKey);
   const checkbox = createUiElement(doc, 'input');
   checkbox.type = 'checkbox';
   checkbox.checked = checked;
   checkbox.setAttribute('data-focus-key', focusKey);
+  applyControlHint(checkbox, hintKey);
   checkbox.addEventListener('change', () => onChange(checkbox.checked));
   label.appendChild(checkbox);
   label.appendChild(doc.createTextNode(labelText));
@@ -97,12 +101,14 @@ function createToggleActionPill(
   labelText: string,
   active: boolean,
   focusKey: string,
+  hintKey: PanelHintKey,
   onClick: () => void,
 ): HTMLButtonElement {
   const btn = createUiElement(doc, 'button', `filter-pill ${active ? 'active' : ''}`, labelText);
   btn.type = 'button';
   btn.setAttribute('aria-pressed', String(active));
   btn.setAttribute('data-focus-key', focusKey);
+  applyControlHint(btn, hintKey);
   btn.addEventListener('click', onClick);
   return btn;
 }
@@ -122,6 +128,7 @@ export function buildPanelToolbar(
   const revalidateBtn = createUiElement(doc, 'button', 'action-btn', 'Revalidar');
   revalidateBtn.type = 'button';
   revalidateBtn.setAttribute('data-focus-key', 'toolbar-revalidate');
+  applyControlHint(revalidateBtn, 'toolbar-revalidate');
   revalidateBtn.addEventListener('click', callbacks.onRevalidate);
   row1.appendChild(revalidateBtn);
 
@@ -134,20 +141,52 @@ export function buildPanelToolbar(
   pickerBtn.type = 'button';
   pickerBtn.setAttribute('aria-pressed', String(state.pickerActive));
   pickerBtn.setAttribute('data-focus-key', 'toolbar-picker');
+  applyControlHint(pickerBtn, 'toolbar-picker');
   pickerBtn.addEventListener('click', callbacks.onTogglePicker);
   row1.appendChild(pickerBtn);
 
-  const exportButtons: Array<{ label: string; key: string; handler: () => void }> = [
-    { label: 'HTML', key: 'export-html', handler: callbacks.onExportHtml },
-    { label: 'CSV', key: 'export-csv', handler: callbacks.onExportCsv },
-    { label: 'JSON', key: 'export-json', handler: callbacks.onExportJson },
-    { label: 'SARIF', key: 'export-sarif', handler: callbacks.onExportSarif },
-    { label: 'VPAT', key: 'export-vpat', handler: callbacks.onExportVpat },
+  const exportButtons: Array<{
+    label: string;
+    key: PanelHintKey;
+    focusKey: string;
+    handler: () => void;
+  }> = [
+    {
+      label: 'HTML',
+      key: 'toolbar-export-html',
+      focusKey: 'export-html',
+      handler: callbacks.onExportHtml,
+    },
+    {
+      label: 'CSV',
+      key: 'toolbar-export-csv',
+      focusKey: 'export-csv',
+      handler: callbacks.onExportCsv,
+    },
+    {
+      label: 'JSON',
+      key: 'toolbar-export-json',
+      focusKey: 'export-json',
+      handler: callbacks.onExportJson,
+    },
+    {
+      label: 'SARIF',
+      key: 'toolbar-export-sarif',
+      focusKey: 'export-sarif',
+      handler: callbacks.onExportSarif,
+    },
+    {
+      label: 'VPAT',
+      key: 'toolbar-export-vpat',
+      focusKey: 'export-vpat',
+      handler: callbacks.onExportVpat,
+    },
   ];
   for (const item of exportButtons) {
     const btn = createUiElement(doc, 'button', 'secondary-btn', item.label);
     btn.type = 'button';
-    btn.setAttribute('data-focus-key', `toolbar-${item.key}`);
+    btn.setAttribute('data-focus-key', `toolbar-${item.focusKey}`);
+    applyControlHint(btn, item.key);
     btn.addEventListener('click', item.handler);
     row1.appendChild(btn);
   }
@@ -167,6 +206,7 @@ export function buildPanelToolbar(
   const compareJsonBtn = createUiElement(doc, 'button', 'secondary-btn', 'Comparar JSON');
   compareJsonBtn.type = 'button';
   compareJsonBtn.setAttribute('data-focus-key', 'toolbar-compare-json');
+  applyControlHint(compareJsonBtn, 'toolbar-compare-json');
   compareJsonBtn.addEventListener('click', () => compareFileInput.click());
   row1.appendChild(compareJsonBtn);
   row1.appendChild(compareFileInput);
@@ -177,6 +217,7 @@ export function buildPanelToolbar(
       doc,
       'Ordem Tab',
       currentVisibility.showKeyboardOrder,
+      'overlay-tab',
       'overlay-tab',
       (val) => {
         currentVisibility.showKeyboardOrder = val;
@@ -190,6 +231,7 @@ export function buildPanelToolbar(
       'Destaques Erro',
       currentVisibility.showIssueHighlights,
       'overlay-issues',
+      'overlay-issues',
       (val) => {
         currentVisibility.showIssueHighlights = val;
         callbacks.onVisibilityChange({ ...currentVisibility });
@@ -201,6 +243,7 @@ export function buildPanelToolbar(
       doc,
       'Leitor de Tela',
       currentVisibility.showScreenReaderBadges,
+      'overlay-sr',
       'overlay-sr',
       (val) => {
         currentVisibility.showScreenReaderBadges = val;
@@ -214,6 +257,7 @@ export function buildPanelToolbar(
       'Landmarks/H1-H6',
       Boolean(currentVisibility.showLandmarksAndHeadings),
       'overlay-landmarks',
+      'overlay-landmarks',
       (val) => {
         currentVisibility.showLandmarksAndHeadings = val;
         callbacks.onVisibilityChange({ ...currentVisibility });
@@ -226,6 +270,7 @@ export function buildPanelToolbar(
       'Áreas Alvo',
       Boolean(currentVisibility.showTargetAreas),
       'overlay-targets',
+      'overlay-targets',
       (val) => {
         currentVisibility.showTargetAreas = val;
         callbacks.onVisibilityChange({ ...currentVisibility });
@@ -235,9 +280,11 @@ export function buildPanelToolbar(
 
   const row3 = createUiElement(doc, 'div', 'toolbar-row');
   const visionLabel = createUiElement(doc, 'label', 'vision-label', 'Visão:');
+  applyControlHint(visionLabel, 'toolbar-vision-select');
   const visionSelect = createUiElement(doc, 'select', 'vision-select');
   visionSelect.setAttribute('aria-label', 'Simulador de visão e contraste');
   visionSelect.setAttribute('data-focus-key', 'toolbar-vision-select');
+  applyControlHint(visionSelect, 'toolbar-vision-select');
   for (const [mode, label] of Object.entries(VISION_SIMULATION_LABELS)) {
     const opt = createUiElement(doc, 'option', '', label);
     opt.value = mode;
@@ -251,9 +298,11 @@ export function buildPanelToolbar(
   row3.appendChild(visionLabel);
 
   const viewportLabel = createUiElement(doc, 'label', 'vision-label', 'Tela:');
+  applyControlHint(viewportLabel, 'toolbar-viewport-select');
   const viewportSelect = createUiElement(doc, 'select', 'vision-select');
   viewportSelect.setAttribute('aria-label', 'Simulador de zoom e viewport');
   viewportSelect.setAttribute('data-focus-key', 'toolbar-viewport-select');
+  applyControlHint(viewportSelect, 'toolbar-viewport-select');
   for (const [mode, label] of Object.entries(VIEWPORT_SIMULATION_LABELS)) {
     const opt = createUiElement(doc, 'option', '', label);
     opt.value = mode;
@@ -278,6 +327,7 @@ export function buildPanelToolbar(
       'Rastrear Foco',
       state.focusTrackerEnabled,
       'sim-focus-tracker',
+      'sim-focus-tracker',
       callbacks.onToggleFocusTracker,
     ),
   );
@@ -287,6 +337,7 @@ export function buildPanelToolbar(
       'Só Teclado',
       state.keyboardOnlyEnabled,
       'sim-keyboard-only',
+      'sim-keyboard-only',
       callbacks.onToggleKeyboardOnly,
     ),
   );
@@ -294,6 +345,7 @@ export function buildPanelToolbar(
   const focusTestBtn = createUiElement(doc, 'button', 'secondary-btn', 'Testar Foco');
   focusTestBtn.type = 'button';
   focusTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-focus-test');
+  applyControlHint(focusTestBtn, 'toolbar-dynamic-focus-test');
   focusTestBtn.addEventListener('click', callbacks.onRunDynamicFocusTest);
   row4.appendChild(focusTestBtn);
 
@@ -301,6 +353,7 @@ export function buildPanelToolbar(
     const stateTestBtn = createUiElement(doc, 'button', 'secondary-btn', 'Testar Estados');
     stateTestBtn.type = 'button';
     stateTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-states-test');
+    applyControlHint(stateTestBtn, 'toolbar-dynamic-states-test');
     stateTestBtn.addEventListener('click', callbacks.onRunDynamicStateAudit);
     row4.appendChild(stateTestBtn);
   }
@@ -311,6 +364,7 @@ export function buildPanelToolbar(
       spacingLabel,
       state.textSpacingEnabled,
       'sim-text-spacing',
+      'sim-text-spacing',
       callbacks.onToggleTextSpacing,
     ),
   );
@@ -319,6 +373,7 @@ export function buildPanelToolbar(
       doc,
       'Reduzir Mov.',
       state.reducedMotionEnabled,
+      'sim-reduced-motion',
       'sim-reduced-motion',
       callbacks.onToggleReducedMotion,
     ),
@@ -329,6 +384,7 @@ export function buildPanelToolbar(
       'Auto SPA',
       state.spaWatchEnabled,
       'sim-spa-watch',
+      'sim-spa-watch',
       callbacks.onToggleSpaWatch,
     ),
   );
@@ -338,6 +394,7 @@ export function buildPanelToolbar(
         doc,
         'Lupa 2×',
         Boolean(state.magnifierEnabled),
+        'sim-magnifier',
         'sim-magnifier',
         callbacks.onToggleMagnifier,
       ),
@@ -350,6 +407,7 @@ export function buildPanelToolbar(
         'Voz (Voice)',
         Boolean(state.voiceControlEnabled),
         'sim-voice-control',
+        'sim-voice-control',
         callbacks.onToggleVoiceControl,
       ),
     );
@@ -360,6 +418,7 @@ export function buildPanelToolbar(
         doc,
         'Cortina Tela',
         Boolean(state.screenCurtainEnabled),
+        'sim-screen-curtain',
         'sim-screen-curtain',
         callbacks.onToggleScreenCurtain,
       ),
@@ -372,6 +431,7 @@ export function buildPanelToolbar(
         'Tremor Motor',
         Boolean(state.motorTremorEnabled),
         'sim-motor-tremor',
+        'sim-motor-tremor',
         callbacks.onToggleMotorTremor,
       ),
     );
@@ -383,6 +443,7 @@ export function buildPanelToolbar(
         'Nível AAA',
         Boolean(state.includeAAA),
         'sim-include-aaa',
+        'sim-include-aaa',
         callbacks.onToggleIncludeAaa,
       ),
     );
@@ -391,9 +452,11 @@ export function buildPanelToolbar(
   const row5 = createUiElement(doc, 'div', 'toolbar-row');
   if (callbacks.onExportLocaleChange) {
     const langLabel = createUiElement(doc, 'label', 'vision-label', 'Idioma:');
+    applyControlHint(langLabel, 'toolbar-locale-select');
     const langSelect = createUiElement(doc, 'select', 'vision-select');
     langSelect.setAttribute('aria-label', 'Idioma dos relatórios exportados');
     langSelect.setAttribute('data-focus-key', 'toolbar-locale-select');
+    applyControlHint(langSelect, 'toolbar-locale-select');
     const locales: Array<{ id: ReportLocale; label: string }> = [
       { id: 'pt-BR', label: 'Português (BR)' },
       { id: 'en', label: 'English' },
@@ -414,9 +477,11 @@ export function buildPanelToolbar(
 
   if (callbacks.onComplianceProfileChange) {
     const profLabel = createUiElement(doc, 'label', 'vision-label', 'Perfil:');
+    applyControlHint(profLabel, 'toolbar-profile-select');
     const profSelect = createUiElement(doc, 'select', 'vision-select');
     profSelect.setAttribute('aria-label', 'Perfil de conformidade');
     profSelect.setAttribute('data-focus-key', 'toolbar-profile-select');
+    applyControlHint(profSelect, 'toolbar-profile-select');
     const profiles: Array<{ id: ComplianceProfileId; label: string }> = [
       { id: 'emag-3.1', label: 'WCAG 2.2 + eMAG 3.1' },
       { id: 'en-301-549', label: 'EN 301 549 (UE)' },

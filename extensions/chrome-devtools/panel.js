@@ -171,7 +171,11 @@ function renderReport() {
       for (const entry of disabilities) {
         const badge = document.createElement('span');
         badge.className = `pill-impact pill-impact-${entry.intensity}`;
-        badge.title = `EN 301 549 ${entry.en301549Clause}`;
+        badge.setAttribute('data-hint-title', `EN 301 549 ${entry.en301549Clause}`);
+        badge.setAttribute(
+          'data-hint',
+          `Cláusula funcional ${entry.en301549Clause} atingida com severidade ${INTENSITY_SHORT_LABELS[entry.intensity] || entry.intensity}.`,
+        );
         const grpLabel = DISABILITY_SHORT_LABELS[entry.group] || entry.group;
         const intLabel = INTENSITY_SHORT_LABELS[entry.intensity] || entry.intensity;
         badge.textContent = `${grpLabel} (${intLabel})`;
@@ -206,6 +210,11 @@ function renderReport() {
     inspectBtn.type = 'button';
     inspectBtn.className = 'btn-sec';
     inspectBtn.textContent = 'Inspecionar nó';
+    inspectBtn.setAttribute('data-hint-title', 'Abrir no painel Elements');
+    inspectBtn.setAttribute(
+      'data-hint',
+      'Seleciona e revela este elemento diretamente na aba Elements do Chrome DevTools.',
+    );
     inspectBtn.addEventListener('click', () => {
       void evalInPage(`inspect(document.querySelector(${JSON.stringify(issue.selector)}))`);
     });
@@ -252,8 +261,147 @@ async function downloadExport(format) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function bindRegionToggle(buttonId, regionId, expandedLabel, collapsedLabel) {
+  const btn = document.getElementById(buttonId);
+  const region = document.getElementById(regionId);
+  if (!btn || !region) return;
+  btn.addEventListener('click', () => {
+    const nextHidden = !region.hidden;
+    region.hidden = nextHidden;
+    btn.setAttribute('aria-expanded', String(!nextHidden));
+    btn.textContent = nextHidden ? `▸ ${collapsedLabel}` : `▾ ${expandedLabel}`;
+  });
+}
+
+function initDevtoolsHintTooltip() {
+  const tooltipEl = document.getElementById('devtools-hint-tooltip');
+  if (!tooltipEl) return;
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'hint-tooltip-title';
+  const bodyEl = document.createElement('div');
+  bodyEl.className = 'hint-tooltip-body';
+  tooltipEl.append(titleEl, bodyEl);
+
+  let activeTrigger = null;
+  let hoveredTrigger = null;
+  let focusedTrigger = null;
+  let isOverTooltip = false;
+  let hideTimer = null;
+
+  function hideTooltip() {
+    if (hideTimer !== null) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    if (activeTrigger) {
+      activeTrigger.removeAttribute('aria-describedby');
+      activeTrigger = null;
+    }
+    hoveredTrigger = null;
+    focusedTrigger = null;
+    isOverTooltip = false;
+    tooltipEl.hidden = true;
+  }
+
+  function scheduleHide() {
+    if (hideTimer !== null) clearTimeout(hideTimer);
+    if (!hoveredTrigger && !focusedTrigger && !isOverTooltip) {
+      hideTimer = setTimeout(() => {
+        if (!hoveredTrigger && !focusedTrigger && !isOverTooltip) {
+          hideTooltip();
+        }
+      }, 120);
+    }
+  }
+
+  function showTooltip(trigger) {
+    const desc = trigger.getAttribute('data-hint');
+    if (!desc) return;
+    if (hideTimer !== null) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    if (activeTrigger && activeTrigger !== trigger) {
+      activeTrigger.removeAttribute('aria-describedby');
+    }
+    activeTrigger = trigger;
+    trigger.setAttribute('aria-describedby', 'devtools-hint-tooltip');
+
+    const title = trigger.getAttribute('data-hint-title') || '';
+    titleEl.textContent = title;
+    titleEl.hidden = !title;
+    bodyEl.textContent = desc;
+    tooltipEl.hidden = false;
+
+    const rect = trigger.getBoundingClientRect();
+    const tipRect = tooltipEl.getBoundingClientRect();
+    const w = tipRect.width || 260;
+    const h = tipRect.height || 68;
+    const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - w - 8));
+    const belowTop = rect.bottom + 6;
+    const aboveTop = rect.top - h - 6;
+    const top =
+      belowTop + h <= window.innerHeight - 8 || aboveTop < 8 ? Math.max(8, belowTop) : aboveTop;
+    tooltipEl.style.left = `${Math.round(left)}px`;
+    tooltipEl.style.top = `${Math.round(top)}px`;
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    const trigger = e.target instanceof Element ? e.target.closest('[data-hint]') : null;
+    if (trigger instanceof HTMLElement) {
+      hoveredTrigger = trigger;
+      showTooltip(trigger);
+    }
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const trigger = e.target instanceof Element ? e.target.closest('[data-hint]') : null;
+    if (!(trigger instanceof HTMLElement)) return;
+    const next = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+    if (next && (trigger.contains(next) || tooltipEl.contains(next))) return;
+    if (hoveredTrigger === trigger) hoveredTrigger = null;
+    scheduleHide();
+  });
+
+  document.addEventListener('focusin', (e) => {
+    const trigger = e.target instanceof Element ? e.target.closest('[data-hint]') : null;
+    if (trigger instanceof HTMLElement) {
+      focusedTrigger = trigger;
+      showTooltip(trigger);
+    }
+  });
+
+  document.addEventListener('focusout', (e) => {
+    const trigger = e.target instanceof Element ? e.target.closest('[data-hint]') : null;
+    if (trigger && focusedTrigger === trigger) focusedTrigger = null;
+    const next = e.relatedTarget instanceof Node ? e.relatedTarget : null;
+    if (next && tooltipEl.contains(next)) return;
+    scheduleHide();
+  });
+
+  tooltipEl.addEventListener('mouseenter', () => {
+    isOverTooltip = true;
+    if (hideTimer !== null) clearTimeout(hideTimer);
+  });
+
+  tooltipEl.addEventListener('mouseleave', () => {
+    isOverTooltip = false;
+    scheduleHide();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !tooltipEl.hidden) {
+      hideTooltip();
+    }
+  });
+}
+
+initDevtoolsHintTooltip();
 document.getElementById('btn-audit').addEventListener('click', () => void runDevtoolsAudit());
 document.getElementById('btn-overlay').addEventListener('click', () => void injectPageOverlay());
+bindRegionToggle('btn-toggle-hdr', 'hdr-controls-region', 'Ocultar opções', 'Mostrar opções');
+bindRegionToggle('btn-toggle-filters', 'filters-region', 'Ocultar filtros', 'Mostrar filtros');
 document.getElementById('flt-severity').addEventListener('change', renderReport);
 document.getElementById('flt-level').addEventListener('change', renderReport);
 document.getElementById('flt-disability').addEventListener('change', renderReport);

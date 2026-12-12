@@ -341,4 +341,223 @@ describe('panel-accessibility & persistence', () => {
     expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
     expect(shadow.querySelector('.pill-lang')?.textContent).toBe('Texto Dúbio');
   });
+
+  it('allows collapsing and expanding both toolbar and filter-bar regions independently and together to expand errors list', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      {
+        showKeyboardOrder: true,
+        showIssueHighlights: true,
+        showScreenReaderBadges: false,
+        showLandmarksAndHeadings: false,
+      },
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+      },
+    );
+
+    const report = createSamplePanelReport();
+    panel.render(report);
+
+    const liveRegion = shadow.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
+    expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(false);
+
+    // 1. Ocultar apenas ferramentas/simuladores
+    const toggleToolbarBtn = shadow.querySelector(
+      '[data-focus-key="toggle-toolbar-section"]',
+    ) as HTMLButtonElement;
+    toggleToolbarBtn.focus();
+    toggleToolbarBtn.click();
+    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(true);
+    expect(
+      shadow
+        .querySelector('[data-focus-key="toggle-toolbar-section"]')
+        ?.getAttribute('aria-expanded'),
+    ).toBe('false');
+    expect(shadow.activeElement?.getAttribute('data-focus-key')).toBe('toggle-toolbar-section');
+    expect(liveRegion.textContent).toContain('Barra de ferramentas');
+
+    // 2. Aplicar filtro e ocultar barra de filtros (resumo exibe contagem ativa)
+    (shadow.querySelector('[data-focus-key="filter-sev-error"]') as HTMLButtonElement).click();
+    const toggleFilterBtn = shadow.querySelector(
+      '[data-focus-key="toggle-filter-section"]',
+    ) as HTMLButtonElement;
+    toggleFilterBtn.click();
+    expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(true);
+    expect(
+      shadow
+        .querySelector('[data-focus-key="toggle-filter-section"]')
+        ?.getAttribute('aria-expanded'),
+    ).toBe('false');
+    expect(shadow.textContent).toContain('1/2 · 1 filtro(s)');
+    expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
+
+    // 3. Botão rápido restaura ambas quando ambas estão ocultas e oculta ambas no próximo clique
+    const expandBtn = shadow.querySelector(
+      '[data-focus-key="toggle-expand-errors"]',
+    ) as HTMLButtonElement;
+    expect(expandBtn.getAttribute('aria-pressed')).toBe('true');
+    expandBtn.click();
+    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
+    expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(false);
+
+    (shadow.querySelector('[data-focus-key="toggle-expand-errors"]') as HTMLButtonElement).click();
+    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(true);
+    expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(true);
+    expect(liveRegion.textContent).toContain('ampliar a lista de erros');
+  });
+
+  it('attaches non-redundant explanatory hints to specialized accessibility controls and filters', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      {
+        showKeyboardOrder: true,
+        showIssueHighlights: true,
+        showScreenReaderBadges: false,
+        showLandmarksAndHeadings: false,
+      },
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+        onRunDynamicStateAudit: vi.fn(),
+        onToggleMagnifier: vi.fn(),
+        onToggleVoiceControl: vi.fn(),
+        onToggleScreenCurtain: vi.fn(),
+        onToggleMotorTremor: vi.fn(),
+        onToggleIncludeAaa: vi.fn(),
+      },
+    );
+
+    panel.render(createSamplePanelReport());
+
+    const technicalKeys = [
+      'toolbar-export-sarif',
+      'toolbar-export-vpat',
+      'overlay-landmarks',
+      'overlay-targets',
+      'sim-text-spacing',
+      'sim-voice-control',
+      'sim-screen-curtain',
+      'sim-motor-tremor',
+      'sim-include-aaa',
+      'toolbar-dynamic-focus-test',
+      'toolbar-dynamic-states-test',
+      'filter-lvl-AAA',
+      'filter-group-rule',
+      'filter-disability',
+      'toggle-expand-errors',
+    ];
+
+    for (const key of technicalKeys) {
+      const el = shadow.querySelector(`[data-focus-key="${key}"]`) as HTMLElement | null;
+      expect(el).not.toBeNull();
+      const hint = el?.getAttribute('data-hint') || '';
+      const hintTitle = el?.getAttribute('data-hint-title') || '';
+      expect(hint.length).toBeGreaterThan(20);
+      expect(hintTitle.length).toBeGreaterThan(3);
+      expect(hint.toLowerCase()).not.toBe((el?.textContent || '').trim().toLowerCase());
+      expect(el?.hasAttribute('title')).toBe(false);
+    }
+
+    (shadow.getElementById('wcag-tab-screen-reader') as HTMLButtonElement).click();
+    const ariaHiddenFilter = shadow.querySelector(
+      '[data-focus-key="linear-filter-linear-hidden"]',
+    ) as HTMLElement | null;
+    expect(ariaHiddenFilter?.getAttribute('data-hint-title')).toContain('aria-hidden');
+    expect(ariaHiddenFilter?.getAttribute('data-hint')).toContain('leitores de tela');
+  });
+
+  it('displays WCAG 1.4.13 accessible tooltip on focus/hover and dismisses on Escape before minimizing', () => {
+    vi.useFakeTimers();
+    try {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      document.body.appendChild(host);
+
+      const overlay = new VisualOverlayRenderer(document, window, shadow);
+      const panel = new AuditorPanelRenderer(
+        document,
+        shadow,
+        overlay,
+        {
+          showKeyboardOrder: true,
+          showIssueHighlights: true,
+          showScreenReaderBadges: false,
+          showLandmarksAndHeadings: false,
+        },
+        {
+          onRevalidate: vi.fn(),
+          onClose: vi.fn(),
+          onVisibilityChange: vi.fn(),
+          onVisionModeChange: vi.fn(),
+        },
+      );
+
+      panel.render(createSamplePanelReport());
+
+      const panelEl = shadow.querySelector('.auditor-panel') as HTMLElement;
+      const tooltipEl = shadow.getElementById('wcag-panel-hint-tooltip') as HTMLElement;
+      const sarifBtn = shadow.querySelector(
+        '[data-focus-key="toolbar-export-sarif"]',
+      ) as HTMLButtonElement;
+
+      expect(tooltipEl).not.toBeNull();
+      expect(tooltipEl.getAttribute('role')).toBe('tooltip');
+      expect(tooltipEl.hidden).toBe(true);
+
+      // 1. Focus exibe tooltip e associa aria-describedby
+      sarifBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(false);
+      expect(tooltipEl.textContent).toContain('SARIF');
+      expect(sarifBtn.getAttribute('aria-describedby')).toBe('wcag-panel-hint-tooltip');
+
+      // 2. Primeiro Escape dispensa apenas o tooltip (sem minimizar o painel)
+      panelEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(tooltipEl.hidden).toBe(true);
+      expect(sarifBtn.hasAttribute('aria-describedby')).toBe(false);
+      expect(panelEl.classList.contains('minimized')).toBe(false);
+
+      // 3. Segundo Escape com tooltip já fechado minimiza o painel normalmente
+      panelEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(panelEl.classList.contains('minimized')).toBe(true);
+      expect(tooltipEl.hidden).toBe(true);
+
+      // Restaurar painel e validar hover/focusout
+      panelEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(panelEl.classList.contains('minimized')).toBe(false);
+
+      const vpatBtn = shadow.querySelector(
+        '[data-focus-key="toolbar-export-vpat"]',
+      ) as HTMLButtonElement;
+      vpatBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(false);
+      expect(tooltipEl.textContent).toContain('VPAT');
+
+      vpatBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: panelEl }));
+      vi.advanceTimersByTime(150);
+      expect(tooltipEl.hidden).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

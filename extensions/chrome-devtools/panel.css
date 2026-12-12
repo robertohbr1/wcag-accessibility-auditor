@@ -89,6 +89,17 @@ input[type='search'] {
   background: #fee2e2;
   color: #991b1b;
 }
+.toggle-strip {
+  padding: 5px 14px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[hidden] {
+  display: none !important;
+}
 .filters {
   padding: 8px 14px;
   background: #fff;
@@ -202,4 +213,27 @@ code {
   border-radius: 4px;
   font-size: 11px;
   word-break: break-all;
+}
+.hint-tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 280px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+  font-size: 11px;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+.hint-tooltip-title {
+  font-weight: 700;
+  color: #93c5fd;
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+.hint-tooltip-body {
+  color: #f1f5f9;
 }

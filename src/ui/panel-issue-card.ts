@@ -27,6 +27,7 @@ import {
   ReportExportOptions,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
+import { applyControlHint, applyRawHint } from './panel-hints';
 import {
   buildComparisonBanner,
   buildDynamicFocusBanner,
@@ -52,6 +53,7 @@ function createWcagAnchor(doc: Document, url: string): HTMLAnchorElement {
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
+  applyControlHint(link, 'card-wcag-link');
   return link;
 }
 
@@ -100,9 +102,11 @@ function appendUserImpactSection(
         `pill pill-impact-${entry.intensity}`,
         formatDisabilityImpactBadgeText(entry, 'pt-BR'),
       );
-      badge.title = meta
-        ? `${meta.en301549Names['pt-BR']} — ${meta.labels['pt-BR']}`
-        : entry.en301549Clause;
+      applyRawHint(
+        badge,
+        meta ? `${meta.en301549Names['pt-BR']} — ${meta.labels['pt-BR']}` : entry.en301549Clause,
+        `EN 301 549 ${entry.en301549Clause}`,
+      );
       strip.appendChild(badge);
     }
     parent.appendChild(strip);
@@ -166,6 +170,7 @@ export function createColorPreviewButton(
   btn.type = 'button';
   btn.setAttribute('aria-pressed', String(isActive));
   btn.setAttribute('data-focus-key', focusKey);
+  applyControlHint(btn, isActive ? 'card-restore-color' : 'card-test-color');
   btn.addEventListener('click', () =>
     callbacks.onToggleColorPreview?.(element, ruleId, suggestedHex),
   );
@@ -259,11 +264,13 @@ export function renderDetailedIssuesList(
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
     muteBtn.type = 'button';
     muteBtn.setAttribute('aria-label', `Silenciar regra ${issue.ruleId}`);
+    applyControlHint(muteBtn, 'card-mute-rule');
     muteBtn.addEventListener('click', () => callbacks.onMuteRule(issue.ruleId));
     actions.appendChild(muteBtn);
 
     const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
     copyBtn.type = 'button';
+    applyControlHint(copyBtn, 'card-copy-selector');
     copyBtn.addEventListener('click', () =>
       copyTextWithFeedback(
         doc,
@@ -332,6 +339,7 @@ export function renderGroupedIssuesList(
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
     muteBtn.type = 'button';
     muteBtn.setAttribute('aria-label', `Silenciar regra ${bucket.ruleId}`);
+    applyControlHint(muteBtn, 'card-mute-rule');
     muteBtn.addEventListener('click', () => callbacks.onMuteRule(bucket.ruleId));
     rightGroup.appendChild(muteBtn);
 
@@ -363,7 +371,7 @@ export function renderGroupedIssuesList(
     for (const item of bucket.issues) {
       const chip = createUiElement(doc, 'button', 'selector-chip', item.selector);
       chip.type = 'button';
-      chip.title = 'Localizar este elemento na página';
+      applyControlHint(chip, 'card-focus-element');
       chip.addEventListener('click', () => callbacks.onFocusTarget(item.elementRef, item.box));
       chips.appendChild(chip);
     }
@@ -440,22 +448,22 @@ export function buildPanelHeader(
   const actions = createUiElement(doc, 'div', 'header-actions');
   const dockBtn = createUiElement(doc, 'button', 'icon-btn', '⇄');
   dockBtn.type = 'button';
-  dockBtn.title = 'Alternar posição do painel';
   dockBtn.setAttribute('data-focus-key', 'panel-dock');
+  applyControlHint(dockBtn, 'panel-dock');
   dockBtn.addEventListener('click', onToggleDock);
 
   const minimizeBtn = createUiElement(doc, 'button', 'icon-btn', '–');
   minimizeBtn.type = 'button';
-  minimizeBtn.title = 'Minimizar ou expandir painel';
   minimizeBtn.setAttribute('aria-label', 'Minimizar ou expandir painel');
   minimizeBtn.setAttribute('aria-expanded', 'true');
   minimizeBtn.setAttribute('data-focus-key', 'panel-minimize');
+  applyControlHint(minimizeBtn, 'panel-minimize');
   minimizeBtn.addEventListener('click', onToggleMinimize);
 
   const closeBtn = createUiElement(doc, 'button', 'icon-btn', '×');
   closeBtn.type = 'button';
-  closeBtn.title = 'Fechar validador (Shift+Esc)';
   closeBtn.setAttribute('aria-label', 'Fechar validador');
+  applyControlHint(closeBtn, 'panel-close');
   closeBtn.addEventListener('click', onClose);
 
   actions.append(dockBtn, minimizeBtn, closeBtn);

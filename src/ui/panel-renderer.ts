@@ -25,12 +25,17 @@ import {
   buildIssueFilterBar,
   buildLinearFilterBar,
   buildPanelTablist,
+  buildSectionToggleBar,
   captureFocusSnapshot,
+  countActiveIssueFilters,
   createUiElement,
   DisabilityFilter,
+  filterAuditIssues,
   IssueFilterState,
+  PanelTabDefinition,
   restoreFocusSnapshot,
 } from './panel-filter-bar';
+import { applyControlHint, PanelHintKey, PanelHintTooltipController } from './panel-hints';
 import {
   appendPanelTopBanners,
   buildPanelHeader,
@@ -94,6 +99,7 @@ export class AuditorPanelRenderer {
   private readonly panelEl: HTMLElement;
   private readonly bodyEl: HTMLElement;
   private readonly liveRegionEl: HTMLElement;
+  private readonly hintController: PanelHintTooltipController;
   private minimizeBtn!: HTMLButtonElement;
   private dockBtn!: HTMLButtonElement;
   private activeTab: PanelTab = 'issues';
@@ -109,6 +115,8 @@ export class AuditorPanelRenderer {
     mutedRuleIds: new Set<string>(),
   };
   private isMinimized = false;
+  private isToolbarCollapsed = false;
+  private isFilterBarCollapsed = false;
   private dockPosition: PanelDockPosition = 'right';
   private currentReport: AuditReport | null = null;
   private baselineReport: AuditReport | null = null;
@@ -179,6 +187,7 @@ export class AuditorPanelRenderer {
 
     this.bodyEl = createUiElement(doc, 'div', 'panel-body');
     this.panelEl.append(header.headerEl, this.bodyEl, this.liveRegionEl);
+    this.hintController = new PanelHintTooltipController(doc, this.panelEl);
     this.panelEl.addEventListener('keydown', (e) => this.handlePanelKeyDown(e));
     shadowRoot.appendChild(this.panelEl);
   }
@@ -222,6 +231,50 @@ export class AuditorPanelRenderer {
     this.bodyEl.style.display = minimized ? 'none' : 'flex';
     this.panelEl.classList.toggle('minimized', minimized);
     this.announce(minimized ? 'Painel minimizado.' : 'Painel expandido.');
+  }
+
+  /**
+   * Oculta ou exibe a região superior de ferramentas, overlays e simuladores.
+   */
+  public setToolbarCollapsed(collapsed: boolean): void {
+    this.isToolbarCollapsed = collapsed;
+    this.announce(
+      collapsed
+        ? 'Barra de ferramentas e simuladores ocultada.'
+        : 'Barra de ferramentas e simuladores exibida.',
+    );
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+  }
+
+  /**
+   * Oculta ou exibe a região de busca e filtros acima da lista de ocorrências.
+   */
+  public setFilterBarCollapsed(collapsed: boolean): void {
+    this.isFilterBarCollapsed = collapsed;
+    this.announce(collapsed ? 'Barra de filtros ocultada.' : 'Barra de filtros exibida.');
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+  }
+
+  /**
+   * Alterna ambas as regiões de controles/filtros para ampliar ao máximo a lista de erros.
+   */
+  public toggleExpandErrorsView(): void {
+    const bothCollapsed = this.isToolbarCollapsed && this.isFilterBarCollapsed;
+    const next = !bothCollapsed;
+    this.isToolbarCollapsed = next;
+    this.isFilterBarCollapsed = next;
+    this.announce(
+      next
+        ? 'Regiões de filtros ocultadas para ampliar a lista de erros.'
+        : 'Regiões de filtros restauradas.',
+    );
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
   }
 
   /**
@@ -378,6 +431,7 @@ export class AuditorPanelRenderer {
     const prevScrollEl = this.bodyEl.querySelector('.list-scroll') as HTMLElement | null;
     const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
 
+    this.hintController.hide();
     this.currentReport = report;
     if (this.baselineReport) {
       this.comparisonResult = compareAuditReports(this.baselineReport, report);
@@ -408,9 +462,40 @@ export class AuditorPanelRenderer {
       onAnnounce: (msg) => this.announce(msg),
     });
 
-    this.bodyEl.appendChild(
-      buildPanelToolbar(this.doc, this.toolbarState, this.buildToolbarCallbacks(report)),
+    const bothCollapsed = this.isToolbarCollapsed && this.isFilterBarCollapsed;
+    const expandErrorsBtn = createUiElement(
+      this.doc,
+      'button',
+      `expand-errors-btn ${bothCollapsed ? 'active' : ''}`,
+      bothCollapsed ? '⤡ Mostrar filtros' : '⤢ Ampliar erros',
     );
+    expandErrorsBtn.type = 'button';
+    expandErrorsBtn.setAttribute('aria-pressed', String(bothCollapsed));
+    expandErrorsBtn.setAttribute('data-focus-key', 'toggle-expand-errors');
+    applyControlHint(expandErrorsBtn, 'toggle-expand-errors');
+    expandErrorsBtn.addEventListener('click', () => this.toggleExpandErrorsView());
+
+    const toolbarEl = buildPanelToolbar(
+      this.doc,
+      this.toolbarState,
+      this.buildToolbarCallbacks(report),
+    );
+    toolbarEl.id = 'wcag-toolbar-region';
+    toolbarEl.hidden = this.isToolbarCollapsed;
+
+    this.bodyEl.appendChild(
+      buildSectionToggleBar(this.doc, {
+        expanded: !this.isToolbarCollapsed,
+        controlsId: 'wcag-toolbar-region',
+        focusKey: 'toggle-toolbar-section',
+        expandedLabel: 'Ocultar ferramentas e simuladores',
+        collapsedLabel: 'Mostrar ferramentas e simuladores',
+        hintKey: 'toggle-toolbar-section',
+        rightAction: expandErrorsBtn,
+        onToggle: () => this.setToolbarCollapsed(!this.isToolbarCollapsed),
+      }),
+    );
+    this.bodyEl.appendChild(toolbarEl);
     this.bodyEl.appendChild(this.buildTabs(report));
     this.appendActiveFilterBar(report);
 
@@ -441,60 +526,91 @@ export class AuditorPanelRenderer {
     });
     this.bodyEl.appendChild(scrollArea);
     scrollArea.scrollTop = prevScrollTop;
-    restoreFocusSnapshot(this.shadowRoot, focusSnapshot);
+    this.hintController.runWithFocusSuppressed(() =>
+      restoreFocusSnapshot(this.shadowRoot, focusSnapshot),
+    );
   }
 
   private appendActiveFilterBar(report: AuditReport): void {
+    let filterBarEl: HTMLElement | null = null;
+    let summaryText: string | undefined;
+
     if (this.activeTab === 'issues') {
-      this.bodyEl.appendChild(
-        buildIssueFilterBar(this.doc, report, this.issueFilters, {
-          onCategoryChange: (category) => this.updateIssueFilters({ category }),
-          onSeverityChange: (severity) => this.updateIssueFilters({ severity }),
-          onWcagLevelChange: (wcagLevel) => this.updateIssueFilters({ wcagLevel }),
-          onDisabilityChange: (disability: DisabilityFilter) =>
-            this.updateIssueFilters({ disability }),
-          onQueryChange: (query) => this.updateIssueFilters({ query }),
-          onToggleGroupByRule: () =>
-            this.updateIssueFilters({ groupByRule: !this.issueFilters.groupByRule }),
-          onRestoreMutedRules: () => {
-            this.issueFilters.mutedRuleIds.clear();
-            this.announce('Regras silenciadas restauradas.');
-            if (this.currentReport) {
-              this.render(this.currentReport);
-            }
-          },
-          onCopyIgnoreRulesFlag: () =>
-            this.announce('Flag --ignore-rules copiada para a área de transferência.'),
-        }),
-      );
-      return;
-    }
-    if (this.activeTab === 'screen-reader') {
-      this.bodyEl.appendChild(
-        buildLinearFilterBar(this.doc, report, this.linearFlowFilter, (next) => {
-          this.linearFlowFilter = next;
+      const shownCount = filterAuditIssues(report.issues, this.issueFilters).length;
+      const activeCount = countActiveIssueFilters(this.issueFilters);
+      summaryText =
+        activeCount > 0
+          ? `${shownCount}/${report.issues.length} · ${activeCount} filtro(s)`
+          : `${report.issues.length} item(ns)`;
+
+      filterBarEl = buildIssueFilterBar(this.doc, report, this.issueFilters, {
+        onCategoryChange: (category) => this.updateIssueFilters({ category }),
+        onSeverityChange: (severity) => this.updateIssueFilters({ severity }),
+        onWcagLevelChange: (wcagLevel) => this.updateIssueFilters({ wcagLevel }),
+        onDisabilityChange: (disability: DisabilityFilter) =>
+          this.updateIssueFilters({ disability }),
+        onQueryChange: (query) => this.updateIssueFilters({ query }),
+        onToggleGroupByRule: () =>
+          this.updateIssueFilters({ groupByRule: !this.issueFilters.groupByRule }),
+        onRestoreMutedRules: () => {
+          this.issueFilters.mutedRuleIds.clear();
+          this.announce('Regras silenciadas restauradas.');
           if (this.currentReport) {
             this.render(this.currentReport);
           }
-        }),
+        },
+        onCopyIgnoreRulesFlag: () =>
+          this.announce('Flag --ignore-rules copiada para a área de transferência.'),
+      });
+    } else if (this.activeTab === 'screen-reader') {
+      summaryText =
+        this.linearFlowFilter === 'components'
+          ? 'Componentes'
+          : this.linearFlowFilter === 'linear-all'
+            ? 'Fluxo Linear'
+            : 'Só aria-hidden';
+      filterBarEl = buildLinearFilterBar(this.doc, report, this.linearFlowFilter, (next) => {
+        this.linearFlowFilter = next;
+        if (this.currentReport) {
+          this.render(this.currentReport);
+        }
+      });
+    } else if (this.activeTab === 'language') {
+      const findings = report.plainLanguageFindings || [];
+      summaryText = `${findings.length} item(ns)`;
+      filterBarEl = buildPlainLanguageFilterBar(
+        this.doc,
+        findings,
+        this.plainLanguageFilter,
+        (next) => {
+          this.plainLanguageFilter = next;
+          if (this.currentReport) {
+            this.render(this.currentReport);
+          }
+        },
       );
+    }
+
+    if (!filterBarEl) {
       return;
     }
-    if (this.activeTab === 'language') {
-      this.bodyEl.appendChild(
-        buildPlainLanguageFilterBar(
-          this.doc,
-          report.plainLanguageFindings || [],
-          this.plainLanguageFilter,
-          (next) => {
-            this.plainLanguageFilter = next;
-            if (this.currentReport) {
-              this.render(this.currentReport);
-            }
-          },
-        ),
-      );
-    }
+
+    filterBarEl.id = 'wcag-filter-region';
+    filterBarEl.hidden = this.isFilterBarCollapsed;
+
+    this.bodyEl.appendChild(
+      buildSectionToggleBar(this.doc, {
+        expanded: !this.isFilterBarCollapsed,
+        controlsId: 'wcag-filter-region',
+        focusKey: 'toggle-filter-section',
+        expandedLabel: 'Ocultar filtros',
+        collapsedLabel: 'Mostrar filtros',
+        hintKey: 'toggle-filter-section',
+        summaryText,
+        onToggle: () => this.setFilterBarCollapsed(!this.isFilterBarCollapsed),
+      }),
+    );
+    this.bodyEl.appendChild(filterBarEl);
   }
 
   private updateIssueFilters(partial: Partial<IssueFilterState>): void {
@@ -522,13 +638,33 @@ export class AuditorPanelRenderer {
 
   private buildTabs(report: AuditReport): HTMLElement {
     const manualSummary = summarizeManualChecklist(this.manualChecklistState);
-    const definitions: Array<{ id: PanelTab; label: string }> = [
-      { id: 'issues', label: `Problemas (${report.summary.totalIssues})` },
-      { id: 'keyboard', label: `Teclado (${report.summary.totalFocusableElements})` },
-      { id: 'contrast', label: `Contraste (${report.summary.totalContrastChecks})` },
-      { id: 'screen-reader', label: `Leitor (${report.summary.totalScreenReaderItems})` },
-      { id: 'language', label: `Linguagem (${report.plainLanguageFindings?.length || 0})` },
-      { id: 'manual', label: `Manual (${manualSummary.passed}/${manualSummary.total})` },
+    const definitions: Array<PanelTabDefinition<PanelTab> & { hintKey: PanelHintKey }> = [
+      { id: 'issues', label: `Problemas (${report.summary.totalIssues})`, hintKey: 'tab-issues' },
+      {
+        id: 'keyboard',
+        label: `Teclado (${report.summary.totalFocusableElements})`,
+        hintKey: 'tab-keyboard',
+      },
+      {
+        id: 'contrast',
+        label: `Contraste (${report.summary.totalContrastChecks})`,
+        hintKey: 'tab-contrast',
+      },
+      {
+        id: 'screen-reader',
+        label: `Leitor (${report.summary.totalScreenReaderItems})`,
+        hintKey: 'tab-screen-reader',
+      },
+      {
+        id: 'language',
+        label: `Linguagem (${report.plainLanguageFindings?.length || 0})`,
+        hintKey: 'tab-language',
+      },
+      {
+        id: 'manual',
+        label: `Manual (${manualSummary.passed}/${manualSummary.total})`,
+        hintKey: 'tab-manual',
+      },
     ];
     return buildPanelTablist(this.doc, definitions, this.activeTab, (nextTab, moveFocus) => {
       this.activeTab = nextTab;
@@ -552,12 +688,17 @@ export class AuditorPanelRenderer {
         this.callbacks.onTogglePicker?.();
         return;
       }
+      if (this.hintController.dismiss()) {
+        return;
+      }
       this.setMinimized(!this.isMinimized);
-      restoreFocusSnapshot(this.shadowRoot, {
-        key: 'panel-minimize',
-        selectionStart: null,
-        selectionEnd: null,
-      });
+      this.hintController.runWithFocusSuppressed(() =>
+        restoreFocusSnapshot(this.shadowRoot, {
+          key: 'panel-minimize',
+          selectionStart: null,
+          selectionEnd: null,
+        }),
+      );
       return;
     }
 

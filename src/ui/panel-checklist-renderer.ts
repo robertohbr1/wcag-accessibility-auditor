@@ -1,6 +1,7 @@
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { BoundingBox, LinearReadingNode, ManualCheckItem, ManualCheckStatus } from '../types/audit';
 import { createUiElement } from './panel-filter-bar';
+import { applyControlHint, PanelHintKey } from './panel-hints';
 
 export type LinearFlowFilter = 'components' | 'linear-all' | 'linear-hidden';
 
@@ -70,11 +71,15 @@ export function renderLinearReadingContent(
   }
 }
 
-const STATUS_BUTTON_OPTIONS: Array<{ status: ManualCheckStatus; label: string }> = [
-  { status: 'pending', label: 'Pendente' },
-  { status: 'pass', label: 'OK' },
-  { status: 'fail', label: 'Falha' },
-  { status: 'not-applicable', label: 'N/A' },
+const STATUS_BUTTON_OPTIONS: Array<{
+  status: ManualCheckStatus;
+  label: string;
+  hintKey: PanelHintKey;
+}> = [
+  { status: 'pending', label: 'Pendente', hintKey: 'manual-status-pending' },
+  { status: 'pass', label: 'OK', hintKey: 'manual-status-pass' },
+  { status: 'fail', label: 'Falha', hintKey: 'manual-status-fail' },
+  { status: 'not-applicable', label: 'N/A', hintKey: 'manual-status-not-applicable' },
 ];
 
 function resolveChecklistCardClass(status: ManualCheckStatus): string {
@@ -143,6 +148,7 @@ export function renderManualChecklistTab(
       btn.type = 'button';
       btn.setAttribute('aria-pressed', String(item.status === opt.status));
       btn.setAttribute('data-focus-key', `manual-${item.id}-${opt.status}`);
+      applyControlHint(btn, opt.hintKey);
       btn.addEventListener('click', () => onUpdateItem(item.id, opt.status, item.notes, true));
       btnGroup.appendChild(btn);
     }

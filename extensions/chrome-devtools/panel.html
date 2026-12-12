@@ -12,22 +12,60 @@
         <h1>WCAG Accessibility Auditor v5.0</h1>
         <p class="subtitle">EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1</p>
       </div>
-      <div class="controls">
-        <label class="chk"> <input id="opt-aaa" type="checkbox" /> Incluir Nível AAA </label>
-        <select id="opt-profile" aria-label="Perfil de conformidade">
+      <div id="hdr-controls-region" class="controls">
+        <label
+          class="chk"
+          data-hint-title="Incluir critérios Nível AAA"
+          data-hint="Ativa verificações mais rigorosas (ex.: contraste 7:1, sem justificativa de bloco), além do padrão legal AA."
+        >
+          <input
+            id="opt-aaa"
+            type="checkbox"
+            data-hint-title="Incluir critérios Nível AAA"
+            data-hint="Ativa verificações mais rigorosas (ex.: contraste 7:1, sem justificativa de bloco), além do padrão legal AA."
+          />
+          Incluir Nível AAA
+        </label>
+        <select
+          id="opt-profile"
+          aria-label="Perfil de conformidade"
+          data-hint-title="Perfil de conformidade normativa"
+          data-hint="Seleciona o referencial exibido nos achados e exportações: eMAG 3.1 (Brasil), EN 301 549 (UE), RGAA 4.1 (França) ou WCAG 2.2 AA/AAA."
+        >
           <option value="emag-3.1">eMAG 3.1</option>
           <option value="en-301-549">EN 301 549</option>
           <option value="rgaa-4.1">RGAA 4.1</option>
           <option value="wcag22-aa">WCAG 2.2 AA</option>
           <option value="wcag22-aaa">WCAG 2.2 AAA</option>
         </select>
-        <select id="opt-locale" aria-label="Idioma dos relatórios">
+        <select
+          id="opt-locale"
+          aria-label="Idioma dos relatórios"
+          data-hint-title="Idioma dos relatórios exportados"
+          data-hint="Define o idioma (PT-BR, EN ou ES) usado ao gerar relatórios HTML e VPAT."
+        >
           <option value="pt-BR">PT-BR</option>
           <option value="en">EN</option>
           <option value="es">ES</option>
         </select>
-        <button id="btn-audit" class="btn-primary" type="button">Auditar Página</button>
-        <button id="btn-overlay" class="btn-sec" type="button">Abrir Overlay na Aba</button>
+        <button
+          id="btn-audit"
+          class="btn-primary"
+          type="button"
+          data-hint-title="Auditar página atual"
+          data-hint="Executa a análise WCAG 2.2 / EN 301 549 localmente na aba inspecionada, sem enviar dados externos."
+        >
+          Auditar Página
+        </button>
+        <button
+          id="btn-overlay"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Abrir painel interativo na aba"
+          data-hint="Injeta o painel flutuante na página com simuladores visuais, ordem Tab, inspetor ao vivo e checklist manual."
+        >
+          Abrir Overlay na Aba
+        </button>
       </div>
     </header>
 
@@ -36,19 +74,59 @@
       externos.
     </section>
 
-    <section class="filters">
-      <select id="flt-severity" aria-label="Filtrar por severidade">
+    <section class="toggle-strip">
+      <button
+        id="btn-toggle-hdr"
+        class="btn-sec"
+        type="button"
+        aria-expanded="true"
+        aria-controls="hdr-controls-region"
+        data-hint-title="Recolher opções superiores"
+        data-hint="Oculta perfil, idioma e botões de auditoria para ampliar o espaço da lista de erros."
+      >
+        ▾ Ocultar opções
+      </button>
+      <button
+        id="btn-toggle-filters"
+        class="btn-sec"
+        type="button"
+        aria-expanded="true"
+        aria-controls="filters-region"
+        data-hint-title="Recolher filtros e exportações"
+        data-hint="Oculta a barra de filtros e botões de relatório para focar só nos problemas."
+      >
+        ▾ Ocultar filtros
+      </button>
+    </section>
+
+    <section id="filters-region" class="filters">
+      <select
+        id="flt-severity"
+        aria-label="Filtrar por severidade"
+        data-hint-title="Filtrar por severidade"
+        data-hint="Separa violações obrigatórias bloqueantes (Erros) de recomendações preventivas (Avisos)."
+      >
         <option value="all">Todas severidades</option>
         <option value="error">Somente Erros</option>
         <option value="warning">Somente Avisos</option>
       </select>
-      <select id="flt-level" aria-label="Filtrar por nível WCAG">
+      <select
+        id="flt-level"
+        aria-label="Filtrar por nível WCAG"
+        data-hint-title="Filtrar por nível WCAG"
+        data-hint="Nível A = mínimo essencial; Nível AA = padrão legal (LBI, EN 301 549, ADA); Nível AAA = rigor máximo."
+      >
         <option value="all">Todos níveis (A/AA/AAA)</option>
         <option value="A">Nível A</option>
         <option value="AA">Nível AA</option>
         <option value="AAA">Nível AAA</option>
       </select>
-      <select id="flt-disability" aria-label="Filtrar por deficiência atingida">
+      <select
+        id="flt-disability"
+        aria-label="Filtrar por deficiência atingida"
+        data-hint-title="Filtrar por deficiência (EN 301 549 4.2)"
+        data-hint="Restringe a lista aos problemas que impactam o perfil de usuário escolhido (cegueira, baixa visão, surdez, motora, cognitiva)."
+      >
         <option value="all">Todas deficiências (EN 301 549)</option>
         <option value="blind-screen-reader">🦯 Cegueira (4.2.1)</option>
         <option value="low-vision">🔍 Baixa Visão (4.2.2)</option>
@@ -64,14 +142,52 @@
       </select>
       <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
       <div class="exports">
-        <button id="exp-html" class="btn-sec" type="button" disabled>HTML</button>
-        <button id="exp-json" class="btn-sec" type="button" disabled>JSON</button>
-        <button id="exp-sarif" class="btn-sec" type="button" disabled>SARIF</button>
-        <button id="exp-vpat" class="btn-sec" type="button" disabled>VPAT</button>
+        <button
+          id="exp-html"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar relatório HTML"
+          data-hint="Gera página HTML autônoma com resumo executivo, impacto por deficiência e exemplos Antes/Depois."
+        >
+          HTML
+        </button>
+        <button
+          id="exp-json"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar dados JSON"
+          data-hint="Baixa o relatório completo estruturado para automação ou comparação de regressões."
+        >
+          JSON
+        </button>
+        <button
+          id="exp-sarif"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar SARIF v2.1.0 (CI/CD)"
+          data-hint="Formato padrão (Static Analysis Results Interchange Format) compatível com GitHub Code Scanning e VS Code."
+        >
+          SARIF
+        </button>
+        <button
+          id="exp-vpat"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar VPAT / ACR (Markdown)"
+          data-hint="Rascunho de Voluntary Product Accessibility Template mapeado à EN 301 549 e WCAG 2.2 para licitações e auditorias."
+        >
+          VPAT
+        </button>
       </div>
     </section>
 
     <main id="results" class="results"></main>
+
+    <div id="devtools-hint-tooltip" class="hint-tooltip" role="tooltip" hidden></div>
 
     <script src="panel.js"></script>
   </body>

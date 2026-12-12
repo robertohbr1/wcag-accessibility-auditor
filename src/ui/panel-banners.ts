@@ -5,6 +5,7 @@ import {
   InspectedElementSummary,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
+import { applyControlHint } from './panel-hints';
 
 export interface InspectorBannerCallbacks {
   onScopeToElement: (element: Element) => void;
@@ -107,6 +108,7 @@ export function buildScopeBanner(
   const clearBtn = createUiElement(doc, 'button', 'copy-btn', 'Auditar página toda');
   clearBtn.type = 'button';
   clearBtn.setAttribute('data-focus-key', 'clear-scope');
+  applyControlHint(clearBtn, 'banner-clear-scope');
   clearBtn.addEventListener('click', onClearScope);
   banner.appendChild(clearBtn);
   return banner;
@@ -167,12 +169,14 @@ export function buildInspectorBanner(
   const scopeBtn = createUiElement(doc, 'button', 'copy-btn', 'Auditar só este bloco');
   scopeBtn.type = 'button';
   scopeBtn.setAttribute('data-focus-key', 'scope-to-inspected');
+  applyControlHint(scopeBtn, 'banner-scope-to-inspected');
   scopeBtn.addEventListener('click', () => callbacks.onScopeToElement(summary.elementRef));
   actions.appendChild(scopeBtn);
 
   const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
   copyBtn.type = 'button';
   copyBtn.setAttribute('data-focus-key', 'copy-inspected-selector');
+  applyControlHint(copyBtn, 'card-copy-selector');
   copyBtn.addEventListener('click', () =>
     copyTextWithFeedback(
       doc,
