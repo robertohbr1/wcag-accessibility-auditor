@@ -28,6 +28,7 @@ import { compareAuditReports, parseAuditReportJson } from '../src/exporters/repo
 import {
   formatMarkdownPrSummary,
   serializeReportToCsv,
+  serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
@@ -62,6 +63,17 @@ import {
   runUsabilityGuideSubcommand,
 } from './audit-cli-v4-handlers';
 import {
+  ParsedCaptionsCommand,
+  ParsedJourneyCommand,
+  ParsedTokensCommand,
+  parseCaptionsArgs,
+  parseJourneyArgs,
+  parseTokensArgs,
+  runCaptionsSubcommand,
+  runJourneySubcommand,
+  runTokensSubcommand,
+} from './audit-cli-v6-handlers';
+import {
   BrowserEngineName,
   runBrowserPreferenceMatrix,
   runRealBrowserAudit,
@@ -95,6 +107,7 @@ export interface ParsedAuditCommand {
   outCsv?: string;
   outSarif?: string;
   outVpat?: string;
+  outEarl?: string;
   outPrMd?: string;
 }
 
@@ -112,6 +125,10 @@ export interface ParsedCrawlCommand {
   maxDepth: number;
   maxErrors: number;
   ignoredRuleIds: string[];
+  cookie?: string;
+  headers?: Record<string, string>;
+  includeAAA?: boolean;
+  profile?: ComplianceProfileId;
   outJson?: string;
   outVpat?: string;
 }
@@ -147,6 +164,9 @@ export interface ParsedBrowserCommand {
   runAxe: boolean;
   runMatrix?: boolean;
   runDynamicStates?: boolean;
+  captureAxTree?: boolean;
+  storageStatePath?: string;
+  extraHttpHeaders?: Record<string, string>;
   captureStatesDir?: string;
   maxErrors: number;
   maxWarnings?: number;
@@ -158,6 +178,7 @@ export interface ParsedBrowserCommand {
   outJson?: string;
   outSarif?: string;
   outVpat?: string;
+  outEarl?: string;
   outPrMd?: string;
 }
 
@@ -192,7 +213,10 @@ export type ParsedCliCommand =
   | ParsedOfficeCommand
   | ParsedEmailCommand
   | ParsedLintCommand
-  | ParsedUsabilityGuideCommand;
+  | ParsedUsabilityGuideCommand
+  | ParsedCaptionsCommand
+  | ParsedTokensCommand
+  | ParsedJourneyCommand;
 
 const VALID_PROFILES = new Set<ComplianceProfileId>([
   'wcag22-aa',
@@ -262,6 +286,19 @@ function parseProfileArg(raw: string): ComplianceProfileId {
   return val;
 }
 
+function parseHeaderArg(raw: string, target: Record<string, string>): void {
+  const colonIdx = raw.indexOf(':');
+  if (colonIdx <= 0) {
+    throw new Error('Invalid --header value. Expected "Name: Value".');
+  }
+  const key = raw.slice(0, colonIdx).trim();
+  const value = raw.slice(colonIdx + 1).trim();
+  if (!key) {
+    throw new Error('Invalid --header name.');
+  }
+  target[key] = value;
+}
+
 function parseCompareArgs(rest: string[]): ParsedCompareCommand {
   const positional: string[] = [];
   let failOnNew = false;
@@ -299,6 +336,10 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
   let maxDepth = 2;
   let maxErrors = 0;
   let ignoredRuleIds: string[] = [];
+  let cookie: string | undefined;
+  const headers: Record<string, string> = {};
+  let includeAAA: boolean | undefined;
+  let profile: ComplianceProfileId | undefined;
   let outJson: string | undefined;
   let outVpat: string | undefined;
 
@@ -331,6 +372,25 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
       i += 1;
       continue;
     }
+    if (arg === '--cookie') {
+      cookie = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--header') {
+      parseHeaderArg(requireFlagValue(rest, i, arg), headers);
+      i += 1;
+      continue;
+    }
+    if (arg === '--include-aaa') {
+      includeAAA = true;
+      continue;
+    }
+    if (arg === '--profile') {
+      profile = parseProfileArg(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
     if (arg === '--out-json') {
       outJson = requireFlagValue(rest, i, arg);
       i += 1;
@@ -355,6 +415,10 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
     maxDepth,
     maxErrors,
     ignoredRuleIds,
+    ...(cookie ? { cookie } : {}),
+    ...(Object.keys(headers).length > 0 ? { headers } : {}),
+    ...(includeAAA !== undefined ? { includeAAA } : {}),
+    ...(profile ? { profile } : {}),
     ...(outJson ? { outJson } : {}),
     ...(outVpat ? { outVpat } : {}),
   };
@@ -473,6 +537,9 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let runAxe = false;
   let runMatrix = false;
   let runDynamicStates = false;
+  let captureAxTree = false;
+  let storageStatePath: string | undefined;
+  const extraHttpHeaders: Record<string, string> = {};
   let captureStatesDir: string | undefined;
   let maxErrors = 0;
   let maxWarnings: number | undefined;
@@ -484,6 +551,7 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let outJson: string | undefined;
   let outSarif: string | undefined;
   let outVpat: string | undefined;
+  let outEarl: string | undefined;
   let outPrMd: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -522,6 +590,20 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     }
     if (arg === '--dynamic-states') {
       runDynamicStates = true;
+      continue;
+    }
+    if (arg === '--axtree') {
+      captureAxTree = true;
+      continue;
+    }
+    if (arg === '--storage-state') {
+      storageStatePath = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--header') {
+      parseHeaderArg(requireFlagValue(rest, i, arg), extraHttpHeaders);
+      i += 1;
       continue;
     }
     if (arg === '--capture-states') {
@@ -578,6 +660,11 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
       i += 1;
       continue;
     }
+    if (arg === '--out-earl') {
+      outEarl = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     if (arg === '--out-pr-md') {
       outPrMd = requireFlagValue(rest, i, arg);
       i += 1;
@@ -599,6 +686,9 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     runAxe,
     ...(runMatrix ? { runMatrix } : {}),
     ...(runDynamicStates ? { runDynamicStates } : {}),
+    ...(captureAxTree ? { captureAxTree } : {}),
+    ...(storageStatePath ? { storageStatePath } : {}),
+    ...(Object.keys(extraHttpHeaders).length > 0 ? { extraHttpHeaders } : {}),
     maxErrors,
     ...(captureStatesDir ? { captureStatesDir } : {}),
     ...(maxWarnings !== undefined ? { maxWarnings } : {}),
@@ -610,6 +700,7 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     ...(outJson ? { outJson } : {}),
     ...(outSarif ? { outSarif } : {}),
     ...(outVpat ? { outVpat } : {}),
+    ...(outEarl ? { outEarl } : {}),
     ...(outPrMd ? { outPrMd } : {}),
   };
 }
@@ -753,9 +844,18 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'usability-guide') {
     return parseUsabilityGuideArgs(argv.slice(1));
   }
+  if (subcommand === 'captions') {
+    return parseCaptionsArgs(argv.slice(1));
+  }
+  if (subcommand === 'tokens') {
+    return parseTokensArgs(argv.slice(1));
+  }
+  if (subcommand === 'journey') {
+    return parseJourneyArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", or "usability-guide".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", or "journey".`,
     );
   }
 
@@ -784,6 +884,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   let outCsv: string | undefined;
   let outSarif: string | undefined;
   let outVpat: string | undefined;
+  let outEarl: string | undefined;
   let outPrMd: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -922,6 +1023,11 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
+    if (arg === '--out-earl') {
+      outEarl = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     if (arg === '--out-pr-md') {
       outPrMd = requireFlagValue(rest, i, arg);
       i += 1;
@@ -960,6 +1066,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     outCsv,
     ...(outSarif ? { outSarif } : {}),
     ...(outVpat ? { outVpat } : {}),
+    ...(outEarl ? { outEarl } : {}),
     ...(outPrMd ? { outPrMd } : {}),
   };
 }
@@ -1036,6 +1143,7 @@ async function writeAuditArtifactOutputs(
     outCsv?: string;
     outSarif?: string;
     outVpat?: string;
+    outEarl?: string;
     outPrMd?: string;
     updateBaselinePath?: string;
     baselineReport?: AuditReport;
@@ -1059,6 +1167,9 @@ async function writeAuditArtifactOutputs(
       outs.outVpat,
       serializeReportToVpatMarkdown(report, undefined, exportOptions),
     );
+  }
+  if (outs.outEarl) {
+    await writeReportOutput(outs.outEarl, serializeReportToEarlJsonLd(report, exportOptions));
   }
   if (outs.outPrMd) {
     await writeReportOutput(
@@ -1119,6 +1230,7 @@ export async function runAuditSubcommand(
       outCsv: cmd.outCsv,
       outSarif: cmd.outSarif,
       outVpat: cmd.outVpat,
+      outEarl: cmd.outEarl,
       outPrMd: cmd.outPrMd,
       updateBaselinePath: cmd.updateBaselinePath,
       baselineReport,
@@ -1145,7 +1257,13 @@ async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<number> {
   const crawlReport = await crawlSiteUrls(cmd.startUrl, {
     maxPages: cmd.maxPages,
     maxDepth: cmd.maxDepth,
-    auditOptions: { ignoredRuleIds: cmd.ignoredRuleIds },
+    headers: cmd.headers,
+    cookie: cmd.cookie,
+    auditOptions: {
+      ignoredRuleIds: cmd.ignoredRuleIds,
+      ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
+      ...(cmd.profile ? { profile: cmd.profile } : {}),
+    },
   });
 
   if (cmd.outJson) {
@@ -1278,6 +1396,9 @@ async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> 
     viewport: { width: cmd.viewportWidth, height: cmd.viewportHeight },
     runAxe: cmd.runAxe,
     runDynamicStates: cmd.runDynamicStates,
+    captureAxTree: cmd.captureAxTree,
+    storageStatePath: cmd.storageStatePath,
+    extraHttpHeaders: cmd.extraHttpHeaders,
     captureStatesDir: cmd.captureStatesDir,
     auditOptions: {
       includeAAA: cmd.includeAAA,
@@ -1298,6 +1419,7 @@ async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> 
       outJson: cmd.outJson,
       outSarif: cmd.outSarif,
       outVpat: cmd.outVpat,
+      outEarl: cmd.outEarl,
       outPrMd: cmd.outPrMd,
     },
     exportOptions,
@@ -1308,6 +1430,9 @@ async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> 
     console.log(
       `axe-core cross-check: ambos=${result.axeCrossCheck.bothDetected.length}, apenas interno=${result.axeCrossCheck.onlyInternal.length}, apenas axe=${result.axeCrossCheck.onlyAxe.length}`,
     );
+  }
+  if (result.axTreeCrossCheck) {
+    console.log(`AXTree CDP: ${result.axTreeCrossCheck.agreementSummary}`);
   }
   return result.gate.passed ? 0 : 1;
 }
@@ -1391,6 +1516,12 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runEmailSubcommand(parsed);
   } else if (parsed.mode === 'lint') {
     exitCode = await runLintSubcommand(parsed);
+  } else if (parsed.mode === 'captions') {
+    exitCode = await runCaptionsSubcommand(parsed);
+  } else if (parsed.mode === 'tokens') {
+    exitCode = await runTokensSubcommand(parsed);
+  } else if (parsed.mode === 'journey') {
+    exitCode = await runJourneySubcommand(parsed);
   } else {
     exitCode = await runUsabilityGuideSubcommand(parsed);
   }

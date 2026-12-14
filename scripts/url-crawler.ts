@@ -25,11 +25,22 @@ export interface CrawlOptions {
   maxDepth?: number;
   fetcher?: CrawlPageFetcher;
   auditOptions?: AuditRunOptions;
+  headers?: Record<string, string>;
+  cookie?: string;
 }
 
-async function defaultFetchPage(url: string): Promise<CrawlFetchResponse> {
+async function defaultFetchPage(
+  url: string,
+  extraHeaders?: Record<string, string>,
+  cookie?: string,
+): Promise<CrawlFetchResponse> {
+  const mergedHeaders: Record<string, string> = {
+    Accept: 'text/html,application/xhtml+xml',
+    ...(extraHeaders ?? {}),
+    ...(cookie ? { Cookie: cookie } : {}),
+  };
   const response = await fetch(url, {
-    headers: { Accept: 'text/html,application/xhtml+xml' },
+    headers: mergedHeaders,
   });
   const contentType = response.headers.get('content-type') || '';
   if (contentType && !/text\/html|application\/xhtml\+xml/i.test(contentType)) {
@@ -93,7 +104,8 @@ export async function crawlSiteUrls(
 
   const maxPages = Math.max(1, options.maxPages ?? 10);
   const maxDepth = Math.max(0, options.maxDepth ?? 2);
-  const fetcher = options.fetcher ?? defaultFetchPage;
+  const fetcher =
+    options.fetcher ?? ((url: string) => defaultFetchPage(url, options.headers, options.cookie));
   const origin = new URL(entryUrl).origin;
 
   const visited = new Set<string>([entryUrl]);

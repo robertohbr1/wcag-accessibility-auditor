@@ -11,7 +11,9 @@ const WCAG_SLUGS: Record<string, string> = {
   '1.2.2': 'captions-prerecorded',
   '1.2.3': 'audio-description-or-media-alternative-prerecorded',
   '1.2.5': 'audio-description-prerecorded',
+  '1.2.6': 'sign-language-prerecorded',
   '1.3.1': 'info-and-relationships',
+  '1.3.2': 'meaningful-sequence',
   '1.3.3': 'sensory-characteristics',
   '1.3.4': 'orientation',
   '1.3.5': 'identify-input-purpose',
@@ -774,6 +776,130 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     ),
     after:
       '<form><input type="password" autocomplete="current-password"><button type="button">Entrar com Passkey / Link mágico</button></form>',
+  }),
+  'css-visual-order-mismatch': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div style="display:flex;flex-direction:row-reverse"><button>Confirmar</button><button>Cancelar</button></div>',
+    ),
+    after:
+      '<div style="display:flex;flex-direction:row"><button>Cancelar</button><button>Confirmar</button></div>',
+  }),
+  'css-generated-informative-content': (issue) => ({
+    before: fallbackSnippet(issue, '.obrigatorio::after { content: " * obrigatório"; }'),
+    after:
+      '<label for="cpf">CPF <span aria-hidden="true">*</span><span class="sr-only"> (obrigatório)</span></label>',
+  }),
+  'font-size-fixed-px-root': (issue) => ({
+    before: fallbackSnippet(issue, 'html { font-size: 14px; }'),
+    after: 'html { font-size: 100%; } /* respeita o zoom e fonte padrão do usuário */',
+  }),
+  'web-visual-presentation-aaa': (issue) => ({
+    before: fallbackSnippet(issue, 'p { text-align: justify; line-height: 1.2; max-width: none; }'),
+    after: 'p { text-align: left; line-height: 1.6; max-width: 72ch; }',
+  }),
+  'chart-canvas-missing-alternative': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<canvas id="grafico-receita" width="400" height="220"></canvas>',
+    ),
+    after:
+      '<canvas id="grafico-receita" role="img" aria-label="Receita mensal 2026" aria-describedby="tabela-receita"></canvas>\n<table id="tabela-receita"><caption>Receita mensal 2026</caption>...</table>',
+  }),
+  'chart-svg-missing-accessible-summary': (issue) => ({
+    before: fallbackSnippet(issue, '<svg class="chart"><path d="..." />...</svg>'),
+    after:
+      '<svg class="chart" role="img" aria-labelledby="t1 d1"><title id="t1">Atendimentos por mês</title><desc id="d1">Alta de 22% entre janeiro e junho.</desc>...</svg>',
+  }),
+  'interactive-map-accessibility-barrier': (issue) => ({
+    before: fallbackSnippet(issue, '<div class="leaflet-container"></div>'),
+    after:
+      '<div class="leaflet-container" role="region" aria-label="Mapa das unidades" aria-describedby="lista-unidades"></div>\n<ul id="lista-unidades"><li>Unidade Centro — Rua A, 100</li></ul>',
+  }),
+  'portal-accessibility-statement-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<footer><a href="/privacidade">Privacidade</a></footer>'),
+    after:
+      '<footer><a href="/privacidade">Privacidade</a> <a href="/acessibilidade">Acessibilidade (eMAG / Declaração)</a></footer>',
+  }),
+  'third-party-overlay-conflict': (issue) => ({
+    before: fallbackSnippet(issue, '<div vw><button tabindex="5"></button></div>'),
+    after:
+      '<div vw><button type="button" tabindex="0" aria-label="Ativar tradução em Libras"></button></div>',
+  }),
+  'video-sign-language-missing-aaa': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<video controls src="institucional.mp4"><track kind="captions" src="leg.vtt" srclang="pt-BR" label="Português"></video>',
+    ),
+    after:
+      '<video controls src="institucional-libras.mp4"><track kind="captions" src="leg.vtt" srclang="pt-BR" label="Português"></video>\n<a href="/video-libras">Versão com intérprete de Libras</a>',
+  }),
+  'inline-foreign-language-unmarked': (issue) => ({
+    before: fallbackSnippet(issue, '<p>Leia nossos Terms and Privacy Policy antes de enviar.</p>'),
+    after: '<p>Leia nossos <span lang="en">Terms and Privacy Policy</span> antes de enviar.</p>',
+  }),
+  'caption-file-invalid-or-empty': (issue) => ({
+    before: fallbackSnippet(issue, '00:00:05.000 --> 00:00:02.000\nTexto'),
+    after: 'WEBVTT\n\n00:00:01.000 --> 00:00:04.500\nTexto da legenda sincronizado.',
+  }),
+  'caption-reading-speed-excessive': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '00:00:01.000 --> 00:00:02.000\nTexto muito longo para ser lido em apenas um segundo completo.',
+    ),
+    after:
+      '00:00:01.000 --> 00:00:04.500\nTexto dividido em tempo confortável (até 18 caracteres/s).',
+  }),
+  'caption-cue-too-many-lines': (issue) => ({
+    before: fallbackSnippet(issue, 'Linha 1 muito longa\nLinha 2\nLinha 3 extra'),
+    after: 'Primeira linha curta (até 42 car.)\nSegunda linha equilibrada.',
+  }),
+  'caption-missing-non-speech-or-speaker': (issue) => ({
+    before: fallbackSnippet(issue, '00:00:01.000 --> 00:00:03.000\nBom dia a todos.'),
+    after: '00:00:01.000 --> 00:00:04.000\n[música de abertura]\nAPRESENTADORA: Bom dia a todos.',
+  }),
+  'apg-composite-arrow-nav-broken': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div role="tablist"><button role="tab">A</button><button role="tab">B</button></div>',
+    ),
+    after:
+      'tablist.addEventListener("keydown", (e) => { /* ArrowRight/ArrowLeft/Home/End movem tabindex="0" e focus() */ });',
+  }),
+  'apg-combobox-keyboard-broken': (issue) => ({
+    before: fallbackSnippet(issue, '<input role="combobox" aria-expanded="false">'),
+    after:
+      'combobox.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") openListbox(); if (e.key === "Escape") closeListbox(); });',
+  }),
+  'apg-slider-keyboard-broken': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div role="slider" tabindex="0" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>',
+    ),
+    after:
+      'slider.addEventListener("keydown", (e) => { /* ArrowRight/ArrowUp incrementam aria-valuenow; ArrowLeft/ArrowDown decrementam */ });',
+  }),
+  'spa-route-title-not-updated': (issue) => ({
+    before: fallbackSnippet(issue, 'history.pushState({}, "", "/servicos");'),
+    after: 'history.pushState({}, "", "/servicos");\ndocument.title = "Serviços — Portal Público";',
+  }),
+  'spa-route-focus-not-managed': (issue) => ({
+    before: fallbackSnippet(issue, '<main><h1>Nova Tela</h1></main>'),
+    after:
+      '<main id="conteudo" tabindex="-1"><h1>Nova Tela</h1></main>\n<script>document.getElementById("conteudo").focus();</script>',
+  }),
+  'live-region-injected-with-content': (issue) => ({
+    before: fallbackSnippet(issue, 'container.innerHTML = \'<div role="status">Salvo!</div>\';'),
+    after:
+      '<div id="live-status" role="status" aria-live="polite"></div>\n<script>document.getElementById("live-status").textContent = "Salvo!";</script>',
+  }),
+  'live-region-assertive-overuse': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="alert" aria-live="assertive">Carregando...</div>'),
+    after: '<div role="status" aria-live="polite">Carregando resultados...</div>',
+  }),
+  'design-token-contrast-failure': (issue) => ({
+    before: fallbackSnippet(issue, '--text-muted: #94a3b8; /* sobre --bg-page: #ffffff */'),
+    after: `--text-muted: ${issue.suggestedColorHex || '#475569'}; /* >= 4.5:1 sobre --bg-page: #ffffff */`,
   }),
 };
 

@@ -6,6 +6,7 @@ import { runDynamicStateAudit } from '../src/analyzers/dynamic-state-auditor';
 import { auditHtmlEmail } from '../src/analyzers/email-accessibility-analyzer';
 import { auditOfficeDocumentBuffer } from '../src/analyzers/office-document-analyzer';
 import {
+  autoFixMarkupSource,
   lintMultipleSources,
   serializeSourceLintToSarif,
 } from '../src/analyzers/source-a11y-linter';
@@ -44,6 +45,7 @@ export interface ParsedLintCommand {
   targets: string[];
   maxErrors: number;
   ignoredRuleIds: string[];
+  fix?: boolean;
   outJson?: string;
   outSarif?: string;
 }
@@ -233,6 +235,7 @@ export function parseLintArgs(rest: string[]): ParsedLintCommand {
   const targets: string[] = [];
   let maxErrors = 0;
   let ignoredRuleIds: string[] = [];
+  let fix = false;
   let outJson: string | undefined;
   let outSarif: string | undefined;
 
@@ -240,6 +243,10 @@ export function parseLintArgs(rest: string[]): ParsedLintCommand {
     const arg = rest[i];
     if (!arg.startsWith('--')) {
       targets.push(arg);
+      continue;
+    }
+    if (arg === '--fix') {
+      fix = true;
       continue;
     }
     if (arg === '--max-errors') {
@@ -276,6 +283,7 @@ export function parseLintArgs(rest: string[]): ParsedLintCommand {
     targets,
     maxErrors,
     ignoredRuleIds,
+    ...(fix ? { fix } : {}),
     ...(outJson ? { outJson } : {}),
     ...(outSarif ? { outSarif } : {}),
   };
@@ -438,12 +446,25 @@ export async function runLintSubcommand(cmd: ParsedLintCommand): Promise<number>
   for (const target of cmd.targets) {
     await collectLintFiles(target, filePaths);
   }
-  const files = await Promise.all(
+  let files = await Promise.all(
     filePaths.map(async (p) => ({
       path: p,
       content: await readFile(resolve(p), 'utf8'),
     })),
   );
+  let appliedFixCount = 0;
+  if (cmd.fix) {
+    const updatedFiles: Array<{ path: string; content: string }> = [];
+    for (const f of files) {
+      const res = autoFixMarkupSource(f.content, f.path);
+      if (res.changed) {
+        await writeFile(resolve(f.path), res.fixedCode, 'utf8');
+        appliedFixCount += res.appliedFixes.length;
+      }
+      updatedFiles.push({ path: f.path, content: res.fixedCode });
+    }
+    files = updatedFiles;
+  }
   const report = lintMultipleSources(files, cmd.ignoredRuleIds);
 
   if (cmd.outJson) {
@@ -454,7 +475,7 @@ export async function runLintSubcommand(cmd: ParsedLintCommand): Promise<number>
   }
 
   console.log(
-    `Source Lint: ${report.filesScanned} arquivo(s) | Erros=${report.errorCount} | Avisos=${report.warningCount}`,
+    `Source Lint: ${report.filesScanned} arquivo(s)${cmd.fix ? ` | Auto-fixes=${appliedFixCount}` : ''} | Erros=${report.errorCount} | Avisos=${report.warningCount}`,
   );
   return report.errorCount > cmd.maxErrors ? 1 : 0;
 }

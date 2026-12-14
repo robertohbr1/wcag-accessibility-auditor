@@ -9,7 +9,7 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v5.0</h1>
+        <h1>WCAG Accessibility Auditor v6.0</h1>
         <p class="subtitle">EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1</p>
       </div>
       <div id="hdr-controls-region" class="controls">
@@ -65,6 +65,15 @@
           data-hint="Injeta o painel flutuante na página com simuladores visuais, ordem Tab, inspetor ao vivo e checklist manual."
         >
           Abrir Overlay na Aba
+        </button>
+        <button
+          id="btn-states-apg"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Testar Estados + Teclado APG"
+          data-hint="Executa auditoria interativa em modais, abas, acordeões, formulários e widgets WAI-ARIA APG (setas/combobox/slider)."
+        >
+          Estados + APG
         </button>
       </div>
     </header>
@@ -181,6 +190,16 @@
           data-hint="Rascunho de Voluntary Product Accessibility Template mapeado à EN 301 549 e WCAG 2.2 para licitações e auditorias."
         >
           VPAT
+        </button>
+        <button
+          id="exp-earl"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar W3C EARL 1.0 (JSON-LD)"
+          data-hint="Exporta asserções semânticas padronizadas no formato W3C EARL 1.0 para auditorias formais."
+        >
+          EARL
         </button>
       </div>
     </section>

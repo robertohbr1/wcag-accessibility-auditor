@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade Corporativa v5.0 — EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
+  <title>Validador de Acessibilidade Corporativa v6.0 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -74,7 +74,7 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade Web v5.0 — EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA</h1>
+      <h1>Validador de Acessibilidade Web v6.0 — Portais Públicos &amp; Intranets (EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA)</h1>
       <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong> com <strong>mapeamento explícito por deficiência (EN 301 549 Cláusula 4.2)</strong>, <strong>tecnologias assistivas afetadas e "Como isso afeta"</strong>, <strong>simuladores de Controle por Voz, Cortina de Tela, Tremor Motor, Visão em Túnel e Dislexia</strong>, além de <strong>eMAG 3.1 / RGAA 4.1</strong>, <strong>PDF/UA, Office e E-mail HTML</strong>, <strong>VPAT 2.5 (Cláusula 4)</strong> e <strong>Extensão Chrome DevTools</strong>.</p>
     </div>
   </header>

@@ -15,6 +15,7 @@ import {
   DynamicStateTriggerKind,
   WcagLevel,
 } from '../types/audit';
+import { runAriaApgKeyboardAudit } from './aria-apg-keyboard-auditor';
 import { runCoreAccessibilityAudit } from './core-audit-runner';
 import { enrichIssueWithRemediation } from './remediation-guide';
 
@@ -509,6 +510,9 @@ export function runDynamicStateAudit(
     });
   }
 
+  const apgKeyboard = runAriaApgKeyboardAudit(doc, win, maxStates);
+  behavioralIssues.push(...apgKeyboard.issues);
+
   if (previousActive && typeof previousActive.focus === 'function') {
     try {
       previousActive.focus({ preventScroll: true });
@@ -519,18 +523,23 @@ export function runDynamicStateAudit(
 
   const totalFindings = discoveredIssues.length + behavioralIssues.length;
   const passed = totalFindings === 0;
+  const apgNote =
+    apgKeyboard.testedWidgetsCount > 0
+      ? ` (+ ${apgKeyboard.testedWidgetsCount} widget(s) APG)`
+      : '';
   const summaryMessage =
-    transitions.length === 0
-      ? 'Nenhum gatilho interativo (modal, aba, acordeão ou formulário) encontrado para teste dinâmico.'
+    transitions.length === 0 && apgKeyboard.testedWidgetsCount === 0
+      ? 'Nenhum gatilho interativo (modal, aba, acordeão, widget APG ou formulário) encontrado para teste dinâmico.'
       : passed
-        ? `Estados dinâmicos aprovados em ${transitions.length} interação(ões): nenhum problema oculto ou falha comportamental detectada.`
-        : `Auditoria dinâmica em ${transitions.length} estado(s) revelou ${discoveredIssues.length} problema(s) em conteúdo oculto e ${behavioralIssues.length} falha(s) de interação.`;
+        ? `Estados dinâmicos aprovados em ${transitions.length} interação(ões)${apgNote}: nenhum problema oculto ou falha comportamental detectada.`
+        : `Auditoria dinâmica em ${transitions.length} estado(s)${apgNote} revelou ${discoveredIssues.length} problema(s) em conteúdo oculto e ${behavioralIssues.length} falha(s) de interação.`;
 
   return {
     testedStatesCount: transitions.length,
     transitions,
     discoveredIssues,
     behavioralIssues,
+    apgKeyboard,
     passed,
     summaryMessage,
   };

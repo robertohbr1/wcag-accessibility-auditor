@@ -4757,5 +4757,767 @@
       "keyboard-only"
     ],
     "howItAffects": "Testes de memória, quebra-cabeças ou reconhecimento de objetos sem passkey/link mágico bloqueiam pessoas com deficiência cognitiva ou de memória."
+  },
+  {
+    "ruleId": "css-visual-order-mismatch",
+    "wcagCriterion": "1.3.2 Sequência Significativa",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Ordem visual CSS (flex-direction: *-reverse ou order) diverge da ordem do DOM",
+    "recommendation": "Organize os elementos diretamente na ordem lógica do HTML em vez de reordenar visualmente via CSS.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/meaningful-sequence.html",
+    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
+    "en301549Clause": "EN 301 549 9.1.3.2 Meaningful sequence",
+    "rgaaCriterion": "RGAA 10.3 Ordre de lecture cohérent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only",
+      "screen-magnifier"
+    ],
+    "howItAffects": "A ordem visual exibida na tela contradiz a ordem de leitura e Tab no DOM, desorientando quem navega por leitor de tela, teclado ou lupa."
+  },
+  {
+    "ruleId": "css-generated-informative-content",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Conteúdo informativo inserido via CSS content em ::before/::after",
+    "recommendation": "Mova textos ou avisos importantes para o HTML real ou forneça alternativa textual CSS.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "reading-assistant"
+    ],
+    "howItAffects": "Textos ou avisos inseridos apenas por ::before/::after em CSS podem não ser lidos nem traduzidos por tecnologias assistivas."
+  },
+  {
+    "ruleId": "font-size-fixed-px-root",
+    "wcagCriterion": "1.4.4 Redimensionar Texto",
+    "wcagLevel": "AA",
+    "category": "contrast",
+    "severity": "warning",
+    "title": "Fonte raiz (html/:root) fixada em px ignora preferência do navegador",
+    "recommendation": "Use unidade relativa (font-size: 100% ou rem) na raiz do documento.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Fixar font-size em px na raiz impede que a preferência de tamanho de fonte do navegador amplie o texto para quem tem baixa visão."
+  },
+  {
+    "ruleId": "web-visual-presentation-aaa",
+    "wcagCriterion": "1.4.8 Apresentação Visual",
+    "wcagLevel": "AAA",
+    "category": "contrast",
+    "severity": "warning",
+    "title": "Apresentação visual web com texto justificado, entrelinha < 1.5 ou linha > 80 car. (AAA)",
+    "recommendation": "Alinhe o texto à esquerda, use line-height >= 1.5 e limite com max-width: 75ch.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html",
+    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
+    "en301549Clause": "EN 301 549 9.1.4.8 Visual presentation (AAA)",
+    "rgaaCriterion": "RGAA 10.10 Présentation visuelle (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Texto justificado, linhas muito longas ou entrelinha apertada criam \"rios em branco\" e dificultam acompanhar a leitura linha a linha."
+  },
+  {
+    "ruleId": "chart-canvas-missing-alternative",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Gráfico <canvas> sem alternativa textual, resumo ou tabela de dados",
+    "recommendation": "Adicione role=\"img\" com aria-label e vincule tabela ou resumo textual via aria-describedby.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "reading-assistant"
+    ],
+    "howItAffects": "Gráficos em <canvas> sem descrição ou tabela equivalente ficam totalmente mudos no leitor de tela, impedindo o acesso aos dados."
+  },
+  {
+    "ruleId": "chart-svg-missing-accessible-summary",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Gráfico SVG complexo sem <title>/<desc> ou tabela de dados associada",
+    "recommendation": "Adicione <title>/<desc> resumindo os dados ou inclua tabela HTML equivalente.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Gráficos SVG complexos sem <title>/<desc> ou tabela próxima obrigam o leitor de tela a ler dezenas de formas isoladas sem contexto."
+  },
+  {
+    "ruleId": "interactive-map-accessibility-barrier",
+    "wcagCriterion": "2.1.1 Teclado",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Mapa interativo sem rótulo acessível ou alternativa textual de endereços",
+    "recommendation": "Identifique o mapa com aria-label/title e disponibilize lista ou tabela de endereços acessível.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control"
+    ],
+    "howItAffects": "Mapas interativos sem lista textual ou alternativa de teclado impedem consultar endereços e pontos sem arrastar com mouse."
+  },
+  {
+    "ruleId": "portal-accessibility-statement-missing",
+    "wcagCriterion": "3.2.6 Ajuda Consistente",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Portal ou intranet sem link visível para Declaração ou Canal de Acessibilidade",
+    "recommendation": "Adicione link consistente no rodapé ou menu para a Declaração de Acessibilidade (eMAG/LBI).",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html",
+    "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
+    "en301549Clause": "EN 301 549 9.3.2.6 Consistent help (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 12.11 Aide cohérente (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem link visível de Acessibilidade, pessoas usuárias de tecnologias assistivas não encontram atalhos, recursos nem canal para relatar barreiras."
+  },
+  {
+    "ruleId": "third-party-overlay-conflict",
+    "wcagCriterion": "2.1.2 / 4.1.2 Conflito de Widget/Overlay",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Script de overlay automático ou widget assistivo com conflito de foco/ARIA",
+    "recommendation": "Corrija a acessibilidade no código-fonte e garanta controles nativos sem tabindex positivo no widget.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html",
+    "emagRecommendation": "2.2 Garantir que os objetos programados sejam acessíveis",
+    "en301549Clause": "EN 301 549 9.2.1.2 No keyboard trap",
+    "rgaaCriterion": "RGAA 7.3 Absence de piège au clavier",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "privacy-assistive",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.11"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only",
+      "braille-display"
+    ],
+    "howItAffects": "Widgets de overlay mal configurados ou scripts automáticos podem sequestrar atalhos, duplicar foco e conflitar com NVDA/JAWS/VoiceOver."
+  },
+  {
+    "ruleId": "video-sign-language-missing-aaa",
+    "wcagCriterion": "1.2.6 Língua de Sinais (Pré-gravado)",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Vídeo sem janela ou alternativa em Libras / Língua de Sinais (AAA)",
+    "recommendation": "Disponibilize janela de intérprete de Libras ou link para versão sinalizada.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/sign-language-prerecorded.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.6 Sign language (prerecorded - AAA)",
+    "rgaaCriterion": "RGAA 4.5+ Langue des signes (AAA)",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Pessoas surdas usuárias de Libras como primeira língua dependem de janela de intérprete para compreensão plena de vídeos institucionais."
+  },
+  {
+    "ruleId": "inline-foreign-language-unmarked",
+    "wcagCriterion": "3.1.2 Idioma de Partes",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Trecho em idioma estrangeiro sem atributo lang específico",
+    "recommendation": "Marque frases em outro idioma com <span lang=\"en\">...</span> (ou código BCP-47).",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html",
+    "emagRecommendation": "3.2 Informar mudança de idioma no conteúdo",
+    "en301549Clause": "EN 301 549 9.3.1.2 Language of parts",
+    "rgaaCriterion": "RGAA 8.7 Changement de langue signalé",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Trechos em outro idioma sem lang específico são lidos pelo sintetizador de voz com pronúncia do idioma principal, tornando a fala confusa."
+  },
+  {
+    "ruleId": "caption-file-invalid-or-empty",
+    "wcagCriterion": "1.2.2 Legendas (Pré-gravado)",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Arquivo de legenda (.vtt/.srt) vazio, sem blocos válidos ou com tempo invertido",
+    "recommendation": "Garanta cabeçalho WEBVTT e intervalos crescentes válidos em cada bloco.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.5"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Legendas vazias ou com timestamps quebrados deixam pessoas surdas ou com perda auditiva sem qualquer acesso ao áudio do vídeo."
+  },
+  {
+    "ruleId": "caption-reading-speed-excessive",
+    "wcagCriterion": "1.2.2 Legendas (Pré-gravado)",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Velocidade de leitura na legenda excede 21 caracteres/segundo",
+    "recommendation": "Divida o texto em mais blocos ou estenda a duração para até 17–20 car/s.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript",
+      "reading-assistant"
+    ],
+    "howItAffects": "Legendas acima de 21 caracteres por segundo somem rápido demais antes que o espectador consiga ler o conteúdo."
+  },
+  {
+    "ruleId": "caption-cue-too-many-lines",
+    "wcagCriterion": "1.2.2 Legendas (Pré-gravado)",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Bloco de legenda excede 2 linhas ou 42 caracteres por linha",
+    "recommendation": "Quebre o bloco em no máximo 2 linhas curtas e equilibradas.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Blocos de legenda com 3+ linhas ou linhas longas cobrem parte da cena e cansam a leitura contínua."
+  },
+  {
+    "ruleId": "caption-missing-non-speech-or-speaker",
+    "wcagCriterion": "1.2.2 Legendas (Pré-gravado)",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Legenda longa sem identificação de falantes ou sons não verbais",
+    "recommendation": "Inclua nomes de falantes e descrições sonoras relevantes entre colchetes.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-prerecorded.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.2 Captions (prerecorded)",
+    "rgaaCriterion": "RGAA 4.3 Sous-titres synchronisés",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.5"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Sem identificar quem fala ou sons relevantes ([aplausos], [alerta]), pessoas surdas perdem o contexto da cena e trocas de interlocutor."
+  },
+  {
+    "ruleId": "apg-composite-arrow-nav-broken",
+    "wcagCriterion": "2.1.1 Teclado",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "error",
+    "title": "Widget composto WAI-ARIA (tabs/menu/listbox/tree) ignora setas do teclado",
+    "recommendation": "Implemente navegação por setas e Home/End conforme o guia WAI-ARIA APG.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control"
+    ],
+    "howItAffects": "Menus, abas, listas ou árvores que ignoram setas do teclado impedem escolher opções sem usar o mouse."
+  },
+  {
+    "ruleId": "apg-combobox-keyboard-broken",
+    "wcagCriterion": "2.1.1 / 4.1.2 Combobox",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "error",
+    "title": "Combobox [role=\"combobox\"] não abre opções com ArrowDown pelo teclado",
+    "recommendation": "Suporte ArrowDown para abrir opções, setas para navegar e Escape para fechar.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Comboboxes que não abrem com ArrowDown nem fecham com Escape bloqueiam a seleção de opções via teclado e leitor de tela."
+  },
+  {
+    "ruleId": "apg-slider-keyboard-broken",
+    "wcagCriterion": "2.1.1 / 4.1.2 Slider",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "error",
+    "title": "Slider [role=\"slider\"] não ajusta aria-valuenow com setas do teclado",
+    "recommendation": "Atualize aria-valuenow ao pressionar ArrowRight/Up e ArrowLeft/Down.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control"
+    ],
+    "howItAffects": "Controles deslizantes que não alteram aria-valuenow pelas setas impedem ajustar valores sem arrastar com mouse."
+  },
+  {
+    "ruleId": "spa-route-title-not-updated",
+    "wcagCriterion": "2.4.2 Página com Título",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Transição de rota SPA não atualizou o <title> da página",
+    "recommendation": "Atualize document.title a cada mudança de tela na SPA.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html",
+    "emagRecommendation": "3.3 Oferecer um título descritivo e informativo à página",
+    "en301549Clause": "EN 301 549 9.2.4.2 Page titled",
+    "rgaaCriterion": "RGAA 8.5 Titre de page pertinent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Em SPAs que não atualizam o <title>, o leitor de tela e o histórico do navegador mantêm o nome da tela anterior."
+  },
+  {
+    "ruleId": "spa-route-focus-not-managed",
+    "wcagCriterion": "2.4.3 Ordem do Foco",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "error",
+    "title": "Transição de rota SPA perdeu o foco no <body> sem anúncio em live region",
+    "recommendation": "Mova o foco para o novo <h1>/<main tabindex=\"-1\"> ou anuncie a rota.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
+    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
+    "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Ao trocar de rota na SPA, o foco volta ao <body> em silêncio, obrigando o usuário a tabular tudo do início sem saber se a página mudou."
+  },
+  {
+    "ruleId": "live-region-injected-with-content",
+    "wcagCriterion": "4.1.3 Mensagens de Status",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Região aria-live inserida no DOM já preenchida com texto",
+    "recommendation": "Mantenha o container aria-live montado previamente e preencha o texto depois.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.4.1.3 Status messages",
+    "rgaaCriterion": "RGAA 7.5 Messages de statut restitués",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Regiões aria-live inseridas já preenchidas frequentemente não disparam anúncio inicial em leitores de tela como NVDA e JAWS."
+  },
+  {
+    "ruleId": "live-region-assertive-overuse",
+    "wcagCriterion": "4.1.3 Mensagens de Status",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Excesso de anúncios aria-live=\"assertive\" / role=\"alert\" em sequência",
+    "recommendation": "Prefira aria-live=\"polite\" / role=\"status\" para notificações não críticas.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.4.1.3 Status messages",
+    "rgaaCriterion": "RGAA 7.5 Messages de statut restitués",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Disparos assertivos repetidos cortam a leitura atual do usuário e causam sobrecarga auditiva e cognitiva."
+  },
+  {
+    "ruleId": "design-token-contrast-failure",
+    "wcagCriterion": "1.4.3 Contraste (Mínimo)",
+    "wcagLevel": "AA",
+    "category": "contrast",
+    "severity": "error",
+    "title": "Par de tokens do Design System abaixo do contraste mínimo 4.5:1",
+    "recommendation": "Ajuste o token de texto/primeiro plano para atingir pelo menos 4.5:1.",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Pares de tokens do Design System abaixo de 4.5:1 propagam texto ilegível em escala por todo o portal ou intranet."
   }
 ]

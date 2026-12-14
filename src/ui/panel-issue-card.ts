@@ -7,6 +7,7 @@ import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { groupIssuesByRule } from '../exporters/report-comparison';
 import {
   serializeReportToCsv,
+  serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
@@ -381,7 +382,7 @@ export function renderGroupedIssuesList(
   }
 }
 
-export type ReportExportFormat = 'html' | 'csv' | 'json' | 'sarif' | 'vpat';
+export type ReportExportFormat = 'html' | 'csv' | 'json' | 'sarif' | 'vpat' | 'earl';
 
 const EXPORT_MIME_TYPES: Record<ReportExportFormat, string> = {
   html: 'text/html;charset=utf-8',
@@ -389,6 +390,7 @@ const EXPORT_MIME_TYPES: Record<ReportExportFormat, string> = {
   json: 'application/json;charset=utf-8',
   sarif: 'application/sarif+json;charset=utf-8',
   vpat: 'text/markdown;charset=utf-8',
+  earl: 'application/ld+json;charset=utf-8',
 };
 
 /**
@@ -401,7 +403,7 @@ export function exportPanelReportArtifact(
   exportOptions?: ReportExportOptions,
 ): void {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  const ext = format === 'vpat' ? 'vpat.md' : format;
+  const ext = format === 'vpat' ? 'vpat.md' : format === 'earl' ? 'earl.jsonld' : format;
   const filename = `acessibilidade-wcag-${stamp}.${ext}`;
   const content =
     format === 'html'
@@ -412,7 +414,9 @@ export function exportPanelReportArtifact(
           ? serializeReportToSarif(report)
           : format === 'vpat'
             ? serializeReportToVpatMarkdown(report, undefined, exportOptions)
-            : serializeReportToJson(report);
+            : format === 'earl'
+              ? serializeReportToEarlJsonLd(report, exportOptions)
+              : serializeReportToJson(report);
   triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
 }
 
@@ -434,7 +438,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v5.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v6.0'),
   );
   titleGroup.appendChild(
     createUiElement(

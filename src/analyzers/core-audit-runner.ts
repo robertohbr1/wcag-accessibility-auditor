@@ -13,10 +13,13 @@ import { calculateAccessibilityScore } from './audit-score';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
+import { analyzeCssLayoutOrderRules } from './css-layout-order-rules';
+import { analyzeDatavizAndPortalRules } from './dataviz-and-portal-rules';
 import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { analyzeDocumentAndMediaRules } from './document-media-rules';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
+import { analyzeLanguageOfPartsRules } from './language-of-parts-rule';
 import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
 import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
@@ -166,6 +169,25 @@ export function runCoreAccessibilityAudit(
     auditableElements,
     sharedCounter,
   );
+  const cssLayoutOrderIssues = analyzeCssLayoutOrderRules(
+    doc,
+    win,
+    auditableElements,
+    sharedCounter,
+  );
+  const datavizPortalIssues = analyzeDatavizAndPortalRules(
+    doc,
+    win,
+    auditableElements,
+    sharedCounter,
+    options,
+  );
+  const languageOfPartsIssues = analyzeLanguageOfPartsRules(
+    doc,
+    win,
+    auditableElements,
+    sharedCounter,
+  );
   const aaaIssues = analyzeWcagAaaRules(
     doc,
     win,
@@ -190,6 +212,9 @@ export function runCoreAccessibilityAudit(
     ...documentMediaIssues,
     ...safetyPreferenceIssues,
     ...timingSessionIssues,
+    ...cssLayoutOrderIssues,
+    ...datavizPortalIssues,
+    ...languageOfPartsIssues,
     ...aaaIssues,
     ...(extras?.extraIssues || []),
   ])

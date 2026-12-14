@@ -2,6 +2,24 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [6.0.0] - 2026-12-14
+
+### Adicionado
+
+- **Foco em Portais Públicos e Intranets (`171` regras totais catalogadas — `+23` regras v6.0)** com 100% de mapeamento explícito EN 301 549 4.2 (`src/analyzers/disability-impact-rules-v6.ts`), guias Antes/Depois e eMAG 3.1:
+  - **CSS Layout, Conteúdo Gerado e Tipografia** (`src/analyzers/css-layout-order-rules.ts`): `css-visual-order-mismatch` (`1.3.2`), `css-generated-informative-content` (`1.3.1`), `font-size-fixed-px-root` (`1.4.4`) e `web-visual-presentation-aaa` (`1.4.8` AAA opt-in).
+  - **Visualização de Dados, Mapas, Portal e Overlays** (`src/analyzers/dataviz-and-portal-rules.ts`): `chart-canvas-missing-alternative` (`1.1.1`), `chart-svg-missing-accessible-summary` (`1.1.1`), `interactive-map-accessibility-barrier` (`2.1.1`), `portal-accessibility-statement-missing` (`3.2.6`), `third-party-overlay-conflict` (`2.1.2 / 4.1.2`) e `video-sign-language-missing-aaa` (`1.2.6` AAA opt-in).
+  - **Idioma de Partes** (`src/analyzers/language-of-parts-rule.ts`): `inline-foreign-language-unmarked` (`3.1.2`).
+  - **Validador de Legendas `.vtt` / `.srt`** (`src/analyzers/caption-track-validator.ts`, `audit:captions`): `caption-file-invalid-or-empty`, `caption-reading-speed-excessive`, `caption-cue-too-many-lines` e `caption-missing-non-speech-or-speaker`.
+  - **Auditoria Comportamental WAI-ARIA APG** (`src/analyzers/aria-apg-keyboard-auditor.ts`, integrada a `runDynamicStateAudit` e botão `Estados + APG` no DevTools): `apg-composite-arrow-nav-broken`, `apg-combobox-keyboard-broken` e `apg-slider-keyboard-broken`.
+  - **Monitor de Rotas SPA e Monitor `aria-live`** (`src/analyzers/spa-route-auditor.ts`, `src/ui/live-region-inspector.ts`): `spa-route-title-not-updated` (`2.4.2`), `spa-route-focus-not-managed` (`2.4.3`), `live-region-injected-with-content` e `live-region-assertive-overuse` (`4.1.3`), com botão **Monitor Live** no painel.
+  - **Auditor de Design Tokens CSS/W3C JSON** (`src/analyzers/design-token-auditor.ts`, `audit:tokens`): `design-token-contrast-failure` (`1.4.3` + APCA).
+- **Auto-Fix, CDP AXTree, Crawler/Browser Autenticados, Jornadas Multi-Etapa, EARL 1.0 e Matchers**:
+  - `autoFixMarkupSource` e `--fix` em `audit:lint` (`src/analyzers/source-a11y-linter.ts`).
+  - `crossCheckWithAxTree` (`src/analyzers/axtree-bridge.ts`) e `--axtree` via CDP `Accessibility.getFullAXTree` em `audit:browser`.
+  - Autenticação em portais internos (`--cookie`, `--header` em `audit:crawl`; `--storage-state`, `--header` em `audit:browser`) e runner declarativo `audit:journey` (`scripts/browser-journey-runner.ts`).
+  - Exportação **W3C EARL 1.0 (JSON-LD)** (`src/exporters/earl-exporter.ts`, `--out-earl`, painel e DevTools) e matchers **`toBeAccessible` / `assertAccessibleDom`** (`src/analyzers/test-matchers.ts`) para Vitest/Jest.
+
 ## [5.0.0] - 2026-12-12
 
 ### Adicionado

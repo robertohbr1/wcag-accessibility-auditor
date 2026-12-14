@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { crossCheckWithAxeResults } from '../src/analyzers/axe-bridge';
+import { crossCheckWithAxTree } from '../src/analyzers/axtree-bridge';
 import { AuditGateOptions, AuditGateResult, evaluateAuditGate } from '../src/analyzers/ci-gate';
 import { VISUAL_REGRESSION_STATES } from '../src/analyzers/visual-regression';
 import {
@@ -11,6 +12,8 @@ import {
   AuditRunOptions,
   AxeCrossCheckSummary,
   AxeRunResultsLike,
+  AxTreeCrossCheckReport,
+  AxTreeNodeLike,
   BrowserEmulatedPreferences,
   BrowserMatrixEntry,
   BrowserMatrixPreset,
@@ -21,6 +24,11 @@ import {
 
 export type BrowserEngineName = 'playwright' | 'puppeteer';
 
+export interface BrowserContextOptions {
+  storageStatePath?: string;
+  extraHttpHeaders?: Record<string, string>;
+}
+
 export interface RealBrowserPageHandle {
   goto: (url: string) => Promise<void>;
   setViewportSize: (width: number, height: number) => Promise<void>;
@@ -29,13 +37,20 @@ export interface RealBrowserPageHandle {
   addStyleTag: (cssContent: string) => Promise<void>;
   evaluate: <T>(fn: string | ((...args: never[]) => T | Promise<T>)) => Promise<T>;
   pressKey: (key: string) => Promise<void>;
+  fill?: (selector: string, value: string) => Promise<void>;
+  click?: (selector: string) => Promise<void>;
+  waitForSelector?: (selector: string, timeoutMs?: number) => Promise<void>;
+  captureAxTree?: () => Promise<AxTreeNodeLike[]>;
   screenshot: () => Promise<Uint8Array>;
   close: () => Promise<void>;
 }
 
 export interface RealBrowserAdapter {
   engine: BrowserEngineName;
-  openPage: (viewport: { width: number; height: number }) => Promise<RealBrowserPageHandle>;
+  openPage: (
+    viewport: { width: number; height: number },
+    contextOptions?: BrowserContextOptions,
+  ) => Promise<RealBrowserPageHandle>;
 }
 
 export interface RealBrowserAuditOptions {
@@ -47,6 +62,9 @@ export interface RealBrowserAuditOptions {
   gateOptions?: AuditGateOptions;
   runAxe?: boolean;
   runDynamicStates?: boolean;
+  captureAxTree?: boolean;
+  storageStatePath?: string;
+  extraHttpHeaders?: Record<string, string>;
   axeScriptContent?: string;
   captureStatesDir?: string;
 }
@@ -57,6 +75,7 @@ export interface RealBrowserAuditResult {
   report: AuditReport;
   gate: AuditGateResult;
   axeCrossCheck?: AxeCrossCheckSummary;
+  axTreeCrossCheck?: AxTreeCrossCheckReport;
   dynamicStates?: DynamicStateAuditReport;
   capturedStatePaths: Partial<Record<VisualRegressionStateName, string>>;
 }
@@ -134,6 +153,9 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
   const chromium = mod.chromium as {
     launch: (opts?: Record<string, unknown>) => Promise<{
       newContext: (opts?: Record<string, unknown>) => Promise<{
+        newCDPSession?: (page: unknown) => Promise<{
+          send: (method: string) => Promise<{ nodes?: AxTreeNodeLike[] }>;
+        }>;
         newPage: () => Promise<{
           goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
           setViewportSize: (size: { width: number; height: number }) => Promise<void>;
@@ -142,6 +164,9 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
           addStyleTag: (opts: { content: string }) => Promise<unknown>;
           evaluate: <T>(fn: unknown) => Promise<T>;
           keyboard: { press: (key: string) => Promise<void> };
+          fill: (selector: string, value: string) => Promise<void>;
+          click: (selector: string) => Promise<void>;
+          waitForSelector: (selector: string, opts?: { timeout?: number }) => Promise<unknown>;
           screenshot: (opts?: Record<string, unknown>) => Promise<Buffer>;
         }>;
         close: () => Promise<void>;
@@ -152,9 +177,16 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
 
   return {
     engine: 'playwright',
-    openPage: async (viewport) => {
+    openPage: async (viewport, contextOptions) => {
       const browser = await chromium.launch({ headless: true });
-      const context = await browser.newContext({ viewport });
+      const ctxArgs: Record<string, unknown> = { viewport };
+      if (contextOptions?.storageStatePath) {
+        ctxArgs.storageState = resolve(contextOptions.storageStatePath);
+      }
+      if (contextOptions?.extraHttpHeaders) {
+        ctxArgs.extraHTTPHeaders = contextOptions.extraHttpHeaders;
+      }
+      const context = await browser.newContext(ctxArgs);
       const page = await context.newPage();
       return {
         goto: async (url) => {
@@ -181,6 +213,23 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
           page.evaluate<T>(fn),
         pressKey: async (key) => {
           await page.keyboard.press(key);
+        },
+        fill: async (selector, value) => {
+          await page.fill(selector, value);
+        },
+        click: async (selector) => {
+          await page.click(selector);
+        },
+        waitForSelector: async (selector, timeoutMs) => {
+          await page.waitForSelector(selector, timeoutMs ? { timeout: timeoutMs } : undefined);
+        },
+        captureAxTree: async () => {
+          if (typeof context.newCDPSession !== 'function') {
+            return [];
+          }
+          const cdp = await context.newCDPSession(page);
+          const resp = await cdp.send('Accessibility.getFullAXTree');
+          return resp.nodes ?? [];
         },
         screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
         close: async () => {
@@ -209,12 +258,19 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
   const launchFn = launcher.launch as (opts?: Record<string, unknown>) => Promise<{
     newPage: () => Promise<{
       setViewport: (vp: { width: number; height: number }) => Promise<void>;
+      setExtraHTTPHeaders?: (headers: Record<string, string>) => Promise<void>;
       emulateMediaFeatures: (features: Array<{ name: string; value: string }>) => Promise<void>;
       goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
       addScriptTag: (opts: { content: string }) => Promise<unknown>;
       addStyleTag: (opts: { content: string }) => Promise<unknown>;
       evaluate: <T>(fn: unknown) => Promise<T>;
       keyboard: { press: (key: string) => Promise<void> };
+      type: (selector: string, text: string) => Promise<void>;
+      click: (selector: string) => Promise<void>;
+      waitForSelector: (selector: string, opts?: { timeout?: number }) => Promise<unknown>;
+      createCDPSession?: () => Promise<{
+        send: (method: string) => Promise<{ nodes?: AxTreeNodeLike[] }>;
+      }>;
       screenshot: (opts?: Record<string, unknown>) => Promise<Uint8Array | Buffer>;
     }>;
     close: () => Promise<void>;
@@ -222,10 +278,13 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
 
   return {
     engine: 'puppeteer',
-    openPage: async (viewport) => {
+    openPage: async (viewport, contextOptions) => {
       const browser = await launchFn({ headless: true });
       const page = await browser.newPage();
       await page.setViewport(viewport);
+      if (contextOptions?.extraHttpHeaders && typeof page.setExtraHTTPHeaders === 'function') {
+        await page.setExtraHTTPHeaders(contextOptions.extraHttpHeaders);
+      }
       return {
         goto: async (url) => {
           await page.goto(url, { waitUntil: 'networkidle0' });
@@ -256,6 +315,23 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
           page.evaluate<T>(fn),
         pressKey: async (key) => {
           await page.keyboard.press(key);
+        },
+        fill: async (selector, value) => {
+          await page.type(selector, value);
+        },
+        click: async (selector) => {
+          await page.click(selector);
+        },
+        waitForSelector: async (selector, timeoutMs) => {
+          await page.waitForSelector(selector, timeoutMs ? { timeout: timeoutMs } : undefined);
+        },
+        captureAxTree: async () => {
+          if (typeof page.createCDPSession !== 'function') {
+            return [];
+          }
+          const cdp = await page.createCDPSession();
+          const resp = await cdp.send('Accessibility.getFullAXTree');
+          return resp.nodes ?? [];
         },
         screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
         close: async () => {
@@ -331,7 +407,14 @@ export async function runRealBrowserAudit(
   const bundleCode = await readFile(bundlePath, 'utf8');
 
   const adapter = options.adapter ?? (await resolveBrowserAdapter(options.engine ?? 'playwright'));
-  const page = await adapter.openPage(viewport);
+  const contextOptions: BrowserContextOptions | undefined =
+    options.storageStatePath || options.extraHttpHeaders
+      ? {
+          ...(options.storageStatePath ? { storageStatePath: options.storageStatePath } : {}),
+          ...(options.extraHttpHeaders ? { extraHttpHeaders: options.extraHttpHeaders } : {}),
+        }
+      : undefined;
+  const page = await adapter.openPage(viewport, contextOptions);
 
   try {
     await page.goto(targetUrl);
@@ -387,6 +470,12 @@ export async function runRealBrowserAudit(
       );
     }
 
+    let axTreeCrossCheck: AxTreeCrossCheckReport | undefined;
+    if (options.captureAxTree && typeof page.captureAxTree === 'function') {
+      const axNodes = await page.captureAxTree();
+      axTreeCrossCheck = crossCheckWithAxTree(report, axNodes);
+    }
+
     const capturedStatePaths = options.captureStatesDir
       ? await captureRegressionStateScreenshots(page, viewport, options.captureStatesDir)
       : {};
@@ -399,6 +488,7 @@ export async function runRealBrowserAudit(
       report,
       gate,
       ...(axeCrossCheck ? { axeCrossCheck } : {}),
+      ...(axTreeCrossCheck ? { axTreeCrossCheck } : {}),
       ...(dynamicStates ? { dynamicStates } : {}),
       capturedStatePaths,
     };

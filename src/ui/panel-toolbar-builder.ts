@@ -41,6 +41,7 @@ export interface ToolbarState {
   voiceControlEnabled?: boolean;
   screenCurtainEnabled?: boolean;
   motorTremorEnabled?: boolean;
+  liveRegionInspectorEnabled?: boolean;
   includeAAA?: boolean;
   exportLocale?: ReportLocale;
   complianceProfile?: ComplianceProfileId;
@@ -55,6 +56,7 @@ export interface ToolbarCallbacks {
   onExportJson: () => void;
   onExportSarif: () => void;
   onExportVpat: () => void;
+  onExportEarl?: () => void;
   onCompareFile: (file: File) => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
   onVisionModeChange: (mode: VisionSimulationMode) => void;
@@ -70,6 +72,7 @@ export interface ToolbarCallbacks {
   onToggleVoiceControl?: () => void;
   onToggleScreenCurtain?: () => void;
   onToggleMotorTremor?: () => void;
+  onToggleLiveRegionInspector?: () => void;
   onToggleIncludeAaa?: () => void;
   onExportLocaleChange?: (locale: ReportLocale) => void;
   onComplianceProfileChange?: (profile: ComplianceProfileId) => void;
@@ -181,6 +184,16 @@ export function buildPanelToolbar(
       focusKey: 'export-vpat',
       handler: callbacks.onExportVpat,
     },
+    ...(callbacks.onExportEarl
+      ? [
+          {
+            label: 'EARL',
+            key: 'toolbar-export-earl' as PanelHintKey,
+            focusKey: 'export-earl',
+            handler: callbacks.onExportEarl,
+          },
+        ]
+      : []),
   ];
   for (const item of exportButtons) {
     const btn = createUiElement(doc, 'button', 'secondary-btn', item.label);
@@ -433,6 +446,18 @@ export function buildPanelToolbar(
         'sim-motor-tremor',
         'sim-motor-tremor',
         callbacks.onToggleMotorTremor,
+      ),
+    );
+  }
+  if (callbacks.onToggleLiveRegionInspector) {
+    row4.appendChild(
+      createToggleActionPill(
+        doc,
+        'Monitor Live',
+        Boolean(state.liveRegionInspectorEnabled),
+        'sim-live-region',
+        'sim-live-region',
+        callbacks.onToggleLiveRegionInspector,
       ),
     );
   }

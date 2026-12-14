@@ -1,5 +1,6 @@
 import { runAccessibilityAuditAsync } from './analyzers/audit-runner';
 import { runDynamicStateAudit } from './analyzers/dynamic-state-auditor';
+import { SpaRouteTransitionMonitor } from './analyzers/spa-route-auditor';
 import {
   AUDITOR_HOST_ID,
   AuditReport,
@@ -10,6 +11,7 @@ import { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 import { ElementPickerController } from './ui/element-picker';
 import { FocusLiveTrackerController } from './ui/focus-live-tracker';
 import { LiveColorPreviewController } from './ui/live-color-preview';
+import { LiveRegionInspectorController } from './ui/live-region-inspector';
 import { MotorTremorSimulatorController } from './ui/motor-cognitive-simulator';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
@@ -85,6 +87,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   const voiceControl = new VoiceControlSimulatorController(doc, win, shadowRoot);
   const screenCurtain = new ScreenCurtainController(doc, win, shadowRoot);
   const motorTremor = new MotorTremorSimulatorController(doc, win, shadowRoot);
+  const liveRegionInspector = new LiveRegionInspectorController(doc, shadowRoot);
 
   let activeScopeRoot: Element | undefined;
   let reducedMotionEnabled = false;
@@ -125,6 +128,16 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       void revalidate();
     }
   });
+  const spaRouteMonitor = new SpaRouteTransitionMonitor(doc, win, (routeResult) => {
+    if (isDisposed) {
+      return;
+    }
+    if (routeResult.issues.length > 0) {
+      const msg = routeResult.issues.map((i) => i.title).join(' · ');
+      panel.announce(`Alerta de rota SPA: ${msg}`);
+    }
+    void revalidate();
+  });
 
   const onScroll = (): void => {
     overlay.syncScrollOffset();
@@ -155,7 +168,9 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     voiceControl.dispose();
     screenCurtain.dispose();
     motorTremor.dispose();
+    liveRegionInspector.dispose();
     spaWatcher.dispose();
+    spaRouteMonitor.dispose();
     win.removeEventListener('scroll', onScroll, true);
     win.removeEventListener('resize', onResize);
     if (resizeTimer) {
@@ -268,10 +283,11 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     onToggleSpaWatch: () => {
       const next = !spaWatcher.isEnabled();
       spaWatcher.setEnabled(next);
+      spaRouteMonitor.setEnabled(next);
       panel.setToolbarState({ spaWatchEnabled: next });
       panel.announce(
         next
-          ? 'Revalidação automática de SPA ativada.'
+          ? 'Revalidação automática e monitor de rota SPA ativados.'
           : 'Revalidação automática de SPA desativada.',
       );
     },
@@ -319,6 +335,14 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       panel.setToolbarState({ motorTremorEnabled: next });
       panel.announce(
         next ? 'Simulador de Tremor Motor ativado.' : 'Simulador de Tremor Motor desativado.',
+      );
+    },
+    onToggleLiveRegionInspector: () => {
+      const next = !liveRegionInspector.isEnabled();
+      liveRegionInspector.setEnabled(next);
+      panel.setToolbarState({ liveRegionInspectorEnabled: next });
+      panel.announce(
+        next ? 'Monitor de regiões aria-live ativado.' : 'Monitor de regiões aria-live desativado.',
       );
     },
     onToggleIncludeAaa: (nextAaa) => {

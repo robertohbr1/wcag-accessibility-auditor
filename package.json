@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "5.0.0",
-  "description": "Validador completo de acessibilidade web (WCAG 2.1/2.2/3.0 APCA Níveis A, AA e AAA seletivo, mapeamento explícito EN 301 549 4.2 por deficiência e tecnologia assistiva, eMAG 3.1, RGAA 4.1, Consistência Multipágina, Estados Dinâmicos, PDF/UA, Office DOCX/XLSX/PPTX, E-mail HTML, Linter Estático, Multi-Motor, Simuladores de Voz/Cortina/Tremor/Túnel/Dislexia, VPAT 2.5 Cláusula 4, Extensão Chrome DevTools e CI/CLI)",
+  "version": "6.0.0",
+  "description": "Validador completo de acessibilidade web para Portais Públicos e Intranets (WCAG 2.1/2.2/3.0 APCA Níveis A, AA e AAA seletivo, mapeamento explícito EN 301 549 4.2 por deficiência e tecnologia assistiva, eMAG 3.1, RGAA 4.1, WAI-ARIA APG, Rotas SPA, Live Regions, Design Tokens, CSS Order, DataViz, Idioma de Partes, Legendas VTT/SRT, AXTree CDP, Jornadas Autenticadas, Auto-Fix, EARL 1.0, Matchers Vitest/Jest, VPAT 2.5 e Extensão Chrome DevTools)",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,9 @@
     "audit:browser": "tsx scripts/audit-cli.ts browser",
     "audit:visual-diff": "tsx scripts/audit-cli.ts visual-diff",
     "audit:sr": "tsx scripts/audit-cli.ts sr-test",
+    "audit:captions": "tsx scripts/audit-cli.ts captions",
+    "audit:tokens": "tsx scripts/audit-cli.ts tokens",
+    "audit:journey": "tsx scripts/audit-cli.ts journey",
     "audit:pre-commit": "tsx scripts/pre-commit-a11y.ts",
     "hooks:install": "git config core.hooksPath .githooks",
     "format": "prettier --write .",

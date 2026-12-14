@@ -8,9 +8,12 @@ export {
   parseAuditConfigJson,
   type AuditConfigFile,
 } from './analyzers/audit-config';
+export { runAriaApgKeyboardAudit } from './analyzers/aria-apg-keyboard-auditor';
 export { runAccessibilityAudit, runAccessibilityAuditAsync } from './analyzers/audit-runner';
 export { calculateAccessibilityScore, computeAuditTrend } from './analyzers/audit-score';
 export { crossCheckWithAxeResults, runOptionalAxeCrossCheck } from './analyzers/axe-bridge';
+export { crossCheckWithAxTree } from './analyzers/axtree-bridge';
+export { auditCaptionTrack, parseCaptionTrack } from './analyzers/caption-track-validator';
 export {
   evaluateAuditGate,
   formatCiSummary,
@@ -31,9 +34,23 @@ export {
 } from './analyzers/compliance-profiles';
 export { runCoreAccessibilityAudit } from './analyzers/core-audit-runner';
 export {
+  analyzeCssLayoutOrderRules,
+  checkWebVisualPresentationAaa,
+} from './analyzers/css-layout-order-rules';
+export {
   analyzeCrossPageConsistency,
   extractPageConsistencySnapshot,
 } from './analyzers/cross-page-consistency-analyzer';
+export {
+  analyzeDatavizAndPortalRules,
+  checkVideoSignLanguageAaa,
+} from './analyzers/dataviz-and-portal-rules';
+export {
+  auditDesignTokenContrast,
+  parseDesignTokensFromCss,
+  parseDesignTokensFromJson,
+  type DesignTokenAuditOptions,
+} from './analyzers/design-token-auditor';
 export {
   ALL_DISABILITY_GROUPS,
   ASSISTIVE_TECH_LABELS,
@@ -65,6 +82,8 @@ export {
   prioritizeAuditIssues,
   resolveAffectedDisabilityGroups,
 } from './analyzers/impact-prioritizer';
+export { analyzeKeyboardNavigation } from './analyzers/keyboard-analyzer';
+export { analyzeLanguageOfPartsRules } from './analyzers/language-of-parts-rule';
 export {
   buildManualChecklistStorageKey,
   createDefaultManualChecklist,
@@ -108,10 +127,17 @@ export {
   type SensoryCharacteristicsResult,
 } from './analyzers/sensory-characteristics-rule';
 export {
+  autoFixMarkupSource,
   lintMarkupSource,
   lintMultipleSources,
   serializeSourceLintToSarif,
 } from './analyzers/source-a11y-linter';
+export {
+  captureSpaRouteSnapshot,
+  evaluateSpaRouteTransition,
+  SpaRouteTransitionMonitor,
+} from './analyzers/spa-route-auditor';
+export { assertAccessibleDom, toBeAccessible } from './analyzers/test-matchers';
 export {
   createUserTestingProtocol,
   formatUserTestingProtocolMarkdown,
@@ -146,6 +172,7 @@ export {
 } from './exporters/report-comparison';
 export {
   serializeReportToCsv,
+  serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
@@ -168,6 +195,7 @@ export {
   MotorTremorSimulatorController,
   type MotorTremorPointerState,
 } from './ui/motor-cognitive-simulator';
+export { LiveRegionInspectorController } from './ui/live-region-inspector';
 export { ScreenCurtainController } from './ui/screen-curtain';
 export { VoiceControlSimulatorController } from './ui/voice-control-simulator';
 export * from './types/audit';

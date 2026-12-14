@@ -40,6 +40,7 @@ export interface DynamicStateAuditReport {
   transitions: DynamicStateTransitionResult[];
   discoveredIssues: AuditIssue[];
   behavioralIssues: AuditIssue[];
+  apgKeyboard?: import('./v6-portal-intranet').AriaApgKeyboardAuditReport;
   passed: boolean;
   summaryMessage: string;
 }

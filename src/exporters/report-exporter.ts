@@ -4,12 +4,18 @@ import {
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { AuditReport, ReportExportOptions } from '../types/audit';
+import { serializeReportToEarlJsonLd } from './earl-exporter';
 import { formatMarkdownPrSummary } from './pr-summary-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
 import { serializeReportToSarif } from './sarif-exporter';
 import { serializeReportToVpatMarkdown } from './vpat-exporter';
 
-export { formatMarkdownPrSummary, serializeReportToSarif, serializeReportToVpatMarkdown };
+export {
+  formatMarkdownPrSummary,
+  serializeReportToEarlJsonLd,
+  serializeReportToSarif,
+  serializeReportToVpatMarkdown,
+};
 
 function escapeCsvCell(raw: string): string {
   const normalized = raw.replace(/\r?\n/g, ' ');

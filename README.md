@@ -1,6 +1,23 @@
-# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v5.0)
+# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v6.0)
 
-Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets e CLI/Navegador Real/Crawler/CI) para auditar páginas web, consistência multipágina, estados interativos dinâmicos, PDFs, documentos Office (DOCX/XLSX/PPTX), e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, sem envio de dados para servidores externos.
+Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest e CLI/Navegador Real/Crawler Autenticado/CI) para auditar portais públicos, intranets, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, legendas VTT/SRT, PDFs, documentos Office (DOCX/XLSX/PPTX), e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, sem envio de dados para servidores externos.
+
+## O que há de novo na v6.0 (Portais Públicos & Intranets)
+
+- **23 Novas Regras de Validação (`171` regras totais catalogadas)**:
+  - **CSS Moderno, Ordem Visual e Tipografia (`src/analyzers/css-layout-order-rules.ts`)**: `css-visual-order-mismatch` (`1.3.2` — `flex-direction: *-reverse` e `order`), `css-generated-informative-content` (`1.3.1` — `::before`/`::after` com `content` informativo sem alternativa), `font-size-fixed-px-root` (`1.4.4` — `font-size` em `px` em `html/:root`) e `web-visual-presentation-aaa` (`1.4.8` AAA opt-in — texto justificado, entrelinha `< 1.5×`, linha `> 80` caracteres).
+  - **Gráficos, Mapas, Portal Público e Widgets (`src/analyzers/dataviz-and-portal-rules.ts`)**: `chart-canvas-missing-alternative` (`1.1.1`), `chart-svg-missing-accessible-summary` (`1.1.1`), `interactive-map-accessibility-barrier` (`2.1.1` — Leaflet/Mapbox/Google Maps sem alternativa de endereços), `portal-accessibility-statement-missing` (`3.2.6` — ausência de link para Declaração de Acessibilidade em portais completos), `third-party-overlay-conflict` (`2.1.2 / 4.1.2` — overlays automáticos e conflitos de foco/ARIA em VLibras/HandTalk) e `video-sign-language-missing-aaa` (`1.2.6` AAA opt-in — ausência de janela/link de Libras em vídeos).
+  - **Idioma de Partes (`src/analyzers/language-of-parts-rule.ts`)**: `inline-foreign-language-unmarked` (`3.1.2` — trechos em inglês/português sem `<span lang="...">`).
+  - **Qualidade Real de Legendas `.vtt` / `.srt` (`src/analyzers/caption-track-validator.ts`, `audit:captions`)**: `caption-file-invalid-or-empty`, `caption-reading-speed-excessive` (`> 21` car/s), `caption-cue-too-many-lines` (`> 2` linhas ou `> 42` car.) e `caption-missing-non-speech-or-speaker` (`1.2.2`).
+  - **Comportamento Real de Teclado WAI-ARIA APG (`src/analyzers/aria-apg-keyboard-auditor.ts`, integrado a `Testar Estados`)**: `apg-composite-arrow-nav-broken` (`tablist`, `menu`, `menubar`, `listbox`, `radiogroup`, `tree`), `apg-combobox-keyboard-broken` (`ArrowDown` / `Escape`) e `apg-slider-keyboard-broken` (`ArrowRight/Up` ajustando `aria-valuenow`).
+  - **Monitor de Rotas SPA e `aria-live` em Tempo Real (`src/analyzers/spa-route-auditor.ts`, `src/ui/live-region-inspector.ts`)**: `spa-route-title-not-updated` (`2.4.2`), `spa-route-focus-not-managed` (`2.4.3`), `live-region-injected-with-content` e `live-region-assertive-overuse` (`4.1.3`), com botão **Monitor Live** no painel.
+  - **Auditor de Design Tokens (`src/analyzers/design-token-auditor.ts`, `audit:tokens`)**: `design-token-contrast-failure` (`1.4.3` + APCA) para variáveis CSS (`--*`) e tokens JSON W3C em temas light/dark.
+- **Auto-Fix no Linter, CDP AXTree, Crawler Autenticado, Jornadas Multi-Etapa, EARL 1.0 e Matchers**:
+  - **Auto-Fix (`--fix`)** em `src/analyzers/source-a11y-linter.ts` (`audit:lint --fix`) corrigindo `outline: none` em `:focus`, `tabindex > 0`, `autoFocus` e `<img>` decorativas sem `alt=""`.
+  - **Árvore de Acessibilidade Real via CDP (`Accessibility.getFullAXTree`)**: `src/analyzers/axtree-bridge.ts` e flag `--axtree` em `audit:browser`.
+  - **Crawler e Browser Autenticados + Jornadas de Intranet**: `--cookie` e `--header` em `audit:crawl`, `--storage-state` e `--header` em `audit:browser`, e novo subcomando `audit:journey` (`scripts/browser-journey-runner.ts`) para fluxos login → wizard → auditoria multipágina.
+  - **Exportação W3C EARL 1.0 (`JSON-LD`)**: `serializeReportToEarlJsonLd`, botão **EARL** no painel e extensão Chrome DevTools, e flag `--out-earl`.
+  - **Matchers para Testes de Componente (`src/analyzers/test-matchers.ts`)**: `assertAccessibleDom` e `toBeAccessible` para Vitest/Jest (`expect(container).toBeAccessible()`).
 
 ## O que há de novo na v5.0
 
@@ -68,7 +85,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 - **Pontuação (0–100, conceitos A–F)** + **Priorização por Impacto** (bloqueadores, quick wins, intensidade `Bloqueia`/`Dificulta`/`Incomoda` e 11 grupos da **EN 301 549 Cláusula 4.2**).
 - **Perfis de conformidade**: **eMAG 3.1**, **EN 301 549 v3.2.1**, **RGAA 4.1.2**, **WCAG 2.2 AA** e **WCAG 2.2 AAA**.
-- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **148 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
+- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **171 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
 
 ---
 
@@ -85,7 +102,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 - **Camadas visuais (`Alt+1` a `Alt+5`)**: **Ordem Tab** (com setas direcionais, `Alt+1`), **Destaques Erro** (`Alt+2`), **Leitor de Tela** (`Alt+3`), **Landmarks/H1-H6** (`Alt+4`) e **Áreas Alvo 24×24px** (`Alt+5`).
 - **Simuladores Visuais, Motores e Cognitivos**: **Daltonismo**, **Baixa Visão**, **Baixo Contraste**, **Visão em Túnel**, **Dislexia**, **Alto Contraste (`Forced Colors`)**, **Modo Escuro**, **Contraste Elevado**, **Preferir Mais/Menos Contraste (`prefers-contrast`)**, **Lupa 2×**, **Voz (Voice Access)**, **Cortina de Tela**, **Tremor Motor**, **Zoom 200% / 400% / 320px**, **Espaçamento 1.4.12** e **Reduzir Mov.**.
-- **Teclado, Estados Dinâmicos, AAA, Idioma e Exportação**: **Rastrear Foco**, **Só Teclado**, **Testar Foco** (2.1.2), **Testar Estados** (modais, abas, acordeões, validação), toggle **Nível AAA**, seletores de **Idioma (`pt-BR`/`en`/`es`)** e **Perfil (`eMAG 3.1` / `EN 301 549` / `RGAA 4.1`)**, inspetor conta-gotas (com WCAG + APCA), comparação JSON, checklist manual (13 itens) e exportação **HTML / CSV / JSON / SARIF 2.1.0 / VPAT 2.5 (.md)**.
+- **Teclado, Estados Dinâmicos, AAA, Idioma e Exportação**: **Rastrear Foco**, **Só Teclado**, **Testar Foco** (2.1.2), **Testar Estados** (modais, abas, acordeões, validação e widgets WAI-ARIA APG), **Monitor Live** (`aria-live` em tempo real), **Auto SPA** (mutações + transições de rota), toggle **Nível AAA**, seletores de **Idioma (`pt-BR`/`en`/`es`)** e **Perfil (`eMAG 3.1` / `EN 301 549` / `RGAA 4.1`)**, inspetor conta-gotas (com WCAG + APCA), comparação JSON, checklist manual (13 itens) e exportação **HTML / CSV / JSON / SARIF 2.1.0 / VPAT 2.5 (.md) / W3C EARL 1.0 (.earl.jsonld)**.
 - **Foco na lista de erros e Hints explicativos**: recolha independentemente as duas regiões de controles/filtros ou use `⤢ Ampliar erros` para maximizar a área de ocorrências; passe o cursor ou navegue com `Tab` sobre qualquer botão ou seletor para ver hints acessíveis (WCAG 1.4.13, dispensáveis com `Esc`) explicando os conceitos técnicos e critérios aplicados.
 
 ---
@@ -99,8 +116,19 @@ npm run audit:file -- ./pagina.html --min-score 85 --min-grade B --max-by-catego
 # Auditar estados dinâmicos interativos (modais, abas, acordeões, validação de formulários)
 npm run audit:states -- ./pagina.html --max-states 12 --out-json ./estados.json
 
-# Lint estático em código-fonte (.jsx, .tsx, .vue, .svelte, .html, .css) com saída SARIF linha/coluna
-npm run audit:lint -- ./src --max-errors 0 --out-sarif ./lint.sarif
+# Lint estático em código-fonte (.jsx, .tsx, .vue, .svelte, .html, .css) com auto-fix e saída SARIF
+npm run audit:lint -- ./src --fix --max-errors 0 --out-sarif ./lint.sarif
+
+# Auditar legendas (.vtt/.srt), Design Tokens (.css/.json) e jornada autenticada de intranet
+npm run audit:captions -- ./legendas.vtt --max-errors 0 --out-sarif ./captions.sarif
+npm run audit:tokens -- ./tokens.css --min-ratio 4.5 --out-json ./tokens-report.json
+npm run audit:journey -- ./jornada-intranet.json --storage-state ./auth.json --out-json ./journey.json
+
+# Auditar em navegador real com estado autenticado, AXTree CDP, axe-core e EARL 1.0
+npm run audit:browser -- https://intranet.empresa.local/ --engine playwright --storage-state ./auth.json --axtree --axe --dynamic-states --out-earl ./relatorio.earl.jsonld
+
+# Crawler autenticado para intranet (cookie / header customizado)
+npm run audit:crawl -- https://intranet.empresa.local/ --cookie "session=..." --header "Authorization: Bearer ..." --max-pages 15 --max-depth 2 --max-errors 0
 
 # Auditar arquivo PDF (PDF/UA) e documentos Office (.docx, .xlsx, .pptx) e e-mail HTML
 npm run audit:pdf -- ./edital.pdf --max-errors 0 --out-json ./pdf-audit.json --out-sarif ./pdf-audit.sarif

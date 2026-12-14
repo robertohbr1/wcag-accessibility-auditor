@@ -75,6 +75,7 @@ export interface PanelCallbacks {
   onToggleVoiceControl?: () => void;
   onToggleScreenCurtain?: () => void;
   onToggleMotorTremor?: () => void;
+  onToggleLiveRegionInspector?: () => void;
   onToggleIncludeAaa?: (includeAAA: boolean) => void;
   onProfileChange?: (profile: ComplianceProfileId) => void;
 }
@@ -156,6 +157,7 @@ export class AuditorPanelRenderer {
       voiceControlEnabled: false,
       screenCurtainEnabled: false,
       motorTremorEnabled: false,
+      liveRegionInspectorEnabled: false,
       includeAAA: false,
       exportLocale: 'pt-BR',
       complianceProfile: 'emag-3.1',
@@ -366,6 +368,7 @@ export class AuditorPanelRenderer {
       onExportJson: () => this.triggerExport(report, 'json'),
       onExportSarif: () => this.triggerExport(report, 'sarif'),
       onExportVpat: () => this.triggerExport(report, 'vpat'),
+      onExportEarl: () => this.triggerExport(report, 'earl'),
       onCompareFile: (file) => void this.handleCompareFileSelected(file, report),
       onVisibilityChange: (nextState) => {
         this.toolbarState.visibilityState = nextState;
@@ -400,6 +403,9 @@ export class AuditorPanelRenderer {
         : {}),
       ...(this.callbacks.onToggleMotorTremor
         ? { onToggleMotorTremor: () => this.callbacks.onToggleMotorTremor?.() }
+        : {}),
+      ...(this.callbacks.onToggleLiveRegionInspector
+        ? { onToggleLiveRegionInspector: () => this.callbacks.onToggleLiveRegionInspector?.() }
         : {}),
       ...(this.callbacks.onToggleIncludeAaa
         ? {

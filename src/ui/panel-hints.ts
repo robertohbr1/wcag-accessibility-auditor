@@ -17,6 +17,7 @@ export type PanelHintKey =
   | 'toolbar-export-json'
   | 'toolbar-export-sarif'
   | 'toolbar-export-vpat'
+  | 'toolbar-export-earl'
   | 'toolbar-compare-json'
   | 'overlay-tab'
   | 'overlay-issues'
@@ -36,6 +37,7 @@ export type PanelHintKey =
   | 'sim-voice-control'
   | 'sim-screen-curtain'
   | 'sim-motor-tremor'
+  | 'sim-live-region'
   | 'sim-include-aaa'
   | 'toolbar-locale-select'
   | 'toolbar-profile-select'
@@ -148,6 +150,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     description:
       'Gera rascunho de Voluntary Product Accessibility Template mapeado à EN 301 549 e WCAG 2.2 para auditorias e licitações.',
   },
+  'toolbar-export-earl': {
+    title: 'W3C EARL 1.0 (JSON-LD)',
+    description:
+      'Exporta asserções semânticas padronizadas no formato W3C Evaluation and Report Language para auditorias formais.',
+  },
   'toolbar-compare-json': {
     title: 'Comparar com auditoria anterior',
     description:
@@ -217,6 +224,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Reduzir Movimento (WCAG 2.3.3)',
     description:
       'Simula prefers-reduced-motion: reduce pausando transições e animações que causam desconforto vestibular ou crises fotossensíveis.',
+  },
+  'sim-live-region': {
+    title: 'Monitor de regiões aria-live (4.1.3)',
+    description:
+      'Exibe HUD ao vivo com anúncios disparados em aria-live/status/alert e sinaliza anti-patterns como injeção preenchida ou excesso de assertive.',
   },
   'sim-spa-watch': {
     title: 'Monitoramento automático (SPA)',

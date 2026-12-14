@@ -10,6 +10,8 @@ import {
 import { AuditIssue, AuditRunOptions, ContrastMeasurement } from '../types/audit';
 import { tryParseCssColor } from './color-math';
 import { suggestAccessibleForegroundColor } from './color-suggestions';
+import { checkWebVisualPresentationAaa } from './css-layout-order-rules';
+import { checkVideoSignLanguageAaa } from './dataviz-and-portal-rules';
 import { isInlineProseLink } from './link-distinction-rule';
 import {
   COMMON_ABBREVIATIONS_ALLOWLIST,
@@ -369,5 +371,7 @@ export function analyzeWcagAaaRules(
     ...checkTimeoutDataLossWarningAaa(win, elements, issueCounter),
     ...checkProgrammaticPurposeAaa(doc, win, elements, issueCounter),
     ...checkAccessibleAuthEnhancedAaa(doc, win, elements, issueCounter),
+    ...checkWebVisualPresentationAaa(win, elements, issueCounter),
+    ...checkVideoSignLanguageAaa(doc, win, elements, issueCounter),
   ];
 }

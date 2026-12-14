@@ -101,7 +101,7 @@ function renderReport() {
     `${latestReport.pageTitle} — ${latestReport.summary.errorCount} erro(s), ` +
     `${latestReport.summary.warningCount} aviso(s)${scoreLabel}`;
 
-  for (const id of ['exp-html', 'exp-json', 'exp-sarif', 'exp-vpat']) {
+  for (const id of ['exp-html', 'exp-json', 'exp-sarif', 'exp-vpat', 'exp-earl']) {
     document.getElementById(id).disabled = false;
   }
 
@@ -246,6 +246,10 @@ async function downloadExport(format) {
     expr = `window.WcagAuditor.serializeReportToVpatMarkdown(${reportJson}, undefined, ${optsJson})`;
     ext = 'vpat.md';
     mime = 'text/markdown;charset=utf-8';
+  } else if (format === 'earl') {
+    expr = `window.WcagAuditor.serializeReportToEarlJsonLd(${reportJson}, ${optsJson})`;
+    ext = 'earl.jsonld';
+    mime = 'application/ld+json;charset=utf-8';
   } else {
     expr = `JSON.stringify(${reportJson}, null, 2)`;
     mime = 'application/json;charset=utf-8';
@@ -397,9 +401,33 @@ function initDevtoolsHintTooltip() {
   });
 }
 
+async function runStatesAndApgAudit() {
+  const summaryBar = document.getElementById('summary-bar');
+  summaryBar.className = 'summary';
+  summaryBar.textContent = 'Testando estados dinâmicos e teclado APG...';
+  const includeAAA = document.getElementById('opt-aaa').checked;
+  const profile = document.getElementById('opt-profile').value;
+  try {
+    await ensureAuditorLibInjected();
+    const optsJson = JSON.stringify({ includeAAA, profile });
+    const raw = await evalInPage(
+      `JSON.stringify(window.WcagAuditor.runDynamicStateAudit(document, window, ${optsJson}))`,
+    );
+    const res = JSON.parse(raw);
+    summaryBar.className = `summary ${res.passed ? 'pass' : 'fail'}`;
+    summaryBar.textContent = res.summaryMessage || 'Auditoria de estados e APG concluída.';
+  } catch (err) {
+    summaryBar.className = 'summary fail';
+    summaryBar.textContent = `Erro em Estados + APG: ${err instanceof Error ? err.message : String(err)}`;
+  }
+}
+
 initDevtoolsHintTooltip();
 document.getElementById('btn-audit').addEventListener('click', () => void runDevtoolsAudit());
 document.getElementById('btn-overlay').addEventListener('click', () => void injectPageOverlay());
+document
+  .getElementById('btn-states-apg')
+  .addEventListener('click', () => void runStatesAndApgAudit());
 bindRegionToggle('btn-toggle-hdr', 'hdr-controls-region', 'Ocultar opções', 'Mostrar opções');
 bindRegionToggle('btn-toggle-filters', 'filters-region', 'Ocultar filtros', 'Mostrar filtros');
 document.getElementById('flt-severity').addEventListener('change', renderReport);
@@ -411,3 +439,4 @@ document.getElementById('exp-html').addEventListener('click', () => void downloa
 document.getElementById('exp-json').addEventListener('click', () => void downloadExport('json'));
 document.getElementById('exp-sarif').addEventListener('click', () => void downloadExport('sarif'));
 document.getElementById('exp-vpat').addEventListener('click', () => void downloadExport('vpat'));
+document.getElementById('exp-earl').addEventListener('click', () => void downloadExport('earl'));

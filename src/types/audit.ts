@@ -536,3 +536,4 @@ export interface ScreenReaderJourneyReport {
 
 export * from './v4-audit';
 export * from './v5-disability';
+export * from './v6-portal-intranet';

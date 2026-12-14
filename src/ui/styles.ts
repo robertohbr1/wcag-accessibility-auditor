@@ -159,4 +159,10 @@ export const AUDITOR_SHADOW_STYLES =
   '.hint-tooltip[hidden]{display:none!important}' +
   '.hint-tooltip-title{font-weight:700;color:#93c5fd;margin-bottom:3px;font-size:11px}' +
   '.hint-tooltip-title[hidden]{display:none!important}' +
-  '.hint-tooltip-body{color:#f1f5f9}';
+  '.hint-tooltip-body{color:#f1f5f9}' +
+  '.live-region-hud{position:fixed;bottom:14px;left:14px;width:360px;max-width:calc(100vw - 28px);background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:10px 12px;font-size:11px;box-shadow:0 8px 24px rgba(15,23,42,.35);z-index:2147483645;pointer-events:auto}' +
+  '.live-hud-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:#93c5fd}' +
+  '.live-hud-empty{color:#cbd5e1;font-style:italic}' +
+  '.live-hud-list{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto}' +
+  '.live-hud-item{color:#e2e8f0}' +
+  '.live-hud-item.warn{color:#fde68a;font-weight:700}';
