@@ -1,11 +1,18 @@
 import { JSDOM } from 'jsdom';
+import {
+  auditAttachmentBuffer,
+  discoverAttachmentLinks,
+} from '../src/analyzers/attachment-audit-orchestrator';
 import { calculateAccessibilityScore } from '../src/analyzers/audit-score';
 import { runAccessibilityAudit } from '../src/analyzers/audit-runner';
 import {
   analyzeCrossPageConsistency,
   extractPageConsistencySnapshot,
 } from '../src/analyzers/cross-page-consistency-analyzer';
+import { deduplicateMultipageIssues } from '../src/analyzers/template-deduplicator';
 import {
+  AttachmentAuditResult,
+  AttachmentKind,
   AuditRunOptions,
   CrawlPageResult,
   PageConsistencySnapshot,
@@ -19,14 +26,38 @@ export interface CrawlFetchResponse {
 }
 
 export type CrawlPageFetcher = (url: string) => Promise<CrawlFetchResponse>;
+export type CrawlAttachmentFetcher = (
+  url: string,
+) => Promise<{ bytes: Uint8Array; contentType?: string }>;
 
 export interface CrawlOptions {
   maxPages?: number;
   maxDepth?: number;
   fetcher?: CrawlPageFetcher;
+  attachmentFetcher?: CrawlAttachmentFetcher;
+  includeAttachments?: boolean;
+  maxAttachments?: number;
   auditOptions?: AuditRunOptions;
   headers?: Record<string, string>;
   cookie?: string;
+}
+
+async function defaultFetchAttachment(
+  url: string,
+  extraHeaders?: Record<string, string>,
+  cookie?: string,
+): Promise<{ bytes: Uint8Array; contentType?: string }> {
+  const response = await fetch(url, {
+    headers: {
+      ...(extraHeaders ?? {}),
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+  });
+  const ab = await response.arrayBuffer();
+  return {
+    bytes: new Uint8Array(ab),
+    contentType: response.headers.get('content-type') || undefined,
+  };
 }
 
 async function defaultFetchPage(
@@ -104,8 +135,12 @@ export async function crawlSiteUrls(
 
   const maxPages = Math.max(1, options.maxPages ?? 10);
   const maxDepth = Math.max(0, options.maxDepth ?? 2);
+  const maxAttachments = Math.max(0, options.maxAttachments ?? 10);
   const fetcher =
     options.fetcher ?? ((url: string) => defaultFetchPage(url, options.headers, options.cookie));
+  const attFetcher =
+    options.attachmentFetcher ??
+    ((url: string) => defaultFetchAttachment(url, options.headers, options.cookie));
   const origin = new URL(entryUrl).origin;
 
   const visited = new Set<string>([entryUrl]);
@@ -113,6 +148,7 @@ export async function crawlSiteUrls(
   const pages: CrawlPageResult[] = [];
   const consistencySnapshots: PageConsistencySnapshot[] = [];
   const failedUrls: Array<{ url: string; reason: string }> = [];
+  const discoveredAttachments = new Map<string, AttachmentKind>();
 
   while (queue.length > 0 && pages.length < maxPages) {
     const current = queue.shift()!;
@@ -158,6 +194,14 @@ export async function crawlSiteUrls(
         ),
       );
 
+      if (options.includeAttachments) {
+        for (const att of discoverAttachmentLinks(dom.window.document, effectiveUrl)) {
+          if (discoveredAttachments.size < maxAttachments && !discoveredAttachments.has(att.url)) {
+            discoveredAttachments.set(att.url, att.kind);
+          }
+        }
+      }
+
       if (current.depth < maxDepth) {
         const discovered = extractSameOriginLinks(dom.window.document, effectiveUrl, origin);
         for (const nextUrl of discovered) {
@@ -172,14 +216,36 @@ export async function crawlSiteUrls(
     }
   }
 
+  const attachments: AttachmentAuditResult[] = [];
+  const failedAttachments: Array<{ url: string; reason: string }> = [];
+  if (options.includeAttachments && discoveredAttachments.size > 0) {
+    for (const [attUrl, attKind] of discoveredAttachments.entries()) {
+      try {
+        const res = await attFetcher(attUrl);
+        attachments.push(auditAttachmentBuffer(attUrl, res.bytes, attKind, res.contentType));
+      } catch (err) {
+        failedAttachments.push({
+          url: attUrl,
+          reason: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  }
+
   const crossPageConsistency = analyzeCrossPageConsistency(consistencySnapshots);
   const crossPageIssues = crossPageConsistency.issues;
   const crossErrors = crossPageIssues.filter((i) => i.severity === 'error').length;
   const crossWarnings = crossPageIssues.filter((i) => i.severity === 'warning').length;
+  const attErrors = attachments.reduce((acc, a) => acc + a.errorCount, 0);
+  const attWarnings = attachments.reduce((acc, a) => acc + a.warningCount, 0);
+  const templateDeduplication = deduplicateMultipageIssues(
+    pages.map((p) => ({ url: p.url, report: p.report })),
+  );
 
   const totalPages = pages.length;
-  const totalErrors = pages.reduce((acc, p) => acc + p.errorCount, 0) + crossErrors;
-  const totalWarnings = pages.reduce((acc, p) => acc + p.warningCount, 0) + crossWarnings;
+  const totalErrors = pages.reduce((acc, p) => acc + p.errorCount, 0) + crossErrors + attErrors;
+  const totalWarnings =
+    pages.reduce((acc, p) => acc + p.warningCount, 0) + crossWarnings + attWarnings;
   const averageScore =
     totalPages > 0 ? Math.round(pages.reduce((acc, p) => acc + p.score, 0) / totalPages) : 0;
 
@@ -194,5 +260,7 @@ export async function crawlSiteUrls(
     failedUrls,
     crossPageConsistency,
     crossPageIssues,
+    templateDeduplication,
+    ...(options.includeAttachments ? { attachments, failedAttachments } : {}),
   };
 }

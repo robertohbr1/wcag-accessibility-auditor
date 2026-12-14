@@ -18,6 +18,7 @@ export type PanelHintKey =
   | 'toolbar-export-sarif'
   | 'toolbar-export-vpat'
   | 'toolbar-export-earl'
+  | 'toolbar-export-evidence-zip'
   | 'toolbar-compare-json'
   | 'overlay-tab'
   | 'overlay-issues'
@@ -61,6 +62,7 @@ export type PanelHintKey =
   | 'filter-lvl-AAA'
   | 'filter-group-rule'
   | 'filter-disability'
+  | 'filter-confidence'
   | 'restore-muted-rules'
   | 'copy-ignore-rules'
   | 'linear-filter-components'
@@ -154,6 +156,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'W3C EARL 1.0 (JSON-LD)',
     description:
       'Exporta asserções semânticas padronizadas no formato W3C Evaluation and Report Language para auditorias formais.',
+  },
+  'toolbar-export-evidence-zip': {
+    title: 'Pacote ZIP de Evidências',
+    description:
+      'Empacota HTML, JSON, SARIF, VPAT Markdown e EARL 1.0 em um único arquivo ZIP auditável para SEI, Jira ou auditorias.',
   },
   'toolbar-compare-json': {
     title: 'Comparar com auditoria anterior',
@@ -366,6 +373,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Filtrar por deficiência (EN 301 549 4.2)',
     description:
       'Mostra apenas problemas que atingem um perfil específico (ex.: cegueira, baixa visão, surdez, motora, cognitiva/dislexia).',
+  },
+  'filter-confidence': {
+    title: 'Filtrar por confiança do achado',
+    description:
+      'Separa violações determinísticas (Certeza) de heurísticas contextuais que exigem revisão humana (Precisa revisar).',
   },
   'restore-muted-rules': {
     title: 'Restaurar regras silenciadas',

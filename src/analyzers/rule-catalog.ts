@@ -8,6 +8,8 @@ import {
 import { resolveRuleUserImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { resolveWcagReferenceUrl } from './remediation-guide';
+import { RAW_RULE_CATALOG_V7 } from './rule-catalog-v7';
+import { resolveRuleConfidence } from './rule-confidence';
 
 type RawRuleCatalogEntry = Omit<
   RuleCatalogEntry,
@@ -1602,6 +1604,7 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
     title: 'Par de tokens do Design System abaixo do contraste mínimo 4.5:1',
     recommendation: 'Ajuste o token de texto/primeiro plano para atingir pelo menos 4.5:1.',
   },
+  ...RAW_RULE_CATALOG_V7,
 ];
 
 /**
@@ -1612,6 +1615,7 @@ export const RULE_CATALOG: ReadonlyArray<RuleCatalogEntry> = RAW_RULE_CATALOG.ma
   const userImpact = resolveRuleUserImpact(entry.ruleId, entry.wcagCriterion, entry.category);
   return {
     ...entry,
+    confidence: resolveRuleConfidence(entry.ruleId),
     wcagUrl: resolveWcagReferenceUrl(entry.wcagCriterion),
     emagRecommendation: resolveEmagRecommendation(entry.wcagCriterion, entry.ruleId),
     ...resolveComplianceReferences(entry.wcagCriterion, entry.ruleId),

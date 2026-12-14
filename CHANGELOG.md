@@ -2,6 +2,28 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [7.0.0] - 2026-12-14
+
+### Adicionado
+
+- **Enterprise, Web Components, DataGrids & Produtividade (`184` regras totais catalogadas — `+13` regras v7.0)** com 100% de mapeamento explícito EN 301 549 4.2 (`src/analyzers/disability-impact-rules-v7.ts`), guias Antes/Depois (`src/analyzers/remediation-examples-v7.ts`) e eMAG 3.1:
+  - **DataGrids, Paginação e Tabelas Corporativas** (`src/analyzers/datagrid-and-table-rules.ts`): `datagrid-sortable-header-missing-aria-sort` (`4.1.2`), `pagination-missing-current-page` (`1.3.1 / 4.1.2`), `scrollable-table-not-keyboard-focusable` (`2.1.1`) e `virtualized-grid-missing-aria-counts` (`4.1.2`).
+  - **Web Components, Shadow DOM e Popover API** (`src/analyzers/web-components-rules.ts`): `shadow-dom-cross-root-aria-broken` (`1.3.1 / 4.1.2`), `popover-trigger-missing-accessible-state` (`4.1.2`) e `custom-element-interactive-no-semantics` (`4.1.2`).
+  - **Daltonismo em Gráficos SVG** (`src/analyzers/chart-colorblind-analyzer.ts`): `chart-series-colorblind-indistinguishable` (`1.4.1`) com `simulateColorBlindness` (Protanopia, Deuteranopia, Tritanopia).
+  - **Mobile `inputmode` e Regras AAA de Cognição/Foco** (`src/analyzers/mobile-and-cognitive-rules.ts`): `mobile-input-missing-inputmode` (`1.3.5 / 3.3.2`), `breadcrumb-missing-current-page` (`2.4.8` AAA), `focus-partially-obscured-aaa` (`2.4.12` AAA), `unsolicited-interruptive-popup` (`2.2.4` AAA) e `concurrent-input-locked-aaa` (`2.5.6` AAA).
+- **Deduplicação de Templates Multipágina e Auditoria Automática de Anexos**:
+  - `deduplicateMultipageIssues` (`src/analyzers/template-deduplicator.ts`) integrado a `crawlSiteUrls` e `runBrowserJourneyAudit`.
+  - `discoverAttachmentLinks` e `auditAttachmentBuffer` (`src/analyzers/attachment-audit-orchestrator.ts`) roteando PDF/UA, Office OOXML e VTT/SRT no crawler via `--include-attachments` e `--max-attachments`.
+- **Pacote ZIP de Evidências, Integrações E2E/IDE e Fala na Cortina de Tela**:
+  - `buildAuditEvidenceZip` (`src/exporters/evidence-bundle-exporter.ts`) acessível via `--out-evidence-zip`, painel lateral e extensão Chrome/Edge DevTools.
+  - Fixture Playwright `runPlaywrightPageA11yCheck` / `createPlaywrightA11yHelper` (`src/integrations/playwright-a11y-fixture.ts`) e adaptador IDE/LSP `buildEditorDiagnostics` / `buildEditorQuickFixes` (`src/integrations/editor-diagnostics-adapter.ts`, comando `npm run audit:diagnostics`).
+  - Controle opcional de síntese de voz (`window.speechSynthesis` `pt-BR`) na HUD da Cortina de Tela (`ScreenCurtainController`).
+- **Melhorias Técnicas de Performance e Governança**:
+  - Cache efêmero de `getComputedStyle`/`getBoundingClientRect` (`src/dom/layout-snapshot-cache.ts`).
+  - Classificação de confiança (`certain` vs `needs-review` em `src/analyzers/rule-confidence.ts`), filtro de UI e flag CLI `--only-certain`.
+  - Supressões governadas com `reason`, `owner` e `expiresAt` em `audit-config.ts` e `ci-gate.ts`.
+  - Guarda de `::placeholder` em JSDOM (`contrast-analyzer.ts`) eliminando ruído de `stderr`.
+
 ## [6.0.0] - 2026-12-14
 
 ### Adicionado

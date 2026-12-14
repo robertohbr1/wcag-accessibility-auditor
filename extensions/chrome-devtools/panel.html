@@ -9,7 +9,7 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v6.0</h1>
+        <h1>WCAG Accessibility Auditor v7.0</h1>
         <p class="subtitle">EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1</p>
       </div>
       <div id="hdr-controls-region" class="controls">
@@ -149,6 +149,16 @@
         <option value="cognitive-dyslexia">🧠 Cognitiva / Dislexia (4.2.10)</option>
         <option value="privacy-assistive">🔒 Privacidade TA (4.2.11)</option>
       </select>
+      <select
+        id="flt-confidence"
+        aria-label="Filtrar por confiança do achado"
+        data-hint-title="Filtrar por confiança do achado"
+        data-hint="Separa violações determinísticas (Certeza) de heurísticas contextuais que exigem revisão humana (Precisa revisar)."
+      >
+        <option value="all">Confiança: Todas</option>
+        <option value="certain">Somente Certeza</option>
+        <option value="needs-review">Precisa Revisar</option>
+      </select>
       <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
       <div class="exports">
         <button
@@ -200,6 +210,16 @@
           data-hint="Exporta asserções semânticas padronizadas no formato W3C EARL 1.0 para auditorias formais."
         >
           EARL
+        </button>
+        <button
+          id="exp-evidence-zip"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar Pacote ZIP de Evidências"
+          data-hint="Empacota HTML, JSON, SARIF, VPAT Markdown e EARL 1.0 em um único arquivo ZIP auditável."
+        >
+          ZIP Evidência
         </button>
       </div>
     </section>

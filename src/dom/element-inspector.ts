@@ -8,6 +8,7 @@ import {
   isElementNode,
   isShadowRootNode,
 } from './dom-traverser';
+import { getCachedBoundingClientRect, getCachedComputedStyle } from './layout-snapshot-cache';
 
 /**
  * Verifica se um nó pertence à interface do próprio validador para evitar poluir os resultados.
@@ -37,7 +38,7 @@ export function escapeCssIdentifier(identifier: string): string {
  * Calcula o BoundingBox absoluto em coordenadas do documento (considerando iframes de mesma origem e scroll atual).
  */
 export function getElementBoundingBox(element: Element, win: Window): BoundingBox {
-  const rect = element.getBoundingClientRect();
+  const rect = getCachedBoundingClientRect(element);
   const frameOffset = getFrameOffsetInTopWindow(element, win);
   const scrollX = win.scrollX || 0;
   const scrollY = win.scrollY || 0;
@@ -70,12 +71,12 @@ function hasZeroRenderedLayoutInRealBrowser(element: Element, doc: Document): bo
   if (!body) {
     return false;
   }
-  const bodyRect = body.getBoundingClientRect();
+  const bodyRect = getCachedBoundingClientRect(body);
   const hasActiveLayoutEngine = bodyRect.width > 0 || bodyRect.height > 0;
   if (!hasActiveLayoutEngine) {
     return false;
   }
-  const rect = element.getBoundingClientRect();
+  const rect = getCachedBoundingClientRect(element);
   return rect.width === 0 && rect.height === 0;
 }
 
@@ -95,7 +96,7 @@ export function isElementVisible(element: Element, win: Window): boolean {
   }
 
   const ownerWin = getOwnerWindow(element, win);
-  const ownStyle = ownerWin.getComputedStyle(element);
+  const ownStyle = getCachedComputedStyle(element, ownerWin);
   if (ownStyle.visibility === 'hidden' || ownStyle.visibility === 'collapse') {
     return false;
   }
@@ -106,7 +107,7 @@ export function isElementVisible(element: Element, win: Window): boolean {
       return false;
     }
     const currentWin = getOwnerWindow(current, ownerWin);
-    const style = currentWin.getComputedStyle(current);
+    const style = getCachedComputedStyle(current, currentWin);
     if (style.display === 'none' || parseFloat(style.opacity) === 0) {
       return false;
     }

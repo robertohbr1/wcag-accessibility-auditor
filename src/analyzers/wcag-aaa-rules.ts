@@ -13,6 +13,7 @@ import { suggestAccessibleForegroundColor } from './color-suggestions';
 import { checkWebVisualPresentationAaa } from './css-layout-order-rules';
 import { checkVideoSignLanguageAaa } from './dataviz-and-portal-rules';
 import { isInlineProseLink } from './link-distinction-rule';
+import { checkMobileAndCognitiveAaaRules } from './mobile-and-cognitive-rules';
 import {
   COMMON_ABBREVIATIONS_ALLOWLIST,
   computePortugueseFleschScore,
@@ -373,5 +374,6 @@ export function analyzeWcagAaaRules(
     ...checkAccessibleAuthEnhancedAaa(doc, win, elements, issueCounter),
     ...checkWebVisualPresentationAaa(win, elements, issueCounter),
     ...checkVideoSignLanguageAaa(doc, win, elements, issueCounter),
+    ...checkMobileAndCognitiveAaaRules(doc, win, elements, issueCounter),
   ];
 }

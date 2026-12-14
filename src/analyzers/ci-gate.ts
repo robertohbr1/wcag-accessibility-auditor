@@ -5,10 +5,12 @@ import {
   AuditCategory,
   AuditIssue,
   AuditReport,
+  GovernedSuppressionEntry,
   ReportLocale,
   WcagLevel,
 } from '../types/audit';
 import { calculateAccessibilityScore } from './audit-score';
+import { resolveRuleConfidence } from './rule-confidence';
 
 export type AccessibilityGrade = AccessibilityScoreSummary['grade'];
 
@@ -22,6 +24,9 @@ export interface AuditGateOptions {
   maxByLevel?: Partial<Record<WcagLevel, number>>;
   ignoredRuleIds?: string[];
   excludedSelectors?: string[];
+  suppressions?: GovernedSuppressionEntry[];
+  onlyCertain?: boolean;
+  nowIso?: string;
   baselineReport?: AuditReport;
   failOnNewIssues?: boolean;
   failOnlyOnNewIssues?: boolean;
@@ -32,6 +37,8 @@ export interface AuditGateResult {
   effectiveErrorCount: number;
   effectiveWarningCount: number;
   ignoredIssuesCount: number;
+  suppressedIssuesCount?: number;
+  expiredSuppressions?: GovernedSuppressionEntry[];
   newIssuesCount: number;
   score: number;
   grade: AccessibilityGrade;
@@ -117,11 +124,42 @@ export function evaluateAuditGate(
     .map((sel) => sel.trim())
     .filter(Boolean);
 
+  const nowMs = options.nowIso ? Date.parse(options.nowIso) : Date.now();
+  const activeSuppressions: GovernedSuppressionEntry[] = [];
+  const expiredSuppressions: GovernedSuppressionEntry[] = [];
+  for (const sup of options.suppressions || []) {
+    const expMs = sup.expiresAt ? Date.parse(sup.expiresAt) : Number.NaN;
+    if (sup.expiresAt && !Number.isNaN(expMs) && expMs < nowMs) {
+      expiredSuppressions.push(sup);
+    } else {
+      activeSuppressions.push(sup);
+    }
+  }
+
+  let suppressedIssuesCount = 0;
   const isIssueIncluded = (issue: AuditIssue): boolean => {
+    if (options.onlyCertain) {
+      const conf = issue.confidence ?? resolveRuleConfidence(issue.ruleId);
+      if (conf !== 'certain') {
+        return false;
+      }
+    }
     if (ignoredRules.has(issue.ruleId)) {
       return false;
     }
-    return !excludedSelectors.some((sel) => issue.selector === sel || issue.selector.includes(sel));
+    if (excludedSelectors.some((sel) => issue.selector === sel || issue.selector.includes(sel))) {
+      return false;
+    }
+    const matchedSup = activeSuppressions.some(
+      (sup) =>
+        sup.ruleId === issue.ruleId &&
+        (!sup.selector || issue.selector === sup.selector || issue.selector.includes(sup.selector)),
+    );
+    if (matchedSup) {
+      suppressedIssuesCount += 1;
+      return false;
+    }
+    return true;
   };
 
   const filteredIssues = report.issues.filter(isIssueIncluded);
@@ -234,6 +272,8 @@ export function evaluateAuditGate(
     effectiveErrorCount,
     effectiveWarningCount,
     ignoredIssuesCount,
+    ...(suppressedIssuesCount > 0 ? { suppressedIssuesCount } : {}),
+    ...(expiredSuppressions.length > 0 ? { expiredSuppressions } : {}),
     newIssuesCount,
     score: effectiveScoreSummary.score,
     grade: effectiveScoreSummary.grade,
@@ -260,6 +300,11 @@ export function formatCiSummary(
 
   for (const reason of gate.reasons) {
     lines.push(`${strings.ciReason}: ${reason}`);
+  }
+  if (gate.expiredSuppressions && gate.expiredSuppressions.length > 0) {
+    lines.push(
+      `Aviso: ${gate.expiredSuppressions.length} supressão(ões) governada(s) expirada(s): ${gate.expiredSuppressions.map((s) => s.ruleId).join(', ')}`,
+    );
   }
 
   const topBuckets = groupIssuesByRule(gate.filteredIssues).slice(0, 10);

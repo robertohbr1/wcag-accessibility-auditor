@@ -193,6 +193,7 @@ export interface BrowserJourneyReport {
   steps: BrowserJourneyStepResult[];
   crossPageConsistency?: CrossPageConsistencyReport;
   crossPageIssues: AuditIssue[];
+  templateDeduplication?: import('./v7-enterprise').TemplateDeduplicationReport;
   passed: boolean;
 }
 

@@ -27,6 +27,7 @@ import {
   buildPanelTablist,
   buildSectionToggleBar,
   captureFocusSnapshot,
+  ConfidenceFilter,
   countActiveIssueFilters,
   createUiElement,
   DisabilityFilter,
@@ -111,6 +112,7 @@ export class AuditorPanelRenderer {
     severity: 'all',
     wcagLevel: 'all',
     disability: 'all',
+    confidence: 'all',
     query: '',
     groupByRule: false,
     mutedRuleIds: new Set<string>(),
@@ -369,6 +371,7 @@ export class AuditorPanelRenderer {
       onExportSarif: () => this.triggerExport(report, 'sarif'),
       onExportVpat: () => this.triggerExport(report, 'vpat'),
       onExportEarl: () => this.triggerExport(report, 'earl'),
+      onExportEvidenceZip: () => this.triggerExport(report, 'evidence-zip'),
       onCompareFile: (file) => void this.handleCompareFileSelected(file, report),
       onVisibilityChange: (nextState) => {
         this.toolbarState.visibilityState = nextState;
@@ -555,6 +558,8 @@ export class AuditorPanelRenderer {
         onWcagLevelChange: (wcagLevel) => this.updateIssueFilters({ wcagLevel }),
         onDisabilityChange: (disability: DisabilityFilter) =>
           this.updateIssueFilters({ disability }),
+        onConfidenceChange: (confidence: ConfidenceFilter) =>
+          this.updateIssueFilters({ confidence }),
         onQueryChange: (query) => this.updateIssueFilters({ query }),
         onToggleGroupByRule: () =>
           this.updateIssueFilters({ groupByRule: !this.issueFilters.groupByRule }),

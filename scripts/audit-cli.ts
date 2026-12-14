@@ -26,6 +26,7 @@ import {
 } from '../src/analyzers/visual-regression-png';
 import { compareAuditReports, parseAuditReportJson } from '../src/exporters/report-comparison';
 import {
+  buildAuditEvidenceZip,
   formatMarkdownPrSummary,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
@@ -74,6 +75,11 @@ import {
   runTokensSubcommand,
 } from './audit-cli-v6-handlers';
 import {
+  ParsedDiagnosticsCommand,
+  parseDiagnosticsArgs,
+  runDiagnosticsSubcommand,
+} from './audit-cli-v7-handlers';
+import {
   BrowserEngineName,
   runBrowserPreferenceMatrix,
   runRealBrowserAudit,
@@ -99,6 +105,7 @@ export interface ParsedAuditCommand {
   configPath?: string;
   failOnNew: boolean;
   failOnlyOnNewIssues?: boolean;
+  onlyCertain?: boolean;
   includeAAA?: boolean;
   locale?: ReportLocale;
   profile?: ComplianceProfileId;
@@ -109,6 +116,7 @@ export interface ParsedAuditCommand {
   outVpat?: string;
   outEarl?: string;
   outPrMd?: string;
+  outEvidenceZip?: string;
 }
 
 export interface ParsedCompareCommand {
@@ -128,9 +136,12 @@ export interface ParsedCrawlCommand {
   cookie?: string;
   headers?: Record<string, string>;
   includeAAA?: boolean;
+  includeAttachments?: boolean;
+  maxAttachments?: number;
   profile?: ComplianceProfileId;
   outJson?: string;
   outVpat?: string;
+  outEvidenceZip?: string;
 }
 
 export interface ParsedTrendCommand {
@@ -180,6 +191,7 @@ export interface ParsedBrowserCommand {
   outVpat?: string;
   outEarl?: string;
   outPrMd?: string;
+  outEvidenceZip?: string;
 }
 
 export interface ParsedVisualDiffCommand {
@@ -216,7 +228,8 @@ export type ParsedCliCommand =
   | ParsedUsabilityGuideCommand
   | ParsedCaptionsCommand
   | ParsedTokensCommand
-  | ParsedJourneyCommand;
+  | ParsedJourneyCommand
+  | ParsedDiagnosticsCommand;
 
 const VALID_PROFILES = new Set<ComplianceProfileId>([
   'wcag22-aa',
@@ -339,9 +352,12 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
   let cookie: string | undefined;
   const headers: Record<string, string> = {};
   let includeAAA: boolean | undefined;
+  let includeAttachments: boolean | undefined;
+  let maxAttachments: number | undefined;
   let profile: ComplianceProfileId | undefined;
   let outJson: string | undefined;
   let outVpat: string | undefined;
+  let outEvidenceZip: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -386,6 +402,15 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
       includeAAA = true;
       continue;
     }
+    if (arg === '--include-attachments') {
+      includeAttachments = true;
+      continue;
+    }
+    if (arg === '--max-attachments') {
+      maxAttachments = Math.max(1, parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg));
+      i += 1;
+      continue;
+    }
     if (arg === '--profile') {
       profile = parseProfileArg(requireFlagValue(rest, i, arg));
       i += 1;
@@ -398,6 +423,11 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
     }
     if (arg === '--out-vpat') {
       outVpat = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-evidence-zip') {
+      outEvidenceZip = requireFlagValue(rest, i, arg);
       i += 1;
       continue;
     }
@@ -418,9 +448,12 @@ function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
     ...(cookie ? { cookie } : {}),
     ...(Object.keys(headers).length > 0 ? { headers } : {}),
     ...(includeAAA !== undefined ? { includeAAA } : {}),
+    ...(includeAttachments !== undefined ? { includeAttachments } : {}),
+    ...(maxAttachments !== undefined ? { maxAttachments } : {}),
     ...(profile ? { profile } : {}),
     ...(outJson ? { outJson } : {}),
     ...(outVpat ? { outVpat } : {}),
+    ...(outEvidenceZip ? { outEvidenceZip } : {}),
   };
 }
 
@@ -553,6 +586,7 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let outVpat: string | undefined;
   let outEarl: string | undefined;
   let outPrMd: string | undefined;
+  let outEvidenceZip: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -670,6 +704,11 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
       i += 1;
       continue;
     }
+    if (arg === '--out-evidence-zip') {
+      outEvidenceZip = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     throw new Error(`Unknown browser option "${arg}".`);
   }
 
@@ -702,6 +741,7 @@ function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     ...(outVpat ? { outVpat } : {}),
     ...(outEarl ? { outEarl } : {}),
     ...(outPrMd ? { outPrMd } : {}),
+    ...(outEvidenceZip ? { outEvidenceZip } : {}),
   };
 }
 
@@ -853,9 +893,12 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'journey') {
     return parseJourneyArgs(argv.slice(1));
   }
+  if (subcommand === 'diagnostics') {
+    return parseDiagnosticsArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", or "journey".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", or "diagnostics".`,
     );
   }
 
@@ -876,6 +919,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   let configPath: string | undefined;
   let failOnNew = false;
   let failOnlyOnNewIssues: boolean | undefined;
+  let onlyCertain: boolean | undefined;
   let includeAAA: boolean | undefined;
   let locale: ReportLocale | undefined;
   let profile: ComplianceProfileId | undefined;
@@ -886,6 +930,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   let outVpat: string | undefined;
   let outEarl: string | undefined;
   let outPrMd: string | undefined;
+  let outEvidenceZip: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -899,6 +944,10 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     }
     if (arg === '--baseline-only') {
       failOnlyOnNewIssues = true;
+      continue;
+    }
+    if (arg === '--only-certain') {
+      onlyCertain = true;
       continue;
     }
     if (arg === '--include-aaa') {
@@ -1033,6 +1082,11 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
       i += 1;
       continue;
     }
+    if (arg === '--out-evidence-zip') {
+      outEvidenceZip = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     throw new Error(`Invalid argument "${arg}". Expected HTML file path and supported --flags.`);
   }
 
@@ -1058,6 +1112,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     ...(configPath ? { configPath } : {}),
     failOnNew,
     ...(failOnlyOnNewIssues !== undefined ? { failOnlyOnNewIssues } : {}),
+    ...(onlyCertain !== undefined ? { onlyCertain } : {}),
     ...(includeAAA !== undefined ? { includeAAA } : {}),
     ...(locale ? { locale } : {}),
     ...(profile ? { profile } : {}),
@@ -1068,6 +1123,7 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
     ...(outVpat ? { outVpat } : {}),
     ...(outEarl ? { outEarl } : {}),
     ...(outPrMd ? { outPrMd } : {}),
+    ...(outEvidenceZip ? { outEvidenceZip } : {}),
   };
 }
 
@@ -1125,6 +1181,7 @@ export function resolveEffectiveCliConfig(
     ...(cmd.failOnlyOnNewIssues !== undefined
       ? { failOnlyOnNewIssues: cmd.failOnlyOnNewIssues }
       : {}),
+    ...(cmd.onlyCertain !== undefined ? { onlyCertain: cmd.onlyCertain } : {}),
     ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
     ...(cmd.locale !== undefined ? { locale: cmd.locale } : {}),
     ...(cmd.profile !== undefined ? { profile: cmd.profile } : {}),
@@ -1145,6 +1202,7 @@ async function writeAuditArtifactOutputs(
     outVpat?: string;
     outEarl?: string;
     outPrMd?: string;
+    outEvidenceZip?: string;
     updateBaselinePath?: string;
     baselineReport?: AuditReport;
   },
@@ -1179,6 +1237,9 @@ async function writeAuditArtifactOutputs(
         baselineReport: outs.baselineReport,
       }),
     );
+  }
+  if (outs.outEvidenceZip) {
+    await writeReportOutput(outs.outEvidenceZip, buildAuditEvidenceZip(report, exportOptions));
   }
   if (outs.updateBaselinePath) {
     await writeReportOutput(outs.updateBaselinePath, serializeReportToJson(report));
@@ -1217,6 +1278,8 @@ export async function runAuditSubcommand(
     baselineReport,
     failOnNewIssues: merged.failOnNew ?? cmd.failOnNew,
     failOnlyOnNewIssues: merged.failOnlyOnNewIssues ?? cmd.failOnlyOnNewIssues,
+    suppressions: merged.suppressions ?? fileConfig.suppressions,
+    onlyCertain: merged.onlyCertain ?? cmd.onlyCertain,
     includeAAA: exportOptions.includeAAA,
     profile: exportOptions.profile,
   });
@@ -1232,6 +1295,7 @@ export async function runAuditSubcommand(
       outVpat: cmd.outVpat,
       outEarl: cmd.outEarl,
       outPrMd: cmd.outPrMd,
+      outEvidenceZip: cmd.outEvidenceZip,
       updateBaselinePath: cmd.updateBaselinePath,
       baselineReport,
     },
@@ -1259,6 +1323,8 @@ async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<number> {
     maxDepth: cmd.maxDepth,
     headers: cmd.headers,
     cookie: cmd.cookie,
+    ...(cmd.includeAttachments !== undefined ? { includeAttachments: cmd.includeAttachments } : {}),
+    ...(cmd.maxAttachments !== undefined ? { maxAttachments: cmd.maxAttachments } : {}),
     auditOptions: {
       ignoredRuleIds: cmd.ignoredRuleIds,
       ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
@@ -1266,14 +1332,15 @@ async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<number> {
     },
   });
 
+  const cleanCrawl = {
+    ...crawlReport,
+    pages: crawlReport.pages.map((p) => ({
+      ...p,
+      report: JSON.parse(serializeReportToJson(p.report)),
+    })),
+  };
+
   if (cmd.outJson) {
-    const cleanCrawl = {
-      ...crawlReport,
-      pages: crawlReport.pages.map((p) => ({
-        ...p,
-        report: JSON.parse(serializeReportToJson(p.report)),
-      })),
-    };
     await writeReportOutput(cmd.outJson, JSON.stringify(cleanCrawl, null, 2));
   }
   if (cmd.outVpat && crawlReport.pages[0]) {
@@ -1282,9 +1349,26 @@ async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<number> {
       serializeReportToVpatMarkdown(crawlReport.pages[0].report, crawlReport.startUrl),
     );
   }
+  if (cmd.outEvidenceZip && crawlReport.pages[0]) {
+    const zipBytes = buildAuditEvidenceZip(crawlReport.pages[0].report, {
+      profile: cmd.profile,
+      includeAAA: cmd.includeAAA,
+      extraFiles: {
+        'crawl-summary.json': JSON.stringify(cleanCrawl, null, 2),
+      },
+    });
+    await writeReportOutput(cmd.outEvidenceZip, zipBytes);
+  }
 
+  const dedupInfo = crawlReport.templateDeduplication
+    ? ` | Template clusters=${crawlReport.templateDeduplication.uniqueTemplateClustersCount} (${crawlReport.templateDeduplication.deduplicatedTemplateOccurrences} ocorrências)`
+    : '';
+  const attachInfo =
+    crawlReport.attachments && crawlReport.attachments.length > 0
+      ? ` | Anexos=${crawlReport.attachments.length}`
+      : '';
   console.log(
-    `Crawl ${crawlReport.startUrl}: ${crawlReport.totalPages} página(s) | Nota média=${crawlReport.averageScore}/100 | Erros=${crawlReport.totalErrors} | Avisos=${crawlReport.totalWarnings}`,
+    `Crawl ${crawlReport.startUrl}: ${crawlReport.totalPages} página(s) | Nota média=${crawlReport.averageScore}/100 | Erros=${crawlReport.totalErrors} | Avisos=${crawlReport.totalWarnings}${dedupInfo}${attachInfo}`,
   );
   return crawlReport.totalErrors > cmd.maxErrors ? 1 : 0;
 }
@@ -1421,6 +1505,7 @@ async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> 
       outVpat: cmd.outVpat,
       outEarl: cmd.outEarl,
       outPrMd: cmd.outPrMd,
+      outEvidenceZip: cmd.outEvidenceZip,
     },
     exportOptions,
   );
@@ -1522,6 +1607,8 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runTokensSubcommand(parsed);
   } else if (parsed.mode === 'journey') {
     exitCode = await runJourneySubcommand(parsed);
+  } else if (parsed.mode === 'diagnostics') {
+    exitCode = await runDiagnosticsSubcommand(parsed);
   } else {
     exitCode = await runUsabilityGuideSubcommand(parsed);
   }

@@ -5,11 +5,13 @@ import {
   formatDisabilityGroupLabel,
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
+import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import {
   AuditCategory,
   AuditIssue,
   AuditReport,
   DisabilityImpactGroup,
+  IssueConfidence,
   IssueSeverity,
   WcagLevel,
 } from '../types/audit';
@@ -20,12 +22,14 @@ export type IssueFilter = 'all' | AuditCategory;
 export type SeverityFilter = 'all' | IssueSeverity;
 export type WcagLevelFilter = 'all' | WcagLevel;
 export type DisabilityFilter = 'all' | DisabilityImpactGroup;
+export type ConfidenceFilter = 'all' | IssueConfidence;
 
 export interface IssueFilterState {
   category: IssueFilter;
   severity: SeverityFilter;
   wcagLevel: WcagLevelFilter;
   disability?: DisabilityFilter;
+  confidence?: ConfidenceFilter;
   query: string;
   groupByRule: boolean;
   mutedRuleIds: Set<string>;
@@ -36,6 +40,7 @@ export interface IssueFilterBarCallbacks {
   onSeverityChange: (next: SeverityFilter) => void;
   onWcagLevelChange: (next: WcagLevelFilter) => void;
   onDisabilityChange?: (next: DisabilityFilter) => void;
+  onConfidenceChange?: (next: ConfidenceFilter) => void;
   onQueryChange: (next: string) => void;
   onToggleGroupByRule: () => void;
   onRestoreMutedRules: () => void;
@@ -116,6 +121,7 @@ export function copyTextWithFeedback(
 export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState): AuditIssue[] {
   const normalizedQuery = state.query.trim().toLowerCase();
   const disabilityFilter = state.disability ?? 'all';
+  const confidenceFilter = state.confidence ?? 'all';
 
   return issues.filter((issue) => {
     if (state.mutedRuleIds.has(issue.ruleId)) {
@@ -129,6 +135,12 @@ export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState)
     }
     if (state.wcagLevel !== 'all' && issue.wcagLevel !== state.wcagLevel) {
       return false;
+    }
+    if (confidenceFilter !== 'all') {
+      const conf = issue.confidence ?? resolveRuleConfidence(issue.ruleId);
+      if (conf !== confidenceFilter) {
+        return false;
+      }
     }
     const profile = resolveRuleUserImpact(issue.ruleId, issue.wcagCriterion, issue.category);
     const affectedEntries = issue.affectedDisabilities ?? profile.affectedUsers;
@@ -321,6 +333,28 @@ export function buildIssueFilterBar(
       callbacks.onDisabilityChange?.(disabilitySelect.value as DisabilityFilter),
     );
     bar.appendChild(disabilitySelect);
+  }
+
+  if (callbacks.onConfidenceChange) {
+    const confSelect = createUiElement(doc, 'select', 'disability-filter-select');
+    confSelect.setAttribute('aria-label', 'Filtrar por nível de confiança da detecção');
+    confSelect.setAttribute('data-focus-key', 'filter-confidence');
+    applyControlHint(confSelect, 'filter-confidence');
+    const confOpts: Array<{ value: ConfidenceFilter; label: string }> = [
+      { value: 'all', label: 'Confiança: Todas' },
+      { value: 'certain', label: 'Somente Certeza' },
+      { value: 'needs-review', label: 'Somente Revisar' },
+    ];
+    for (const item of confOpts) {
+      const opt = createUiElement(doc, 'option', '', item.label);
+      opt.value = item.value;
+      opt.selected = (state.confidence ?? 'all') === item.value;
+      confSelect.appendChild(opt);
+    }
+    confSelect.addEventListener('change', () =>
+      callbacks.onConfidenceChange?.(confSelect.value as ConfidenceFilter),
+    );
+    bar.appendChild(confSelect);
   }
 
   if (state.mutedRuleIds.size > 0) {
@@ -541,6 +575,7 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if (state.severity !== 'all') count += 1;
   if (state.wcagLevel !== 'all') count += 1;
   if ((state.disability ?? 'all') !== 'all') count += 1;
+  if ((state.confidence ?? 'all') !== 'all') count += 1;
   if (state.query.trim().length > 0) count += 1;
   if (state.groupByRule) count += 1;
   if (state.mutedRuleIds.size > 0) count += 1;

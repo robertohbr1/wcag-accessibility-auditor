@@ -144,7 +144,8 @@ export const AUDITOR_SHADOW_STYLES =
   '.voice-badge-error{background:#b91c1c}' +
   '.voice-hud,.screen-curtain-hud,.tremor-hud{position:fixed;bottom:14px;left:16px;max-width:min(540px,calc(100vw - 32px));background:#0f172a;color:#f8fafc;border:2px solid #38bdf8;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:700;pointer-events:none;z-index:2147483646;box-shadow:0 10px 26px rgba(15,23,42,.42)}' +
   '.screen-curtain-mask{position:fixed;inset:0;background:rgba(2,6,23,.97);pointer-events:none;z-index:2147483641}' +
-  '.screen-curtain-hud{border-color:#a855f7}' +
+  '.screen-curtain-hud{border-color:#a855f7;pointer-events:auto;display:flex;align-items:center;gap:10px}' +
+  '.screen-curtain-speech-btn{flex-shrink:0}' +
   '.tremor-cursor{position:fixed;width:18px;height:18px;border-radius:999px;border:3px solid #2563eb;background:rgba(37,99,235,.22);transform:translate(-50%,-50%);pointer-events:none;z-index:2147483646;box-shadow:0 0 0 2px #fff}' +
   '.tremor-cursor-risk{border-color:#dc2626;background:rgba(220,38,38,.28)}' +
   '.tremor-hud{border-color:#f97316}' +

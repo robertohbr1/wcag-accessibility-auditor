@@ -14,6 +14,7 @@ import {
 } from './disability-impact-metadata';
 import { DOCS_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-docs';
 import { V6_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-v6';
+import { V7_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-v7';
 import { WEB_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-web';
 
 /**
@@ -24,6 +25,7 @@ export const RULE_DISABILITY_IMPACT_MAP: Readonly<Record<string, RuleUserImpactP
   ...WEB_RULE_DISABILITY_IMPACT_MAP,
   ...DOCS_RULE_DISABILITY_IMPACT_MAP,
   ...V6_RULE_DISABILITY_IMPACT_MAP,
+  ...V7_RULE_DISABILITY_IMPACT_MAP,
 };
 
 /**

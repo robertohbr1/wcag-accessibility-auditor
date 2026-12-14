@@ -4,6 +4,7 @@ import {
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { AuditReport, ReportExportOptions } from '../types/audit';
+import { buildAuditEvidenceZip } from './evidence-bundle-exporter';
 import { serializeReportToEarlJsonLd } from './earl-exporter';
 import { formatMarkdownPrSummary } from './pr-summary-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
@@ -11,6 +12,7 @@ import { serializeReportToSarif } from './sarif-exporter';
 import { serializeReportToVpatMarkdown } from './vpat-exporter';
 
 export {
+  buildAuditEvidenceZip,
   formatMarkdownPrSummary,
   serializeReportToEarlJsonLd,
   serializeReportToSarif,
@@ -181,6 +183,29 @@ export function triggerReportDownload(
   doc: Document,
 ): void {
   const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = doc.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  doc.body.appendChild(link);
+  link.click();
+  doc.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Dispara o download de um arquivo binário (ex.: pacote ZIP de evidências) localmente no navegador.
+ */
+export function triggerBinaryDownload(
+  filename: string,
+  bytes: Uint8Array,
+  mimeType: string,
+  doc: Document,
+): void {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const blob = new Blob([copy.buffer], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = doc.createElement('a');
   link.href = url;

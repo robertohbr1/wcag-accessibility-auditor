@@ -1,6 +1,22 @@
-# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v6.0)
+# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v7.0)
 
-Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest e CLI/Navegador Real/Crawler Autenticado/CI) para auditar portais públicos, intranets, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, legendas VTT/SRT, PDFs, documentos Office (DOCX/XLSX/PPTX), e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, sem envio de dados para servidores externos.
+Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v7.0 (Enterprise, Governança e Produtividade)
+
+- **13 Novas Regras de Validação (`184` regras totais catalogadas — 100% mapeadas na EN 301 549 4.2 e eMAG 3.1)**:
+  - **DataGrids, Paginação e Tabelas Corporativas (`src/analyzers/datagrid-and-table-rules.ts`)**: `datagrid-sortable-header-missing-aria-sort` (`4.1.2`), `pagination-missing-current-page` (`1.3.1 / 4.1.2`), `scrollable-table-not-keyboard-focusable` (`2.1.1`) e `virtualized-grid-missing-aria-counts` (`4.1.2` — AG Grid, MUI DataGrid, PrimeFaces).
+  - **Web Components, Shadow DOM e Popover API (`src/analyzers/web-components-rules.ts`)**: `shadow-dom-cross-root-aria-broken` (`1.3.1 / 4.1.2`), `popover-trigger-missing-accessible-state` (`4.1.2`) e `custom-element-interactive-no-semantics` (`4.1.2`).
+  - **Gráficos Seguros para Daltonismo (`src/analyzers/chart-colorblind-analyzer.ts`)**: `chart-series-colorblind-indistinguishable` (`1.4.1`) com matrizes de simulação para Protanopia, Deuteranopia e Tritanopia em `<svg>` sem `<pattern>`/`stroke-dasharray`/rótulo direto.
+  - **Mobile `inputmode` e Critérios AAA Cognitivo/Foco (`src/analyzers/mobile-and-cognitive-rules.ts`)**: `mobile-input-missing-inputmode` (`1.3.5 / 3.3.2` — CPF, CEP, telefone, moedas), `breadcrumb-missing-current-page` (`2.4.8` AAA), `focus-partially-obscured-aaa` (`2.4.12` AAA), `unsolicited-interruptive-popup` (`2.2.4` AAA) e `concurrent-input-locked-aaa` (`2.5.6` AAA).
+- **Fluxo Corporativo, Governança e Evidências**:
+  - **Deduplicação Multipágina de Template/Shell (`src/analyzers/template-deduplicator.ts`)**: agrupa falhas repetidas em `header`, `nav`, `footer` e sidebars nos relatórios de `crawlSiteUrls` e `runBrowserJourneyAudit` mostrando quantas páginas 1 correção no template resolve.
+  - **Auditoria Automática de Anexos no Crawler (`src/analyzers/attachment-audit-orchestrator.ts`)**: descobre e audita automaticamente `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.vtt` e `.srt` via `--include-attachments` e `--max-attachments`.
+  - **Pacote ZIP de Evidências (`src/exporters/evidence-bundle-exporter.ts`)**: gera `manifest.json` + HTML + JSON + CSV + SARIF + VPAT 2.5 + EARL 1.0 + checklist manual em 1 arquivo `.zip` (`--out-evidence-zip`, painel e Extensão Chrome DevTools).
+  - **Confiança do Achado (`certain` / `needs-review`) e Supressões Governadas com Expiração**: separa violações determinísticas de heurísticas via filtro **Confiança** e flag `--only-certain`, além de `suppressions` com `expiresAt`, `reason` e `owner` no `.a11yrc.json`.
+  - **Cache de Layout (`LayoutSnapshotCache`), Fixture Playwright (`runPlaywrightPageA11yCheck`), Diagnósticos IDE (`audit:diagnostics`) e Voz Sintetizada na Cortina de Tela (`SpeechSynthesis`)**: até menor overhead de reflow em DOMs grandes, integração pronta para Playwright + IDE/LSP (`buildEditorDiagnostics`/`buildEditorQuickFixes`), guarda JSDOM de `::placeholder` e leitura falada opcional (`🔇 Ouvir fala` / `🔊 Voz ativa`).
+
+> **Dica para Intranets**: quando políticas de CSP corporativa ou limite de URL de favoritos restringirem o bookmarklet Completo (~565 KB), prefira a **Extensão Chrome/Edge DevTools** (`dist/chrome-devtools-extension/`) ou o **Loader por URL Interna (~140 bytes)**.
 
 ## O que há de novo na v6.0 (Portais Públicos & Intranets)
 

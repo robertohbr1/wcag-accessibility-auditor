@@ -1,5 +1,11 @@
 import { normalizeLocale } from '../i18n/report-i18n';
-import { AuditCategory, ComplianceProfileId, ReportLocale, WcagLevel } from '../types/audit';
+import {
+  AuditCategory,
+  ComplianceProfileId,
+  GovernedSuppressionEntry,
+  ReportLocale,
+  WcagLevel,
+} from '../types/audit';
 import { AccessibilityGrade } from './ci-gate';
 
 export interface AuditConfigFile {
@@ -12,6 +18,8 @@ export interface AuditConfigFile {
   maxByLevel?: Partial<Record<WcagLevel, number>>;
   ignoredRuleIds?: string[];
   excludedSelectors?: string[];
+  suppressions?: GovernedSuppressionEntry[];
+  onlyCertain?: boolean;
   failOnNew?: boolean;
   failOnlyOnNewIssues?: boolean;
   includeAAA?: boolean;
@@ -57,7 +65,7 @@ function parseOptionalNonNegativeInt(
 
 function parseOptionalBoolean(
   record: Record<string, unknown>,
-  field: 'failOnNew' | 'failOnlyOnNewIssues' | 'includeAAA',
+  field: 'failOnNew' | 'failOnlyOnNewIssues' | 'includeAAA' | 'onlyCertain',
 ): boolean | undefined {
   const val = record[field];
   if (val === undefined) {
@@ -135,6 +143,44 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
   const failOnNew = parseOptionalBoolean(parsed, 'failOnNew');
   const failOnlyOnNewIssues = parseOptionalBoolean(parsed, 'failOnlyOnNewIssues');
   const includeAAA = parseOptionalBoolean(parsed, 'includeAAA');
+  const onlyCertain = parseOptionalBoolean(parsed, 'onlyCertain');
+
+  let suppressions: GovernedSuppressionEntry[] | undefined;
+  if (parsed.suppressions !== undefined) {
+    if (!Array.isArray(parsed.suppressions)) {
+      throw new Error(
+        'Invalid config field "suppressions". Expected an array of suppression objects.',
+      );
+    }
+    suppressions = parsed.suppressions.map((entry, idx) => {
+      if (!isPlainRecord(entry)) {
+        throw new Error(`Invalid suppressions[${idx}]. Expected an object.`);
+      }
+      if (typeof entry.ruleId !== 'string' || !entry.ruleId.trim()) {
+        throw new Error(`Invalid suppressions[${idx}].ruleId. Expected a non-empty string.`);
+      }
+      if (typeof entry.reason !== 'string' || !entry.reason.trim()) {
+        throw new Error(`Invalid suppressions[${idx}].reason. Expected a non-empty justification.`);
+      }
+      if (
+        entry.selector !== undefined &&
+        (typeof entry.selector !== 'string' || !entry.selector.trim())
+      ) {
+        throw new Error(`Invalid suppressions[${idx}].selector. Expected a non-empty string.`);
+      }
+      if (entry.expiresAt !== undefined) {
+        if (typeof entry.expiresAt !== 'string' || Number.isNaN(Date.parse(entry.expiresAt))) {
+          throw new Error(`Invalid suppressions[${idx}].expiresAt. Expected a valid ISO date.`);
+        }
+      }
+      return {
+        ruleId: entry.ruleId.trim(),
+        reason: entry.reason.trim(),
+        ...(typeof entry.selector === 'string' ? { selector: entry.selector.trim() } : {}),
+        ...(typeof entry.expiresAt === 'string' ? { expiresAt: entry.expiresAt.trim() } : {}),
+      };
+    });
+  }
 
   let minScore: number | undefined;
   if (parsed.minScore !== undefined) {
@@ -214,6 +260,8 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
     ...(maxByLevel ? { maxByLevel } : {}),
     ...(ignoredRuleIds ? { ignoredRuleIds } : {}),
     ...(excludedSelectors ? { excludedSelectors } : {}),
+    ...(suppressions ? { suppressions } : {}),
+    ...(onlyCertain !== undefined ? { onlyCertain } : {}),
     ...(failOnNew !== undefined ? { failOnNew } : {}),
     ...(failOnlyOnNewIssues !== undefined ? { failOnlyOnNewIssues } : {}),
     ...(includeAAA !== undefined ? { includeAAA } : {}),
@@ -250,6 +298,8 @@ export function mergeAuditConfig(
       ? { ...fileConfig.maxByLevel, ...cliOverrides.maxByLevel }
       : undefined;
 
+  const suppressions = [...(fileConfig.suppressions || []), ...(cliOverrides.suppressions || [])];
+
   return {
     maxErrors: cliOverrides.maxErrors ?? fileConfig.maxErrors,
     maxWarnings: cliOverrides.maxWarnings ?? fileConfig.maxWarnings,
@@ -270,6 +320,9 @@ export function mergeAuditConfig(
     ...(cliOverrides.includeAAA !== undefined || fileConfig.includeAAA !== undefined
       ? { includeAAA: cliOverrides.includeAAA ?? fileConfig.includeAAA }
       : {}),
+    ...(cliOverrides.onlyCertain !== undefined || fileConfig.onlyCertain !== undefined
+      ? { onlyCertain: cliOverrides.onlyCertain ?? fileConfig.onlyCertain }
+      : {}),
     ...(cliOverrides.locale !== undefined || fileConfig.locale !== undefined
       ? { locale: cliOverrides.locale ?? fileConfig.locale }
       : {}),
@@ -279,5 +332,6 @@ export function mergeAuditConfig(
     url: cliOverrides.url ?? fileConfig.url,
     ...(ignoredRuleIds.length > 0 ? { ignoredRuleIds } : {}),
     ...(excludedSelectors.length > 0 ? { excludedSelectors } : {}),
+    ...(suppressions.length > 0 ? { suppressions } : {}),
   };
 }

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WCAG Accessibility Auditor (eMAG / EN 301 549 / RGAA)",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "description": "Painel Chrome DevTools e overlay local para auditoria de acessibilidade WCAG 2.2 (A/AA/AAA), mapeamento EN 301 549 4.2 por deficiência, eMAG 3.1, RGAA 4.1 e simuladores.",
   "permissions": ["activeTab", "scripting"],
   "devtools_page": "devtools.html",

@@ -4,14 +4,17 @@ import {
   formatDisabilityImpactBadgeText,
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
+import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import { groupIssuesByRule } from '../exporters/report-comparison';
 import {
+  buildAuditEvidenceZip,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
+  triggerBinaryDownload,
   triggerReportDownload,
 } from '../exporters/report-exporter';
 import {
@@ -203,6 +206,10 @@ export function renderDetailedIssuesList(
         issue.severity === 'error' ? 'ERRO' : 'AVISO',
       ),
     );
+    const confidence = issue.confidence ?? resolveRuleConfidence(issue.ruleId);
+    if (confidence === 'needs-review') {
+      meta.appendChild(createUiElement(doc, 'span', 'pill pill-count', 'Revisar'));
+    }
     meta.appendChild(
       createUiElement(doc, 'span', '', `${issue.wcagCriterion} (${issue.wcagLevel})`),
     );
@@ -382,9 +389,10 @@ export function renderGroupedIssuesList(
   }
 }
 
-export type ReportExportFormat = 'html' | 'csv' | 'json' | 'sarif' | 'vpat' | 'earl';
+export type ReportExportFormat =
+  'html' | 'csv' | 'json' | 'sarif' | 'vpat' | 'earl' | 'evidence-zip';
 
-const EXPORT_MIME_TYPES: Record<ReportExportFormat, string> = {
+const EXPORT_MIME_TYPES: Record<Exclude<ReportExportFormat, 'evidence-zip'>, string> = {
   html: 'text/html;charset=utf-8',
   csv: 'text/csv;charset=utf-8',
   json: 'application/json;charset=utf-8',
@@ -403,6 +411,16 @@ export function exportPanelReportArtifact(
   exportOptions?: ReportExportOptions,
 ): void {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  if (format === 'evidence-zip') {
+    const zipBytes = buildAuditEvidenceZip(report, exportOptions);
+    triggerBinaryDownload(
+      `evidencias-acessibilidade-${stamp}.zip`,
+      zipBytes,
+      'application/zip',
+      doc,
+    );
+    return;
+  }
   const ext = format === 'vpat' ? 'vpat.md' : format === 'earl' ? 'earl.jsonld' : format;
   const filename = `acessibilidade-wcag-${stamp}.${ext}`;
   const content =
@@ -438,7 +456,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v6.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v7.0'),
   );
   titleGroup.appendChild(
     createUiElement(

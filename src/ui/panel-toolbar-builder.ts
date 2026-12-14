@@ -57,6 +57,7 @@ export interface ToolbarCallbacks {
   onExportSarif: () => void;
   onExportVpat: () => void;
   onExportEarl?: () => void;
+  onExportEvidenceZip?: () => void;
   onCompareFile: (file: File) => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
   onVisionModeChange: (mode: VisionSimulationMode) => void;
@@ -191,6 +192,16 @@ export function buildPanelToolbar(
             key: 'toolbar-export-earl' as PanelHintKey,
             focusKey: 'export-earl',
             handler: callbacks.onExportEarl,
+          },
+        ]
+      : []),
+    ...(callbacks.onExportEvidenceZip
+      ? [
+          {
+            label: 'ZIP Evidência',
+            key: 'toolbar-export-evidence-zip' as PanelHintKey,
+            focusKey: 'export-evidence-zip',
+            handler: callbacks.onExportEvidenceZip,
           },
         ]
       : []),

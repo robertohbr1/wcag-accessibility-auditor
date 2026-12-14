@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { calculateAccessibilityScore } from '../src/analyzers/audit-score';
 import { analyzeCrossPageConsistency } from '../src/analyzers/cross-page-consistency-analyzer';
+import { deduplicateMultipageIssues } from '../src/analyzers/template-deduplicator';
 import {
   AuditReport,
   AuditRunOptions,
@@ -198,6 +199,9 @@ export async function runBrowserJourneyAudit(
   const crossPageConsistency =
     snapshots.length >= 2 ? analyzeCrossPageConsistency(snapshots) : undefined;
   const crossPageIssues = crossPageConsistency?.issues ?? [];
+  const templateDeduplication = deduplicateMultipageIssues(
+    steps.map((s) => ({ url: s.url || s.label, report: s.report })),
+  );
   const crossErrors = crossPageIssues.filter((i) => i.severity === 'error').length;
   const crossWarnings = crossPageIssues.filter((i) => i.severity === 'warning').length;
 
@@ -216,6 +220,7 @@ export async function runBrowserJourneyAudit(
     steps,
     ...(crossPageConsistency ? { crossPageConsistency } : {}),
     crossPageIssues,
+    templateDeduplication,
     passed: totalErrors === 0,
   };
 }

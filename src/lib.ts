@@ -4,6 +4,10 @@ export {
 } from './analyzers/ambiguous-text-rules';
 export { computeApcaLc, evaluateApcaContrast, getRequiredApcaLc } from './analyzers/apca-contrast';
 export {
+  auditAttachmentBuffer,
+  discoverAttachmentLinks,
+} from './analyzers/attachment-audit-orchestrator';
+export {
   mergeAuditConfig,
   parseAuditConfigJson,
   type AuditConfigFile,
@@ -21,6 +25,11 @@ export {
   type AuditGateOptions,
   type AuditGateResult,
 } from './analyzers/ci-gate';
+export {
+  analyzeChartColorBlindness,
+  simulateColorBlindness,
+  type ColorBlindnessSimulationType,
+} from './analyzers/chart-colorblind-analyzer';
 export {
   suggestAccessibleForegroundColor,
   type ColorContrastSuggestion,
@@ -41,6 +50,7 @@ export {
   analyzeCrossPageConsistency,
   extractPageConsistencySnapshot,
 } from './analyzers/cross-page-consistency-analyzer';
+export { analyzeDatagridAndTableRules } from './analyzers/datagrid-and-table-rules';
 export {
   analyzeDatavizAndPortalRules,
   checkVideoSignLanguageAaa,
@@ -94,6 +104,10 @@ export {
 } from './analyzers/manual-checklist';
 export { findObscuringFixedElement } from './analyzers/motion-reflow-rules';
 export {
+  analyzeMobileInputRules,
+  checkMobileAndCognitiveAaaRules,
+} from './analyzers/mobile-and-cognitive-rules';
+export {
   crossCheckMultiEngines,
   normalizeLighthouseAudits,
   normalizePa11yIssues,
@@ -115,6 +129,7 @@ export {
   RULE_CATALOG,
   serializeRuleCatalogJson,
 } from './analyzers/rule-catalog';
+export { NEEDS_REVIEW_RULE_IDS, resolveRuleConfidence } from './analyzers/rule-confidence';
 export {
   createDomScreenReaderDriver,
   createGuidepupAdapter,
@@ -137,7 +152,9 @@ export {
   evaluateSpaRouteTransition,
   SpaRouteTransitionMonitor,
 } from './analyzers/spa-route-auditor';
+export { deduplicateMultipageIssues } from './analyzers/template-deduplicator';
 export { assertAccessibleDom, toBeAccessible } from './analyzers/test-matchers';
+export { analyzeWebComponentsRules } from './analyzers/web-components-rules';
 export {
   createUserTestingProtocol,
   formatUserTestingProtocolMarkdown,
@@ -171,6 +188,7 @@ export {
   parseAuditReportJson,
 } from './exporters/report-comparison';
 export {
+  buildAuditEvidenceZip,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,
@@ -178,6 +196,24 @@ export {
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
 } from './exporters/report-exporter';
+export {
+  getCachedBoundingClientRect,
+  getCachedComputedStyle,
+  LayoutSnapshotCache,
+  withLayoutSnapshotCache,
+} from './dom/layout-snapshot-cache';
+export {
+  buildEditorDiagnostics,
+  buildEditorQuickFixes,
+} from './integrations/editor-diagnostics-adapter';
+export {
+  createPlaywrightA11yHelper,
+  runPlaywrightPageA11yCheck,
+  type PlaywrightA11yCheckResult,
+  type PlaywrightA11yOptions,
+  type PlaywrightPageLike,
+  type PlaywrightTestInfoLike,
+} from './integrations/playwright-a11y-fixture';
 export {
   getProfileColumnHeading,
   getReportI18n,

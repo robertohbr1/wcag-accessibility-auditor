@@ -257,6 +257,14 @@ function evaluatePlaceholderContrast(
   }
 
   const ownerWin = getOwnerWindow(element, win);
+  const isNativeJsdomGetComputedStyle =
+    typeof ownerWin.navigator?.userAgent === 'string' &&
+    /jsdom/i.test(ownerWin.navigator.userAgent) &&
+    Function.prototype.toString.call(ownerWin.getComputedStyle).includes('notImplemented');
+  if (isNativeJsdomGetComputedStyle) {
+    return null;
+  }
+
   let placeholderStyle: CSSStyleDeclaration;
   try {
     placeholderStyle = ownerWin.getComputedStyle(element, '::placeholder');

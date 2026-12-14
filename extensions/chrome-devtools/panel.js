@@ -101,19 +101,29 @@ function renderReport() {
     `${latestReport.pageTitle} — ${latestReport.summary.errorCount} erro(s), ` +
     `${latestReport.summary.warningCount} aviso(s)${scoreLabel}`;
 
-  for (const id of ['exp-html', 'exp-json', 'exp-sarif', 'exp-vpat', 'exp-earl']) {
+  for (const id of [
+    'exp-html',
+    'exp-json',
+    'exp-sarif',
+    'exp-vpat',
+    'exp-earl',
+    'exp-evidence-zip',
+  ]) {
     document.getElementById(id).disabled = false;
   }
 
   const sev = document.getElementById('flt-severity').value;
   const lvl = document.getElementById('flt-level').value;
   const disability = document.getElementById('flt-disability').value;
+  const confidence = document.getElementById('flt-confidence').value;
   const query = document.getElementById('flt-search').value.trim().toLowerCase();
   const profile = document.getElementById('opt-profile').value;
 
   const filtered = latestReport.issues.filter((issue) => {
     if (sev !== 'all' && issue.severity !== sev) return false;
     if (lvl !== 'all' && issue.wcagLevel !== lvl) return false;
+    const issueConfidence = issue.confidence || 'certain';
+    if (confidence !== 'all' && issueConfidence !== confidence) return false;
     if (disability !== 'all') {
       const list = issue.affectedDisabilities || [];
       if (!list.some((d) => d.group === disability)) return false;
@@ -150,6 +160,13 @@ function renderReport() {
     pill.textContent = issue.severity === 'error' ? 'ERRO' : 'AVISO';
     meta.appendChild(pill);
     meta.appendChild(document.createTextNode(`${issue.wcagCriterion} (${issue.wcagLevel})`));
+    if (issue.confidence === 'needs-review') {
+      const reviewPill = document.createElement('span');
+      reviewPill.className = 'pill';
+      reviewPill.textContent = 'REVISAR';
+      meta.appendChild(document.createTextNode(' '));
+      meta.appendChild(reviewPill);
+    }
     if (refText) {
       meta.appendChild(document.createTextNode(` · ${refText}`));
     }
@@ -250,13 +267,18 @@ async function downloadExport(format) {
     expr = `window.WcagAuditor.serializeReportToEarlJsonLd(${reportJson}, ${optsJson})`;
     ext = 'earl.jsonld';
     mime = 'application/ld+json;charset=utf-8';
+  } else if (format === 'evidence-zip') {
+    expr = `Array.from(window.WcagAuditor.buildAuditEvidenceZip(${reportJson}, ${optsJson}))`;
+    ext = 'evidencias.zip';
+    mime = 'application/zip';
   } else {
     expr = `JSON.stringify(${reportJson}, null, 2)`;
     mime = 'application/json;charset=utf-8';
   }
 
   const content = await evalInPage(expr);
-  const blob = new Blob([content], { type: mime });
+  const blobPart = format === 'evidence-zip' ? new Uint8Array(content) : content;
+  const blob = new Blob([blobPart], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -433,6 +455,7 @@ bindRegionToggle('btn-toggle-filters', 'filters-region', 'Ocultar filtros', 'Mos
 document.getElementById('flt-severity').addEventListener('change', renderReport);
 document.getElementById('flt-level').addEventListener('change', renderReport);
 document.getElementById('flt-disability').addEventListener('change', renderReport);
+document.getElementById('flt-confidence').addEventListener('change', renderReport);
 document.getElementById('flt-search').addEventListener('input', renderReport);
 document.getElementById('opt-profile').addEventListener('change', renderReport);
 document.getElementById('exp-html').addEventListener('click', () => void downloadExport('html'));
@@ -440,3 +463,6 @@ document.getElementById('exp-json').addEventListener('click', () => void downloa
 document.getElementById('exp-sarif').addEventListener('click', () => void downloadExport('sarif'));
 document.getElementById('exp-vpat').addEventListener('click', () => void downloadExport('vpat'));
 document.getElementById('exp-earl').addEventListener('click', () => void downloadExport('earl'));
+document
+  .getElementById('exp-evidence-zip')
+  .addEventListener('click', () => void downloadExport('evidence-zip'));

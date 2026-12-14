@@ -2,6 +2,8 @@ import { AuditIssue, IssueFixExample } from '../types/audit';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
+import { FIX_EXAMPLE_BUILDERS_V7 } from './remediation-examples-v7';
+import { resolveRuleConfidence } from './rule-confidence';
 
 const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
 
@@ -34,6 +36,7 @@ const WCAG_SLUGS: Record<string, string> = {
   '2.1.4': 'character-key-shortcuts',
   '2.2.1': 'timing-adjustable',
   '2.2.2': 'pause-stop-hide',
+  '2.2.4': 'interruptions',
   '2.2.6': 'timeouts',
   '2.3.1': 'three-flashes-or-below-threshold',
   '2.3.3': 'animation-from-interactions',
@@ -44,14 +47,17 @@ const WCAG_SLUGS: Record<string, string> = {
   '2.4.5': 'multiple-ways',
   '2.4.6': 'headings-and-labels',
   '2.4.7': 'focus-visible',
+  '2.4.8': 'location',
   '2.4.10': 'section-headings',
   '2.4.11': 'focus-not-obscured-minimum',
+  '2.4.12': 'focus-not-obscured-enhanced',
   '2.4.13': 'focus-appearance',
   '2.5.1': 'pointer-gestures',
   '2.5.2': 'pointer-cancellation',
   '2.5.3': 'label-in-name',
   '2.5.4': 'motion-actuation',
   '2.5.5': 'target-size-enhanced',
+  '2.5.6': 'concurrent-input-mechanisms',
   '2.5.7': 'dragging-movements',
   '2.5.8': 'target-size-minimum',
   '3.1.1': 'language-of-page',
@@ -901,6 +907,7 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     before: fallbackSnippet(issue, '--text-muted: #94a3b8; /* sobre --bg-page: #ffffff */'),
     after: `--text-muted: ${issue.suggestedColorHex || '#475569'}; /* >= 4.5:1 sobre --bg-page: #ffffff */`,
   }),
+  ...FIX_EXAMPLE_BUILDERS_V7,
 };
 
 /**
@@ -942,6 +949,7 @@ export function enrichIssueWithRemediation(issue: AuditIssue): AuditIssue {
   const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
   return enrichIssueWithDisabilityImpact({
     ...issue,
+    confidence: issue.confidence ?? resolveRuleConfidence(issue.ruleId),
     wcagUrl,
     fixExample,
     ...(emagRecommendation ? { emagRecommendation } : {}),

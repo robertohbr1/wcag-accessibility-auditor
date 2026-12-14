@@ -102,6 +102,7 @@ export interface AuditIssue {
   rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
+  confidence?: import('./v7-enterprise').IssueConfidence;
   title: string;
   description: string;
   recommendation: string;
@@ -336,6 +337,7 @@ export interface RuleCatalogEntry {
   rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
+  confidence?: import('./v7-enterprise').IssueConfidence;
   title: string;
   recommendation: string;
   affectedUsers?: import('./v5-disability').DisabilityGroupImpactEntry[];
@@ -423,6 +425,9 @@ export interface SiteCrawlReport {
   failedUrls: Array<{ url: string; reason: string }>;
   crossPageConsistency?: import('./v5-disability').CrossPageConsistencyReport;
   crossPageIssues?: AuditIssue[];
+  templateDeduplication?: import('./v7-enterprise').TemplateDeduplicationReport;
+  attachments?: import('./v7-enterprise').AttachmentAuditResult[];
+  failedAttachments?: Array<{ url: string; reason: string }>;
 }
 
 export interface PdfCheckItem {
@@ -537,3 +542,4 @@ export interface ScreenReaderJourneyReport {
 export * from './v4-audit';
 export * from './v5-disability';
 export * from './v6-portal-intranet';
+export * from './v7-enterprise';
