@@ -1,3 +1,4 @@
+import { buildActionPlan } from '../analyzers/action-plan-builder';
 import {
   loadPersistedManualChecklist,
   savePersistedManualChecklist,
@@ -5,6 +6,7 @@ import {
 } from '../analyzers/manual-checklist';
 import { compareAuditReports, parseAuditReportJson } from '../exporters/report-comparison';
 import {
+  AccessibilityActionPlan,
   AuditComparisonResult,
   AuditReport,
   ComplianceProfileId,
@@ -52,6 +54,7 @@ import {
   ToolbarCallbacks,
   ToolbarState,
 } from './panel-toolbar-builder';
+import { buildTriageSummaryStrip } from './panel-triage-renderer';
 
 type PanelTab = 'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'manual';
 
@@ -113,6 +116,9 @@ export class AuditorPanelRenderer {
     wcagLevel: 'all',
     disability: 'all',
     confidence: 'all',
+    priorityFocus: 'all',
+    sortBy: 'priority',
+    viewMode: 'detailed',
     query: '',
     groupByRule: false,
     mutedRuleIds: new Set<string>(),
@@ -506,7 +512,29 @@ export class AuditorPanelRenderer {
     );
     this.bodyEl.appendChild(toolbarEl);
     this.bodyEl.appendChild(this.buildTabs(report));
-    this.appendActiveFilterBar(report);
+    const actionPlan = buildActionPlan(report);
+    this.appendActiveFilterBar(report, actionPlan);
+
+    if (this.activeTab === 'issues') {
+      const triageStrip = buildTriageSummaryStrip(this.doc, report, actionPlan, this.issueFilters, {
+        onPriorityFocusChange: (priorityFocus) => this.updateIssueFilters({ priorityFocus }),
+        onToggleActionPlanView: () => {
+          const isPlan = this.issueFilters.viewMode === 'action-plan';
+          this.updateIssueFilters({
+            viewMode: isPlan
+              ? this.issueFilters.groupByRule
+                ? 'grouped'
+                : 'detailed'
+              : 'action-plan',
+          });
+        },
+        onSortChange: (sortBy) => this.updateIssueFilters({ sortBy }),
+        onAnnounce: (msg) => this.announce(msg),
+      });
+      if (triageStrip) {
+        this.bodyEl.appendChild(triageStrip);
+      }
+    }
 
     const scrollArea = createUiElement(this.doc, 'div', 'list-scroll');
     scrollArea.id = `wcag-tabpanel-${this.activeTab}`;
@@ -519,6 +547,7 @@ export class AuditorPanelRenderer {
       linearFlowFilter: this.linearFlowFilter,
       plainLanguageFilter: this.plainLanguageFilter,
       issueFilters: this.issueFilters,
+      actionPlan,
       manualChecklistState: this.manualChecklistState,
       onFocusTarget: (el, box) => this.overlay.focusElement(el, box),
       onMuteRule: (ruleId) => {
@@ -540,12 +569,12 @@ export class AuditorPanelRenderer {
     );
   }
 
-  private appendActiveFilterBar(report: AuditReport): void {
+  private appendActiveFilterBar(report: AuditReport, actionPlan?: AccessibilityActionPlan): void {
     let filterBarEl: HTMLElement | null = null;
     let summaryText: string | undefined;
 
     if (this.activeTab === 'issues') {
-      const shownCount = filterAuditIssues(report.issues, this.issueFilters).length;
+      const shownCount = filterAuditIssues(report.issues, this.issueFilters, actionPlan).length;
       const activeCount = countActiveIssueFilters(this.issueFilters);
       summaryText =
         activeCount > 0
@@ -561,8 +590,32 @@ export class AuditorPanelRenderer {
         onConfidenceChange: (confidence: ConfidenceFilter) =>
           this.updateIssueFilters({ confidence }),
         onQueryChange: (query) => this.updateIssueFilters({ query }),
-        onToggleGroupByRule: () =>
-          this.updateIssueFilters({ groupByRule: !this.issueFilters.groupByRule }),
+        onToggleGroupByRule: () => {
+          const nextGrouped = !this.issueFilters.groupByRule;
+          this.updateIssueFilters({
+            groupByRule: nextGrouped,
+            viewMode: nextGrouped ? 'grouped' : 'detailed',
+          });
+        },
+        onResetFilters: () => {
+          this.issueFilters = {
+            category: 'all',
+            severity: 'all',
+            wcagLevel: 'all',
+            disability: 'all',
+            confidence: 'all',
+            priorityFocus: 'all',
+            sortBy: 'priority',
+            viewMode: 'detailed',
+            query: '',
+            groupByRule: false,
+            mutedRuleIds: new Set<string>(),
+          };
+          this.announce('Filtros restaurados.');
+          if (this.currentReport) {
+            this.render(this.currentReport);
+          }
+        },
         onRestoreMutedRules: () => {
           this.issueFilters.mutedRuleIds.clear();
           this.announce('Regras silenciadas restauradas.');

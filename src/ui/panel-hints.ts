@@ -84,7 +84,15 @@ export type PanelHintKey =
   | 'manual-status-pending'
   | 'manual-status-pass'
   | 'manual-status-fail'
-  | 'manual-status-not-applicable';
+  | 'manual-status-not-applicable'
+  | 'triage-urgent'
+  | 'triage-quick-wins'
+  | 'triage-template'
+  | 'triage-view-plan'
+  | 'triage-sort'
+  | 'triage-copy-plan'
+  | 'filter-reset-all'
+  | 'card-copy-ticket';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -481,6 +489,46 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Marcar como Não Aplicável (N/A)',
     description:
       'Indica que a página não possui o recurso avaliado (ex.: áudio/vídeo ou limite de tempo).',
+  },
+  'triage-urgent': {
+    title: 'Focar nos Urgentes (Bloqueadores e Críticos)',
+    description:
+      'Filtra apenas as falhas com maior impacto real nos usuários e maior recuperação de pontos na nota.',
+  },
+  'triage-quick-wins': {
+    title: 'Focar em Ganhos Rápidos (~5 min)',
+    description:
+      'Mostra apenas correções simples de atributo ou CSS que podem ser aplicadas rapidamente para elevar a conformidade.',
+  },
+  'triage-template': {
+    title: 'Focar no Template Global (Cabeçalho/Menu/Rodapé)',
+    description:
+      'Mostra problemas em áreas compartilhadas do portal; corrigir uma vez resolve todas as páginas que usam o mesmo layout.',
+  },
+  'triage-view-plan': {
+    title: 'Modo Plano de Ação',
+    description:
+      'Exibe as tarefas agrupadas e ordenadas por prioridade real, com esforço estimado, região da página e ganho de pontos.',
+  },
+  'triage-sort': {
+    title: 'Ordenação da lista de problemas',
+    description:
+      'Permite ordenar os problemas por prioridade de impacto, severidade (Erros antes) ou ordem original no DOM.',
+  },
+  'triage-copy-plan': {
+    title: 'Copiar Plano de Ação em Markdown',
+    description:
+      'Copia um resumo executivo e técnico com lista de tarefas priorizadas e exemplos pronto para colar no Jira, GitHub ou SEI.',
+  },
+  'filter-reset-all': {
+    title: 'Limpar todos os filtros ativos',
+    description:
+      'Restaura categoria, severidade, nível WCAG, deficiência, confiança, foco de prioridade e busca de texto.',
+  },
+  'card-copy-ticket': {
+    title: 'Copiar tarefa pronta em Markdown',
+    description:
+      'Copia um chamado estruturado com prioridade, quem é afetado, o que alterar, seletor CSS e exemplo Antes/Depois.',
   },
 };
 

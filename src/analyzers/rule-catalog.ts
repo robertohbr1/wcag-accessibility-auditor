@@ -9,6 +9,7 @@ import { resolveRuleUserImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { resolveWcagReferenceUrl } from './remediation-guide';
 import { RAW_RULE_CATALOG_V7 } from './rule-catalog-v7';
+import { RAW_RULE_CATALOG_V8 } from './rule-catalog-v8';
 import { resolveRuleConfidence } from './rule-confidence';
 
 type RawRuleCatalogEntry = Omit<
@@ -1605,6 +1606,7 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
     recommendation: 'Ajuste o token de texto/primeiro plano para atingir pelo menos 4.5:1.',
   },
   ...RAW_RULE_CATALOG_V7,
+  ...RAW_RULE_CATALOG_V8,
 ];
 
 /**

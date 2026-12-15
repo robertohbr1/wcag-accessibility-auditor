@@ -166,4 +166,24 @@ export const AUDITOR_SHADOW_STYLES =
   '.live-hud-empty{color:#cbd5e1;font-style:italic}' +
   '.live-hud-list{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto}' +
   '.live-hud-item{color:#e2e8f0}' +
-  '.live-hud-item.warn{color:#fde68a;font-weight:700}';
+  '.live-hud-item.warn{color:#fde68a;font-weight:700}' +
+  '.toolbar-group{display:flex;flex-direction:column;gap:4px;padding-bottom:4px;border-bottom:1px dashed #e2e8f0}' +
+  '.toolbar-group:last-child{padding-bottom:0;border-bottom:none}' +
+  '.toolbar-group-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#475569}' +
+  '.triage-summary{padding:8px 14px;background:#f8fafc;border-bottom:1px solid #cbd5e1;display:flex;flex-direction:column;gap:6px;flex-shrink:0}' +
+  '.triage-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
+  '.triage-title-wrap{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+  '.triage-title{font-size:12px;font-weight:800;color:#0f172a}' +
+  '.triage-projection{font-size:11px;font-weight:600;color:#334155}' +
+  '.triage-chips{display:flex;flex-wrap:wrap;gap:5px}' +
+  '.triage-chip{border:1px solid #94a3b8;background:#fff;color:#0f172a;border-radius:999px;min-height:26px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer}' +
+  '.triage-chip:hover{background:#e2e8f0}' +
+  '.triage-chip.active{background:#1d4ed8;color:#fff;border-color:#1e40af}' +
+  '.triage-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
+  '.pill-tier-blocker{background:#991b1b;color:#fff}' +
+  '.pill-tier-critical{background:#b91c1c;color:#fff}' +
+  '.pill-tier-quick-win{background:#0f766e;color:#fff}' +
+  '.pill-tier-high{background:#b45309;color:#fff}' +
+  '.pill-tier-moderate{background:#475569;color:#fff}' +
+  '.pill-effort{background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1}' +
+  '.pill-region-template{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}';

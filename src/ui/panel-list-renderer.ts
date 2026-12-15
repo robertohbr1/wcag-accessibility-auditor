@@ -1,4 +1,11 @@
-import { AuditReport, BoundingBox, ManualCheckItem, ManualCheckStatus } from '../types/audit';
+import {
+  AccessibilityActionPlan,
+  AuditIssue,
+  AuditReport,
+  BoundingBox,
+  ManualCheckItem,
+  ManualCheckStatus,
+} from '../types/audit';
 import {
   LinearFlowFilter,
   renderLinearReadingContent,
@@ -13,6 +20,7 @@ import {
   renderGroupedIssuesList,
 } from './panel-issue-card';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
+import { renderActionPlanView } from './panel-triage-renderer';
 
 export type { IssueFilter } from './panel-filter-bar';
 
@@ -24,8 +32,37 @@ export interface ContrastTabCallbacks {
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
 }
 
+function sortFilteredIssues(
+  issues: AuditIssue[],
+  filterState: IssueFilterState,
+  actionPlan?: AccessibilityActionPlan,
+): AuditIssue[] {
+  const sortBy = filterState.sortBy ?? 'priority';
+  if (sortBy === 'dom') {
+    return issues;
+  }
+  if (sortBy === 'severity') {
+    return [...issues].sort((a, b) => {
+      if (a.severity === b.severity) return 0;
+      return a.severity === 'error' ? -1 : 1;
+    });
+  }
+  if (!actionPlan) {
+    return issues;
+  }
+  return [...issues].sort((a, b) => {
+    const scoreA = actionPlan.issueMetaById[a.id]?.impactScore ?? 0;
+    const scoreB = actionPlan.issueMetaById[b.id]?.impactScore ?? 0;
+    if (scoreB !== scoreA) {
+      return scoreB - scoreA;
+    }
+    if (a.severity === b.severity) return 0;
+    return a.severity === 'error' ? -1 : 1;
+  });
+}
+
 /**
- * Renderiza a lista filtrável (detalhada ou agrupada por regra) de problemas encontrados na auditoria.
+ * Renderiza a lista filtrável (detalhada, agrupada por regra ou Plano de Ação) de problemas encontrados.
  */
 export function renderIssuesTabContent(
   doc: Document,
@@ -33,8 +70,13 @@ export function renderIssuesTabContent(
   report: AuditReport,
   filterState: IssueFilterState,
   callbacks: IssueCardActionCallbacks,
+  actionPlan?: AccessibilityActionPlan,
 ): void {
-  const filtered = filterAuditIssues(report.issues, filterState);
+  const filtered = sortFilteredIssues(
+    filterAuditIssues(report.issues, filterState, actionPlan),
+    filterState,
+    actionPlan,
+  );
 
   if (filtered.length === 0) {
     container.appendChild(
@@ -43,11 +85,16 @@ export function renderIssuesTabContent(
     return;
   }
 
-  if (filterState.groupByRule) {
+  const viewMode = filterState.viewMode ?? (filterState.groupByRule ? 'grouped' : 'detailed');
+  if (viewMode === 'action-plan' && actionPlan) {
+    renderActionPlanView(doc, container, filtered, actionPlan, callbacks);
+    return;
+  }
+  if (viewMode === 'grouped' || filterState.groupByRule) {
     renderGroupedIssuesList(doc, container, filtered, callbacks);
     return;
   }
-  renderDetailedIssuesList(doc, container, filtered, callbacks);
+  renderDetailedIssuesList(doc, container, filtered, callbacks, actionPlan?.issueMetaById);
 }
 
 /**
@@ -248,6 +295,7 @@ export interface PanelTabBodyParams {
   linearFlowFilter: LinearFlowFilter;
   plainLanguageFilter: PlainLanguageFilter;
   issueFilters: IssueFilterState;
+  actionPlan?: AccessibilityActionPlan;
   manualChecklistState: ManualCheckItem[];
   onFocusTarget: FocusTargetHandler;
   onMuteRule: (ruleId: string) => void;
@@ -272,13 +320,20 @@ export function renderActivePanelTabContent(
   params: PanelTabBodyParams,
 ): void {
   if (params.activeTab === 'issues') {
-    renderIssuesTabContent(doc, container, report, params.issueFilters, {
-      onFocusTarget: params.onFocusTarget,
-      onMuteRule: params.onMuteRule,
-      onToggleColorPreview: params.onToggleColorPreview,
-      isColorPreviewActive: params.isColorPreviewActive,
-      onAnnounce: params.onAnnounce,
-    });
+    renderIssuesTabContent(
+      doc,
+      container,
+      report,
+      params.issueFilters,
+      {
+        onFocusTarget: params.onFocusTarget,
+        onMuteRule: params.onMuteRule,
+        onToggleColorPreview: params.onToggleColorPreview,
+        isColorPreviewActive: params.isColorPreviewActive,
+        onAnnounce: params.onAnnounce,
+      },
+      params.actionPlan,
+    );
     return;
   }
   if (params.activeTab === 'keyboard') {

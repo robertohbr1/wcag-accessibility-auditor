@@ -1,7 +1,19 @@
 export {
+  buildActionPlan,
+  estimateIssueScorePenalty,
+  formatActionPlanAsMarkdown,
+  formatEffortLabel,
+  formatIssueAsMarkdownTicket,
+  formatPageRegionLabel,
+  formatPriorityTierLabel,
+  inferIssuePageRegion,
+  isTemplateShellRegion,
+} from './analyzers/action-plan-builder';
+export {
   analyzeAmbiguousText,
   type AmbiguousTextAnalysisResult,
 } from './analyzers/ambiguous-text-rules';
+export { analyzePortalWidgetRules } from './analyzers/portal-widgets-rules';
 export { computeApcaLc, evaluateApcaContrast, getRequiredApcaLc } from './analyzers/apca-contrast';
 export {
   auditAttachmentBuffer,

@@ -22,6 +22,8 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'chart-series-colorblind-indistinguishable',
   'portal-accessibility-statement-missing',
   'unsolicited-interruptive-popup',
+  'cookie-consent-banner-inaccessible',
+  'loading-indicator-not-announced',
 ]);
 
 /**

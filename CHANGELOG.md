@@ -2,6 +2,28 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [8.0.0] - 2026-12-14
+
+### Adicionado
+
+- **6 Novas Regras para Widgets de Portais Web e Intranets (`190` regras totais catalogadas)** com mapeamento explícito EN 301 549 4.2 (`src/analyzers/disability-impact-rules-v8.ts`), guias Antes/Depois (`src/analyzers/remediation-examples-v8.ts`) e eMAG 3.1 (`src/analyzers/portal-widgets-rules.ts`):
+  - `carousel-autoplay-missing-controls` (`2.2.2` A): carrosséis automáticos sem botão Pausar/Parar ou setas sem nome acessível.
+  - `cookie-consent-banner-inaccessible` (`2.1.1 / 4.1.2` A): banners LGPD/cookies sem região/diálogo rotulado ou botões em `<div>`/`<span>` inacessíveis via teclado.
+  - `file-upload-dropzone-inaccessible` (`2.1.1 / 4.1.2` A): áreas de dropzone/upload com `<input type="file">` oculto sem `<button>` ou `<label for>` acessível por teclado.
+  - `rich-text-editor-missing-semantics` (`4.1.2 / 1.3.1` A): editores `contenteditable` sem `role="textbox"`, nome acessível ou `aria-multiline="true"`.
+  - `loading-indicator-not-announced` (`4.1.3` AA): spinners, skeletons e progressbars sem `role="status"`, `aria-live` ou `aria-busy="true"`.
+  - `portal-search-missing-landmark` (`1.3.1 / 2.4.1` A): busca global no cabeçalho/menu fora de `<search>` ou `role="search"`.
+- **Motor de Triagem e Plano de Ação (`src/analyzers/action-plan-builder.ts`)**:
+  - Classifica cada ocorrência por **Prioridade** (`Bloqueador`, `Crítico`, `Ganho Rápido`, `Alto`, `Moderado`), **Esforço** (`Baixo (~5 min)`, `Médio`, `Alto`), **Ganho estimado na nota** e **Região da página** (`Cabeçalho`/`Menu`/`Rodapé`/`Lateral` como **Template Global** vs `Conteúdo`).
+  - Gera chamados prontos em Markdown (`formatIssueAsMarkdownTicket`) e plano completo (`formatActionPlanAsMarkdown`).
+
+### Melhorado
+
+- **Painel Shadow DOM e Extensão Chrome DevTools simplificados para decisão rápida**:
+  - Faixa **"Por onde começar"** com atalhos 1-clique (`Urgentes`, `Ganhos Rápidos`, `Template Global`), alternância para visão **Plano de Ação**, ordenação por impacto, botão `✕ Limpar filtros`, botão `Copiar tarefa` nos cards e `Copiar Plano (MD)`.
+  - Barra de ferramentas reorganizada em 4 grupos rotulados (`Auditoria`, `Camadas na página (Alt+1–5)`, `Testar & Simular`, `Exportar`).
+  - Extensão DevTools atualizada com agrupamento por regra, prévia `Antes / Depois`, swatch de cor sugerida e triagem por prioridade.
+
 ## [7.0.0] - 2026-12-14
 
 ### Adicionado

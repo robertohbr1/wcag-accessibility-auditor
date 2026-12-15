@@ -1,0 +1,301 @@
+import {
+  formatActionPlanAsMarkdown,
+  formatIssueAsMarkdownTicket,
+} from '../analyzers/action-plan-builder';
+import { AccessibilityActionPlan, ActionPlanItem, AuditIssue, AuditReport } from '../types/audit';
+import {
+  copyTextWithFeedback,
+  createUiElement,
+  IssueFilterState,
+  IssueSortMode,
+  PriorityFocusFilter,
+} from './panel-filter-bar';
+import { applyControlHint } from './panel-hints';
+import { IssueCardActionCallbacks } from './panel-issue-card';
+
+export interface TriageStripCallbacks {
+  onPriorityFocusChange: (next: PriorityFocusFilter) => void;
+  onToggleActionPlanView: () => void;
+  onSortChange: (next: IssueSortMode) => void;
+  onAnnounce: (msg: string) => void;
+}
+
+/**
+ * Constrói a faixa compacta "Por onde começar" no topo da aba Problemas com filtros 1-clique,
+ * ordenação por impacto, alternância para Plano de Ação e cópia do plano completo em Markdown.
+ */
+export function buildTriageSummaryStrip(
+  doc: Document,
+  report: AuditReport,
+  plan: AccessibilityActionPlan,
+  state: IssueFilterState,
+  callbacks: TriageStripCallbacks,
+): HTMLElement | null {
+  if (report.issues.length === 0) {
+    return null;
+  }
+
+  const strip = createUiElement(doc, 'section', 'triage-summary');
+  strip.setAttribute('aria-label', 'Triagem por prioridade e impacto');
+
+  const header = createUiElement(doc, 'div', 'triage-header');
+  const titleWrap = createUiElement(doc, 'div', 'triage-title-wrap');
+  titleWrap.appendChild(createUiElement(doc, 'strong', 'triage-title', 'Por onde começar'));
+  titleWrap.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      'triage-projection',
+      `Nota ${plan.summary.currentScore}/100 · ${plan.summary.certainCount} certeza`,
+    ),
+  );
+  header.appendChild(titleWrap);
+
+  const copyPlanBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar Plano (MD)');
+  copyPlanBtn.type = 'button';
+  copyPlanBtn.setAttribute('data-focus-key', 'triage-copy-plan');
+  applyControlHint(copyPlanBtn, 'triage-copy-plan');
+  copyPlanBtn.addEventListener('click', () => {
+    const md = formatActionPlanAsMarkdown(report, plan);
+    copyTextWithFeedback(
+      doc,
+      copyPlanBtn,
+      md,
+      'Copiar Plano (MD)',
+      'Plano de ação em Markdown copiado para a área de transferência.',
+      callbacks.onAnnounce,
+    );
+  });
+  header.appendChild(copyPlanBtn);
+  strip.appendChild(header);
+
+  const chips = createUiElement(doc, 'div', 'triage-chips');
+  const activeFocus = state.priorityFocus ?? 'all';
+
+  const quickChips: Array<{
+    id: Exclude<PriorityFocusFilter, 'all'>;
+    label: string;
+    focusKey: string;
+    hintKey: 'triage-urgent' | 'triage-quick-wins' | 'triage-template';
+  }> = [
+    {
+      id: 'urgent',
+      label:
+        plan.summary.urgentScoreGain > 0
+          ? `🔥 Urgentes (${plan.summary.urgentCount} · +${plan.summary.urgentScoreGain} pts)`
+          : `🔥 Urgentes (${plan.summary.urgentCount})`,
+      focusKey: 'triage-urgent',
+      hintKey: 'triage-urgent',
+    },
+    {
+      id: 'quick-win',
+      label:
+        plan.summary.quickWinScoreGain > 0
+          ? `⚡ Ganhos Rápidos (${plan.summary.quickWinsCount} · +${plan.summary.quickWinScoreGain} pts)`
+          : `⚡ Ganhos Rápidos (${plan.summary.quickWinsCount})`,
+      focusKey: 'triage-quick-wins',
+      hintKey: 'triage-quick-wins',
+    },
+    {
+      id: 'template',
+      label: `🧩 Template Global (${plan.summary.templateIssuesCount})`,
+      focusKey: 'triage-template',
+      hintKey: 'triage-template',
+    },
+  ];
+
+  for (const item of quickChips) {
+    const isActive = activeFocus === item.id;
+    const btn = createUiElement(
+      doc,
+      'button',
+      `triage-chip ${isActive ? 'active' : ''}`,
+      item.label,
+    );
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(isActive));
+    btn.setAttribute('data-focus-key', item.focusKey);
+    applyControlHint(btn, item.hintKey);
+    btn.addEventListener('click', () =>
+      callbacks.onPriorityFocusChange(isActive ? 'all' : item.id),
+    );
+    chips.appendChild(btn);
+  }
+  strip.appendChild(chips);
+
+  const controls = createUiElement(doc, 'div', 'triage-controls');
+  const isPlanActive =
+    (state.viewMode ?? (state.groupByRule ? 'grouped' : 'detailed')) === 'action-plan';
+  const planBtn = createUiElement(
+    doc,
+    'button',
+    `filter-pill ${isPlanActive ? 'active' : ''}`,
+    '🎯 Plano de Ação',
+  );
+  planBtn.type = 'button';
+  planBtn.setAttribute('aria-pressed', String(isPlanActive));
+  planBtn.setAttribute('data-focus-key', 'triage-view-plan');
+  applyControlHint(planBtn, 'triage-view-plan');
+  planBtn.addEventListener('click', callbacks.onToggleActionPlanView);
+  controls.appendChild(planBtn);
+
+  const sortLabel = createUiElement(doc, 'label', 'vision-label', 'Ordenar:');
+  applyControlHint(sortLabel, 'triage-sort');
+  const sortSelect = createUiElement(doc, 'select', 'vision-select');
+  sortSelect.setAttribute('aria-label', 'Ordenação dos problemas');
+  sortSelect.setAttribute('data-focus-key', 'triage-sort');
+  applyControlHint(sortSelect, 'triage-sort');
+  const sortOptions: Array<{ value: IssueSortMode; label: string }> = [
+    { value: 'priority', label: 'Prioridade (Impacto)' },
+    { value: 'severity', label: 'Severidade (Erros)' },
+    { value: 'dom', label: 'Ordem na Página' },
+  ];
+  const currentSort = state.sortBy ?? 'priority';
+  for (const optDef of sortOptions) {
+    const opt = createUiElement(doc, 'option', '', optDef.label);
+    opt.value = optDef.value;
+    opt.selected = currentSort === optDef.value;
+    sortSelect.appendChild(opt);
+  }
+  sortSelect.addEventListener('change', () =>
+    callbacks.onSortChange(sortSelect.value as IssueSortMode),
+  );
+  sortLabel.appendChild(sortSelect);
+  controls.appendChild(sortLabel);
+  strip.appendChild(controls);
+
+  return strip;
+}
+
+/**
+ * Renderiza a visão guiada "Plano de Ação" agrupando as tarefas filtradas por prioridade de impacto real.
+ */
+export function renderActionPlanView(
+  doc: Document,
+  container: HTMLElement,
+  filteredIssues: AuditIssue[],
+  plan: AccessibilityActionPlan,
+  callbacks: IssueCardActionCallbacks,
+): void {
+  const allowedIds = new Set(filteredIssues.map((i) => i.id));
+  const filteredPlanItems: Array<ActionPlanItem & { visibleIssues: AuditIssue[] }> = [];
+
+  for (const item of plan.items) {
+    const visibleIssues = item.issues.filter((i) => allowedIds.has(i.id));
+    if (visibleIssues.length > 0) {
+      filteredPlanItems.push({ ...item, visibleIssues });
+    }
+  }
+
+  if (filteredPlanItems.length === 0) {
+    container.appendChild(
+      createUiElement(doc, 'div', 'empty-state', 'Nenhuma ação pendente neste filtro.'),
+    );
+    return;
+  }
+
+  filteredPlanItems.forEach((item, index) => {
+    const card = createUiElement(doc, 'article', `item-card severity-${item.severity}`);
+
+    const meta = createUiElement(doc, 'div', 'card-meta');
+    const left = createUiElement(doc, 'div', 'card-meta-badges');
+    left.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill pill-tier-${item.tier}`,
+        `${index + 1}. ${item.tierLabel}`,
+      ),
+    );
+    left.appendChild(
+      createUiElement(doc, 'span', 'pill pill-count', `${item.visibleIssues.length}×`),
+    );
+    left.appendChild(createUiElement(doc, 'span', 'pill pill-effort', item.effortLabel));
+    if (item.estimatedScoreGain > 0) {
+      left.appendChild(
+        createUiElement(doc, 'span', 'pill pill-ok', `+${item.estimatedScoreGain} pts`),
+      );
+    }
+    if (item.isTemplateWide) {
+      left.appendChild(
+        createUiElement(doc, 'span', 'pill pill-region-template', `🧩 ${item.regionLabel}`),
+      );
+    }
+    meta.appendChild(left);
+
+    const right = createUiElement(doc, 'div', 'card-meta-badges');
+    right.appendChild(
+      createUiElement(doc, 'span', '', `${item.wcagCriterion} (${item.wcagLevel})`),
+    );
+    meta.appendChild(right);
+    card.appendChild(meta);
+
+    card.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
+
+    if (item.howItAffects) {
+      const howBox = createUiElement(doc, 'div', 'impact-how');
+      howBox.appendChild(createUiElement(doc, 'strong', '', 'Quem é afetado: '));
+      howBox.appendChild(doc.createTextNode(item.howItAffects));
+      card.appendChild(howBox);
+    }
+
+    card.appendChild(
+      createUiElement(doc, 'div', 'card-desc', `O que alterar: ${item.recommendation}`),
+    );
+
+    if (item.fixExample) {
+      const preview = createUiElement(doc, 'div', 'fix-preview');
+      const afterRow = createUiElement(doc, 'div', 'fix-row fix-after');
+      afterRow.appendChild(createUiElement(doc, 'strong', '', 'Como corrigir: '));
+      afterRow.appendChild(createUiElement(doc, 'code', '', item.fixExample.after));
+      preview.appendChild(afterRow);
+      card.appendChild(preview);
+    }
+
+    const chips = createUiElement(doc, 'div', 'selector-chips');
+    for (const occ of item.visibleIssues) {
+      const chip = createUiElement(doc, 'button', 'selector-chip', occ.selector);
+      chip.type = 'button';
+      applyControlHint(chip, 'card-focus-element');
+      chip.addEventListener('click', () => callbacks.onFocusTarget(occ.elementRef, occ.box));
+      chips.appendChild(chip);
+    }
+    card.appendChild(chips);
+
+    const footer = createUiElement(doc, 'div', 'card-footer');
+    footer.appendChild(createUiElement(doc, 'code', 'card-code', item.ruleId));
+    const actions = createUiElement(doc, 'div', 'card-footer-actions');
+
+    const sampleOcc = item.visibleIssues[0];
+    if (sampleOcc) {
+      const ticketBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar tarefa');
+      ticketBtn.type = 'button';
+      ticketBtn.setAttribute('data-focus-key', 'card-copy-ticket');
+      applyControlHint(ticketBtn, 'card-copy-ticket');
+      ticketBtn.addEventListener('click', () => {
+        const metaEntry = plan.issueMetaById[sampleOcc.id];
+        const md = formatIssueAsMarkdownTicket(sampleOcc, metaEntry);
+        copyTextWithFeedback(
+          doc,
+          ticketBtn,
+          md,
+          'Copiar tarefa',
+          'Tarefa em Markdown copiada para a área de transferência.',
+          callbacks.onAnnounce,
+        );
+      });
+      actions.appendChild(ticketBtn);
+    }
+
+    const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
+    muteBtn.type = 'button';
+    muteBtn.setAttribute('aria-label', `Silenciar regra ${item.ruleId}`);
+    applyControlHint(muteBtn, 'card-mute-rule');
+    muteBtn.addEventListener('click', () => callbacks.onMuteRule(item.ruleId));
+    actions.appendChild(muteBtn);
+
+    footer.appendChild(actions);
+    card.appendChild(footer);
+    container.appendChild(card);
+  });
+}

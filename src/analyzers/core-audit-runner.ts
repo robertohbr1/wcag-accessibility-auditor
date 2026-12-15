@@ -25,6 +25,7 @@ import { analyzeKeyboardNavigation } from './keyboard-analyzer';
 import { analyzeLanguageOfPartsRules } from './language-of-parts-rule';
 import { analyzeMobileInputRules } from './mobile-and-cognitive-rules';
 import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
+import { analyzePortalWidgetRules } from './portal-widgets-rules';
 import { resolveRuleConfidence } from './rule-confidence';
 import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
@@ -210,6 +211,13 @@ export function runCoreAccessibilityAudit(
       sharedCounter,
     );
     const mobileInputIssues = analyzeMobileInputRules(doc, win, auditableElements, sharedCounter);
+    const portalWidgetIssues = analyzePortalWidgetRules(
+      doc,
+      win,
+      auditableElements,
+      sharedCounter,
+      options,
+    );
     const aaaIssues = analyzeWcagAaaRules(
       doc,
       win,
@@ -241,6 +249,7 @@ export function runCoreAccessibilityAudit(
       ...webComponentIssues,
       ...chartColorBlindIssues,
       ...mobileInputIssues,
+      ...portalWidgetIssues,
       ...aaaIssues,
       ...(extras?.extraIssues || []),
     ])

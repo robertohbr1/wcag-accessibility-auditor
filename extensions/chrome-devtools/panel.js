@@ -1,4 +1,6 @@
 let latestReport = null;
+let latestActionPlan = null;
+let latestPlanMarkdown = '';
 
 function evalInPage(expression) {
   return new Promise((resolve, reject) => {
@@ -37,10 +39,14 @@ async function runDevtoolsAudit() {
   try {
     await ensureAuditorLibInjected();
     const optsJson = JSON.stringify({ includeAAA, profile });
-    const rawJson = await evalInPage(
-      `(async function(){ var r = await window.WcagAuditor.runAccessibilityAuditAsync(document, window, ${optsJson}); return window.WcagAuditor.serializeReportToJson(r); })()`,
+    const rawPayload = await evalInPage(
+      `(async function(){ var r = await window.WcagAuditor.runAccessibilityAuditAsync(document, window, ${optsJson}); var p = window.WcagAuditor.buildActionPlan(r); return JSON.stringify({ report: JSON.parse(window.WcagAuditor.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditor.formatActionPlanAsMarkdown(r, p) }); })()`,
     );
-    latestReport = JSON.parse(rawJson);
+    const parsed = JSON.parse(rawPayload);
+    latestReport = parsed.report;
+    latestActionPlan = parsed.plan;
+    latestPlanMarkdown = parsed.planMarkdown || '';
+    renderTriageBar();
     renderReport();
   } catch (err) {
     summaryBar.className = 'summary fail';
@@ -87,12 +93,153 @@ const AT_SHORT_LABELS = {
   'reading-assistant': 'Auxiliar de leitura',
 };
 
+function copyTextToClipboard(text, btn, restLabel) {
+  const markCopied = () => {
+    btn.textContent = 'Copiado!';
+    setTimeout(() => {
+      btn.textContent = restLabel;
+    }, 1400);
+  };
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard
+      .writeText(text)
+      .then(markCopied)
+      .catch(() => {});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    markCopied();
+  }
+}
+
+function formatTicketMarkdownLocal(issue, meta) {
+  const lines = [
+    `### [Acessibilidade] ${issue.title}`,
+    '',
+    `- **Regra:** \`${issue.ruleId}\` | **Critério:** ${issue.wcagCriterion} (Nível ${issue.wcagLevel})`,
+    ...(meta
+      ? [
+          `- **Prioridade:** ${meta.tierLabel} (Impacto ${meta.impactScore}/100) | **Esforço:** ${meta.effortLabel}`,
+          `- **Região:** ${meta.isTemplateWide ? `${meta.regionLabel} (Template Global)` : meta.regionLabel}`,
+        ]
+      : []),
+    ...(issue.userImpactSummary ? [`- **Como afeta:** ${issue.userImpactSummary}`] : []),
+    `- **O que alterar:** ${issue.recommendation}`,
+    `- **Seletor CSS:** \`${issue.selector}\``,
+    ...(issue.suggestedColorHex ? [`- **Cor sugerida:** \`${issue.suggestedColorHex}\``] : []),
+  ];
+  if (issue.snippet) {
+    lines.push('', '**Trecho atual:**', '```html', issue.snippet, '```');
+  }
+  if (issue.fixExample) {
+    lines.push(
+      '',
+      '**Antes / Depois sugerido:**',
+      '```html',
+      `<!-- Antes -->\n${issue.fixExample.before}\n\n<!-- Depois -->\n${issue.fixExample.after}`,
+      '```',
+    );
+  }
+  return lines.join('\n');
+}
+
+function renderTriageBar() {
+  const triageBar = document.getElementById('triage-bar');
+  if (!triageBar || !latestActionPlan || !latestReport || latestReport.issues.length === 0) {
+    if (triageBar) triageBar.hidden = true;
+    return;
+  }
+  triageBar.hidden = false;
+  const s = latestActionPlan.summary;
+  const projEl = document.getElementById('triage-projection');
+  if (projEl) {
+    projEl.textContent = `Nota ${s.currentScore}/100 · ${s.certainCount} certeza`;
+  }
+
+  const priority = document.getElementById('flt-priority').value;
+  const chipConfigs = [
+    {
+      id: 'chip-urgent',
+      mode: 'urgent',
+      label:
+        s.urgentScoreGain > 0
+          ? `🔥 Urgentes (${s.urgentCount} · +${s.urgentScoreGain} pts)`
+          : `🔥 Urgentes (${s.urgentCount})`,
+    },
+    {
+      id: 'chip-quick-wins',
+      mode: 'quick-win',
+      label:
+        s.quickWinScoreGain > 0
+          ? `⚡ Ganhos Rápidos (${s.quickWinsCount} · +${s.quickWinScoreGain} pts)`
+          : `⚡ Ganhos Rápidos (${s.quickWinsCount})`,
+    },
+    {
+      id: 'chip-template',
+      mode: 'template',
+      label: `🧩 Template Global (${s.templateIssuesCount})`,
+    },
+  ];
+  for (const cfg of chipConfigs) {
+    const chip = document.getElementById(cfg.id);
+    if (!chip) continue;
+    const isActive = priority === cfg.mode;
+    chip.textContent = cfg.label;
+    chip.classList.toggle('active', isActive);
+    chip.setAttribute('aria-pressed', String(isActive));
+  }
+}
+
+function appendFixPreviewAndColor(card, issue) {
+  if (issue.suggestedColorHex) {
+    const colorRow = document.createElement('div');
+    colorRow.className = 'suggested-chip';
+    const swatch = document.createElement('span');
+    swatch.className = 'color-swatch';
+    swatch.style.backgroundColor = issue.suggestedColorHex;
+    colorRow.append(
+      document.createTextNode('Cor sugerida: '),
+      swatch,
+      document.createTextNode(` ${issue.suggestedColorHex}`),
+    );
+    card.appendChild(colorRow);
+  }
+  if (issue.fixExample) {
+    const box = document.createElement('div');
+    box.className = 'fix-preview';
+    const before = document.createElement('div');
+    before.className = 'fix-row fix-before';
+    const bStrong = document.createElement('strong');
+    bStrong.textContent = 'Antes: ';
+    const bCode = document.createElement('code');
+    bCode.textContent = issue.fixExample.before;
+    before.append(bStrong, bCode);
+
+    const after = document.createElement('div');
+    after.className = 'fix-row fix-after';
+    const aStrong = document.createElement('strong');
+    aStrong.textContent = 'Depois: ';
+    const aCode = document.createElement('code');
+    aCode.textContent = issue.fixExample.after;
+    after.append(aStrong, aCode);
+
+    box.append(before, after);
+    card.appendChild(box);
+  }
+}
+
 function renderReport() {
   const summaryBar = document.getElementById('summary-bar');
   const resultsEl = document.getElementById('results');
   if (!latestReport) {
     return;
   }
+
+  renderTriageBar();
 
   const score = latestReport.summary.accessibilityScore;
   const scoreLabel = score ? ` · Nota ${score.score}/100 (${score.grade})` : '';
@@ -116,14 +263,40 @@ function renderReport() {
   const lvl = document.getElementById('flt-level').value;
   const disability = document.getElementById('flt-disability').value;
   const confidence = document.getElementById('flt-confidence').value;
+  const priority = document.getElementById('flt-priority').value;
+  const sortBy = document.getElementById('flt-sort').value;
+  const groupByRule = document.getElementById('opt-group-rule').checked;
   const query = document.getElementById('flt-search').value.trim().toLowerCase();
   const profile = document.getElementById('opt-profile').value;
+  const metaMap = (latestActionPlan && latestActionPlan.issueMetaById) || {};
+
+  const hasActiveFilters =
+    sev !== 'all' ||
+    lvl !== 'all' ||
+    disability !== 'all' ||
+    confidence !== 'all' ||
+    priority !== 'all' ||
+    Boolean(query) ||
+    groupByRule;
+  const clearBtn = document.getElementById('btn-clear-filters');
+  if (clearBtn) {
+    clearBtn.hidden = !hasActiveFilters;
+  }
 
   const filtered = latestReport.issues.filter((issue) => {
     if (sev !== 'all' && issue.severity !== sev) return false;
     if (lvl !== 'all' && issue.wcagLevel !== lvl) return false;
     const issueConfidence = issue.confidence || 'certain';
     if (confidence !== 'all' && issueConfidence !== confidence) return false;
+    if (priority !== 'all') {
+      const meta = metaMap[issue.id];
+      if (!meta) return false;
+      if (priority === 'urgent' && meta.tier !== 'blocker' && meta.tier !== 'critical')
+        return false;
+      if (priority === 'quick-win' && meta.tier !== 'quick-win' && meta.effort !== 'low')
+        return false;
+      if (priority === 'template' && !meta.isTemplateWide) return false;
+    }
     if (disability !== 'all') {
       const list = issue.affectedDisabilities || [];
       if (!list.some((d) => d.group === disability)) return false;
@@ -136,15 +309,96 @@ function renderReport() {
     return true;
   });
 
+  if (sortBy === 'priority') {
+    filtered.sort((a, b) => {
+      const sa = metaMap[a.id] ? metaMap[a.id].impactScore : 0;
+      const sb = metaMap[b.id] ? metaMap[b.id].impactScore : 0;
+      if (sb !== sa) return sb - sa;
+      if (a.severity === b.severity) return 0;
+      return a.severity === 'error' ? -1 : 1;
+    });
+  } else if (sortBy === 'severity') {
+    filtered.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1));
+  }
+
   resultsEl.innerHTML = '';
   if (filtered.length === 0) {
     resultsEl.textContent = 'Nenhum problema corresponde aos filtros selecionados.';
     return;
   }
 
+  if (groupByRule) {
+    const groups = new Map();
+    for (const issue of filtered) {
+      const list = groups.get(issue.ruleId) || [];
+      list.push(issue);
+      groups.set(issue.ruleId, list);
+    }
+    for (const [, list] of groups.entries()) {
+      const sample = list[0];
+      const sampleMeta = metaMap[sample.id];
+      const card = document.createElement('article');
+      card.className = `card ${sample.severity === 'warning' ? 'warning' : ''}`;
+
+      const metaEl = document.createElement('div');
+      metaEl.className = 'card-meta';
+      const sevPill = document.createElement('span');
+      sevPill.className = 'pill';
+      sevPill.textContent = sample.severity === 'error' ? 'ERRO' : 'AVISO';
+      const cntPill = document.createElement('span');
+      cntPill.className = 'pill pill-effort';
+      cntPill.textContent = `${list.length}×`;
+      metaEl.append(sevPill, cntPill);
+      if (sampleMeta) {
+        const tierPill = document.createElement('span');
+        tierPill.className = `pill pill-tier-${sampleMeta.tier}`;
+        tierPill.textContent = sampleMeta.tierLabel;
+        const effPill = document.createElement('span');
+        effPill.className = 'pill pill-effort';
+        effPill.textContent = sampleMeta.effortLabel;
+        metaEl.append(tierPill, effPill);
+      }
+      metaEl.appendChild(document.createTextNode(`${sample.wcagCriterion} (${sample.wcagLevel})`));
+
+      const title = document.createElement('div');
+      title.className = 'card-title';
+      title.textContent = sample.title;
+      const desc = document.createElement('div');
+      desc.className = 'card-desc';
+      desc.textContent = `Ação: ${sample.recommendation}`;
+      card.append(metaEl, title, desc);
+      if (sample.userImpactSummary) {
+        const howEl = document.createElement('div');
+        howEl.className = 'impact-how';
+        const strong = document.createElement('strong');
+        strong.textContent = 'Como isso afeta: ';
+        howEl.append(strong, document.createTextNode(sample.userImpactSummary));
+        card.appendChild(howEl);
+      }
+      appendFixPreviewAndColor(card, sample);
+
+      const chips = document.createElement('div');
+      chips.className = 'selector-chips';
+      for (const occ of list) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'selector-chip';
+        chip.textContent = occ.selector;
+        chip.addEventListener('click', () => {
+          void evalInPage(`inspect(document.querySelector(${JSON.stringify(occ.selector)}))`);
+        });
+        chips.appendChild(chip);
+      }
+      card.appendChild(chips);
+      resultsEl.appendChild(card);
+    }
+    return;
+  }
+
   for (const issue of filtered) {
     const card = document.createElement('article');
     card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}`;
+    const priorityMeta = metaMap[issue.id];
 
     const refText =
       profile === 'en-301-549'
@@ -159,6 +413,21 @@ function renderReport() {
     pill.className = 'pill';
     pill.textContent = issue.severity === 'error' ? 'ERRO' : 'AVISO';
     meta.appendChild(pill);
+    if (priorityMeta) {
+      const tierPill = document.createElement('span');
+      tierPill.className = `pill pill-tier-${priorityMeta.tier}`;
+      tierPill.textContent = priorityMeta.tierLabel;
+      const effPill = document.createElement('span');
+      effPill.className = 'pill pill-effort';
+      effPill.textContent = priorityMeta.effortLabel;
+      meta.append(tierPill, effPill);
+      if (priorityMeta.isTemplateWide) {
+        const regPill = document.createElement('span');
+        regPill.className = 'pill pill-region-template';
+        regPill.textContent = `🧩 ${priorityMeta.regionLabel}`;
+        meta.appendChild(regPill);
+      }
+    }
     meta.appendChild(document.createTextNode(`${issue.wcagCriterion} (${issue.wcagLevel})`));
     if (issue.confidence === 'needs-review') {
       const reviewPill = document.createElement('span');
@@ -218,10 +487,33 @@ function renderReport() {
       card.appendChild(howEl);
     }
 
+    card.append(desc);
+    appendFixPreviewAndColor(card, issue);
+
     const footer = document.createElement('div');
     footer.className = 'card-footer';
     const code = document.createElement('code');
     code.textContent = issue.selector;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const ticketBtn = document.createElement('button');
+    ticketBtn.type = 'button';
+    ticketBtn.className = 'btn-sec';
+    ticketBtn.textContent = 'Copiar tarefa';
+    ticketBtn.setAttribute('data-hint-title', 'Copiar tarefa em Markdown');
+    ticketBtn.setAttribute(
+      'data-hint',
+      'Copia um chamado estruturado com prioridade, quem é afetado, o que alterar e exemplo Antes/Depois.',
+    );
+    ticketBtn.addEventListener('click', () => {
+      copyTextToClipboard(
+        formatTicketMarkdownLocal(issue, priorityMeta),
+        ticketBtn,
+        'Copiar tarefa',
+      );
+    });
 
     const inspectBtn = document.createElement('button');
     inspectBtn.type = 'button';
@@ -236,8 +528,9 @@ function renderReport() {
       void evalInPage(`inspect(document.querySelector(${JSON.stringify(issue.selector)}))`);
     });
 
-    footer.append(code, inspectBtn);
-    card.append(desc, footer);
+    actions.append(ticketBtn, inspectBtn);
+    footer.append(code, actions);
+    card.append(footer);
     resultsEl.appendChild(card);
   }
 }
@@ -456,7 +749,40 @@ document.getElementById('flt-severity').addEventListener('change', renderReport)
 document.getElementById('flt-level').addEventListener('change', renderReport);
 document.getElementById('flt-disability').addEventListener('change', renderReport);
 document.getElementById('flt-confidence').addEventListener('change', renderReport);
+document.getElementById('flt-priority').addEventListener('change', renderReport);
+document.getElementById('flt-sort').addEventListener('change', renderReport);
+document.getElementById('opt-group-rule').addEventListener('change', renderReport);
 document.getElementById('flt-search').addEventListener('input', renderReport);
+document.getElementById('btn-clear-filters').addEventListener('click', () => {
+  document.getElementById('flt-severity').value = 'all';
+  document.getElementById('flt-level').value = 'all';
+  document.getElementById('flt-disability').value = 'all';
+  document.getElementById('flt-confidence').value = 'all';
+  document.getElementById('flt-priority').value = 'all';
+  document.getElementById('flt-sort').value = 'priority';
+  document.getElementById('opt-group-rule').checked = false;
+  document.getElementById('flt-search').value = '';
+  renderReport();
+});
+for (const [chipId, mode] of [
+  ['chip-urgent', 'urgent'],
+  ['chip-quick-wins', 'quick-win'],
+  ['chip-template', 'template'],
+]) {
+  document.getElementById(chipId).addEventListener('click', () => {
+    const sel = document.getElementById('flt-priority');
+    sel.value = sel.value === mode ? 'all' : mode;
+    renderReport();
+  });
+}
+document.getElementById('btn-copy-plan').addEventListener('click', () => {
+  if (!latestPlanMarkdown) return;
+  copyTextToClipboard(
+    latestPlanMarkdown,
+    document.getElementById('btn-copy-plan'),
+    '📋 Copiar Plano (MD)',
+  );
+});
 document.getElementById('opt-profile').addEventListener('change', renderReport);
 document.getElementById('exp-html').addEventListener('click', () => void downloadExport('html'));
 document.getElementById('exp-json').addEventListener('click', () => void downloadExport('json'));

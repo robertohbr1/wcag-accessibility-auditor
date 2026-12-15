@@ -1,3 +1,4 @@
+import { formatIssueAsMarkdownTicket } from '../analyzers/action-plan-builder';
 import {
   DISABILITY_GROUP_METADATA,
   formatAssistiveTechLabel,
@@ -28,6 +29,7 @@ import {
   DynamicFocusAuditResult,
   DynamicStateAuditReport,
   InspectedElementSummary,
+  IssuePriorityMeta,
   ReportExportOptions,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
@@ -189,16 +191,19 @@ export function renderDetailedIssuesList(
   container: HTMLElement,
   filtered: AuditIssue[],
   callbacks: IssueCardActionCallbacks,
+  issueMetaById?: Record<string, IssuePriorityMeta>,
 ): void {
   for (const issue of filtered) {
     const card = createUiElement(doc, 'article', `item-card severity-${issue.severity}`);
+    const priorityMeta = issueMetaById?.[issue.id];
 
     const focusBtn = createUiElement(doc, 'button', 'card-focus-btn');
     focusBtn.type = 'button';
     focusBtn.addEventListener('click', () => callbacks.onFocusTarget(issue.elementRef, issue.box));
 
     const meta = createUiElement(doc, 'div', 'card-meta');
-    meta.appendChild(
+    const leftMeta = createUiElement(doc, 'div', 'card-meta-badges');
+    leftMeta.appendChild(
       createUiElement(
         doc,
         'span',
@@ -206,15 +211,36 @@ export function renderDetailedIssuesList(
         issue.severity === 'error' ? 'ERRO' : 'AVISO',
       ),
     );
+    if (priorityMeta) {
+      leftMeta.appendChild(
+        createUiElement(doc, 'span', `pill pill-tier-${priorityMeta.tier}`, priorityMeta.tierLabel),
+      );
+      leftMeta.appendChild(
+        createUiElement(doc, 'span', 'pill pill-effort', priorityMeta.effortLabel),
+      );
+      if (priorityMeta.isTemplateWide) {
+        leftMeta.appendChild(
+          createUiElement(
+            doc,
+            'span',
+            'pill pill-region-template',
+            `🧩 ${priorityMeta.regionLabel}`,
+          ),
+        );
+      }
+    }
     const confidence = issue.confidence ?? resolveRuleConfidence(issue.ruleId);
     if (confidence === 'needs-review') {
-      meta.appendChild(createUiElement(doc, 'span', 'pill pill-count', 'Revisar'));
+      leftMeta.appendChild(createUiElement(doc, 'span', 'pill pill-count', 'Revisar'));
     }
-    meta.appendChild(
+    meta.appendChild(leftMeta);
+
+    const rightMeta = createUiElement(doc, 'div', 'card-meta-badges');
+    rightMeta.appendChild(
       createUiElement(doc, 'span', '', `${issue.wcagCriterion} (${issue.wcagLevel})`),
     );
     if (issue.emagRecommendation) {
-      meta.appendChild(
+      rightMeta.appendChild(
         createUiElement(
           doc,
           'span',
@@ -223,6 +249,7 @@ export function renderDetailedIssuesList(
         ),
       );
     }
+    meta.appendChild(rightMeta);
 
     focusBtn.appendChild(meta);
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
@@ -275,6 +302,22 @@ export function renderDetailedIssuesList(
     applyControlHint(muteBtn, 'card-mute-rule');
     muteBtn.addEventListener('click', () => callbacks.onMuteRule(issue.ruleId));
     actions.appendChild(muteBtn);
+
+    const copyTicketBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar tarefa');
+    copyTicketBtn.type = 'button';
+    copyTicketBtn.setAttribute('data-focus-key', 'card-copy-ticket');
+    applyControlHint(copyTicketBtn, 'card-copy-ticket');
+    copyTicketBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        copyTicketBtn,
+        formatIssueAsMarkdownTicket(issue, priorityMeta),
+        'Copiar tarefa',
+        'Tarefa em Markdown copiada para a área de transferência.',
+        callbacks.onAnnounce,
+      ),
+    );
+    actions.appendChild(copyTicketBtn);
 
     const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
     copyBtn.type = 'button';
@@ -456,7 +499,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v7.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v8.0'),
   );
   titleGroup.appendChild(
     createUiElement(

@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade Corporativa v7.0 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
+  <title>Validador de Acessibilidade Corporativa v8.0 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -74,8 +74,8 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade Web v7.0 — Portais Públicos &amp; Intranets (EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA)</h1>
-      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong> com <strong>mapeamento explícito por deficiência (EN 301 549 Cláusula 4.2)</strong>, <strong>tecnologias assistivas afetadas e "Como isso afeta"</strong>, <strong>simuladores de Controle por Voz, Cortina de Tela (com fala sintetizada), Tremor Motor, Visão em Túnel e Dislexia</strong>, <strong>184 regras incluindo DataGrids, Shadow DOM/Popovers, Daltonismo em Gráficos e Entradas Móveis</strong>, além de <strong>eMAG 3.1 / RGAA 4.1</strong>, <strong>PDF/UA, Office e E-mail HTML</strong>, <strong>Pacote ZIP de Evidências</strong> e <strong>Extensão Chrome DevTools</strong>.</p>
+      <h1>Validador de Acessibilidade Web v8.0 — Portais Públicos &amp; Intranets (EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA)</h1>
+      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong> com <strong>triagem inteligente ("Por onde começar", Plano de Ação, Ganhos Rápidos e Template Global)</strong>, <strong>mapeamento explícito por deficiência (EN 301 549 Cláusula 4.2)</strong>, <strong>190 regras incluindo Carrosséis, LGPD/Cookies, Upload/Dropzones, Editores Rich Text, Loaders, Busca, DataGrids, Shadow DOM/Popovers e Daltonismo em Gráficos</strong>, além de <strong>eMAG 3.1 / RGAA 4.1</strong>, <strong>PDF/UA, Office e E-mail HTML</strong>, <strong>Pacote ZIP de Evidências</strong> e <strong>Extensão Chrome DevTools</strong>.</p>
     </div>
   </header>
 
@@ -115,7 +115,7 @@ export function buildPortalHtml(
     </div>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v5.0)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v8.0)</h2>
       <p>Clique no botão abaixo para executar o validador ao vivo nesta própria página e inspecionar falhas propositais e exemplos aprovados em todas as categorias.</p>
       <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
 
@@ -214,6 +214,23 @@ export function buildPortalHtml(
         <p>Não deixe de enviar o mesmo em tempo hábil.</p>
         <p>Clique no botão vermelho à direita para confirmar o envio.</p>
         <p>Clique em Salvar para guardar seu pedido.</p>
+      </div>
+
+      <h3>6. Widgets de Portais Web e Intranets v8.0 (Carrossel, Dropzone, Editor Rico, Loader)</h3>
+      <div class="demo-row" style="display: grid; gap: 10px;">
+        <div class="carousel" data-autoplay="true" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+          <div class="carousel-item">Slide 1: Portal de Transparência</div>
+          <div class="carousel-item" style="display:none;">Slide 2: Editais Abertos</div>
+          <button type="button" class="btn">Próximo</button>
+        </div>
+        <div class="dropzone" style="padding: 10px; border: 1px dashed #64748b; border-radius: 6px;">
+          <input type="file" style="display: none;">
+          <span>Arraste seu arquivo PDF para anexar (Falha 2.1.1 sem botão)</span>
+        </div>
+        <div contenteditable="true" style="min-height: 52px; padding: 8px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff;">
+          <p>Parecer técnico editável sem role="textbox" ou aria-label (Falha 4.1.2)</p>
+        </div>
+        <div class="spinner" style="padding: 6px; background: #f1f5f9; border-radius: 4px;">Carregando registros (sem role="status" / aria-live)...</div>
       </div>
     </section>
   </main>

@@ -3,6 +3,7 @@ import { resolveComplianceReferences } from './compliance-profiles';
 import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { FIX_EXAMPLE_BUILDERS_V7 } from './remediation-examples-v7';
+import { FIX_EXAMPLE_BUILDERS_V8 } from './remediation-examples-v8';
 import { resolveRuleConfidence } from './rule-confidence';
 
 const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
@@ -908,6 +909,7 @@ const FIX_EXAMPLE_BUILDERS: Record<string, FixExampleBuilder> = {
     after: `--text-muted: ${issue.suggestedColorHex || '#475569'}; /* >= 4.5:1 sobre --bg-page: #ffffff */`,
   }),
   ...FIX_EXAMPLE_BUILDERS_V7,
+  ...FIX_EXAMPLE_BUILDERS_V8,
 };
 
 /**

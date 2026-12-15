@@ -1,3 +1,4 @@
+import { inferIssuePageRegion, isTemplateShellRegion } from '../analyzers/action-plan-builder';
 import {
   ALL_DISABILITY_GROUPS,
   DISABILITY_GROUP_METADATA,
@@ -5,8 +6,10 @@ import {
   formatDisabilityGroupLabel,
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
+import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import {
+  AccessibilityActionPlan,
   AuditCategory,
   AuditIssue,
   AuditReport,
@@ -23,6 +26,9 @@ export type SeverityFilter = 'all' | IssueSeverity;
 export type WcagLevelFilter = 'all' | WcagLevel;
 export type DisabilityFilter = 'all' | DisabilityImpactGroup;
 export type ConfidenceFilter = 'all' | IssueConfidence;
+export type PriorityFocusFilter = 'all' | 'urgent' | 'quick-win' | 'template';
+export type IssueSortMode = 'priority' | 'severity' | 'dom';
+export type IssueViewMode = 'detailed' | 'grouped' | 'action-plan';
 
 export interface IssueFilterState {
   category: IssueFilter;
@@ -30,6 +36,9 @@ export interface IssueFilterState {
   wcagLevel: WcagLevelFilter;
   disability?: DisabilityFilter;
   confidence?: ConfidenceFilter;
+  priorityFocus?: PriorityFocusFilter;
+  sortBy?: IssueSortMode;
+  viewMode?: IssueViewMode;
   query: string;
   groupByRule: boolean;
   mutedRuleIds: Set<string>;
@@ -43,6 +52,7 @@ export interface IssueFilterBarCallbacks {
   onConfidenceChange?: (next: ConfidenceFilter) => void;
   onQueryChange: (next: string) => void;
   onToggleGroupByRule: () => void;
+  onResetFilters?: () => void;
   onRestoreMutedRules: () => void;
   onCopyIgnoreRulesFlag: () => void;
 }
@@ -118,10 +128,27 @@ export function copyTextWithFeedback(
 /**
  * Filtra problemas por categoria, severidade, nível WCAG, busca textual e regras silenciadas.
  */
-export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState): AuditIssue[] {
+export function filterAuditIssues(
+  issues: AuditIssue[],
+  state: IssueFilterState,
+  actionPlan?: AccessibilityActionPlan,
+): AuditIssue[] {
   const normalizedQuery = state.query.trim().toLowerCase();
   const disabilityFilter = state.disability ?? 'all';
   const confidenceFilter = state.confidence ?? 'all';
+  const priorityFocus = state.priorityFocus ?? 'all';
+
+  let fallbackBucketByRule:
+    Map<string, { tier: string; estimatedEffort: 'low' | 'medium' | 'high' }> | undefined;
+  if (priorityFocus !== 'all' && !actionPlan) {
+    const prioritized = prioritizeAuditIssues(issues);
+    fallbackBucketByRule = new Map(
+      prioritized.prioritizedBuckets.map((b) => [
+        b.ruleId,
+        { tier: b.tier, estimatedEffort: b.estimatedEffort },
+      ]),
+    );
+  }
 
   return issues.filter((issue) => {
     if (state.mutedRuleIds.has(issue.ruleId)) {
@@ -139,6 +166,25 @@ export function filterAuditIssues(issues: AuditIssue[], state: IssueFilterState)
     if (confidenceFilter !== 'all') {
       const conf = issue.confidence ?? resolveRuleConfidence(issue.ruleId);
       if (conf !== confidenceFilter) {
+        return false;
+      }
+    }
+    if (priorityFocus !== 'all') {
+      const meta = actionPlan?.issueMetaById[issue.id];
+      const tier = meta?.tier ?? fallbackBucketByRule?.get(issue.ruleId)?.tier ?? 'moderate';
+      const effort =
+        meta?.effort ?? fallbackBucketByRule?.get(issue.ruleId)?.estimatedEffort ?? 'medium';
+      const isTemplateWide =
+        meta?.isTemplateWide ??
+        isTemplateShellRegion(inferIssuePageRegion(issue.selector, issue.elementRef));
+
+      if (priorityFocus === 'urgent' && tier !== 'blocker' && tier !== 'critical') {
+        return false;
+      }
+      if (priorityFocus === 'quick-win' && tier !== 'quick-win' && effort !== 'low') {
+        return false;
+      }
+      if (priorityFocus === 'template' && !isTemplateWide) {
         return false;
       }
     }
@@ -355,6 +401,15 @@ export function buildIssueFilterBar(
       callbacks.onConfidenceChange?.(confSelect.value as ConfidenceFilter),
     );
     bar.appendChild(confSelect);
+  }
+
+  if (callbacks.onResetFilters && countActiveIssueFilters(state) > 0) {
+    const resetBtn = createUiElement(doc, 'button', 'copy-btn', '✕ Limpar filtros');
+    resetBtn.type = 'button';
+    resetBtn.setAttribute('data-focus-key', 'filter-reset-all');
+    applyControlHint(resetBtn, 'filter-reset-all');
+    resetBtn.addEventListener('click', callbacks.onResetFilters);
+    bar.appendChild(resetBtn);
   }
 
   if (state.mutedRuleIds.size > 0) {
@@ -576,6 +631,7 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if (state.wcagLevel !== 'all') count += 1;
   if ((state.disability ?? 'all') !== 'all') count += 1;
   if ((state.confidence ?? 'all') !== 'all') count += 1;
+  if ((state.priorityFocus ?? 'all') !== 'all') count += 1;
   if (state.query.trim().length > 0) count += 1;
   if (state.groupByRule) count += 1;
   if (state.mutedRuleIds.size > 0) count += 1;

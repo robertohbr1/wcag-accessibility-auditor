@@ -9,8 +9,10 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v7.0</h1>
-        <p class="subtitle">EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1</p>
+        <h1>WCAG Accessibility Auditor v8.0</h1>
+        <p class="subtitle">
+          EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1 · Triagem Inteligente
+        </p>
       </div>
       <div id="hdr-controls-region" class="controls">
         <label
@@ -81,6 +83,59 @@
     <section id="summary-bar" class="summary" aria-live="polite">
       Clique em <strong>Auditar Página</strong> para inspecionar a aba atual sem enviar dados
       externos.
+    </section>
+
+    <section
+      id="triage-bar"
+      class="triage-bar"
+      hidden
+      aria-label="Triagem por prioridade e impacto"
+    >
+      <div class="triage-head">
+        <strong>Por onde começar:</strong>
+        <span id="triage-projection" class="triage-projection"></span>
+        <button
+          id="btn-copy-plan"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Copiar Plano de Ação (Markdown)"
+          data-hint="Copia a lista completa de correções ordenadas por prioridade, esforço e ganho na nota para colar no Jira, GitHub ou SEI."
+        >
+          📋 Copiar Plano (MD)
+        </button>
+      </div>
+      <div class="triage-chips">
+        <button
+          id="chip-urgent"
+          class="triage-chip"
+          type="button"
+          aria-pressed="false"
+          data-hint-title="Focar nos Urgentes"
+          data-hint="Filtra falhas Bloqueadoras e Críticas com maior impacto nos usuários."
+        >
+          🔥 Urgentes
+        </button>
+        <button
+          id="chip-quick-wins"
+          class="triage-chip"
+          type="button"
+          aria-pressed="false"
+          data-hint-title="Focar em Ganhos Rápidos"
+          data-hint="Filtra ajustes simples (~5 min) para ganhar pontuação rapidamente."
+        >
+          ⚡ Ganhos Rápidos
+        </button>
+        <button
+          id="chip-template"
+          class="triage-chip"
+          type="button"
+          aria-pressed="false"
+          data-hint-title="Focar no Template Global"
+          data-hint="Mostra falhas no Cabeçalho, Menu ou Rodapé cuja correção única resolve várias páginas."
+        >
+          🧩 Template Global
+        </button>
+      </div>
     </section>
 
     <section class="toggle-strip">
@@ -159,7 +214,46 @@
         <option value="certain">Somente Certeza</option>
         <option value="needs-review">Precisa Revisar</option>
       </select>
+      <select
+        id="flt-priority"
+        aria-label="Filtrar por prioridade de ação"
+        data-hint-title="Filtrar por prioridade"
+        data-hint="Separa urgentes (Bloqueadores/Críticos), Ganhos Rápidos (~5 min) ou itens de Template Global."
+      >
+        <option value="all">Todas prioridades</option>
+        <option value="urgent">🔥 Urgentes (Bloqueador/Crítico)</option>
+        <option value="quick-win">⚡ Ganhos Rápidos (~5 min)</option>
+        <option value="template">🧩 Template Topo/Menu/Rodapé</option>
+      </select>
+      <select
+        id="flt-sort"
+        aria-label="Ordenar problemas"
+        data-hint-title="Ordenar problemas"
+        data-hint="Ordena por impacto real (Prioridade), Severidade (Erros primeiro) ou ordem na página."
+      >
+        <option value="priority">Ordenar: Prioridade</option>
+        <option value="severity">Ordenar: Severidade</option>
+        <option value="dom">Ordenar: Página</option>
+      </select>
+      <label
+        class="chk"
+        data-hint-title="Agrupar por regra"
+        data-hint="Agrupa ocorrências repetidas da mesma regra mostrando quantas vezes ocorre e cada seletor."
+      >
+        <input id="opt-group-rule" type="checkbox" />
+        Agrupar por regra
+      </label>
       <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
+      <button
+        id="btn-clear-filters"
+        class="btn-sec"
+        type="button"
+        hidden
+        data-hint-title="Limpar filtros"
+        data-hint="Restaura todos os filtros e a busca para visualizar a lista completa."
+      >
+        ✕ Limpar filtros
+      </button>
       <div class="exports">
         <button
           id="exp-html"

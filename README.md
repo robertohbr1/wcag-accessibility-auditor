@@ -1,6 +1,21 @@
-# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v7.0)
+# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v8.0)
 
-Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v8.0 (Mais Validações de Portais & Triagem Simplificada)
+
+- **6 Novas Regras para Portais Web e Intranets (`190` regras totais catalogadas — `src/analyzers/portal-widgets-rules.ts`)**:
+  - `carousel-autoplay-missing-controls` (`2.2.2` A): carrosséis com rotação automática sem botão visível de Pausar/Parar ou botões de navegação sem rótulo acessível.
+  - `cookie-consent-banner-inaccessible` (`2.1.1 / 4.1.2` A): banners de cookies/LGPD sem região/diálogo rotulado ou com ações em `<div>`/`<span>` inacessíveis via teclado.
+  - `file-upload-dropzone-inaccessible` (`2.1.1 / 4.1.2` A): áreas de arrastar e soltar arquivos (`dropzone`) ou `<input type="file">` oculto sem `<button>` ou `<label for>` focável.
+  - `rich-text-editor-missing-semantics` (`4.1.2 / 1.3.1` A): editores `contenteditable` sem `role="textbox"`, nome acessível ou `aria-multiline="true"`.
+  - `loading-indicator-not-announced` (`4.1.3` AA): spinners, skeletons e `[role="progressbar"]` apenas visuais sem `role="status"`, `aria-live` ou `aria-busy="true"`.
+  - `portal-search-missing-landmark` (`1.3.1 / 2.4.1` A): caixas de busca global em cabeçalhos/menus fora de landmark `<search>` ou `role="search"`.
+- **Facilidades para Avaliar o que é Importante Alterar & Simplificação da UI**:
+  - **Motor de Plano de Ação e Triagem (`src/analyzers/action-plan-builder.ts`)**: calcula prioridade (`Bloqueador`, `Crítico`, `Ganho Rápido`, `Alto`, `Moderado`), esforço estimado (`Baixo (~5 min)`, `Médio`, `Alto`), ganho estimado na nota (`+X pts`), região da página (`Cabeçalho`, `Menu`, `Rodapé`, `Lateral` como **Template Global** vs `Conteúdo`) e gera chamados prontos em Markdown (`formatIssueAsMarkdownTicket` / `formatActionPlanAsMarkdown`).
+  - **Faixa "Por onde começar" no Painel e na Extensão Chrome DevTools**: filtros 1-clique para `Urgentes`, `Ganhos Rápidos` e `Template Global`, visão `Plano de Ação`, ordenação por impacto, botão `✕ Limpar filtros`, botão `Copiar tarefa` em cada card e `Copiar Plano (MD)`.
+  - **Barra de ferramentas organizada em 4 grupos claros**: `Auditoria`, `Camadas na página (Alt+1–5)`, `Testar & Simular` e `Exportar`.
+  - **Cards enriquecidos na Extensão Chrome DevTools**: exibe prioridade, esforço, região de template, cor `#HEX` sugerida, prévia `Antes / Depois`, agrupamento por regra e botão `Copiar tarefa`.
 
 ## O que há de novo na v7.0 (Enterprise, Governança e Produtividade)
 

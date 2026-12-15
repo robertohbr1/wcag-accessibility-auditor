@@ -6125,5 +6125,228 @@
       "voice-control"
     ],
     "howItAffects": "Bloquear modos de entrada com pointer-events: none ou eventos só de toque impede alternar entre teclado, mouse, toque e voz."
+  },
+  {
+    "ruleId": "carousel-autoplay-missing-controls",
+    "wcagCriterion": "2.2.2 Pausar, Parar, Ocultar",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Carrossel automático sem controle acessível de pausa ou botões rotulados",
+    "recommendation": "Adicione botão <button type=\"button\">Pausar carrossel</button> e aria-label nos controles anterior/próximo.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html",
+    "emagRecommendation": "2.7 Assegurar o controle do usuário sobre alterações temporais do conteúdo",
+    "en301549Clause": "EN 301 549 9.2.2.2 Pause, stop, hide",
+    "rgaaCriterion": "RGAA 13.8 Contenu en mouvement contrôlable",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Banners que trocam de slide sozinhos sem botão de pausa tiram o texto da tela antes que usuários com dislexia, baixa visão ou leitor de tela terminem a leitura."
+  },
+  {
+    "ruleId": "cookie-consent-banner-inaccessible",
+    "wcagCriterion": "2.1.1 / 4.1.2 Banner LGPD/Cookies",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Banner de cookies/LGPD sem região/diálogo rotulado ou botões acessíveis",
+    "recommendation": "Use <section role=\"dialog\" aria-label=\"Preferências de cookies\"> (ou <aside>) com <button type=\"button\"> reais.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "Avisos de LGPD sem região rotulada ou com botões em <div> impedem aceitar ou recusar cookies pelo teclado e atrapalham a leitura do restante da página."
+  },
+  {
+    "ruleId": "file-upload-dropzone-inaccessible",
+    "wcagCriterion": "2.1.1 / 4.1.2 Upload de Arquivos",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "error",
+    "title": "Área de upload/dropzone sem acionador acessível por teclado",
+    "recommendation": "Inclua um <button type=\"button\">Selecionar arquivo</button> ou <label for> visível e focável.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader",
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "Áreas que só aceitam arrastar arquivos ou ocultam o input[type=\"file\"] sem botão focável bloqueiam totalmente o envio de anexos sem mouse."
+  },
+  {
+    "ruleId": "rich-text-editor-missing-semantics",
+    "wcagCriterion": "4.1.2 / 1.3.1 Editor de Texto Rico",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Editor contenteditable sem role=\"textbox\", nome acessível ou aria-multiline",
+    "recommendation": "Defina role=\"textbox\", aria-multiline=\"true\" e aria-label/aria-labelledby no editor contenteditable.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.6"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display",
+      "voice-control"
+    ],
+    "howItAffects": "Sem role=\"textbox\" e rótulo acessível, o leitor de tela não identifica que a área contenteditable é um campo de edição nem anuncia seu título."
+  },
+  {
+    "ruleId": "loading-indicator-not-announced",
+    "wcagCriterion": "4.1.3 Mensagens de Status",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Indicador de carregamento (spinner/skeleton/progressbar) sem anúncio acessível",
+    "recommendation": "Adicione role=\"status\" com texto acessível (\"Carregando...\") ou aria-busy=\"true\" no container.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.4.1.3 Status messages",
+    "rgaaCriterion": "RGAA 7.5 Messages de statut restitués",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Spinners e skeletons puramente visuais deixam o usuário de leitor de tela sem saber se o sistema travou ou está carregando dados."
+  },
+  {
+    "ruleId": "portal-search-missing-landmark",
+    "wcagCriterion": "1.3.1 / 2.4.1 Região de Busca",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Busca do portal/intranet fora de landmark <search> ou role=\"search\"",
+    "recommendation": "Envolva o formulário de busca em <search> ou defina role=\"search\" com aria-label descritivo.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "1.8 Dividir as áreas de informação",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "braille-display"
+    ],
+    "howItAffects": "Sem landmark <search> ou role=\"search\", pessoas cegas não conseguem ir direto ao campo de busca pelo menu de regiões do leitor de tela."
   }
 ]

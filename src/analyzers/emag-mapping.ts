@@ -181,6 +181,12 @@ const RULE_ID_EMAG_OVERRIDES: Readonly<Record<string, string>> = {
   'focus-partially-obscured-aaa': 'eMAG 4.4',
   'unsolicited-interruptive-popup': 'eMAG 2.7',
   'concurrent-input-locked-aaa': 'eMAG 2.1',
+  'carousel-autoplay-missing-controls': 'eMAG 2.7',
+  'cookie-consent-banner-inaccessible': 'eMAG 2.1',
+  'file-upload-dropzone-inaccessible': 'eMAG 2.1',
+  'rich-text-editor-missing-semantics': 'eMAG 1.1',
+  'loading-indicator-not-announced': 'eMAG 6.6',
+  'portal-search-missing-landmark': 'eMAG 1.8',
 };
 
 const WCAG_TO_EMAG_MAP: Readonly<Record<string, string>> = {
