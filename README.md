@@ -14,7 +14,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 - **Facilidades para Avaliar o que é Importante Alterar & Simplificação da UI**:
   - **Motor de Plano de Ação e Triagem (`src/analyzers/action-plan-builder.ts`)**: calcula prioridade (`Bloqueador`, `Crítico`, `Ganho Rápido`, `Alto`, `Moderado`), esforço estimado (`Baixo (~5 min)`, `Médio`, `Alto`), ganho estimado na nota (`+X pts`), região da página (`Cabeçalho`, `Menu`, `Rodapé`, `Lateral` como **Template Global** vs `Conteúdo`) e gera chamados prontos em Markdown (`formatIssueAsMarkdownTicket` / `formatActionPlanAsMarkdown`).
   - **Faixa "Por onde começar" no Painel e na Extensão Chrome DevTools**: filtros 1-clique para `Urgentes`, `Ganhos Rápidos` e `Template Global`, visão `Plano de Ação`, ordenação por impacto, botão `✕ Limpar filtros`, botão `Copiar tarefa` em cada card e `Copiar Plano (MD)`.
-  - **Barra de ferramentas organizada em 4 grupos claros**: `Auditoria`, `Camadas na página (Alt+1–5)`, `Testar & Simular` e `Exportar`.
+  - **Barra de ferramentas organizada em 4 grupos claros**: `Auditoria`, `Camadas na página (Alt+1–5)`, `Testar & Simular` e `Exportar`, com seletor **Hints** (`Hints (3s)` padrão, `Sem Hints` ou `Hints Fixos`) e fechamento imediato ao clicar.
   - **Cards enriquecidos na Extensão Chrome DevTools**: exibe prioridade, esforço, região de template, cor `#HEX` sugerida, prévia `Antes / Depois`, agrupamento por regra e botão `Copiar tarefa`.
 
 ## O que há de novo na v7.0 (Enterprise, Governança e Produtividade)

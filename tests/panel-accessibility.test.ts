@@ -560,4 +560,123 @@ describe('panel-accessibility & persistence', () => {
       vi.useRealTimers();
     }
   });
+
+  it('supports hint display modes (auto-3s default, off, sticky), closes on click, and persists mode in Storage', () => {
+    vi.useFakeTimers();
+    try {
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      document.body.appendChild(host);
+
+      const storage = createMemoryStorage();
+      const overlay = new VisualOverlayRenderer(document, window, shadow);
+      const panel = new AuditorPanelRenderer(
+        document,
+        shadow,
+        overlay,
+        {
+          showKeyboardOrder: true,
+          showIssueHighlights: true,
+          showScreenReaderBadges: false,
+          showLandmarksAndHeadings: false,
+        },
+        {
+          onRevalidate: vi.fn(),
+          onClose: vi.fn(),
+          onVisibilityChange: vi.fn(),
+          onVisionModeChange: vi.fn(),
+        },
+        storage,
+      );
+
+      panel.render(createSamplePanelReport());
+
+      const tooltipEl = shadow.getElementById('wcag-panel-hint-tooltip') as HTMLElement;
+      const hintSelect = shadow.querySelector(
+        '[data-focus-key="toolbar-hints-select"]',
+      ) as HTMLSelectElement;
+      const sarifBtn = shadow.querySelector(
+        '[data-focus-key="toolbar-export-sarif"]',
+      ) as HTMLButtonElement;
+
+      // 1. Padrão é Hints (3s): abre, permanece aos 2900ms e fecha automaticamente aos 3000ms
+      expect(hintSelect.value).toBe('auto-3s');
+      sarifBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(false);
+      vi.advanceTimersByTime(2900);
+      expect(tooltipEl.hidden).toBe(false);
+      vi.advanceTimersByTime(100);
+      expect(tooltipEl.hidden).toBe(true);
+
+      // Pausa auto-hide quando o ponteiro entra no tooltip e fecha ao clicar no trigger
+      const revalBtn = shadow.querySelector(
+        '[data-focus-key="toolbar-revalidate"]',
+      ) as HTMLButtonElement;
+      revalBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(false);
+      tooltipEl.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      vi.advanceTimersByTime(4000);
+      expect(tooltipEl.hidden).toBe(false);
+      revalBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(true);
+
+      // 2. Modo Sem Hints (off): fecha e não exibe em hover nem foco; persiste no Storage
+      hintSelect.value = 'off';
+      hintSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(storage.getItem('wcag-auditor-hint-mode')).toBe('off');
+
+      const vpatBtn = shadow.querySelector(
+        '[data-focus-key="toolbar-export-vpat"]',
+      ) as HTMLButtonElement;
+      vpatBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      vpatBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(true);
+
+      // 3. Modo Hints Fixos (sticky): permanece aberto mesmo após 10000ms e persiste entre instâncias
+      const updatedSelect = shadow.querySelector(
+        '[data-focus-key="toolbar-hints-select"]',
+      ) as HTMLSelectElement;
+      updatedSelect.value = 'sticky';
+      updatedSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(storage.getItem('wcag-auditor-hint-mode')).toBe('sticky');
+
+      const vpatBtnSticky = shadow.querySelector(
+        '[data-focus-key="toolbar-export-vpat"]',
+      ) as HTMLButtonElement;
+      vpatBtnSticky.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(false);
+      vi.advanceTimersByTime(10000);
+      expect(tooltipEl.hidden).toBe(false);
+
+      // Nova instância carrega preferência persistida ('sticky')
+      const host2 = document.createElement('div');
+      const shadow2 = host2.attachShadow({ mode: 'open' });
+      document.body.appendChild(host2);
+      const panel2 = new AuditorPanelRenderer(
+        document,
+        shadow2,
+        new VisualOverlayRenderer(document, window, shadow2),
+        {
+          showKeyboardOrder: true,
+          showIssueHighlights: true,
+          showScreenReaderBadges: false,
+          showLandmarksAndHeadings: false,
+        },
+        {
+          onRevalidate: vi.fn(),
+          onClose: vi.fn(),
+          onVisibilityChange: vi.fn(),
+          onVisionModeChange: vi.fn(),
+        },
+        storage,
+      );
+      panel2.render(createSamplePanelReport());
+      const select2 = shadow2.querySelector(
+        '[data-focus-key="toolbar-hints-select"]',
+      ) as HTMLSelectElement;
+      expect(select2.value).toBe('sticky');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -1,5 +1,6 @@
 import {
   ComplianceProfileId,
+  HintDisplayMode,
   OverlayVisibilityState,
   ReportLocale,
   ViewportSimulationMode,
@@ -14,7 +15,7 @@ import {
   type InspectorBannerCallbacks,
 } from './panel-banners';
 import { createUiElement } from './panel-filter-bar';
-import { applyControlHint, PanelHintKey } from './panel-hints';
+import { applyControlHint, HINT_DISPLAY_MODE_LABELS, PanelHintKey } from './panel-hints';
 import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
 
@@ -45,6 +46,7 @@ export interface ToolbarState {
   includeAAA?: boolean;
   exportLocale?: ReportLocale;
   complianceProfile?: ComplianceProfileId;
+  hintMode?: HintDisplayMode;
   clippedCount: number;
 }
 
@@ -77,6 +79,7 @@ export interface ToolbarCallbacks {
   onToggleIncludeAaa?: () => void;
   onExportLocaleChange?: (locale: ReportLocale) => void;
   onComplianceProfileChange?: (profile: ComplianceProfileId) => void;
+  onHintModeChange?: (mode: HintDisplayMode) => void;
 }
 
 function createOverlayToggle(
@@ -247,6 +250,27 @@ export function buildPanelToolbar(
     );
     langLabel.appendChild(langSelect);
     rowAudit.appendChild(langLabel);
+  }
+
+  if (callbacks.onHintModeChange) {
+    const hintLabel = createUiElement(doc, 'label', 'vision-label', 'Hints:');
+    applyControlHint(hintLabel, 'toolbar-hints-select');
+    const hintSelect = createUiElement(doc, 'select', 'vision-select');
+    hintSelect.setAttribute('aria-label', 'Modo de exibição dos hints');
+    hintSelect.setAttribute('data-focus-key', 'toolbar-hints-select');
+    applyControlHint(hintSelect, 'toolbar-hints-select');
+    const hintModes: HintDisplayMode[] = ['auto-3s', 'off', 'sticky'];
+    for (const mode of hintModes) {
+      const opt = createUiElement(doc, 'option', '', HINT_DISPLAY_MODE_LABELS[mode]);
+      opt.value = mode;
+      opt.selected = mode === (state.hintMode ?? 'auto-3s');
+      hintSelect.appendChild(opt);
+    }
+    hintSelect.addEventListener('change', () =>
+      callbacks.onHintModeChange?.(hintSelect.value as HintDisplayMode),
+    );
+    hintLabel.appendChild(hintSelect);
+    rowAudit.appendChild(hintLabel);
   }
 
   // Grupo 2: Camadas visuais na página

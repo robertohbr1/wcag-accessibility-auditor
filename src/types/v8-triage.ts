@@ -7,6 +7,8 @@ import type {
 } from './audit';
 import type { IssueConfidence, TemplateShellRegion } from './v7-enterprise';
 
+export type HintDisplayMode = 'off' | 'auto-3s' | 'sticky';
+
 export interface IssuePriorityMeta {
   tier: ImpactPriorityTier;
   tierLabel: string;

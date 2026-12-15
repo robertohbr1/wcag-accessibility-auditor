@@ -1,3 +1,5 @@
+import { HintDisplayMode } from '../types/audit';
+
 export interface PanelHintEntry {
   title: string;
   description: string;
@@ -42,6 +44,7 @@ export type PanelHintKey =
   | 'sim-include-aaa'
   | 'toolbar-locale-select'
   | 'toolbar-profile-select'
+  | 'toolbar-hints-select'
   | 'tab-issues'
   | 'tab-keyboard'
   | 'tab-contrast'
@@ -530,6 +533,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     description:
       'Copia um chamado estruturado com prioridade, quem é afetado, o que alterar, seletor CSS e exemplo Antes/Depois.',
   },
+  'toolbar-hints-select': {
+    title: 'Exibição dos hints (dicas)',
+    description:
+      'Define se as dicas flutuantes aparecem por 3 segundos (padrão), ficam fixas até sair do controle ou ficam desativadas.',
+  },
 };
 
 /**
@@ -553,12 +561,50 @@ export function applyRawHint(el: HTMLElement, description: string, title?: strin
   }
 }
 
+export const HINT_MODE_STORAGE_KEY = 'wcag-auditor-hint-mode';
+export const HINT_AUTO_HIDE_MS = 3000;
+
+export const HINT_DISPLAY_MODE_LABELS: Readonly<Record<HintDisplayMode, string>> = {
+  'auto-3s': 'Hints (3s)',
+  off: 'Sem Hints',
+  sticky: 'Hints Fixos',
+};
+
+function isValidHintDisplayMode(value: unknown): value is HintDisplayMode {
+  return value === 'off' || value === 'auto-3s' || value === 'sticky';
+}
+
+/**
+ * Carrega a preferência de exibição dos hints (`auto-3s` padrão, `off` ou `sticky`) de forma segura.
+ */
+export function loadPersistedHintMode(storage?: Storage): HintDisplayMode {
+  try {
+    const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    const saved = target?.getItem(HINT_MODE_STORAGE_KEY);
+    return isValidHintDisplayMode(saved) ? saved : 'auto-3s';
+  } catch {
+    return 'auto-3s';
+  }
+}
+
+/**
+ * Persiste a preferência de exibição dos hints (`off`, `auto-3s` ou `sticky`) sem falhar em ambientes restritos.
+ */
+export function savePersistedHintMode(mode: HintDisplayMode, storage?: Storage): void {
+  try {
+    const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    target?.setItem(HINT_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ambiente sem suporte ou acesso restrito a localStorage
+  }
+}
+
 const TOOLTIP_ID = 'wcag-panel-hint-tooltip';
 const HIDE_DELAY_MS = 120;
 
 /**
  * Controlador de tooltip acessível (WCAG 1.4.13: visível em hover/foco, hoverable e dispensável com Esc)
- * dentro do Shadow DOM do painel.
+ * dentro do Shadow DOM do painel, com suporte a desligar (`off`), 3s (`auto-3s`) ou fixo (`sticky`).
  */
 export class PanelHintTooltipController {
   private readonly doc: Document;
@@ -566,17 +612,20 @@ export class PanelHintTooltipController {
   private readonly tooltipEl: HTMLDivElement;
   private readonly titleEl: HTMLDivElement;
   private readonly bodyEl: HTMLDivElement;
+  private mode: HintDisplayMode;
   private activeTrigger: HTMLElement | null = null;
   private previousDescribedBy: string | null = null;
   private hoveredTrigger: HTMLElement | null = null;
   private focusedTrigger: HTMLElement | null = null;
   private isPointerOverTooltip = false;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
+  private autoHideTimer: ReturnType<typeof setTimeout> | null = null;
   private suppressFocusDepth = 0;
 
-  constructor(doc: Document, panelEl: HTMLElement) {
+  constructor(doc: Document, panelEl: HTMLElement, initialMode: HintDisplayMode = 'auto-3s') {
     this.doc = doc;
     this.panelEl = panelEl;
+    this.mode = initialMode;
 
     this.tooltipEl = doc.createElement('div');
     this.tooltipEl.id = TOOLTIP_ID;
@@ -646,12 +695,70 @@ export class PanelHintTooltipController {
     this.tooltipEl.addEventListener('mouseenter', () => {
       this.isPointerOverTooltip = true;
       this.cancelScheduledHide();
+      this.cancelAutoHide();
     });
 
     this.tooltipEl.addEventListener('mouseleave', () => {
       this.isPointerOverTooltip = false;
       this.scheduleHideIfInactive();
+      if (!this.tooltipEl.hidden && (this.hoveredTrigger || this.focusedTrigger)) {
+        this.scheduleAutoHide();
+      }
     });
+
+    this.panelEl.addEventListener('click', (event) => {
+      if (event.target instanceof Node && this.tooltipEl.contains(event.target)) {
+        return;
+      }
+      if (this.findHintTrigger(event.target) && !this.tooltipEl.hidden) {
+        this.hide();
+      }
+    });
+  }
+
+  /**
+   * Retorna o modo atual de exibição dos hints (`off`, `auto-3s` ou `sticky`).
+   */
+  public getMode(): HintDisplayMode {
+    return this.mode;
+  }
+
+  /**
+   * Atualiza o modo de exibição dos hints (`Sem Hints`, `Hints (3s)` ou `Hints Fixos`).
+   */
+  public setMode(mode: HintDisplayMode): void {
+    this.mode = mode;
+    if (mode === 'off') {
+      this.hide();
+      return;
+    }
+    if (mode === 'sticky') {
+      this.cancelAutoHide();
+      return;
+    }
+    if (!this.tooltipEl.hidden && !this.isPointerOverTooltip) {
+      this.scheduleAutoHide();
+    }
+  }
+
+  private cancelAutoHide(): void {
+    if (this.autoHideTimer !== null) {
+      clearTimeout(this.autoHideTimer);
+      this.autoHideTimer = null;
+    }
+  }
+
+  private scheduleAutoHide(): void {
+    this.cancelAutoHide();
+    if (this.mode !== 'auto-3s') {
+      return;
+    }
+    this.autoHideTimer = setTimeout(() => {
+      this.autoHideTimer = null;
+      if (this.mode === 'auto-3s' && !this.isPointerOverTooltip) {
+        this.hide();
+      }
+    }, HINT_AUTO_HIDE_MS);
   }
 
   private findHintTrigger(rawTarget: EventTarget | null): HTMLElement | null {
@@ -694,6 +801,9 @@ export class PanelHintTooltipController {
   }
 
   private showForTrigger(trigger: HTMLElement): void {
+    if (this.mode === 'off') {
+      return;
+    }
     const description = trigger.getAttribute('data-hint');
     if (!description) {
       return;
@@ -720,6 +830,11 @@ export class PanelHintTooltipController {
     this.bodyEl.textContent = description;
     this.tooltipEl.hidden = false;
     this.positionTooltip(trigger);
+    if (this.mode === 'auto-3s') {
+      this.scheduleAutoHide();
+    } else {
+      this.cancelAutoHide();
+    }
   }
 
   private positionTooltip(trigger: HTMLElement): void {
@@ -754,6 +869,7 @@ export class PanelHintTooltipController {
    */
   public hide(): void {
     this.cancelScheduledHide();
+    this.cancelAutoHide();
     this.hoveredTrigger = null;
     this.focusedTrigger = null;
     this.isPointerOverTooltip = false;

@@ -12,6 +12,7 @@ import {
   ComplianceProfileId,
   DynamicFocusAuditResult,
   DynamicStateAuditReport,
+  HintDisplayMode,
   InspectedElementSummary,
   ManualCheckItem,
   ManualCheckStatus,
@@ -38,7 +39,14 @@ import {
   PanelTabDefinition,
   restoreFocusSnapshot,
 } from './panel-filter-bar';
-import { applyControlHint, PanelHintKey, PanelHintTooltipController } from './panel-hints';
+import {
+  applyControlHint,
+  HINT_DISPLAY_MODE_LABELS,
+  loadPersistedHintMode,
+  PanelHintKey,
+  PanelHintTooltipController,
+  savePersistedHintMode,
+} from './panel-hints';
 import {
   appendPanelTopBanners,
   buildPanelHeader,
@@ -151,6 +159,7 @@ export class AuditorPanelRenderer {
     this.overlay = overlay;
     this.callbacks = callbacks;
     this.storage = storage;
+    const initialHintMode = loadPersistedHintMode(this.resolveStorage());
     this.toolbarState = {
       visibilityState: { ...initialVisibility },
       visionMode: 'none',
@@ -169,6 +178,7 @@ export class AuditorPanelRenderer {
       includeAAA: false,
       exportLocale: 'pt-BR',
       complianceProfile: 'emag-3.1',
+      hintMode: initialHintMode,
       clippedCount: 0,
     };
     this.manualChecklistState = loadPersistedManualChecklist(this.getPageUrl(), storage);
@@ -197,9 +207,17 @@ export class AuditorPanelRenderer {
 
     this.bodyEl = createUiElement(doc, 'div', 'panel-body');
     this.panelEl.append(header.headerEl, this.bodyEl, this.liveRegionEl);
-    this.hintController = new PanelHintTooltipController(doc, this.panelEl);
+    this.hintController = new PanelHintTooltipController(doc, this.panelEl, initialHintMode);
     this.panelEl.addEventListener('keydown', (e) => this.handlePanelKeyDown(e));
     shadowRoot.appendChild(this.panelEl);
+  }
+
+  private resolveStorage(): Storage | undefined {
+    try {
+      return this.storage ?? this.doc.defaultView?.localStorage;
+    } catch {
+      return this.storage;
+    }
   }
 
   private getPageUrl(): string {
@@ -292,6 +310,22 @@ export class AuditorPanelRenderer {
    */
   public setToolbarState(partial: Partial<ToolbarState>): void {
     this.toolbarState = { ...this.toolbarState, ...partial };
+    if (partial.hintMode) {
+      this.hintController.setMode(partial.hintMode);
+    }
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+  }
+
+  /**
+   * Altera o modo de exibição dos hints (`auto-3s`, `off` ou `sticky`) e persiste a preferência.
+   */
+  public setHintMode(mode: HintDisplayMode): void {
+    this.toolbarState.hintMode = mode;
+    this.hintController.setMode(mode);
+    savePersistedHintMode(mode, this.resolveStorage());
+    this.announce(`Modo de hints alterado para ${HINT_DISPLAY_MODE_LABELS[mode]}.`);
     if (this.currentReport) {
       this.render(this.currentReport);
     }
@@ -433,6 +467,9 @@ export class AuditorPanelRenderer {
         this.toolbarState.complianceProfile = profile;
         this.callbacks.onProfileChange?.(profile);
         this.announce(`Perfil de conformidade alterado para ${profile}.`);
+      },
+      onHintModeChange: (mode: HintDisplayMode) => {
+        this.setHintMode(mode);
       },
     };
   }
