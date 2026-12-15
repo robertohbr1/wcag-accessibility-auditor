@@ -186,4 +186,18 @@ export const AUDITOR_SHADOW_STYLES =
   '.pill-tier-high{background:#b45309;color:#fff}' +
   '.pill-tier-moderate{background:#475569;color:#fff}' +
   '.pill-effort{background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1}' +
-  '.pill-region-template{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}';
+  '.pill-region-template{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}' +
+  '.pill-new{background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd}' +
+  '.pill-suppressed{background:#f1f5f9;color:#475569;border:1px dashed #94a3b8}' +
+  '.iframe-warning-banner{padding:8px 14px;background:#fffbeb;border-bottom:1px solid #fcd34d;font-size:11px;color:#92400e;display:flex;flex-direction:column;gap:4px}' +
+  '.iframe-warning-details summary{cursor:pointer;font-weight:700}' +
+  '.iframe-warning-list{margin:4px 0 0;padding-left:16px}' +
+  '.suppression-inline-form{margin-top:6px;padding:7px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:flex;flex-direction:column;gap:5px}' +
+  '.suppression-form-row{display:flex;gap:5px}' +
+  '.checklist-highlighted{box-shadow:0 0 0 2px #2563eb}' +
+  '.checklist-related-box{padding:5px 7px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px}' +
+  '.guided-review-box{display:flex;flex-direction:column;gap:8px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px}' +
+  '.guided-review-header,.guided-review-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}' +
+  '.perf-details{margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:11px}' +
+  '.perf-details summary{cursor:pointer;font-weight:700;color:#0f172a}' +
+  '.perf-list{margin:6px 0 0;padding-left:16px;color:#334155}';

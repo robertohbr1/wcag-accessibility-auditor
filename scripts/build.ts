@@ -42,8 +42,10 @@ async function buildBundleText(
 async function main(): Promise<void> {
   const rootDir = process.cwd();
   const distDir = resolve(rootDir, 'dist');
+  const esmDir = resolve(distDir, 'esm');
   const extensionLibDir = resolve(rootDir, 'extensions/chrome-devtools/lib');
   await mkdir(distDir, { recursive: true });
+  await mkdir(esmDir, { recursive: true });
   await mkdir(extensionLibDir, { recursive: true });
 
   const uiOutput = await buildBundleText(resolve(rootDir, 'src/index.ts'), {
@@ -61,6 +63,35 @@ async function main(): Promise<void> {
     format: 'iife',
     globalName: 'WcagAuditor',
     charset: 'ascii',
+  });
+  const coreDevtoolsCode = await buildBundleText(resolve(rootDir, 'src/entries/devtools-core.ts'), {
+    format: 'iife',
+    globalName: 'WcagAuditorCore',
+    charset: 'ascii',
+  });
+  const exportersDevtoolsCode = await buildBundleText(
+    resolve(rootDir, 'src/entries/devtools-exporters.ts'),
+    {
+      format: 'iife',
+      globalName: 'WcagAuditorExporters',
+      charset: 'ascii',
+    },
+  );
+
+  // Build ESM com code-splitting para carregamento sob demanda (Core, Exporters, Linguagem Simples e Completo)
+  await build({
+    entryPoints: {
+      core: resolve(rootDir, 'src/entries/devtools-core.ts'),
+      exporters: resolve(rootDir, 'src/entries/devtools-exporters.ts'),
+      'plain-language': resolve(rootDir, 'src/analyzers/plain-language-analyzer.ts'),
+      full: resolve(rootDir, 'src/lib.ts'),
+    },
+    outdir: esmDir,
+    bundle: true,
+    minify: true,
+    splitting: true,
+    format: 'esm',
+    target: ['es2020'],
   });
 
   const bookmarkletHref = encodeBookmarklet(uiOutput);
@@ -80,14 +111,30 @@ async function main(): Promise<void> {
   await writeFile(resolve(distDir, 'bookmarklet-lite.txt'), `${liteBookmarkletHref}\n`, 'utf8');
   await writeFile(resolve(distDir, 'a11y-auditor.lib.mjs'), `${esmLibCode}\n`, 'utf8');
   await writeFile(resolve(distDir, 'a11y-auditor.global.js'), `${globalLibCode}\n`, 'utf8');
+  await writeFile(resolve(distDir, 'a11y-auditor.core.js'), `${coreDevtoolsCode}\n`, 'utf8');
+  await writeFile(
+    resolve(distDir, 'a11y-auditor.exporters.js'),
+    `${exportersDevtoolsCode}\n`,
+    'utf8',
+  );
   await writeFile(resolve(distDir, 'rule-catalog.md'), catalogMd, 'utf8');
   await writeFile(resolve(distDir, 'rule-catalog.json'), `${catalogJson}\n`, 'utf8');
   await writeFile(resolve(distDir, 'index.html'), portalHtml, 'utf8');
 
-  // Sincroniza bundles autocontidos para a extensão Chrome/Edge DevTools
+  // Sincroniza bundles autocontidos (monolíticos + lazy core/exporters) para a extensão Chrome/Edge DevTools
   await writeFile(resolve(extensionLibDir, 'a11y-auditor.bundle.js'), `${uiOutput}\n`, 'utf8');
   await writeFile(resolve(extensionLibDir, 'a11y-auditor.lite.js'), `${liteOutput}\n`, 'utf8');
   await writeFile(resolve(extensionLibDir, 'a11y-auditor.global.js'), `${globalLibCode}\n`, 'utf8');
+  await writeFile(
+    resolve(extensionLibDir, 'a11y-auditor.core.js'),
+    `${coreDevtoolsCode}\n`,
+    'utf8',
+  );
+  await writeFile(
+    resolve(extensionLibDir, 'a11y-auditor.exporters.js'),
+    `${exportersDevtoolsCode}\n`,
+    'utf8',
+  );
 
   console.log(`Bundle UI Completo: ${uiOutput.length} bytes (dist/a11y-auditor.bundle.js)`);
   console.log(`Bookmarklet Completo: ${bookmarkletHref.length} bytes (dist/bookmarklet.txt)`);
@@ -97,6 +144,10 @@ async function main(): Promise<void> {
   console.log(
     `Biblioteca Global IIFE: ${globalLibCode.length} bytes (dist/a11y-auditor.global.js)`,
   );
+  console.log(
+    `Lazy Core DevTools: ${coreDevtoolsCode.length} bytes + Exporters Sob Demanda: ${exportersDevtoolsCode.length} bytes (economia inicial vs monolítico: ${globalLibCode.length - coreDevtoolsCode.length} bytes)`,
+  );
+  console.log(`ESM Code-Split salvo em dist/esm/`);
   console.log(`Catálogo de Regras salvo em dist/rule-catalog.md e dist/rule-catalog.json`);
   console.log(`Portal HTML salvo em dist/index.html (${portalHtml.length} bytes)`);
 }

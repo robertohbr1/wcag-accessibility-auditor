@@ -1,6 +1,15 @@
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { resolveWcagReferenceUrl } from '../analyzers/remediation-guide';
-import { AuditIssue, AuditReport, ReportExportOptions } from '../types/audit';
+import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
+import {
+  AuditIssue,
+  AuditReport,
+  ReportExportOptions,
+  WcagCriterionCoverageEntry,
+} from '../types/audit';
+
+type EarlOutcome =
+  'earl:passed' | 'earl:failed' | 'earl:cantTell' | 'earl:inapplicable' | 'earl:untested';
 
 interface EarlAssertion {
   '@type': 'earl:Assertion';
@@ -12,7 +21,7 @@ interface EarlAssertion {
   };
   'earl:result': {
     '@type': 'earl:TestResult';
-    'earl:outcome': 'earl:passed' | 'earl:failed' | 'earl:cantTell' | 'earl:inapplicable';
+    'earl:outcome': EarlOutcome;
     'dct:date': string;
     'dct:description': string;
     'earl:pointer'?: string;
@@ -32,7 +41,7 @@ function buildManualEarlAssertion(
   item: NonNullable<AuditReport['manualChecklist']>[number],
   dateIso: string,
 ): EarlAssertion {
-  const outcome: EarlAssertion['earl:result']['earl:outcome'] =
+  const outcome: EarlOutcome =
     item.status === 'pass'
       ? 'earl:passed'
       : item.status === 'fail'
@@ -91,9 +100,52 @@ function buildIssueEarlAssertion(issue: AuditIssue, dateIso: string): EarlAssert
   };
 }
 
+function buildCriterionCoverageEarlAssertion(
+  entry: WcagCriterionCoverageEntry,
+  dateIso: string,
+): EarlAssertion | null {
+  if (entry.errorCount > 0 || entry.warningCount > 0) {
+    return null;
+  }
+
+  let outcome: EarlOutcome;
+  let description: string;
+  if (entry.status === 'pass' && entry.certainRuleIds.length > 0) {
+    outcome = 'earl:passed';
+    description = `Regras automatizadas determinísticas aprovadas: ${entry.certainRuleIds.join(', ')}.`;
+  } else if (entry.status === 'not-evaluated' && entry.coverageKind === 'not-tested') {
+    outcome = 'earl:untested';
+    description =
+      'Sem cobertura automatizada nem verificação manual registrada para este critério.';
+  } else if (entry.status === 'not-evaluated' && entry.coverageKind === 'partial') {
+    outcome = 'earl:cantTell';
+    description = `Critério coberto apenas por heurística (${entry.heuristicRuleIds.join(', ')}); requer revisão manual.`;
+  } else {
+    return null;
+  }
+
+  return {
+    '@type': 'earl:Assertion',
+    'earl:assertedBy': { '@id': '#wcag-auditor-v6' },
+    'earl:subject': { '@id': '#test-subject' },
+    'earl:test': {
+      '@id': resolveWcagReferenceUrl(entry.code) || `wcag:${entry.code}`,
+      'dct:title': `${entry.code} ${entry.name}`,
+    },
+    'earl:result': {
+      '@type': 'earl:TestResult',
+      'earl:outcome': outcome,
+      'dct:date': dateIso,
+      'dct:description': description,
+    },
+    'earl:mode': 'earl:automatic',
+    'wcag:level': entry.level,
+  };
+}
+
 /**
  * Serializa o relatório de auditoria no padrão semântico W3C EARL 1.0 (JSON-LD)
- * para interoperabilidade com auditorias formais WCAG / EN 301 549 / eMAG.
+ * com asserções honestas por critério a partir da matriz de cobertura WCAG.
  */
 export function serializeReportToEarlJsonLd(
   report: AuditReport,
@@ -107,23 +159,16 @@ export function serializeReportToEarlJsonLd(
     assertions.push(buildManualEarlAssertion(manualItem, report.auditedAtIso));
   }
 
-  if (assertions.length === 0) {
-    assertions.push({
-      '@type': 'earl:Assertion',
-      'earl:assertedBy': { '@id': '#wcag-auditor-v6' },
-      'earl:subject': { '@id': '#test-subject' },
-      'earl:test': {
-        '@id': 'https://www.w3.org/TR/WCAG22/',
-        'dct:title': 'WCAG 2.2 / eMAG 3.1 Automated Check Suite',
-      },
-      'earl:result': {
-        '@type': 'earl:TestResult',
-        'earl:outcome': 'earl:passed',
-        'dct:date': report.auditedAtIso,
-        'dct:description': 'Nenhuma violação automatizada detectada no documento auditado.',
-      },
-      'earl:mode': 'earl:automatic',
-    });
+  const coverage = buildWcagCoverageMatrix(report, {
+    includeAAA: options?.includeAAA,
+    locale: options?.locale,
+  });
+
+  for (const entry of coverage.criteria) {
+    const assertion = buildCriterionCoverageEarlAssertion(entry, report.auditedAtIso);
+    if (assertion) {
+      assertions.push(assertion);
+    }
   }
 
   const earlDocument = {
@@ -142,7 +187,7 @@ export function serializeReportToEarlJsonLd(
         'doap:name': 'WCAG Accessibility Auditor',
         'doap:release': {
           '@type': 'doap:Version',
-          'doap:revision': '6.0.0',
+          'doap:revision': '8.0.0',
         },
         ...(options?.profile ? { 'dct:conformsTo': options.profile } : {}),
       },

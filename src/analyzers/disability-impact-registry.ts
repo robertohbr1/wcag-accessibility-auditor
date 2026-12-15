@@ -12,22 +12,22 @@ import {
   DISABILITY_GROUP_METADATA,
   makeImpact,
 } from './disability-impact-metadata';
-import { DOCS_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-docs';
-import { V6_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-v6';
-import { V7_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-v7';
-import { V8_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-v8';
-import { WEB_RULE_DISABILITY_IMPACT_MAP } from './disability-impact-rules-web';
+import { KEYBOARD_INTERACTION_IMPACT_MAP } from './disability-impact/keyboard-and-interaction';
+import { CONTRAST_VISUAL_IMPACT_MAP } from './disability-impact/contrast-and-visual';
+import { SEMANTICS_FORMS_MEDIA_IMPACT_MAP } from './disability-impact/semantics-forms-and-media';
+import { PORTAL_WIDGETS_DATAGRID_IMPACT_MAP } from './disability-impact/portal-widgets-and-datagrid';
+import { DOCUMENTS_AND_LANGUAGE_IMPACT_MAP } from './disability-impact/documents-and-language';
 
 /**
  * Registro central unificado com o mapeamento explícito de deficiências (EN 301 549 4.2),
  * tecnologias assistivas e descrição de impacto humano para 100% das regras do catálogo.
  */
 export const RULE_DISABILITY_IMPACT_MAP: Readonly<Record<string, RuleUserImpactProfile>> = {
-  ...WEB_RULE_DISABILITY_IMPACT_MAP,
-  ...DOCS_RULE_DISABILITY_IMPACT_MAP,
-  ...V6_RULE_DISABILITY_IMPACT_MAP,
-  ...V7_RULE_DISABILITY_IMPACT_MAP,
-  ...V8_RULE_DISABILITY_IMPACT_MAP,
+  ...KEYBOARD_INTERACTION_IMPACT_MAP,
+  ...CONTRAST_VISUAL_IMPACT_MAP,
+  ...SEMANTICS_FORMS_MEDIA_IMPACT_MAP,
+  ...PORTAL_WIDGETS_DATAGRID_IMPACT_MAP,
+  ...DOCUMENTS_AND_LANGUAGE_IMPACT_MAP,
 };
 
 /**

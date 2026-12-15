@@ -1,43 +1,44 @@
-import { collectAuditableElements } from '../dom/dom-traverser';
+import { collectAuditableElementsWithMeta } from '../dom/dom-traverser';
 import { buildUniqueSelector } from '../dom/element-inspector';
 import { withLayoutSnapshotCache } from '../dom/layout-snapshot-cache';
 import {
+  AnalyzerTimingEntry,
   AuditIssue,
   AuditReport,
   AuditRunOptions,
   AuditSummary,
+  ContrastMeasurement,
+  KeyboardStopItem,
   LinearReadingNode,
   ManualCheckItem,
   PlainLanguageFinding,
+  ScreenReaderItem,
+  SkippedIframeInfo,
 } from '../types/audit';
+import {
+  AnalyzerContext,
+  CORE_ANALYZER_REGISTRY,
+  evaluateAnalyzerSkipReason,
+  measureDurationMs,
+  PRIMARY_ANALYZER_RULE_IDS,
+} from './analyzer-registry';
 import { calculateAccessibilityScore } from './audit-score';
 import { BackgroundImageLookup } from './background-image-sampler';
-import { analyzeChartColorBlindness } from './chart-colorblind-analyzer';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
-import { analyzeCssLayoutOrderRules } from './css-layout-order-rules';
-import { analyzeDatagridAndTableRules } from './datagrid-and-table-rules';
-import { analyzeDatavizAndPortalRules } from './dataviz-and-portal-rules';
 import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
-import { analyzeDocumentAndMediaRules } from './document-media-rules';
 import { resolveEmagRecommendation } from './emag-mapping';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
-import { analyzeLanguageOfPartsRules } from './language-of-parts-rule';
-import { analyzeMobileInputRules } from './mobile-and-cognitive-rules';
-import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
-import { analyzePortalWidgetRules } from './portal-widgets-rules';
 import { resolveRuleConfidence } from './rule-confidence';
-import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
-import { analyzeSemanticStructureRules } from './semantic-structure-rules';
-import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
-import { analyzeWcagAaaRules } from './wcag-aaa-rules';
-import { analyzeWcag22AndInteractionRules } from './wcag22-interaction-rules';
-import { analyzeWebComponentsRules } from './web-components-rules';
+import { buildWcagCoverageMatrix } from './wcag-coverage-matrix';
 
 export interface CoreAuditExtras {
   extraIssues?: AuditIssue[];
   extraFindings?: PlainLanguageFinding[];
+  extraTimings?: AnalyzerTimingEntry[];
+  precollectedElements?: Element[];
+  precollectedSkippedIframes?: SkippedIframeInfo[];
   linearReadingFlow?: LinearReadingNode[];
   manualChecklist?: ManualCheckItem[];
   enrichIssue?: (issue: AuditIssue) => AuditIssue;
@@ -118,9 +119,14 @@ function buildCoreSummary(
   };
 }
 
+function roundMs(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 /**
- * Executa o núcleo técnico da auditoria WCAG 2.1/2.2 + eMAG (teclado, contraste, leitor de tela,
- * movimento/refluxo, interação WCAG 2.2 e estrutura semântica) sem acoplar o módulo pesado de Linguagem Simples.
+ * Executa o núcleo técnico da auditoria WCAG 2.1/2.2 + eMAG utilizando o registro de analisadores,
+ * com suporte a execução seletiva (`ignoredRuleIds`, `onlyCategories`, `onlyRuleIds`, `fastMode`),
+ * detecção de iframes não auditados e profiling de tempo por analisador.
  */
 export function runCoreAccessibilityAudit(
   doc: Document,
@@ -130,148 +136,230 @@ export function runCoreAccessibilityAudit(
   extras?: CoreAuditExtras,
 ): AuditReport {
   return withLayoutSnapshotCache(() => {
-    const keyboardResult = analyzeKeyboardNavigation(doc, win, options, imageLookup);
-    const contrastResult = analyzePageContrast(doc, win, imageLookup, options);
-    const screenReaderResult = analyzeScreenReaderSupport(doc, win, options);
-    const auditableElements = collectAuditableElements(doc, {
-      scopeRoot: options?.scopeRoot,
-      excludedSelectors: options?.excludedSelectors,
-    });
-
-    const sharedCounter = { value: 0 };
-    const motionReflowIssues = analyzeMotionAndReflowRules(
-      doc,
-      win,
-      auditableElements,
-      keyboardResult.stops,
-      sharedCounter,
-      options,
-    );
-    const wcag22InteractionIssues = analyzeWcag22AndInteractionRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-      options,
-    );
-    const semanticStructureIssues = analyzeSemanticStructureRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const documentMediaIssues = analyzeDocumentAndMediaRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const safetyPreferenceIssues = analyzeSafetyAndPreferencesRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const timingSessionIssues = analyzeTimingAndSessionRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const cssLayoutOrderIssues = analyzeCssLayoutOrderRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const datavizPortalIssues = analyzeDatavizAndPortalRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-      options,
-    );
-    const languageOfPartsIssues = analyzeLanguageOfPartsRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const datagridIssues = analyzeDatagridAndTableRules(doc, win, auditableElements, sharedCounter);
-    const webComponentIssues = analyzeWebComponentsRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const chartColorBlindIssues = analyzeChartColorBlindness(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-    );
-    const mobileInputIssues = analyzeMobileInputRules(doc, win, auditableElements, sharedCounter);
-    const portalWidgetIssues = analyzePortalWidgetRules(
-      doc,
-      win,
-      auditableElements,
-      sharedCounter,
-      options,
-    );
-    const aaaIssues = analyzeWcagAaaRules(
-      doc,
-      win,
-      auditableElements,
-      contrastResult.measurements,
-      sharedCounter,
-      options,
-    );
-
+    const auditStart = measureDurationMs();
     const ignoredRules = new Set(
       (options?.ignoredRuleIds || []).map((rule) => rule.trim()).filter(Boolean),
     );
-    const enrich = extras?.enrichIssue ?? defaultLiteIssueEnricher;
+    const onlyCategoriesSet =
+      options?.onlyCategories && options.onlyCategories.length > 0
+        ? new Set(options.onlyCategories)
+        : undefined;
+    const onlyRuleIdsSet =
+      options?.onlyRuleIds && options.onlyRuleIds.length > 0
+        ? new Set(options.onlyRuleIds.map((r) => r.trim()).filter(Boolean))
+        : undefined;
 
-    const combinedIssues = sortIssuesBySeverity([
-      ...keyboardResult.issues,
-      ...contrastResult.issues,
-      ...screenReaderResult.issues,
-      ...motionReflowIssues,
-      ...wcag22InteractionIssues,
-      ...semanticStructureIssues,
-      ...documentMediaIssues,
-      ...safetyPreferenceIssues,
-      ...timingSessionIssues,
-      ...cssLayoutOrderIssues,
-      ...datavizPortalIssues,
-      ...languageOfPartsIssues,
-      ...datagridIssues,
-      ...webComponentIssues,
-      ...chartColorBlindIssues,
-      ...mobileInputIssues,
-      ...portalWidgetIssues,
-      ...aaaIssues,
-      ...(extras?.extraIssues || []),
-    ])
-      .filter((issue) => !ignoredRules.has(issue.ruleId))
-      .map(enrich);
+    const analyzerTimings: AnalyzerTimingEntry[] = [];
 
-    const filteredLanguageFindings = (extras?.extraFindings || []).filter(
-      (finding) => !ignoredRules.has(finding.ruleId),
+    const motionReflowDef = CORE_ANALYZER_REGISTRY.find((d) => d.id === 'motion-reflow');
+    const aaaDef = CORE_ANALYZER_REGISTRY.find((d) => d.id === 'wcag-aaa');
+    const needKeyboardStops = Boolean(
+      motionReflowDef &&
+      !evaluateAnalyzerSkipReason(motionReflowDef, options, ignoredRules, onlyRuleIdsSet),
+    );
+    const needContrastMeasurements = Boolean(
+      aaaDef &&
+      !evaluateAnalyzerSkipReason(aaaDef, options, ignoredRules, onlyRuleIdsSet) &&
+      (!onlyRuleIdsSet || onlyRuleIdsSet.has('contrast-enhanced-aaa')),
     );
 
-    const passedContrastChecks = contrastResult.measurements.filter((m) => m.passed).length;
+    const keyboardSkipReason = evaluateAnalyzerSkipReason(
+      { category: 'keyboard', ruleIds: PRIMARY_ANALYZER_RULE_IDS.keyboard },
+      options,
+      ignoredRules,
+      onlyRuleIdsSet,
+    );
+    let keyboardStops: KeyboardStopItem[] = [];
+    let keyboardIssues: AuditIssue[] = [];
+    if (keyboardSkipReason && !needKeyboardStops) {
+      analyzerTimings.push({
+        analyzerId: 'keyboard',
+        category: 'keyboard',
+        durationMs: 0,
+        issueCount: 0,
+        skipped: true,
+        skipReason: keyboardSkipReason,
+      });
+    } else {
+      const start = measureDurationMs();
+      const res = analyzeKeyboardNavigation(doc, win, options, imageLookup);
+      keyboardStops = res.stops;
+      keyboardIssues = res.issues;
+      analyzerTimings.push({
+        analyzerId: 'keyboard',
+        category: 'keyboard',
+        durationMs: roundMs(measureDurationMs() - start),
+        issueCount: res.issues.length,
+        skipped: false,
+      });
+    }
+
+    const contrastSkipReason = evaluateAnalyzerSkipReason(
+      { category: 'contrast', ruleIds: PRIMARY_ANALYZER_RULE_IDS.contrast },
+      options,
+      ignoredRules,
+      onlyRuleIdsSet,
+    );
+    let contrastMeasurements: ContrastMeasurement[] = [];
+    let contrastIssues: AuditIssue[] = [];
+    if (contrastSkipReason && !needContrastMeasurements) {
+      analyzerTimings.push({
+        analyzerId: 'contrast',
+        category: 'contrast',
+        durationMs: 0,
+        issueCount: 0,
+        skipped: true,
+        skipReason: contrastSkipReason,
+      });
+    } else {
+      const start = measureDurationMs();
+      const res = analyzePageContrast(doc, win, imageLookup, options);
+      contrastMeasurements = res.measurements;
+      contrastIssues = res.issues;
+      analyzerTimings.push({
+        analyzerId: 'contrast',
+        category: 'contrast',
+        durationMs: roundMs(measureDurationMs() - start),
+        issueCount: res.issues.length,
+        skipped: false,
+      });
+    }
+
+    const srSkipReason = evaluateAnalyzerSkipReason(
+      { category: 'screen-reader', ruleIds: PRIMARY_ANALYZER_RULE_IDS.screenReader },
+      options,
+      ignoredRules,
+      onlyRuleIdsSet,
+    );
+    let screenReaderItems: ScreenReaderItem[] = [];
+    let screenReaderIssues: AuditIssue[] = [];
+    if (srSkipReason) {
+      analyzerTimings.push({
+        analyzerId: 'screen-reader',
+        category: 'screen-reader',
+        durationMs: 0,
+        issueCount: 0,
+        skipped: true,
+        skipReason: srSkipReason,
+      });
+    } else {
+      const start = measureDurationMs();
+      const res = analyzeScreenReaderSupport(doc, win, options);
+      screenReaderItems = res.items;
+      screenReaderIssues = res.issues;
+      analyzerTimings.push({
+        analyzerId: 'screen-reader',
+        category: 'screen-reader',
+        durationMs: roundMs(measureDurationMs() - start),
+        issueCount: res.issues.length,
+        skipped: false,
+      });
+    }
+
+    const collected = extras?.precollectedElements
+      ? {
+          elements: extras.precollectedElements,
+          skippedIframes: extras.precollectedSkippedIframes ?? [],
+        }
+      : collectAuditableElementsWithMeta(doc, {
+          scopeRoot: options?.scopeRoot,
+          excludedSelectors: options?.excludedSelectors,
+        });
+
+    const sharedCounter = { value: 0 };
+    const registryContext: AnalyzerContext = {
+      doc,
+      win,
+      auditableElements: collected.elements,
+      keyboardStops,
+      contrastMeasurements,
+      sharedCounter,
+      options,
+      imageLookup,
+    };
+
+    const secondaryIssues: AuditIssue[] = [];
+    for (const def of CORE_ANALYZER_REGISTRY) {
+      const skipReason = evaluateAnalyzerSkipReason(def, options, ignoredRules, onlyRuleIdsSet);
+      if (skipReason) {
+        analyzerTimings.push({
+          analyzerId: def.id,
+          category: def.category,
+          durationMs: 0,
+          issueCount: 0,
+          skipped: true,
+          skipReason,
+        });
+        continue;
+      }
+      const start = measureDurationMs();
+      const produced = def.run(registryContext);
+      analyzerTimings.push({
+        analyzerId: def.id,
+        category: def.category,
+        durationMs: roundMs(measureDurationMs() - start),
+        issueCount: produced.length,
+        skipped: false,
+      });
+      secondaryIssues.push(...produced);
+    }
+
+    if (extras?.extraTimings) {
+      analyzerTimings.push(...extras.extraTimings);
+    }
+
+    const enrich = extras?.enrichIssue ?? defaultLiteIssueEnricher;
+    const isIssueAllowed = (issue: AuditIssue): boolean => {
+      if (ignoredRules.has(issue.ruleId)) {
+        return false;
+      }
+      if (onlyCategoriesSet && !onlyCategoriesSet.has(issue.category)) {
+        return false;
+      }
+      if (onlyRuleIdsSet && !onlyRuleIdsSet.has(issue.ruleId)) {
+        return false;
+      }
+      return true;
+    };
+
+    const combinedIssues = sortIssuesBySeverity([
+      ...keyboardIssues,
+      ...contrastIssues,
+      ...screenReaderIssues,
+      ...secondaryIssues,
+      ...(extras?.extraIssues || []),
+    ])
+      .filter(isIssueAllowed)
+      .map(enrich);
+
+    const filteredLanguageFindings = (extras?.extraFindings || []).filter((finding) => {
+      if (ignoredRules.has(finding.ruleId)) {
+        return false;
+      }
+      if (onlyCategoriesSet && !onlyCategoriesSet.has('plain-language')) {
+        return false;
+      }
+      if (onlyRuleIdsSet && !onlyRuleIdsSet.has(finding.ruleId)) {
+        return false;
+      }
+      return true;
+    });
+
+    const passedContrastChecks = contrastMeasurements.filter((m) => m.passed).length;
 
     const summary = buildCoreSummary(
       combinedIssues,
-      keyboardResult.stops.length,
+      keyboardStops.length,
       passedContrastChecks,
-      contrastResult.measurements.length,
-      screenReaderResult.items.length,
+      contrastMeasurements.length,
+      screenReaderItems.length,
       filteredLanguageFindings.length,
     );
 
-    return {
+    const totalDurationMs = roundMs(measureDurationMs() - auditStart);
+    const skippedCount = analyzerTimings.filter((t) => t.skipped).length;
+
+    const baseReport: AuditReport = {
       url: win.location?.href || doc.URL || '',
       pageTitle: doc.title || '(sem título)',
       documentLang: doc.documentElement.getAttribute('lang') || '(não definido)',
@@ -279,9 +367,9 @@ export function runCoreAccessibilityAudit(
       ...(options?.scopeRoot ? { scopedSelector: buildUniqueSelector(options.scopeRoot) } : {}),
       summary,
       issues: combinedIssues,
-      keyboardStops: keyboardResult.stops,
-      contrastMeasurements: contrastResult.measurements,
-      screenReaderItems: screenReaderResult.items,
+      keyboardStops,
+      contrastMeasurements,
+      screenReaderItems,
       ...(extras?.linearReadingFlow ? { linearReadingFlow: extras.linearReadingFlow } : {}),
       ...(extras?.manualChecklist ? { manualChecklist: extras.manualChecklist } : {}),
       ...(filteredLanguageFindings.length > 0
@@ -289,6 +377,18 @@ export function runCoreAccessibilityAudit(
         : extras?.extraFindings
           ? { plainLanguageFindings: [] }
           : {}),
+      ...(collected.skippedIframes.length > 0 ? { skippedIframes: collected.skippedIframes } : {}),
+      performanceProfile: {
+        totalDurationMs,
+        analyzers: analyzerTimings,
+        skippedCount,
+      },
     };
+
+    baseReport.coverageMatrix = buildWcagCoverageMatrix(baseReport, {
+      includeAAA: Boolean(options?.includeAAA) || options?.profile === 'wcag22-aaa',
+    });
+
+    return baseReport;
   });
 }

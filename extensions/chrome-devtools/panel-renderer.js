@@ -1,0 +1,214 @@
+(function () {
+  const DISABILITY_SHORT_LABELS = {
+    'blind-screen-reader': '🦯 Cegueira',
+    'low-vision': '🔍 Baixa Visão',
+    'color-blind': '🎨 Daltonismo',
+    'deaf-hard-of-hearing': '🧏 Surdez',
+    'limited-hearing': '🦻 Audição Limitada',
+    'speech-voice-control': '🎙️ Voz / Fala',
+    'keyboard-motor': '⌨️ Motora / Teclado',
+    'limited-reach': '🖐️ Alcance Limitado',
+    'photosensitive-vestibular': '⚡ Fotossensível',
+    'cognitive-dyslexia': '🧠 Cognitiva / Dislexia',
+    'privacy-assistive': '🔒 Privacidade (TA)',
+  };
+
+  const INTENSITY_SHORT_LABELS = {
+    blocks: 'Bloqueia',
+    hinders: 'Dificulta',
+    inconveniences: 'Incomoda',
+  };
+
+  const AT_SHORT_LABELS = {
+    'screen-reader': 'Leitor de tela',
+    'braille-display': 'Linha Braille',
+    'screen-magnifier': 'Lupa / Zoom',
+    'keyboard-only': 'Só teclado',
+    'voice-control': 'Controle por voz',
+    'switch-control': 'Acionador',
+    'captions-transcript': 'Legendas / Transcrição',
+    'high-contrast-mode': 'Alto Contraste',
+    'reduced-motion-os': 'Reduzir Movimento',
+    'reading-assistant': 'Auxiliar de leitura',
+  };
+
+  function copyTextToClipboard(text, btn, restLabel) {
+    const markCopied = () => {
+      btn.textContent = 'Copiado!';
+      setTimeout(() => {
+        btn.textContent = restLabel;
+      }, 1400);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard
+        .writeText(text)
+        .then(markCopied)
+        .catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      markCopied();
+    }
+  }
+
+  function formatTicketMarkdownLocal(issue, meta) {
+    const lines = [
+      `### [Acessibilidade] ${issue.title}`,
+      '',
+      `- **Regra:** \`${issue.ruleId}\` | **Critério:** ${issue.wcagCriterion} (Nível ${issue.wcagLevel})`,
+      ...(meta
+        ? [
+            `- **Prioridade:** ${meta.tierLabel} (Impacto ${meta.impactScore}/100) | **Esforço:** ${meta.effortLabel}`,
+            `- **Região:** ${meta.isTemplateWide ? `${meta.regionLabel} (Template Global)` : meta.regionLabel}`,
+          ]
+        : []),
+      ...(issue.userImpactSummary ? [`- **Como afeta:** ${issue.userImpactSummary}`] : []),
+      `- **O que alterar:** ${issue.recommendation}`,
+      `- **Seletor CSS:** \`${issue.selector}\``,
+      ...(issue.suggestedColorHex ? [`- **Cor sugerida:** \`${issue.suggestedColorHex}\``] : []),
+    ];
+    if (issue.snippet) {
+      lines.push('', '**Trecho atual:**', '```html', issue.snippet, '```');
+    }
+    if (issue.fixExample) {
+      lines.push(
+        '',
+        '**Antes / Depois sugerido:**',
+        '```html',
+        `<!-- Antes -->\n${issue.fixExample.before}\n\n<!-- Depois -->\n${issue.fixExample.after}`,
+        '```',
+      );
+    }
+    return lines.join('\n');
+  }
+
+  function appendFixPreviewAndColor(card, issue) {
+    if (issue.suggestedColorHex) {
+      const colorRow = document.createElement('div');
+      colorRow.className = 'suggested-chip';
+      const swatch = document.createElement('span');
+      swatch.className = 'color-swatch';
+      swatch.style.backgroundColor = issue.suggestedColorHex;
+      colorRow.append(
+        document.createTextNode('Cor sugerida: '),
+        swatch,
+        document.createTextNode(` ${issue.suggestedColorHex}`),
+      );
+      card.appendChild(colorRow);
+    }
+    if (issue.fixExample) {
+      const box = document.createElement('div');
+      box.className = 'fix-preview';
+      const before = document.createElement('div');
+      before.className = 'fix-row fix-before';
+      const bStrong = document.createElement('strong');
+      bStrong.textContent = 'Antes: ';
+      const bCode = document.createElement('code');
+      bCode.textContent = issue.fixExample.before;
+      before.append(bStrong, bCode);
+
+      const after = document.createElement('div');
+      after.className = 'fix-row fix-after';
+      const aStrong = document.createElement('strong');
+      aStrong.textContent = 'Depois: ';
+      const aCode = document.createElement('code');
+      aCode.textContent = issue.fixExample.after;
+      after.append(aStrong, aCode);
+
+      box.append(before, after);
+      card.appendChild(box);
+    }
+  }
+
+  function renderCoverageView(resultsEl, report) {
+    resultsEl.innerHTML = '';
+    const matrix = report.coverageMatrix;
+    if (!matrix) {
+      resultsEl.textContent = 'Matriz de cobertura indisponível.';
+      return;
+    }
+    const s = matrix.summary;
+    const hdr = document.createElement('div');
+    hdr.className = 'card';
+    hdr.innerHTML = '';
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = `Cobertura WCAG (${s.totalCriteria} critérios): ${s.automatedCount} automatizados · ${s.partialCount} parciais · ${s.manualOnlyCount} manuais · ${s.notTestedCount} não testados`;
+    hdr.appendChild(title);
+    if (report.performanceProfile) {
+      const perf = document.createElement('div');
+      perf.className = 'card-desc';
+      perf.textContent = `⏱ Tempo total: ${report.performanceProfile.totalDurationMs} ms (${report.performanceProfile.skippedCount} analisador(es) pulado(s)).`;
+      hdr.appendChild(perf);
+    }
+    resultsEl.appendChild(hdr);
+
+    for (const c of matrix.criteria) {
+      const card = document.createElement('article');
+      card.className = `card ${c.status === 'fail' ? '' : 'warning'}`;
+      const meta = document.createElement('div');
+      meta.className = 'card-meta';
+      meta.textContent = `${c.code} (${c.level}) · ${c.coverageKind} · ${c.status}`;
+      const t = document.createElement('div');
+      t.className = 'card-title';
+      t.textContent = c.name;
+      const d = document.createElement('div');
+      d.className = 'card-desc';
+      d.textContent =
+        c.automatedRuleIds.length > 0
+          ? `Regras: ${c.automatedRuleIds.join(', ')}`
+          : 'Sem regra automatizada';
+      card.append(meta, t, d);
+      resultsEl.appendChild(card);
+    }
+  }
+
+  function buildInlineSuppressForm(issue, onSave, onCancel) {
+    const form = document.createElement('form');
+    form.className = 'suppression-form';
+    const reasonInput = document.createElement('input');
+    reasonInput.type = 'text';
+    reasonInput.required = true;
+    reasonInput.placeholder = 'Motivo do falso positivo / risco aceito...';
+    const ownerInput = document.createElement('input');
+    ownerInput.type = 'text';
+    ownerInput.placeholder = 'Responsável (opcional)';
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'submit';
+    submitBtn.className = 'btn-primary';
+    submitBtn.textContent = 'Confirmar';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn-sec';
+    cancelBtn.textContent = 'Cancelar';
+    cancelBtn.addEventListener('click', onCancel);
+    form.append(reasonInput, ownerInput, submitBtn, cancelBtn);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const reason = reasonInput.value.trim();
+      if (!reason) return;
+      onSave({
+        ruleId: issue.ruleId,
+        selector: issue.selector,
+        reason,
+        ...(ownerInput.value.trim() ? { owner: ownerInput.value.trim() } : {}),
+      });
+    });
+    return form;
+  }
+
+  window.DevtoolsRendererHelper = {
+    DISABILITY_SHORT_LABELS,
+    INTENSITY_SHORT_LABELS,
+    AT_SHORT_LABELS,
+    copyTextToClipboard,
+    formatTicketMarkdownLocal,
+    appendFixPreviewAndColor,
+    renderCoverageView,
+    buildInlineSuppressForm,
+  };
+})();

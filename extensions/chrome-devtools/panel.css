@@ -307,6 +307,20 @@ code {
   color: #5b21b6;
   border: 1px solid #c4b5fd;
 }
+.pill-new {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.suppression-form {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+}
 .fix-preview {
   margin: 5px 0;
   border: 1px solid #cbd5e1;

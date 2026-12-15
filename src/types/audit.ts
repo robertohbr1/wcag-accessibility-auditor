@@ -102,7 +102,7 @@ export interface AuditIssue {
   rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
-  confidence?: import('./v7-enterprise').IssueConfidence;
+  confidence?: import('./governance-and-enterprise').IssueConfidence;
   title: string;
   description: string;
   recommendation: string;
@@ -112,8 +112,8 @@ export interface AuditIssue {
   snippet: string;
   box?: BoundingBox;
   elementRef?: Element;
-  affectedDisabilities?: import('./v5-disability').DisabilityGroupImpactEntry[];
-  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  affectedDisabilities?: import('./disability-impact').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./disability-impact').AssistiveTechnologyId[];
   userImpactSummary?: string;
 }
 
@@ -129,8 +129,8 @@ export interface GroupedIssueBucket {
   severity: IssueSeverity;
   title: string;
   recommendation: string;
-  affectedDisabilities?: import('./v5-disability').DisabilityGroupImpactEntry[];
-  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  affectedDisabilities?: import('./disability-impact').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./disability-impact').AssistiveTechnologyId[];
   userImpactSummary?: string;
   issues: AuditIssue[];
 }
@@ -245,6 +245,9 @@ export interface AuditRunOptions {
   scopeRoot?: Element;
   excludedSelectors?: string[];
   ignoredRuleIds?: string[];
+  onlyCategories?: AuditCategory[];
+  onlyRuleIds?: string[];
+  fastMode?: boolean;
   includePlainLanguage?: boolean;
   includeAAA?: boolean;
   profile?: ComplianceProfileId;
@@ -309,6 +312,9 @@ export interface AuditReport {
   linearReadingFlow?: LinearReadingNode[];
   manualChecklist?: ManualCheckItem[];
   plainLanguageFindings?: PlainLanguageFinding[];
+  skippedIframes?: import('./triage-and-coverage').SkippedIframeInfo[];
+  coverageMatrix?: import('./triage-and-coverage').WcagCoverageMatrix;
+  performanceProfile?: import('./triage-and-coverage').AuditPerformanceProfile;
 }
 
 export interface OverlayVisibilityState {
@@ -337,11 +343,11 @@ export interface RuleCatalogEntry {
   rgaaCriterion?: string;
   category: AuditCategory;
   severity: IssueSeverity;
-  confidence?: import('./v7-enterprise').IssueConfidence;
+  confidence?: import('./governance-and-enterprise').IssueConfidence;
   title: string;
   recommendation: string;
-  affectedUsers?: import('./v5-disability').DisabilityGroupImpactEntry[];
-  assistiveTechnologies?: import('./v5-disability').AssistiveTechnologyId[];
+  affectedUsers?: import('./disability-impact').DisabilityGroupImpactEntry[];
+  assistiveTechnologies?: import('./disability-impact').AssistiveTechnologyId[];
   howItAffects?: string;
 }
 
@@ -423,10 +429,10 @@ export interface SiteCrawlReport {
   totalWarnings: number;
   pages: CrawlPageResult[];
   failedUrls: Array<{ url: string; reason: string }>;
-  crossPageConsistency?: import('./v5-disability').CrossPageConsistencyReport;
+  crossPageConsistency?: import('./disability-impact').CrossPageConsistencyReport;
   crossPageIssues?: AuditIssue[];
-  templateDeduplication?: import('./v7-enterprise').TemplateDeduplicationReport;
-  attachments?: import('./v7-enterprise').AttachmentAuditResult[];
+  templateDeduplication?: import('./governance-and-enterprise').TemplateDeduplicationReport;
+  attachments?: import('./governance-and-enterprise').AttachmentAuditResult[];
   failedAttachments?: Array<{ url: string; reason: string }>;
 }
 
@@ -539,8 +545,8 @@ export interface ScreenReaderJourneyReport {
   passed: boolean;
 }
 
-export * from './v4-audit';
-export * from './v5-disability';
-export * from './v6-portal-intranet';
-export * from './v7-enterprise';
-export * from './v8-triage';
+export * from './multi-engine-and-docs';
+export * from './disability-impact';
+export * from './portal-widgets-and-flows';
+export * from './governance-and-enterprise';
+export * from './triage-and-coverage';

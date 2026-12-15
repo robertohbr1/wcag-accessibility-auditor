@@ -3,6 +3,7 @@ import {
   AuditIssue,
   AuditReport,
   BoundingBox,
+  LocalSuppressionEntry,
   ManualCheckItem,
   ManualCheckStatus,
 } from '../types/audit';
@@ -11,13 +12,16 @@ import {
   renderLinearReadingContent,
   renderManualChecklistTab,
 } from './panel-checklist-renderer';
+import { CoverageFilterMode, renderCoverageTabContent } from './panel-coverage-renderer';
 import { createUiElement, filterAuditIssues, IssueFilterState } from './panel-filter-bar';
+import { buildGuidedReviewSteps, renderGuidedReviewPanel } from './panel-guided-review';
 import {
   appendColorSuggestion,
   createColorPreviewButton,
   IssueCardActionCallbacks,
   renderDetailedIssuesList,
   renderGroupedIssuesList,
+  SuppressIssueFormInput,
 } from './panel-issue-card';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
 import { renderActionPlanView } from './panel-triage-renderer';
@@ -73,7 +77,10 @@ export function renderIssuesTabContent(
   actionPlan?: AccessibilityActionPlan,
 ): void {
   const filtered = sortFilteredIssues(
-    filterAuditIssues(report.issues, filterState, actionPlan),
+    filterAuditIssues(report.issues, filterState, actionPlan, {
+      localSuppressions: callbacks.localSuppressions,
+      newIssueIds: callbacks.newIssueIds,
+    }),
     filterState,
     actionPlan,
   );
@@ -291,14 +298,29 @@ export function renderScreenReaderTabContent(
 }
 
 export interface PanelTabBodyParams {
-  activeTab: 'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'manual';
+  activeTab:
+    'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'manual' | 'coverage';
   linearFlowFilter: LinearFlowFilter;
   plainLanguageFilter: PlainLanguageFilter;
+  coverageFilter?: CoverageFilterMode;
   issueFilters: IssueFilterState;
   actionPlan?: AccessibilityActionPlan;
   manualChecklistState: ManualCheckItem[];
+  highlightedManualItemId?: string | null;
+  guidedReviewActive?: boolean;
+  guidedReviewStepIndex?: number;
+  newIssueIds?: ReadonlySet<string>;
+  localSuppressions?: LocalSuppressionEntry[];
   onFocusTarget: FocusTargetHandler;
   onMuteRule: (ruleId: string) => void;
+  onSuppressIssue?: (input: SuppressIssueFormInput) => void;
+  onRemoveSuppression?: (id: string) => void;
+  onOpenManualChecklistItem?: (manualItemId?: string) => void;
+  onFilterByCriterion?: (wcagCode: string) => void;
+  onCoverageFilterChange?: (next: CoverageFilterMode) => void;
+  onStartGuidedReview?: () => void;
+  onGuidedReviewStepChange?: (nextIndex: number) => void;
+  onExitGuidedReview?: () => void;
   onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
   onAnnounce: (msg: string) => void;
@@ -328,6 +350,12 @@ export function renderActivePanelTabContent(
       {
         onFocusTarget: params.onFocusTarget,
         onMuteRule: params.onMuteRule,
+        onSuppressIssue: params.onSuppressIssue,
+        onRemoveSuppression: params.onRemoveSuppression,
+        onOpenManualChecklistItem: params.onOpenManualChecklistItem,
+        newIssueIds: params.newIssueIds,
+        localSuppressions: params.localSuppressions,
+        manualChecklist: params.manualChecklistState,
         onToggleColorPreview: params.onToggleColorPreview,
         isColorPreviewActive: params.isColorPreviewActive,
         onAnnounce: params.onAnnounce,
@@ -359,12 +387,41 @@ export function renderActivePanelTabContent(
     );
     return;
   }
+  if (params.activeTab === 'coverage') {
+    renderCoverageTabContent(doc, container, report, {
+      activeFilter: params.coverageFilter ?? 'all',
+      onFilterChange: (next) => params.onCoverageFilterChange?.(next),
+      onOpenCriterionIssues: (code) => params.onFilterByCriterion?.(code),
+      onOpenManualItem: (manualId) => params.onOpenManualChecklistItem?.(manualId),
+    });
+    return;
+  }
   if (params.activeTab === 'manual') {
+    if (params.guidedReviewActive) {
+      const needsReview = report.issues.filter((i) => i.confidence === 'needs-review');
+      const steps = buildGuidedReviewSteps(needsReview, params.manualChecklistState);
+      renderGuidedReviewPanel(doc, container, steps, params.guidedReviewStepIndex ?? 0, {
+        onFocusTarget: params.onFocusTarget,
+        onStepChange: (nextIdx) => params.onGuidedReviewStepChange?.(nextIdx),
+        onExit: () => params.onExitGuidedReview?.(),
+        onUpdateManualItem: params.onUpdateManualItem,
+        onSuppressIssue: params.onSuppressIssue,
+        onAnnounce: params.onAnnounce,
+      });
+      return;
+    }
     renderManualChecklistTab(
       doc,
       container,
       params.manualChecklistState,
       params.onUpdateManualItem,
+      {
+        issues: report.issues,
+        highlightedItemId: params.highlightedManualItemId,
+        onFocusTarget: params.onFocusTarget,
+        onFilterByCriterion: params.onFilterByCriterion,
+        onStartGuidedReview: params.onStartGuidedReview,
+      },
     );
     return;
   }

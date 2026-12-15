@@ -253,6 +253,52 @@
         <input id="opt-group-rule" type="checkbox" />
         Agrupar por regra
       </label>
+      <label
+        class="chk"
+        data-hint-title="Somente novos"
+        data-hint="Exibe apenas achados novos em relação à base fixada nesta URL."
+      >
+        <input id="opt-only-new" type="checkbox" />
+        🆕 Só novos
+      </label>
+      <label
+        class="chk"
+        data-hint-title="Mostrar suprimidos"
+        data-hint="Exibe itens marcados localmente como falso positivo nesta página."
+      >
+        <input id="opt-show-suppressed" type="checkbox" />
+        Mostrar suprimidos
+      </label>
+      <button
+        id="btn-pin-baseline"
+        class="btn-sec"
+        type="button"
+        disabled
+        data-hint-title="Fixar base da sessão"
+        data-hint="Salva os achados atuais desta URL como referência para marcar novos erros."
+      >
+        📌 Fixar base
+      </button>
+      <button
+        id="btn-toggle-coverage"
+        class="btn-sec"
+        type="button"
+        disabled
+        data-hint-title="Matriz de Cobertura WCAG"
+        data-hint="Alterna para a matriz de cobertura por critério WCAG e tempos de execução."
+      >
+        📊 Cobertura
+      </button>
+      <button
+        id="btn-copy-suppressions-rc"
+        class="btn-sec"
+        type="button"
+        hidden
+        data-hint-title="Copiar .a11yrc.json"
+        data-hint="Copia o bloco JSON de supressões para o .a11yrc.json."
+      >
+        Copiar .a11yrc.json
+      </button>
       <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
       <button
         id="btn-clear-filters"
@@ -332,6 +378,9 @@
 
     <div id="devtools-hint-tooltip" class="hint-tooltip" role="tooltip" hidden></div>
 
+    <script src="panel-hints.js"></script>
+    <script src="panel-storage.js"></script>
+    <script src="panel-renderer.js"></script>
     <script src="panel.js"></script>
   </body>
 </html>

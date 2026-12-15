@@ -168,6 +168,9 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
       ) {
         throw new Error(`Invalid suppressions[${idx}].selector. Expected a non-empty string.`);
       }
+      if (entry.owner !== undefined && (typeof entry.owner !== 'string' || !entry.owner.trim())) {
+        throw new Error(`Invalid suppressions[${idx}].owner. Expected a non-empty string.`);
+      }
       if (entry.expiresAt !== undefined) {
         if (typeof entry.expiresAt !== 'string' || Number.isNaN(Date.parse(entry.expiresAt))) {
           throw new Error(`Invalid suppressions[${idx}].expiresAt. Expected a valid ISO date.`);
@@ -177,6 +180,7 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
         ruleId: entry.ruleId.trim(),
         reason: entry.reason.trim(),
         ...(typeof entry.selector === 'string' ? { selector: entry.selector.trim() } : {}),
+        ...(typeof entry.owner === 'string' ? { owner: entry.owner.trim() } : {}),
         ...(typeof entry.expiresAt === 'string' ? { expiresAt: entry.expiresAt.trim() } : {}),
       };
     });

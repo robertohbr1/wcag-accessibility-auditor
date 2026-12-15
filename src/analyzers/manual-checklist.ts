@@ -1,4 +1,4 @@
-import { ManualCheckItem, ManualCheckStatus } from '../types/audit';
+import { AuditIssue, ManualCheckItem, ManualCheckStatus } from '../types/audit';
 
 const STORAGE_KEY_PREFIX = 'wcag-a11y-manual-checklist::';
 const VALID_MANUAL_STATUSES = new Set<ManualCheckStatus>([
@@ -269,4 +269,44 @@ export function savePersistedManualChecklist(
   } catch {
     // Silencioso quando o navegador bloqueia ou esgota localStorage
   }
+}
+
+/**
+ * Extrai os códigos de critérios WCAG (`X.Y.Z`) de uma string de referência.
+ */
+export function extractCriterionCodes(text: string): string[] {
+  const matches = (text || '').match(/\b\d+\.\d+\.\d+\b/g);
+  return matches ? Array.from(new Set(matches)) : [];
+}
+
+/**
+ * Encontra os itens do checklist manual relacionados a um `AuditIssue` pelo critério WCAG.
+ */
+export function findManualItemsForIssue(
+  issue: Pick<AuditIssue, 'wcagCriterion'>,
+  checklist: ManualCheckItem[],
+): ManualCheckItem[] {
+  const issueCodes = new Set(extractCriterionCodes(issue.wcagCriterion));
+  if (issueCodes.size === 0) {
+    return [];
+  }
+  return checklist.filter((item) =>
+    extractCriterionCodes(item.wcagCriterion).some((code) => issueCodes.has(code)),
+  );
+}
+
+/**
+ * Encontra os achados automatizados relacionados a um item do checklist manual pelo critério WCAG.
+ */
+export function findIssuesForManualItem(
+  item: Pick<ManualCheckItem, 'wcagCriterion'>,
+  issues: AuditIssue[],
+): AuditIssue[] {
+  const itemCodes = new Set(extractCriterionCodes(item.wcagCriterion));
+  if (itemCodes.size === 0) {
+    return [];
+  }
+  return issues.filter((issue) =>
+    extractCriterionCodes(issue.wcagCriterion).some((code) => itemCodes.has(code)),
+  );
 }

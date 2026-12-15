@@ -51,6 +51,9 @@ export function serializeReportToJson(report: AuditReport): string {
           ),
         }
       : {}),
+    ...(report.skippedIframes ? { skippedIframes: report.skippedIframes } : {}),
+    ...(report.coverageMatrix ? { coverageMatrix: report.coverageMatrix } : {}),
+    ...(report.performanceProfile ? { performanceProfile: report.performanceProfile } : {}),
   };
 
   return JSON.stringify(cleanPayload, null, 2);

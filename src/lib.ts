@@ -1,4 +1,12 @@
 export {
+  CORE_ANALYZER_REGISTRY,
+  evaluateAnalyzerSkipReason,
+  measureDurationMs,
+  PRIMARY_ANALYZER_RULE_IDS,
+  type AnalyzerContext,
+  type AnalyzerDefinition,
+} from './analyzers/analyzer-registry';
+export {
   buildActionPlan,
   estimateIssueScorePenalty,
   formatActionPlanAsMarkdown,
@@ -109,11 +117,44 @@ export { analyzeLanguageOfPartsRules } from './analyzers/language-of-parts-rule'
 export {
   buildManualChecklistStorageKey,
   createDefaultManualChecklist,
+  extractCriterionCodes,
+  findIssuesForManualItem,
+  findManualItemsForIssue,
   loadPersistedManualChecklist,
   savePersistedManualChecklist,
   summarizeManualChecklist,
   type ManualChecklistSummary,
 } from './analyzers/manual-checklist';
+export {
+  addLocalSuppression,
+  buildLocalSuppressionsStorageKey,
+  findMatchingLocalSuppression,
+  formatSuppressionsForA11yRc,
+  loadLocalSuppressions,
+  removeLocalSuppression,
+  saveLocalSuppressions,
+  type AddLocalSuppressionInput,
+} from './analyzers/local-suppressions';
+export {
+  buildSessionBaselineSnapshot,
+  buildSessionBaselineStorageKey,
+  clearSessionBaseline,
+  diffReportAgainstSessionBaseline,
+  loadSessionBaseline,
+  saveSessionBaseline,
+} from './analyzers/session-baseline';
+export {
+  buildWcagCoverageMatrix,
+  WCAG_CRITERIA_A_AA,
+  WCAG_CRITERIA_AAA,
+  type WcagCriterionDefinition,
+} from './analyzers/wcag-coverage-matrix';
+export {
+  collectAuditableElements,
+  collectAuditableElementsWithMeta,
+  type CollectElementsOptions,
+  type CollectElementsResult,
+} from './dom/dom-traverser';
 export { findObscuringFixedElement } from './analyzers/motion-reflow-rules';
 export {
   analyzeMobileInputRules,

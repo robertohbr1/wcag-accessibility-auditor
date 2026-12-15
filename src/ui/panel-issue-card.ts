@@ -5,46 +5,59 @@ import {
   formatDisabilityImpactBadgeText,
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
+import { findMatchingLocalSuppression } from '../analyzers/local-suppressions';
+import { findManualItemsForIssue } from '../analyzers/manual-checklist';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import { groupIssuesByRule } from '../exporters/report-comparison';
 import {
-  buildAuditEvidenceZip,
-  serializeReportToCsv,
-  serializeReportToEarlJsonLd,
-  serializeReportToHtml,
-  serializeReportToJson,
-  serializeReportToSarif,
-  serializeReportToVpatMarkdown,
-  triggerBinaryDownload,
-  triggerReportDownload,
-} from '../exporters/report-exporter';
-import {
   AssistiveTechnologyId,
   AuditCategory,
-  AuditComparisonResult,
   AuditIssue,
-  AuditReport,
   BoundingBox,
   DisabilityGroupImpactEntry,
-  DynamicFocusAuditResult,
-  DynamicStateAuditReport,
-  InspectedElementSummary,
   IssuePriorityMeta,
-  ReportExportOptions,
+  LocalSuppressionEntry,
+  ManualCheckItem,
 } from '../types/audit';
+import {
+  appendPanelTopBanners,
+  buildPanelHeader,
+  buildPanelStatusStrip,
+  exportPanelReportArtifact,
+  type PanelHeaderElements,
+  type ReportExportFormat,
+  type TopBannersContext,
+} from './panel-chrome';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint, applyRawHint } from './panel-hints';
-import {
-  buildComparisonBanner,
-  buildDynamicFocusBanner,
-  buildDynamicStateBanner,
-  buildInspectorBanner,
-  buildScopeBanner,
-} from './panel-toolbar-builder';
+
+export {
+  appendPanelTopBanners,
+  buildPanelHeader,
+  buildPanelStatusStrip,
+  exportPanelReportArtifact,
+  type PanelHeaderElements,
+  type ReportExportFormat,
+  type TopBannersContext,
+};
+
+export interface SuppressIssueFormInput {
+  ruleId: string;
+  selector: string;
+  reason: string;
+  owner?: string;
+  expiresAt?: string;
+}
 
 export interface IssueCardActionCallbacks {
   onFocusTarget: (element: Element | undefined, box?: BoundingBox) => void;
   onMuteRule: (ruleId: string) => void;
+  onSuppressIssue?: (input: SuppressIssueFormInput) => void;
+  onRemoveSuppression?: (id: string) => void;
+  onOpenManualChecklistItem?: (manualItemId?: string) => void;
+  newIssueIds?: ReadonlySet<string>;
+  localSuppressions?: LocalSuppressionEntry[];
+  manualChecklist?: ManualCheckItem[];
   onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
   onAnnounce?: (message: string) => void;
@@ -61,6 +74,11 @@ function createWcagAnchor(doc: Document, url: string): HTMLAnchorElement {
   link.rel = 'noopener noreferrer';
   applyControlHint(link, 'card-wcag-link');
   return link;
+}
+
+function defaultExpiryDateIso(daysAhead: number = 90): string {
+  const target = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
+  return target.toISOString().slice(0, 10);
 }
 
 /**
@@ -183,8 +201,65 @@ export function createColorPreviewButton(
   return btn;
 }
 
+function buildInlineSuppressionForm(
+  doc: Document,
+  issue: AuditIssue,
+  onSubmit: (input: SuppressIssueFormInput) => void,
+  onCancel: () => void,
+): HTMLFormElement {
+  const form = createUiElement(doc, 'form', 'suppression-inline-form');
+
+  const reasonInput = createUiElement(doc, 'input', 'search-input');
+  reasonInput.type = 'text';
+  reasonInput.required = true;
+  reasonInput.placeholder = 'Justificativa (ex.: componente decorativo ou falso positivo)';
+  reasonInput.setAttribute('aria-label', `Motivo da supressão para ${issue.ruleId}`);
+
+  const metaRow = createUiElement(doc, 'div', 'suppression-form-row');
+  const ownerInput = createUiElement(doc, 'input', 'search-input');
+  ownerInput.type = 'text';
+  ownerInput.placeholder = 'Responsável (opcional)';
+  ownerInput.setAttribute('aria-label', 'Responsável pela revisão');
+
+  const expiryInput = createUiElement(doc, 'input', 'search-input');
+  expiryInput.type = 'date';
+  expiryInput.value = defaultExpiryDateIso(90);
+  expiryInput.setAttribute('aria-label', 'Validade da supressão');
+  metaRow.append(ownerInput, expiryInput);
+
+  const btnRow = createUiElement(doc, 'div', 'card-footer-actions');
+  const confirmBtn = createUiElement(doc, 'button', 'action-btn', 'Confirmar supressão');
+  confirmBtn.type = 'submit';
+  const cancelBtn = createUiElement(doc, 'button', 'copy-btn', 'Cancelar');
+  cancelBtn.type = 'button';
+  cancelBtn.addEventListener('click', onCancel);
+  btnRow.append(confirmBtn, cancelBtn);
+
+  form.append(reasonInput, metaRow, btnRow);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const reason = reasonInput.value.trim();
+    if (!reason) {
+      reasonInput.focus();
+      return;
+    }
+    const owner = ownerInput.value.trim();
+    const expiresAt = expiryInput.value.trim();
+    onSubmit({
+      ruleId: issue.ruleId,
+      selector: issue.selector,
+      reason,
+      ...(owner ? { owner } : {}),
+      ...(expiresAt ? { expiresAt } : {}),
+    });
+  });
+
+  return form;
+}
+
 /**
- * Renderiza a lista detalhada de problemas com prévia Antes/Depois, teste de cor e silenciamento de regra.
+ * Renderiza a lista detalhada de problemas com selo NOVO, supressão inline,
+ * atalho para Checklist Manual, prévia Antes/Depois e teste de cor.
  */
 export function renderDetailedIssuesList(
   doc: Document,
@@ -193,9 +268,17 @@ export function renderDetailedIssuesList(
   callbacks: IssueCardActionCallbacks,
   issueMetaById?: Record<string, IssuePriorityMeta>,
 ): void {
+  const localSuppressions = callbacks.localSuppressions ?? [];
+  const checklist = callbacks.manualChecklist ?? [];
+
   for (const issue of filtered) {
     const card = createUiElement(doc, 'article', `item-card severity-${issue.severity}`);
     const priorityMeta = issueMetaById?.[issue.id];
+    const matchedSuppression =
+      localSuppressions.length > 0
+        ? findMatchingLocalSuppression(issue, localSuppressions)
+        : undefined;
+    const isNew = Boolean(callbacks.newIssueIds?.has(issue.id));
 
     const focusBtn = createUiElement(doc, 'button', 'card-focus-btn');
     focusBtn.type = 'button';
@@ -211,6 +294,12 @@ export function renderDetailedIssuesList(
         issue.severity === 'error' ? 'ERRO' : 'AVISO',
       ),
     );
+    if (isNew) {
+      leftMeta.appendChild(createUiElement(doc, 'span', 'pill pill-new', '🆕 NOVO'));
+    }
+    if (matchedSuppression) {
+      leftMeta.appendChild(createUiElement(doc, 'span', 'pill pill-suppressed', 'SUPRIMIDO'));
+    }
     if (priorityMeta) {
       leftMeta.appendChild(
         createUiElement(doc, 'span', `pill pill-tier-${priorityMeta.tier}`, priorityMeta.tierLabel),
@@ -256,6 +345,17 @@ export function renderDetailedIssuesList(
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-desc', issue.description));
     card.appendChild(focusBtn);
 
+    if (matchedSuppression) {
+      card.appendChild(
+        createUiElement(
+          doc,
+          'div',
+          'card-desc',
+          `Motivo da supressão: ${matchedSuppression.reason}${matchedSuppression.owner ? ` (${matchedSuppression.owner})` : ''}`,
+        ),
+      );
+    }
+
     appendUserImpactSection(
       doc,
       card,
@@ -294,6 +394,59 @@ export function renderDetailedIssuesList(
       if (previewBtn) {
         actions.appendChild(previewBtn);
       }
+    }
+
+    let activeForm: HTMLFormElement | null = null;
+    if (matchedSuppression && callbacks.onRemoveSuppression) {
+      const unSuppressBtn = createUiElement(doc, 'button', 'copy-btn', 'Remover supressão');
+      unSuppressBtn.type = 'button';
+      unSuppressBtn.addEventListener('click', () =>
+        callbacks.onRemoveSuppression?.(matchedSuppression.id),
+      );
+      actions.appendChild(unSuppressBtn);
+    } else if (callbacks.onSuppressIssue) {
+      const suppressBtn = createUiElement(doc, 'button', 'copy-btn', 'Falso positivo');
+      suppressBtn.type = 'button';
+      suppressBtn.setAttribute('data-focus-key', `suppress-${issue.id}`);
+      applyControlHint(suppressBtn, 'card-suppress-issue');
+      suppressBtn.addEventListener('click', () => {
+        if (activeForm) {
+          activeForm.remove();
+          activeForm = null;
+          return;
+        }
+        activeForm = buildInlineSuppressionForm(
+          doc,
+          issue,
+          (input) => {
+            callbacks.onSuppressIssue?.(input);
+          },
+          () => {
+            activeForm?.remove();
+            activeForm = null;
+            suppressBtn.focus();
+          },
+        );
+        card.appendChild(activeForm);
+        const firstInput = activeForm.querySelector('input');
+        firstInput?.focus();
+      });
+      actions.appendChild(suppressBtn);
+    }
+
+    const matchingManual = findManualItemsForIssue(issue, checklist);
+    if (
+      callbacks.onOpenManualChecklistItem &&
+      (confidence === 'needs-review' || matchingManual.length > 0)
+    ) {
+      const manualBtn = createUiElement(doc, 'button', 'copy-btn', 'Checklist manual');
+      manualBtn.type = 'button';
+      manualBtn.setAttribute('data-focus-key', `goto-manual-${issue.id}`);
+      applyControlHint(manualBtn, 'card-goto-manual');
+      manualBtn.addEventListener('click', () =>
+        callbacks.onOpenManualChecklistItem?.(matchingManual[0]?.id),
+      );
+      actions.appendChild(manualBtn);
     }
 
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
@@ -429,186 +582,5 @@ export function renderGroupedIssuesList(
 
     card.appendChild(chips);
     container.appendChild(card);
-  }
-}
-
-export type ReportExportFormat =
-  'html' | 'csv' | 'json' | 'sarif' | 'vpat' | 'earl' | 'evidence-zip';
-
-const EXPORT_MIME_TYPES: Record<Exclude<ReportExportFormat, 'evidence-zip'>, string> = {
-  html: 'text/html;charset=utf-8',
-  csv: 'text/csv;charset=utf-8',
-  json: 'application/json;charset=utf-8',
-  sarif: 'application/sarif+json;charset=utf-8',
-  vpat: 'text/markdown;charset=utf-8',
-  earl: 'application/ld+json;charset=utf-8',
-};
-
-/**
- * Serializa e dispara o download local do relatório no formato solicitado.
- */
-export function exportPanelReportArtifact(
-  doc: Document,
-  report: AuditReport,
-  format: ReportExportFormat,
-  exportOptions?: ReportExportOptions,
-): void {
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  if (format === 'evidence-zip') {
-    const zipBytes = buildAuditEvidenceZip(report, exportOptions);
-    triggerBinaryDownload(
-      `evidencias-acessibilidade-${stamp}.zip`,
-      zipBytes,
-      'application/zip',
-      doc,
-    );
-    return;
-  }
-  const ext = format === 'vpat' ? 'vpat.md' : format === 'earl' ? 'earl.jsonld' : format;
-  const filename = `acessibilidade-wcag-${stamp}.${ext}`;
-  const content =
-    format === 'html'
-      ? serializeReportToHtml(report, exportOptions)
-      : format === 'csv'
-        ? serializeReportToCsv(report)
-        : format === 'sarif'
-          ? serializeReportToSarif(report)
-          : format === 'vpat'
-            ? serializeReportToVpatMarkdown(report, undefined, exportOptions)
-            : format === 'earl'
-              ? serializeReportToEarlJsonLd(report, exportOptions)
-              : serializeReportToJson(report);
-  triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
-}
-
-export interface PanelHeaderElements {
-  headerEl: HTMLElement;
-  dockBtn: HTMLButtonElement;
-  minimizeBtn: HTMLButtonElement;
-}
-
-/**
- * Constrói o cabeçalho do painel com título v1.10 e botões de posição, minimizar e fechar.
- */
-export function buildPanelHeader(
-  doc: Document,
-  onToggleDock: () => void,
-  onToggleMinimize: () => void,
-  onClose: () => void,
-): PanelHeaderElements {
-  const headerEl = createUiElement(doc, 'div', 'panel-header');
-  const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
-  titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v8.0'),
-  );
-  titleGroup.appendChild(
-    createUiElement(
-      doc,
-      'span',
-      'panel-subtitle',
-      'EN 301 549 4.2 · A/AA/AAA · eMAG · RGAA · Simuladores · Manual',
-    ),
-  );
-
-  const actions = createUiElement(doc, 'div', 'header-actions');
-  const dockBtn = createUiElement(doc, 'button', 'icon-btn', '⇄');
-  dockBtn.type = 'button';
-  dockBtn.setAttribute('data-focus-key', 'panel-dock');
-  applyControlHint(dockBtn, 'panel-dock');
-  dockBtn.addEventListener('click', onToggleDock);
-
-  const minimizeBtn = createUiElement(doc, 'button', 'icon-btn', '–');
-  minimizeBtn.type = 'button';
-  minimizeBtn.setAttribute('aria-label', 'Minimizar ou expandir painel');
-  minimizeBtn.setAttribute('aria-expanded', 'true');
-  minimizeBtn.setAttribute('data-focus-key', 'panel-minimize');
-  applyControlHint(minimizeBtn, 'panel-minimize');
-  minimizeBtn.addEventListener('click', onToggleMinimize);
-
-  const closeBtn = createUiElement(doc, 'button', 'icon-btn', '×');
-  closeBtn.type = 'button';
-  closeBtn.setAttribute('aria-label', 'Fechar validador');
-  applyControlHint(closeBtn, 'panel-close');
-  closeBtn.addEventListener('click', onClose);
-
-  actions.append(dockBtn, minimizeBtn, closeBtn);
-  headerEl.append(titleGroup, actions);
-  return { headerEl, dockBtn, minimizeBtn };
-}
-
-/**
- * Constrói a barra de resumo superior de aprovação ou reprovação no painel.
- */
-export function buildPanelStatusStrip(doc: Document, report: AuditReport): HTMLElement {
-  const { summary } = report;
-  const passed = summary.meetsMinimumWcagAPlusContrast;
-  const strip = createUiElement(doc, 'div', `status-strip ${passed ? 'pass' : 'fail'}`);
-  const mainText = passed
-    ? `Aprovado no critério mínimo (${summary.warningCount} aviso(s))`
-    : `Reprovado: ${summary.errorCount} erro(s) e ${summary.warningCount} aviso(s)`;
-  strip.appendChild(doc.createTextNode(mainText));
-  if (summary.accessibilityScore) {
-    strip.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        'score-badge',
-        `${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`,
-      ),
-    );
-  }
-  return strip;
-}
-
-export interface TopBannersContext {
-  report: AuditReport;
-  inspectedSummary: InspectedElementSummary | null;
-  comparisonResult: AuditComparisonResult | null;
-  comparisonError: string | null;
-  dynamicFocusResult?: DynamicFocusAuditResult | null;
-  dynamicStateResult?: DynamicStateAuditReport | null;
-  onClearScope: () => void;
-  onScopeToInspected: (element: Element) => void;
-  onClearInspected: () => void;
-  onClearComparison: () => void;
-  onClearDynamicFocus?: () => void;
-  onClearDynamicState?: () => void;
-  onAnnounce: (msg: string) => void;
-}
-
-/**
- * Insere os banners de escopo ativo, elemento inspecionado, teste dinâmico de foco e comparação JSON no topo do painel.
- */
-export function appendPanelTopBanners(
-  doc: Document,
-  bodyEl: HTMLElement,
-  ctx: TopBannersContext,
-): void {
-  if (ctx.report.scopedSelector) {
-    bodyEl.appendChild(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
-  }
-  if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
-    bodyEl.appendChild(
-      buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
-    );
-  }
-  if (ctx.dynamicStateResult && ctx.onClearDynamicState) {
-    bodyEl.appendChild(
-      buildDynamicStateBanner(doc, ctx.dynamicStateResult, ctx.onClearDynamicState),
-    );
-  }
-  if (ctx.inspectedSummary) {
-    bodyEl.appendChild(
-      buildInspectorBanner(doc, ctx.inspectedSummary, {
-        onScopeToElement: ctx.onScopeToInspected,
-        onClear: ctx.onClearInspected,
-        onAnnounce: ctx.onAnnounce,
-      }),
-    );
-  }
-  if (ctx.comparisonError || ctx.comparisonResult) {
-    bodyEl.appendChild(
-      buildComparisonBanner(doc, ctx.comparisonResult, ctx.comparisonError, ctx.onClearComparison),
-    );
   }
 }

@@ -3,6 +3,7 @@ import {
   DynamicFocusAuditResult,
   DynamicStateAuditReport,
   InspectedElementSummary,
+  SkippedIframeInfo,
 } from '../types/audit';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
@@ -272,5 +273,43 @@ export function buildDynamicStateBanner(
       .join(' · ');
     banner.appendChild(createUiElement(doc, 'code', 'card-snippet', previewList));
   }
+  return banner;
+}
+
+/**
+ * Constrói o banner de alerta quando a página contém `<iframe>` que não puderam ser auditados.
+ */
+export function buildSkippedIframesBanner(
+  doc: Document,
+  skippedIframes: SkippedIframeInfo[],
+): HTMLElement | null {
+  if (skippedIframes.length === 0) {
+    return null;
+  }
+  const banner = createUiElement(doc, 'div', 'iframe-warning-banner');
+  const origins = Array.from(new Set(skippedIframes.map((s) => s.origin))).join(', ');
+  banner.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `⚠ ${skippedIframes.length} iframe(s) não auditado(s) (${origins})`,
+    ),
+  );
+
+  const details = createUiElement(doc, 'details', 'iframe-warning-details');
+  details.appendChild(createUiElement(doc, 'summary', '', 'Ver seletores e motivos'));
+  const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+  for (const item of skippedIframes) {
+    const li = createUiElement(
+      doc,
+      'li',
+      '',
+      `${item.selector} — ${item.origin} [${item.reason}]${item.title ? ` (${item.title})` : ''}`,
+    );
+    list.appendChild(li);
+  }
+  details.appendChild(list);
+  banner.appendChild(details);
   return banner;
 }

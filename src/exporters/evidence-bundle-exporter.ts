@@ -1,5 +1,6 @@
 import { summarizeImpactByEn301549Clause } from '../analyzers/disability-impact-registry';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
+import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 import { createStoredZipBuffer } from '../analyzers/zip-reader';
 import { AuditReport, EvidenceBundleOptions } from '../types/audit';
 import { serializeReportToEarlJsonLd } from './earl-exporter';
@@ -34,6 +35,13 @@ export function buildAuditEvidenceZip(
     }
   }
 
+  const coverageMatrix =
+    report.coverageMatrix ??
+    buildWcagCoverageMatrix(report, {
+      includeAAA: exportOpts.includeAAA,
+      locale: exportOpts.locale,
+    });
+
   const manifest = {
     schemaVersion: '7.0.0',
     generatedAtIso: new Date().toISOString(),
@@ -49,6 +57,8 @@ export function buildAuditEvidenceZip(
       certainIssuesCount: certainCount,
       needsReviewIssuesCount: needsReviewCount,
     },
+    coverageSummary: coverageMatrix.summary,
+    ...(report.skippedIframes ? { skippedIframes: report.skippedIframes } : {}),
     en301549Clause4Summary: summarizeImpactByEn301549Clause(report.issues),
   };
 
@@ -60,6 +70,7 @@ export function buildAuditEvidenceZip(
     'relatorio.sarif': serializeReportToSarif(report),
     'vpat-2.5.md': serializeReportToVpatMarkdown(report, options.productName, exportOpts),
     'relatorio.earl.jsonld': serializeReportToEarlJsonLd(report, exportOpts),
+    'matriz-cobertura.json': JSON.stringify(coverageMatrix, null, 2),
     'checklist-manual.json': JSON.stringify(report.manualChecklist ?? [], null, 2),
     ...(options.extraFiles ?? {}),
   };

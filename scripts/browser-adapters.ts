@@ -1,0 +1,319 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { AuditGateOptions, AuditGateResult } from '../src/analyzers/ci-gate';
+import {
+  AuditReport,
+  AuditRunOptions,
+  AxeCrossCheckSummary,
+  AxTreeCrossCheckReport,
+  AxTreeNodeLike,
+  BrowserEmulatedPreferences,
+  DynamicStateAuditReport,
+  VisualRegressionStateName,
+} from '../src/types/audit';
+
+export type BrowserEngineName = 'playwright' | 'puppeteer';
+
+export interface BrowserContextOptions {
+  storageStatePath?: string;
+  extraHttpHeaders?: Record<string, string>;
+}
+
+export interface RealBrowserPageHandle {
+  goto: (url: string) => Promise<void>;
+  setViewportSize: (width: number, height: number) => Promise<void>;
+  emulateMedia?: (prefs: BrowserEmulatedPreferences) => Promise<void>;
+  addScriptTag: (scriptContent: string) => Promise<void>;
+  addStyleTag: (cssContent: string) => Promise<void>;
+  evaluate: <T>(fn: string | ((...args: never[]) => T | Promise<T>)) => Promise<T>;
+  pressKey: (key: string) => Promise<void>;
+  fill?: (selector: string, value: string) => Promise<void>;
+  click?: (selector: string) => Promise<void>;
+  waitForSelector?: (selector: string, timeoutMs?: number) => Promise<void>;
+  captureAxTree?: () => Promise<AxTreeNodeLike[]>;
+  screenshot: () => Promise<Uint8Array>;
+  close: () => Promise<void>;
+}
+
+export interface RealBrowserAdapter {
+  engine: BrowserEngineName;
+  openPage: (
+    viewport: { width: number; height: number },
+    contextOptions?: BrowserContextOptions,
+  ) => Promise<RealBrowserPageHandle>;
+}
+
+export interface RealBrowserAuditOptions {
+  engine?: BrowserEngineName;
+  adapter?: RealBrowserAdapter;
+  viewport?: { width: number; height: number };
+  bundlePath?: string;
+  auditOptions?: AuditRunOptions;
+  gateOptions?: AuditGateOptions;
+  runAxe?: boolean;
+  runDynamicStates?: boolean;
+  captureAxTree?: boolean;
+  storageStatePath?: string;
+  extraHttpHeaders?: Record<string, string>;
+  axeScriptContent?: string;
+  captureStatesDir?: string;
+}
+
+export interface RealBrowserAuditResult {
+  engine: BrowserEngineName;
+  targetUrl: string;
+  report: AuditReport;
+  gate: AuditGateResult;
+  axeCrossCheck?: AxeCrossCheckSummary;
+  axTreeCrossCheck?: AxTreeCrossCheckReport;
+  dynamicStates?: DynamicStateAuditReport;
+  capturedStatePaths: Partial<Record<VisualRegressionStateName, string>>;
+}
+
+interface DynamicModuleLoader {
+  (specifier: string): Promise<Record<string, unknown>>;
+}
+
+const dynamicImport: DynamicModuleLoader = async (specifier) =>
+  (await import(specifier)) as Record<string, unknown>;
+
+async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
+  let mod: Record<string, unknown>;
+  try {
+    mod = await dynamicImport('playwright');
+  } catch {
+    try {
+      mod = await dynamicImport('playwright-core');
+    } catch {
+      throw new Error(
+        'Playwright não está instalado. Execute "npm i -D playwright" ou use "--engine puppeteer".',
+      );
+    }
+  }
+  const chromium = mod.chromium as {
+    launch: (opts?: Record<string, unknown>) => Promise<{
+      newContext: (opts?: Record<string, unknown>) => Promise<{
+        newCDPSession?: (page: unknown) => Promise<{
+          send: (method: string) => Promise<{ nodes?: AxTreeNodeLike[] }>;
+        }>;
+        newPage: () => Promise<{
+          goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
+          setViewportSize: (size: { width: number; height: number }) => Promise<void>;
+          emulateMedia: (opts: Record<string, string | null>) => Promise<void>;
+          addScriptTag: (opts: { content: string }) => Promise<unknown>;
+          addStyleTag: (opts: { content: string }) => Promise<unknown>;
+          evaluate: <T>(fn: unknown) => Promise<T>;
+          keyboard: { press: (key: string) => Promise<void> };
+          fill: (selector: string, value: string) => Promise<void>;
+          click: (selector: string) => Promise<void>;
+          waitForSelector: (selector: string, opts?: { timeout?: number }) => Promise<unknown>;
+          screenshot: (opts?: Record<string, unknown>) => Promise<Buffer>;
+        }>;
+        close: () => Promise<void>;
+      }>;
+      close: () => Promise<void>;
+    }>;
+  };
+
+  return {
+    engine: 'playwright',
+    openPage: async (viewport, contextOptions) => {
+      const browser = await chromium.launch({ headless: true });
+      const ctxArgs: Record<string, unknown> = { viewport };
+      if (contextOptions?.storageStatePath) {
+        ctxArgs.storageState = resolve(contextOptions.storageStatePath);
+      }
+      if (contextOptions?.extraHttpHeaders) {
+        ctxArgs.extraHTTPHeaders = contextOptions.extraHttpHeaders;
+      }
+      const context = await browser.newContext(ctxArgs);
+      const page = await context.newPage();
+      return {
+        goto: async (url) => {
+          await page.goto(url, { waitUntil: 'networkidle' });
+        },
+        setViewportSize: async (width, height) => {
+          await page.setViewportSize({ width, height });
+        },
+        emulateMedia: async (prefs) => {
+          const mediaOpts: Record<string, string | null> = {};
+          if (prefs.colorScheme) mediaOpts.colorScheme = prefs.colorScheme;
+          if (prefs.reducedMotion) mediaOpts.reducedMotion = prefs.reducedMotion;
+          if (prefs.forcedColors) mediaOpts.forcedColors = prefs.forcedColors;
+          if (prefs.contrast) mediaOpts.contrast = prefs.contrast;
+          await page.emulateMedia(mediaOpts);
+        },
+        addScriptTag: async (content) => {
+          await page.addScriptTag({ content });
+        },
+        addStyleTag: async (content) => {
+          await page.addStyleTag({ content });
+        },
+        evaluate: async <T>(fn: string | ((...args: never[]) => T | Promise<T>)) =>
+          page.evaluate<T>(fn),
+        pressKey: async (key) => {
+          await page.keyboard.press(key);
+        },
+        fill: async (selector, value) => {
+          await page.fill(selector, value);
+        },
+        click: async (selector) => {
+          await page.click(selector);
+        },
+        waitForSelector: async (selector, timeoutMs) => {
+          await page.waitForSelector(selector, timeoutMs ? { timeout: timeoutMs } : undefined);
+        },
+        captureAxTree: async () => {
+          if (typeof context.newCDPSession !== 'function') {
+            return [];
+          }
+          const cdp = await context.newCDPSession(page);
+          const resp = await cdp.send('Accessibility.getFullAXTree');
+          return resp.nodes ?? [];
+        },
+        screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
+        close: async () => {
+          await context.close();
+          await browser.close();
+        },
+      };
+    },
+  };
+}
+
+async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
+  let mod: Record<string, unknown>;
+  try {
+    mod = await dynamicImport('puppeteer');
+  } catch {
+    try {
+      mod = await dynamicImport('puppeteer-core');
+    } catch {
+      throw new Error(
+        'Puppeteer não está instalado. Execute "npm i -D puppeteer" ou use "--engine playwright".',
+      );
+    }
+  }
+  const launcher = (mod.default as Record<string, unknown> | undefined) ?? mod;
+  const launchFn = launcher.launch as (opts?: Record<string, unknown>) => Promise<{
+    newPage: () => Promise<{
+      setViewport: (vp: { width: number; height: number }) => Promise<void>;
+      setExtraHTTPHeaders?: (headers: Record<string, string>) => Promise<void>;
+      emulateMediaFeatures: (features: Array<{ name: string; value: string }>) => Promise<void>;
+      goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
+      addScriptTag: (opts: { content: string }) => Promise<unknown>;
+      addStyleTag: (opts: { content: string }) => Promise<unknown>;
+      evaluate: <T>(fn: unknown) => Promise<T>;
+      keyboard: { press: (key: string) => Promise<void> };
+      type: (selector: string, text: string) => Promise<void>;
+      click: (selector: string) => Promise<void>;
+      waitForSelector: (selector: string, opts?: { timeout?: number }) => Promise<unknown>;
+      createCDPSession?: () => Promise<{
+        send: (method: string) => Promise<{ nodes?: AxTreeNodeLike[] }>;
+      }>;
+      screenshot: (opts?: Record<string, unknown>) => Promise<Uint8Array | Buffer>;
+    }>;
+    close: () => Promise<void>;
+  }>;
+
+  return {
+    engine: 'puppeteer',
+    openPage: async (viewport, contextOptions) => {
+      const browser = await launchFn({ headless: true });
+      const page = await browser.newPage();
+      await page.setViewport(viewport);
+      if (contextOptions?.extraHttpHeaders && typeof page.setExtraHTTPHeaders === 'function') {
+        await page.setExtraHTTPHeaders(contextOptions.extraHttpHeaders);
+      }
+      return {
+        goto: async (url) => {
+          await page.goto(url, { waitUntil: 'networkidle0' });
+        },
+        setViewportSize: async (width, height) => {
+          await page.setViewport({ width, height });
+        },
+        emulateMedia: async (prefs) => {
+          const features: Array<{ name: string; value: string }> = [];
+          if (prefs.colorScheme)
+            features.push({ name: 'prefers-color-scheme', value: prefs.colorScheme });
+          if (prefs.reducedMotion)
+            features.push({ name: 'prefers-reduced-motion', value: prefs.reducedMotion });
+          if (prefs.forcedColors)
+            features.push({ name: 'forced-colors', value: prefs.forcedColors });
+          if (prefs.contrast) features.push({ name: 'prefers-contrast', value: prefs.contrast });
+          if (features.length > 0) {
+            await page.emulateMediaFeatures(features);
+          }
+        },
+        addScriptTag: async (content) => {
+          await page.addScriptTag({ content });
+        },
+        addStyleTag: async (content) => {
+          await page.addStyleTag({ content });
+        },
+        evaluate: async <T>(fn: string | ((...args: never[]) => T | Promise<T>)) =>
+          page.evaluate<T>(fn),
+        pressKey: async (key) => {
+          await page.keyboard.press(key);
+        },
+        fill: async (selector, value) => {
+          await page.type(selector, value);
+        },
+        click: async (selector) => {
+          await page.click(selector);
+        },
+        waitForSelector: async (selector, timeoutMs) => {
+          await page.waitForSelector(selector, timeoutMs ? { timeout: timeoutMs } : undefined);
+        },
+        captureAxTree: async () => {
+          if (typeof page.createCDPSession !== 'function') {
+            return [];
+          }
+          const cdp = await page.createCDPSession();
+          const resp = await cdp.send('Accessibility.getFullAXTree');
+          return resp.nodes ?? [];
+        },
+        screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
+        close: async () => {
+          await browser.close();
+        },
+      };
+    },
+  };
+}
+
+/**
+ * Resolve o adapter de navegador real (Playwright ou Puppeteer) sob demanda.
+ */
+export async function resolveBrowserAdapter(
+  engine: BrowserEngineName = 'playwright',
+): Promise<RealBrowserAdapter> {
+  return engine === 'puppeteer' ? createPuppeteerAdapter() : createPlaywrightAdapter();
+}
+
+/**
+ * Normaliza caminho local ou URL HTTP/HTTPS para navegação no browser headless.
+ */
+export function resolveTargetUrl(targetUrlOrFile: string): string {
+  if (/^https?:\/\//i.test(targetUrlOrFile) || /^file:\/\//i.test(targetUrlOrFile)) {
+    return targetUrlOrFile;
+  }
+  return pathToFileURL(resolve(targetUrlOrFile)).href;
+}
+
+/**
+ * Serializa opções de auditoria suportadas pelo bundle injetado na página.
+ */
+export function serializeBrowserAuditOptions(auditOptions?: AuditRunOptions): string {
+  return JSON.stringify({
+    ...(auditOptions?.excludedSelectors
+      ? { excludedSelectors: auditOptions.excludedSelectors }
+      : {}),
+    ...(auditOptions?.ignoredRuleIds ? { ignoredRuleIds: auditOptions.ignoredRuleIds } : {}),
+    ...(auditOptions?.includePlainLanguage !== undefined
+      ? { includePlainLanguage: auditOptions.includePlainLanguage }
+      : {}),
+    ...(auditOptions?.includeAAA !== undefined ? { includeAAA: auditOptions.includeAAA } : {}),
+    ...(auditOptions?.profile ? { profile: auditOptions.profile } : {}),
+  });
+}

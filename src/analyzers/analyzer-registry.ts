@@ -1,0 +1,413 @@
+import {
+  AuditCategory,
+  AuditIssue,
+  AuditRunOptions,
+  ContrastMeasurement,
+  KeyboardStopItem,
+} from '../types/audit';
+import { BackgroundImageLookup } from './background-image-sampler';
+import { analyzeChartColorBlindness } from './chart-colorblind-analyzer';
+import { analyzeCssLayoutOrderRules } from './css-layout-order-rules';
+import { analyzeDatagridAndTableRules } from './datagrid-and-table-rules';
+import { analyzeDatavizAndPortalRules } from './dataviz-and-portal-rules';
+import { analyzeDocumentAndMediaRules } from './document-media-rules';
+import { analyzeLanguageOfPartsRules } from './language-of-parts-rule';
+import { analyzeMobileInputRules } from './mobile-and-cognitive-rules';
+import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
+import { analyzePortalWidgetRules } from './portal-widgets-rules';
+import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
+import { analyzeSemanticStructureRules } from './semantic-structure-rules';
+import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
+import { analyzeWcagAaaRules } from './wcag-aaa-rules';
+import { analyzeWcag22AndInteractionRules } from './wcag22-interaction-rules';
+import { analyzeWebComponentsRules } from './web-components-rules';
+
+export interface AnalyzerContext {
+  doc: Document;
+  win: Window;
+  auditableElements: Element[];
+  keyboardStops: KeyboardStopItem[];
+  contrastMeasurements: ContrastMeasurement[];
+  sharedCounter: { value: number };
+  options?: AuditRunOptions;
+  imageLookup?: BackgroundImageLookup;
+}
+
+export interface AnalyzerDefinition {
+  id: string;
+  category: AuditCategory | 'multi';
+  ruleIds: ReadonlyArray<string>;
+  isAaaOnly?: boolean;
+  isFastModeEligible?: boolean;
+  run: (ctx: AnalyzerContext) => AuditIssue[];
+}
+
+/**
+ * Mede o timestamp em milissegundos usando `performance.now()` quando disponível (fallback `Date.now()`).
+ */
+export function measureDurationMs(): number {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+
+export const PRIMARY_ANALYZER_RULE_IDS: Readonly<{
+  keyboard: ReadonlyArray<string>;
+  contrast: ReadonlyArray<string>;
+  screenReader: ReadonlyArray<string>;
+  plainLanguage: ReadonlyArray<string>;
+}> = {
+  keyboard: [
+    'anchor-without-href',
+    'interactive-role-not-focusable',
+    'bypass-blocks-missing',
+    'focus-order-visual-jump',
+    'positive-tabindex',
+    'focus-outline-suppressed',
+    'focus-indicator-low-contrast',
+    'clickable-element-not-focusable',
+    'dialog-missing-label',
+    'dialog-missing-modal-trap',
+    'target-size-minimum',
+  ],
+  contrast: [
+    'color-contrast-minimum',
+    'color-contrast-placeholder',
+    'color-contrast-image-manual',
+    'link-color-distinction',
+    'non-text-contrast-border',
+    'non-text-contrast-icon',
+  ],
+  screenReader: [
+    'document-title-missing',
+    'html-lang-missing',
+    'duplicate-accessibility-id',
+    'focusable-aria-hidden',
+    'img-alt-missing',
+    'role-img-name-missing',
+    'link-name-missing',
+    'link-generic-text',
+    'heading-empty',
+    'heading-order-skip',
+    'form-control-label-missing',
+    'button-name-missing',
+    'table-missing-headers',
+    'broken-aria-reference',
+    'invalid-aria-role',
+    'aria-required-attr-missing',
+    'invalid-aria-attribute',
+    'label-in-name-mismatch',
+    'invalid-aria-attribute-value',
+    'aria-required-parent-missing',
+    'nested-interactive-control',
+    'media-autoplay-without-control',
+    'meta-refresh-or-obsolete-motion',
+    'img-alt-quality-suspect',
+    'link-new-window-without-warning',
+    'link-same-text-different-href',
+    'decorative-svg-missing-aria-hidden',
+    'icon-font-missing-aria-hidden',
+    'decorative-separator-missing-aria-hidden',
+    'redundant-title-attribute',
+    'input-autocomplete-missing',
+    'status-message-missing-live-region',
+    'inline-lang-invalid',
+    'table-complex-missing-scope',
+    'form-required-indicator-missing',
+    'form-error-not-announced-live',
+    'viewport-zoom-disabled',
+    'iframe-title-missing',
+    'media-captions-missing',
+    'radio-checkbox-group-missing-fieldset',
+    'aria-invalid-missing-error-message',
+    'duplicate-landmark-missing-label',
+    'multiple-main-landmarks',
+    'page-missing-h1',
+  ],
+  plainLanguage: [
+    'plain-language-complex-text',
+    'gender-neutral-language',
+    'ambiguous-text-clarity',
+    'sensory-characteristics-instruction',
+  ],
+};
+
+/**
+ * Registro centralizado dos analisadores secundários do núcleo WCAG, com categoria,
+ * catálogo de `ruleIds` suportados e elegibilidade para execução seletiva / modo rápido.
+ */
+export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
+  {
+    id: 'motion-reflow',
+    category: 'keyboard',
+    isFastModeEligible: true,
+    ruleIds: [
+      'focus-obscured-by-fixed',
+      'reflow-horizontal-overflow',
+      'text-overflow-clipped',
+      'animation-ignores-reduced-motion',
+    ],
+    run: (ctx) =>
+      analyzeMotionAndReflowRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.keyboardStops,
+        ctx.sharedCounter,
+        ctx.options,
+      ),
+  },
+  {
+    id: 'wcag22-interaction',
+    category: 'multi',
+    isFastModeEligible: true,
+    ruleIds: [
+      'auth-paste-blocked-or-no-autocomplete',
+      'redundant-entry-duplicate-field',
+      'dragging-without-alternative',
+      'consistent-help-missing-contact',
+      'hover-focus-content-not-dismissible',
+      'pointer-down-event-cancellation',
+      'pointer-gesture-without-alternative',
+      'unexpected-context-change-on-focus-or-input',
+      'orientation-lock-detected',
+      'form-error-suggestion-missing',
+      'destructive-action-missing-confirmation',
+    ],
+    run: (ctx) =>
+      analyzeWcag22AndInteractionRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.sharedCounter,
+        ctx.options,
+      ),
+  },
+  {
+    id: 'semantic-structure',
+    category: 'multi',
+    isFastModeEligible: true,
+    ruleIds: [
+      'skip-link-broken-target',
+      'duplicate-accesskey',
+      'list-invalid-children',
+      'fake-list-detected',
+      'fake-heading-detected',
+      'layout-table-semantic-conflict',
+      'image-of-text-suspect',
+      'heading-or-label-not-descriptive',
+    ],
+    run: (ctx) =>
+      analyzeSemanticStructureRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'document-media',
+    category: 'screen-reader',
+    isFastModeEligible: true,
+    ruleIds: [
+      'linked-document-missing-format-notice',
+      'media-autoplay-extended-or-embed',
+      'media-track-invalid-or-empty',
+      'media-audio-description-missing',
+    ],
+    run: (ctx) =>
+      analyzeDocumentAndMediaRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'safety-preferences',
+    category: 'keyboard',
+    isFastModeEligible: true,
+    ruleIds: [
+      'flashing-animation-seizure-risk',
+      'single-char-shortcut-risk',
+      'motion-actuation-no-ui-fallback',
+      'forced-colors-outline-none',
+    ],
+    run: (ctx) =>
+      analyzeSafetyAndPreferencesRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'timing-session',
+    category: 'keyboard',
+    isFastModeEligible: true,
+    ruleIds: ['session-timeout-without-extension'],
+    run: (ctx) =>
+      analyzeTimingAndSessionRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'css-layout-order',
+    category: 'screen-reader',
+    isFastModeEligible: true,
+    ruleIds: [
+      'css-visual-order-mismatch',
+      'css-generated-informative-content',
+      'font-size-fixed-px-root',
+    ],
+    run: (ctx) =>
+      analyzeCssLayoutOrderRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'dataviz-portal',
+    category: 'screen-reader',
+    isFastModeEligible: true,
+    ruleIds: [
+      'chart-canvas-missing-alternative',
+      'chart-svg-missing-accessible-summary',
+      'interactive-map-accessibility-barrier',
+      'portal-accessibility-statement-missing',
+      'third-party-overlay-conflict',
+    ],
+    run: (ctx) =>
+      analyzeDatavizAndPortalRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.sharedCounter,
+        ctx.options,
+      ),
+  },
+  {
+    id: 'language-of-parts',
+    category: 'screen-reader',
+    isFastModeEligible: false,
+    ruleIds: ['inline-foreign-language-unmarked'],
+    run: (ctx) =>
+      analyzeLanguageOfPartsRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'datagrid-tables',
+    category: 'multi',
+    isFastModeEligible: true,
+    ruleIds: [
+      'datagrid-sortable-header-missing-aria-sort',
+      'pagination-missing-current-page',
+      'scrollable-table-not-keyboard-focusable',
+      'virtualized-grid-missing-aria-counts',
+    ],
+    run: (ctx) =>
+      analyzeDatagridAndTableRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'web-components',
+    category: 'screen-reader',
+    isFastModeEligible: true,
+    ruleIds: [
+      'shadow-dom-cross-root-aria-broken',
+      'popover-trigger-missing-accessible-state',
+      'custom-element-interactive-no-semantics',
+    ],
+    run: (ctx) =>
+      analyzeWebComponentsRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'chart-colorblind',
+    category: 'contrast',
+    isFastModeEligible: false,
+    ruleIds: ['chart-series-colorblind-indistinguishable'],
+    run: (ctx) =>
+      analyzeChartColorBlindness(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'mobile-inputs',
+    category: 'screen-reader',
+    isFastModeEligible: true,
+    ruleIds: ['mobile-input-missing-inputmode'],
+    run: (ctx) =>
+      analyzeMobileInputRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'portal-widgets',
+    category: 'multi',
+    isFastModeEligible: true,
+    ruleIds: [
+      'carousel-autoplay-missing-controls',
+      'cookie-consent-banner-inaccessible',
+      'file-upload-dropzone-inaccessible',
+      'rich-text-editor-missing-semantics',
+      'loading-indicator-not-announced',
+      'portal-search-missing-landmark',
+    ],
+    run: (ctx) =>
+      analyzePortalWidgetRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.sharedCounter,
+        ctx.options,
+      ),
+  },
+  {
+    id: 'wcag-aaa',
+    category: 'multi',
+    isAaaOnly: true,
+    isFastModeEligible: false,
+    ruleIds: [
+      'contrast-enhanced-aaa',
+      'target-size-enhanced-aaa',
+      'section-headings-missing-aaa',
+      'abbreviation-expansion-missing-aaa',
+      'reading-level-complex-aaa',
+      'focus-appearance-aaa',
+      'timeout-data-loss-warning-missing-aaa',
+      'purpose-not-programmatically-determinable-aaa',
+      'auth-cognitive-test-no-exception-aaa',
+      'web-visual-presentation-aaa',
+      'video-sign-language-missing-aaa',
+      'breadcrumb-missing-current-page',
+      'focus-partially-obscured-aaa',
+      'unsolicited-interruptive-popup',
+      'concurrent-input-locked-aaa',
+    ],
+    run: (ctx) =>
+      analyzeWcagAaaRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.contrastMeasurements,
+        ctx.sharedCounter,
+        ctx.options,
+      ),
+  },
+];
+
+/**
+ * Avalia se um analisador deve ser pulado com base em AAA, modo rápido, categorias,
+ * `onlyRuleIds` ou quando todas as suas regras foram ignoradas em `ignoredRuleIds`.
+ */
+export function evaluateAnalyzerSkipReason(
+  def: Pick<AnalyzerDefinition, 'category' | 'ruleIds' | 'isAaaOnly' | 'isFastModeEligible'>,
+  options: AuditRunOptions | undefined,
+  ignoredRules: ReadonlySet<string>,
+  onlyRuleIdsSet?: ReadonlySet<string>,
+): string | undefined {
+  const aaaEnabled = Boolean(options?.includeAAA) || options?.profile === 'wcag22-aaa';
+  if (def.isAaaOnly && !aaaEnabled) {
+    return 'aaa-disabled';
+  }
+  if (options?.fastMode && def.isFastModeEligible === false) {
+    return 'fast-mode';
+  }
+  if (
+    options?.onlyCategories &&
+    options.onlyCategories.length > 0 &&
+    def.category !== 'multi' &&
+    !options.onlyCategories.includes(def.category)
+  ) {
+    return 'category-filter';
+  }
+  if (onlyRuleIdsSet && onlyRuleIdsSet.size > 0) {
+    const hasMatch = def.ruleIds.some((id) => onlyRuleIdsSet.has(id));
+    if (!hasMatch) {
+      return 'only-rules-filter';
+    }
+  }
+  if (
+    ignoredRules.size > 0 &&
+    def.ruleIds.length > 0 &&
+    def.ruleIds.every((id) => ignoredRules.has(id))
+  ) {
+    return 'all-rules-ignored';
+  }
+  return undefined;
+}

@@ -1,9 +1,5 @@
 import { buildActionPlan } from '../analyzers/action-plan-builder';
-import {
-  loadPersistedManualChecklist,
-  savePersistedManualChecklist,
-  summarizeManualChecklist,
-} from '../analyzers/manual-checklist';
+import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { compareAuditReports, parseAuditReportJson } from '../exporters/report-comparison';
 import {
   AccessibilityActionPlan,
@@ -14,16 +10,17 @@ import {
   DynamicStateAuditReport,
   HintDisplayMode,
   InspectedElementSummary,
-  ManualCheckItem,
   ManualCheckStatus,
   OverlayVisibilityState,
   PanelDockPosition,
   ReportLocale,
+  SessionBaselineDiff,
   ViewportSimulationMode,
   VisionSimulationMode,
 } from '../types/audit';
 import { VisualOverlayRenderer } from './overlay-renderer';
 import { LinearFlowFilter } from './panel-checklist-renderer';
+import { CoverageFilterMode } from './panel-coverage-renderer';
 import {
   buildIssueFilterBar,
   buildLinearFilterBar,
@@ -53,9 +50,11 @@ import {
   buildPanelStatusStrip,
   exportPanelReportArtifact,
   ReportExportFormat,
+  SuppressIssueFormInput,
 } from './panel-issue-card';
 import { buildPlainLanguageFilterBar, PlainLanguageFilter } from './panel-language-renderer';
 import { renderActivePanelTabContent } from './panel-list-renderer';
+import { PanelSessionStore } from './panel-session-store';
 import {
   applyOverlayShortcutKey,
   buildPanelToolbar,
@@ -64,7 +63,8 @@ import {
 } from './panel-toolbar-builder';
 import { buildTriageSummaryStrip } from './panel-triage-renderer';
 
-type PanelTab = 'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'manual';
+type PanelTab =
+  'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'coverage' | 'manual';
 
 export interface PanelCallbacks {
   onRevalidate: () => void;
@@ -99,9 +99,28 @@ const DOCK_LABELS: Record<PanelDockPosition, string> = {
   bottom: 'base',
 };
 
+function createDefaultIssueFilters(): IssueFilterState {
+  return {
+    category: 'all',
+    severity: 'all',
+    wcagLevel: 'all',
+    disability: 'all',
+    confidence: 'all',
+    priorityFocus: 'all',
+    onlyNew: false,
+    showSuppressed: false,
+    sortBy: 'priority',
+    viewMode: 'detailed',
+    query: '',
+    groupByRule: false,
+    mutedRuleIds: new Set<string>(),
+  };
+}
+
 /**
  * Gerencia o painel lateral interativo no Shadow DOM com navegação acessível por teclado,
- * preservação de foco, `aria-live`, busca/filtros avançados, simuladores e checklist persistente.
+ * preservação de foco, `aria-live`, filtros avançados, supressões locais, baseline de sessão,
+ * matriz de cobertura e revisão guiada.
  */
 export class AuditorPanelRenderer {
   private readonly doc: Document;
@@ -109,6 +128,7 @@ export class AuditorPanelRenderer {
   private readonly overlay: VisualOverlayRenderer;
   private readonly callbacks: PanelCallbacks;
   private readonly storage?: Storage;
+  private readonly sessionStore: PanelSessionStore;
   private readonly panelEl: HTMLElement;
   private readonly bodyEl: HTMLElement;
   private readonly liveRegionEl: HTMLElement;
@@ -118,19 +138,8 @@ export class AuditorPanelRenderer {
   private activeTab: PanelTab = 'issues';
   private linearFlowFilter: LinearFlowFilter = 'components';
   private plainLanguageFilter: PlainLanguageFilter = 'all';
-  private issueFilters: IssueFilterState = {
-    category: 'all',
-    severity: 'all',
-    wcagLevel: 'all',
-    disability: 'all',
-    confidence: 'all',
-    priorityFocus: 'all',
-    sortBy: 'priority',
-    viewMode: 'detailed',
-    query: '',
-    groupByRule: false,
-    mutedRuleIds: new Set<string>(),
-  };
+  private coverageFilter: CoverageFilterMode = 'all';
+  private issueFilters: IssueFilterState = createDefaultIssueFilters();
   private isMinimized = false;
   private isToolbarCollapsed = false;
   private isFilterBarCollapsed = false;
@@ -139,10 +148,13 @@ export class AuditorPanelRenderer {
   private baselineReport: AuditReport | null = null;
   private comparisonResult: AuditComparisonResult | null = null;
   private comparisonError: string | null = null;
+  private sessionDiff: SessionBaselineDiff | null = null;
   private inspectedSummary: InspectedElementSummary | null = null;
   private dynamicFocusResult: DynamicFocusAuditResult | null = null;
   private dynamicStateResult: DynamicStateAuditReport | null = null;
-  private manualChecklistState: ManualCheckItem[];
+  private highlightedManualItemId: string | null = null;
+  private guidedReviewActive = false;
+  private guidedReviewStepIndex = 0;
   private toolbarState: ToolbarState;
   private pendingFocusKey: string | null = null;
 
@@ -159,6 +171,8 @@ export class AuditorPanelRenderer {
     this.overlay = overlay;
     this.callbacks = callbacks;
     this.storage = storage;
+    this.sessionStore = new PanelSessionStore(this.getPageUrl(), storage);
+
     const initialHintMode = loadPersistedHintMode(this.resolveStorage());
     this.toolbarState = {
       visibilityState: { ...initialVisibility },
@@ -181,7 +195,6 @@ export class AuditorPanelRenderer {
       hintMode: initialHintMode,
       clippedCount: 0,
     };
-    this.manualChecklistState = loadPersistedManualChecklist(this.getPageUrl(), storage);
 
     this.panelEl = createUiElement(doc, 'aside', 'auditor-panel');
     this.panelEl.setAttribute('role', 'dialog');
@@ -231,16 +244,10 @@ export class AuditorPanelRenderer {
     );
   }
 
-  /**
-   * Anuncia mensagens de feedback na região `aria-live="polite"` do painel.
-   */
   public announce(message: string): void {
     this.liveRegionEl.textContent = message;
   }
 
-  /**
-   * Altera a posição acoplada do painel na viewport (`right`, `left` ou `bottom`).
-   */
   public setDockPosition(position: PanelDockPosition): void {
     this.dockPosition = position;
     this.panelEl.classList.toggle('dock-left', position === 'left');
@@ -249,9 +256,6 @@ export class AuditorPanelRenderer {
     this.announce(`Painel posicionado na ${DOCK_LABELS[position]}.`);
   }
 
-  /**
-   * Minimiza ou expande o corpo do painel mantendo `aria-expanded` sincronizado.
-   */
   public setMinimized(minimized: boolean): void {
     this.isMinimized = minimized;
     this.minimizeBtn.textContent = minimized ? '+' : '–';
@@ -261,9 +265,6 @@ export class AuditorPanelRenderer {
     this.announce(minimized ? 'Painel minimizado.' : 'Painel expandido.');
   }
 
-  /**
-   * Oculta ou exibe a região superior de ferramentas, overlays e simuladores.
-   */
   public setToolbarCollapsed(collapsed: boolean): void {
     this.isToolbarCollapsed = collapsed;
     this.announce(
@@ -271,28 +272,17 @@ export class AuditorPanelRenderer {
         ? 'Barra de ferramentas e simuladores ocultada.'
         : 'Barra de ferramentas e simuladores exibida.',
     );
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (this.currentReport) this.render(this.currentReport);
   }
 
-  /**
-   * Oculta ou exibe a região de busca e filtros acima da lista de ocorrências.
-   */
   public setFilterBarCollapsed(collapsed: boolean): void {
     this.isFilterBarCollapsed = collapsed;
     this.announce(collapsed ? 'Barra de filtros ocultada.' : 'Barra de filtros exibida.');
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (this.currentReport) this.render(this.currentReport);
   }
 
-  /**
-   * Alterna ambas as regiões de controles/filtros para ampliar ao máximo a lista de erros.
-   */
   public toggleExpandErrorsView(): void {
-    const bothCollapsed = this.isToolbarCollapsed && this.isFilterBarCollapsed;
-    const next = !bothCollapsed;
+    const next = !(this.isToolbarCollapsed && this.isFilterBarCollapsed);
     this.isToolbarCollapsed = next;
     this.isFilterBarCollapsed = next;
     this.announce(
@@ -300,79 +290,41 @@ export class AuditorPanelRenderer {
         ? 'Regiões de filtros ocultadas para ampliar a lista de erros.'
         : 'Regiões de filtros restauradas.',
     );
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (this.currentReport) this.render(this.currentReport);
   }
 
-  /**
-   * Atualiza o estado dos modos/simuladores na barra de ferramentas e re-renderiza se houver relatório.
-   */
   public setToolbarState(partial: Partial<ToolbarState>): void {
     this.toolbarState = { ...this.toolbarState, ...partial };
-    if (partial.hintMode) {
-      this.hintController.setMode(partial.hintMode);
-    }
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (partial.hintMode) this.hintController.setMode(partial.hintMode);
+    if (this.currentReport) this.render(this.currentReport);
   }
 
-  /**
-   * Altera o modo de exibição dos hints (`auto-3s`, `off` ou `sticky`) e persiste a preferência.
-   */
   public setHintMode(mode: HintDisplayMode): void {
     this.toolbarState.hintMode = mode;
     this.hintController.setMode(mode);
     savePersistedHintMode(mode, this.resolveStorage());
     this.announce(`Modo de hints alterado para ${HINT_DISPLAY_MODE_LABELS[mode]}.`);
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (this.currentReport) this.render(this.currentReport);
   }
 
-  /**
-   * Exibe ou limpa o card do elemento selecionado no modo Inspecionar.
-   */
   public setInspectedElement(summary: InspectedElementSummary | null): void {
     this.inspectedSummary = summary;
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
-    if (summary) {
-      this.announce(`Elemento inspecionado: ${summary.tagName} (${summary.role}).`);
-    }
+    if (this.currentReport) this.render(this.currentReport);
+    if (summary) this.announce(`Elemento inspecionado: ${summary.tagName} (${summary.role}).`);
   }
 
-  /**
-   * Exibe ou limpa o resultado do teste dinâmico de armadilhas de foco.
-   */
   public setDynamicFocusResult(result: DynamicFocusAuditResult | null): void {
     this.dynamicFocusResult = result;
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
-    if (result) {
-      this.announce(result.summaryMessage);
-    }
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) this.announce(result.summaryMessage);
   }
 
-  /**
-   * Exibe ou limpa o resultado da auditoria interativa de estados dinâmicos.
-   */
   public setDynamicStateResult(result: DynamicStateAuditReport | null): void {
     this.dynamicStateResult = result;
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
-    if (result) {
-      this.announce(result.summaryMessage);
-    }
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) this.announce(result.summaryMessage);
   }
 
-  /**
-   * Exibe indicador temporário enquanto imagens de fundo estão sendo carregadas/amostradas.
-   */
   public renderLoading(): void {
     this.bodyEl.innerHTML = '';
     this.bodyEl.appendChild(
@@ -388,7 +340,7 @@ export class AuditorPanelRenderer {
   private buildExportableReport(report: AuditReport): AuditReport {
     return {
       ...report,
-      manualChecklist: this.manualChecklistState.map((item) => ({ ...item })),
+      manualChecklist: this.sessionStore.getManualChecklist().map((item) => ({ ...item })),
     };
   }
 
@@ -468,15 +420,10 @@ export class AuditorPanelRenderer {
         this.callbacks.onProfileChange?.(profile);
         this.announce(`Perfil de conformidade alterado para ${profile}.`);
       },
-      onHintModeChange: (mode: HintDisplayMode) => {
-        this.setHintMode(mode);
-      },
+      onHintModeChange: (mode: HintDisplayMode) => this.setHintMode(mode),
     };
   }
 
-  /**
-   * Atualiza o conteúdo do painel preservando foco de teclado e scroll atual.
-   */
   public render(report: AuditReport): void {
     const focusSnapshot = captureFocusSnapshot(this.shadowRoot, this.pendingFocusKey);
     this.pendingFocusKey = null;
@@ -485,9 +432,15 @@ export class AuditorPanelRenderer {
 
     this.hintController.hide();
     this.currentReport = report;
+    this.sessionDiff = this.sessionStore.evaluateSessionBaseline(report);
     if (this.baselineReport) {
       this.comparisonResult = compareAuditReports(this.baselineReport, report);
     }
+
+    const newIssueIds = this.sessionDiff?.hasBaseline
+      ? new Set(this.sessionDiff.newIssueIds)
+      : undefined;
+    const localSuppressions = this.sessionStore.getLocalSuppressions();
 
     this.bodyEl.innerHTML = '';
     this.bodyEl.appendChild(buildPanelStatusStrip(this.doc, report));
@@ -507,9 +460,7 @@ export class AuditorPanelRenderer {
         this.baselineReport = null;
         this.comparisonResult = null;
         this.comparisonError = null;
-        if (this.currentReport) {
-          this.render(this.currentReport);
-        }
+        if (this.currentReport) this.render(this.currentReport);
       },
       onAnnounce: (msg) => this.announce(msg),
     });
@@ -550,7 +501,7 @@ export class AuditorPanelRenderer {
     this.bodyEl.appendChild(toolbarEl);
     this.bodyEl.appendChild(this.buildTabs(report));
     const actionPlan = buildActionPlan(report);
-    this.appendActiveFilterBar(report, actionPlan);
+    this.appendActiveFilterBar(report, actionPlan, newIssueIds);
 
     if (this.activeTab === 'issues') {
       const triageStrip = buildTriageSummaryStrip(this.doc, report, actionPlan, this.issueFilters, {
@@ -568,9 +519,7 @@ export class AuditorPanelRenderer {
         onSortChange: (sortBy) => this.updateIssueFilters({ sortBy }),
         onAnnounce: (msg) => this.announce(msg),
       });
-      if (triageStrip) {
-        this.bodyEl.appendChild(triageStrip);
-      }
+      if (triageStrip) this.bodyEl.appendChild(triageStrip);
     }
 
     const scrollArea = createUiElement(this.doc, 'div', 'list-scroll');
@@ -583,16 +532,56 @@ export class AuditorPanelRenderer {
       activeTab: this.activeTab,
       linearFlowFilter: this.linearFlowFilter,
       plainLanguageFilter: this.plainLanguageFilter,
+      coverageFilter: this.coverageFilter,
       issueFilters: this.issueFilters,
       actionPlan,
-      manualChecklistState: this.manualChecklistState,
+      manualChecklistState: this.sessionStore.getManualChecklist(),
+      highlightedManualItemId: this.highlightedManualItemId,
+      guidedReviewActive: this.guidedReviewActive,
+      guidedReviewStepIndex: this.guidedReviewStepIndex,
+      newIssueIds,
+      localSuppressions,
       onFocusTarget: (el, box) => this.overlay.focusElement(el, box),
       onMuteRule: (ruleId) => {
         this.issueFilters.mutedRuleIds.add(ruleId);
         this.announce(`Regra ${ruleId} silenciada na sessão.`);
-        if (this.currentReport) {
-          this.render(this.currentReport);
-        }
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onSuppressIssue: (input) => this.handleSuppressIssue(input),
+      onRemoveSuppression: (id) => {
+        this.sessionStore.removeSuppression(id);
+        this.announce('Supressão local removida.');
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onOpenManualChecklistItem: (manualItemId) => {
+        this.activeTab = 'manual';
+        this.guidedReviewActive = false;
+        this.highlightedManualItemId = manualItemId ?? null;
+        this.pendingFocusKey = manualItemId ? `manual-${manualItemId}-pass` : 'tab-manual';
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onFilterByCriterion: (wcagCode) => {
+        this.activeTab = 'issues';
+        this.updateIssueFilters({ query: wcagCode });
+      },
+      onCoverageFilterChange: (next) => {
+        this.coverageFilter = next;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onStartGuidedReview: () => {
+        this.guidedReviewActive = true;
+        this.guidedReviewStepIndex = 0;
+        this.announce('Revisão guiada iniciada.');
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onGuidedReviewStepChange: (nextIndex) => {
+        this.guidedReviewStepIndex = nextIndex;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onExitGuidedReview: () => {
+        this.guidedReviewActive = false;
+        this.announce('Revisão guiada encerrada.');
+        if (this.currentReport) this.render(this.currentReport);
       },
       onToggleColorPreview: this.callbacks.onToggleColorPreview,
       isColorPreviewActive: this.callbacks.isColorPreviewActive,
@@ -606,63 +595,86 @@ export class AuditorPanelRenderer {
     );
   }
 
-  private appendActiveFilterBar(report: AuditReport, actionPlan?: AccessibilityActionPlan): void {
+  private handleSuppressIssue(input: SuppressIssueFormInput): void {
+    this.sessionStore.addSuppression(input);
+    this.announce(`Ocorrência suprimida localmente (${input.ruleId}).`);
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  private appendActiveFilterBar(
+    report: AuditReport,
+    actionPlan?: AccessibilityActionPlan,
+    newIssueIds?: ReadonlySet<string>,
+  ): void {
     let filterBarEl: HTMLElement | null = null;
     let summaryText: string | undefined;
 
     if (this.activeTab === 'issues') {
-      const shownCount = filterAuditIssues(report.issues, this.issueFilters, actionPlan).length;
+      const localSuppressions = this.sessionStore.getLocalSuppressions();
+      const shownCount = filterAuditIssues(report.issues, this.issueFilters, actionPlan, {
+        localSuppressions,
+        newIssueIds,
+      }).length;
       const activeCount = countActiveIssueFilters(this.issueFilters);
       summaryText =
         activeCount > 0
           ? `${shownCount}/${report.issues.length} · ${activeCount} filtro(s)`
           : `${report.issues.length} item(ns)`;
 
-      filterBarEl = buildIssueFilterBar(this.doc, report, this.issueFilters, {
-        onCategoryChange: (category) => this.updateIssueFilters({ category }),
-        onSeverityChange: (severity) => this.updateIssueFilters({ severity }),
-        onWcagLevelChange: (wcagLevel) => this.updateIssueFilters({ wcagLevel }),
-        onDisabilityChange: (disability: DisabilityFilter) =>
-          this.updateIssueFilters({ disability }),
-        onConfidenceChange: (confidence: ConfidenceFilter) =>
-          this.updateIssueFilters({ confidence }),
-        onQueryChange: (query) => this.updateIssueFilters({ query }),
-        onToggleGroupByRule: () => {
-          const nextGrouped = !this.issueFilters.groupByRule;
-          this.updateIssueFilters({
-            groupByRule: nextGrouped,
-            viewMode: nextGrouped ? 'grouped' : 'detailed',
-          });
-        },
-        onResetFilters: () => {
-          this.issueFilters = {
-            category: 'all',
-            severity: 'all',
-            wcagLevel: 'all',
-            disability: 'all',
-            confidence: 'all',
-            priorityFocus: 'all',
-            sortBy: 'priority',
-            viewMode: 'detailed',
-            query: '',
-            groupByRule: false,
-            mutedRuleIds: new Set<string>(),
-          };
-          this.announce('Filtros restaurados.');
-          if (this.currentReport) {
+      filterBarEl = buildIssueFilterBar(
+        this.doc,
+        report,
+        this.issueFilters,
+        {
+          onCategoryChange: (category) => this.updateIssueFilters({ category }),
+          onSeverityChange: (severity) => this.updateIssueFilters({ severity }),
+          onWcagLevelChange: (wcagLevel) => this.updateIssueFilters({ wcagLevel }),
+          onDisabilityChange: (disability: DisabilityFilter) =>
+            this.updateIssueFilters({ disability }),
+          onConfidenceChange: (confidence: ConfidenceFilter) =>
+            this.updateIssueFilters({ confidence }),
+          onToggleOnlyNew: () =>
+            this.updateIssueFilters({ onlyNew: !Boolean(this.issueFilters.onlyNew) }),
+          onPinSessionBaseline: () => {
+            if (!this.currentReport) return;
+            this.sessionDiff = this.sessionStore.pinSessionBaseline(this.currentReport);
+            this.announce('Base da sessão fixada para comparação nesta página.');
             this.render(this.currentReport);
-          }
+          },
+          onToggleShowSuppressed: () =>
+            this.updateIssueFilters({
+              showSuppressed: !Boolean(this.issueFilters.showSuppressed),
+            }),
+          onClearLocalSuppressions: () => {
+            this.sessionStore.clearSuppressions();
+            this.issueFilters.showSuppressed = false;
+            this.announce('Supressões locais removidas.');
+            if (this.currentReport) this.render(this.currentReport);
+          },
+          onQueryChange: (query) => this.updateIssueFilters({ query }),
+          onToggleGroupByRule: () => {
+            const nextGrouped = !this.issueFilters.groupByRule;
+            this.updateIssueFilters({
+              groupByRule: nextGrouped,
+              viewMode: nextGrouped ? 'grouped' : 'detailed',
+            });
+          },
+          onResetFilters: () => {
+            this.issueFilters = createDefaultIssueFilters();
+            this.announce('Filtros restaurados.');
+            if (this.currentReport) this.render(this.currentReport);
+          },
+          onRestoreMutedRules: () => {
+            this.issueFilters.mutedRuleIds.clear();
+            this.announce('Regras silenciadas restauradas.');
+            if (this.currentReport) this.render(this.currentReport);
+          },
+          onCopyIgnoreRulesFlag: () =>
+            this.announce('Flag --ignore-rules copiada para a área de transferência.'),
+          onAnnounce: (msg) => this.announce(msg),
         },
-        onRestoreMutedRules: () => {
-          this.issueFilters.mutedRuleIds.clear();
-          this.announce('Regras silenciadas restauradas.');
-          if (this.currentReport) {
-            this.render(this.currentReport);
-          }
-        },
-        onCopyIgnoreRulesFlag: () =>
-          this.announce('Flag --ignore-rules copiada para a área de transferência.'),
-      });
+        { sessionDiff: this.sessionDiff, localSuppressions },
+      );
     } else if (this.activeTab === 'screen-reader') {
       summaryText =
         this.linearFlowFilter === 'components'
@@ -672,9 +684,7 @@ export class AuditorPanelRenderer {
             : 'Só aria-hidden';
       filterBarEl = buildLinearFilterBar(this.doc, report, this.linearFlowFilter, (next) => {
         this.linearFlowFilter = next;
-        if (this.currentReport) {
-          this.render(this.currentReport);
-        }
+        if (this.currentReport) this.render(this.currentReport);
       });
     } else if (this.activeTab === 'language') {
       const findings = report.plainLanguageFindings || [];
@@ -685,16 +695,12 @@ export class AuditorPanelRenderer {
         this.plainLanguageFilter,
         (next) => {
           this.plainLanguageFilter = next;
-          if (this.currentReport) {
-            this.render(this.currentReport);
-          }
+          if (this.currentReport) this.render(this.currentReport);
         },
       );
     }
 
-    if (!filterBarEl) {
-      return;
-    }
+    if (!filterBarEl) return;
 
     filterBarEl.id = 'wcag-filter-region';
     filterBarEl.hidden = this.isFilterBarCollapsed;
@@ -716,9 +722,7 @@ export class AuditorPanelRenderer {
 
   private updateIssueFilters(partial: Partial<IssueFilterState>): void {
     this.issueFilters = { ...this.issueFilters, ...partial };
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (this.currentReport) this.render(this.currentReport);
   }
 
   private async handleCompareFileSelected(file: File, report: AuditReport): Promise<void> {
@@ -738,7 +742,8 @@ export class AuditorPanelRenderer {
   }
 
   private buildTabs(report: AuditReport): HTMLElement {
-    const manualSummary = summarizeManualChecklist(this.manualChecklistState);
+    const manualSummary = summarizeManualChecklist(this.sessionStore.getManualChecklist());
+    const coverageCount = report.coverageMatrix?.summary.totalCriteria ?? 0;
     const definitions: Array<PanelTabDefinition<PanelTab> & { hintKey: PanelHintKey }> = [
       { id: 'issues', label: `Problemas (${report.summary.totalIssues})`, hintKey: 'tab-issues' },
       {
@@ -762,6 +767,11 @@ export class AuditorPanelRenderer {
         hintKey: 'tab-language',
       },
       {
+        id: 'coverage',
+        label: coverageCount > 0 ? `Cobertura (${coverageCount})` : 'Cobertura',
+        hintKey: 'tab-coverage',
+      },
+      {
         id: 'manual',
         label: `Manual (${manualSummary.passed}/${manualSummary.total})`,
         hintKey: 'tab-manual',
@@ -769,12 +779,8 @@ export class AuditorPanelRenderer {
     ];
     return buildPanelTablist(this.doc, definitions, this.activeTab, (nextTab, moveFocus) => {
       this.activeTab = nextTab;
-      if (moveFocus) {
-        this.pendingFocusKey = `tab-${nextTab}`;
-      }
-      if (this.currentReport) {
-        this.render(this.currentReport);
-      }
+      if (moveFocus) this.pendingFocusKey = `tab-${nextTab}`;
+      if (this.currentReport) this.render(this.currentReport);
     });
   }
 
@@ -789,9 +795,7 @@ export class AuditorPanelRenderer {
         this.callbacks.onTogglePicker?.();
         return;
       }
-      if (this.hintController.dismiss()) {
-        return;
-      }
+      if (this.hintController.dismiss()) return;
       this.setMinimized(!this.isMinimized);
       this.hintController.runWithFocusSuppressed(() =>
         restoreFocusSnapshot(this.shadowRoot, {
@@ -803,19 +807,13 @@ export class AuditorPanelRenderer {
       return;
     }
 
-    if (!event.altKey) {
-      return;
-    }
+    if (!event.altKey) return;
     const outcome = applyOverlayShortcutKey(event.key, this.toolbarState.visibilityState);
-    if (!outcome) {
-      return;
-    }
+    if (!outcome) return;
     event.preventDefault();
     this.toolbarState.visibilityState = outcome.nextState;
     this.callbacks.onVisibilityChange(outcome.nextState);
-    if (this.currentReport) {
-      this.render(this.currentReport);
-    }
+    if (this.currentReport) this.render(this.currentReport);
     this.announce(outcome.announcement);
   }
 
@@ -825,10 +823,7 @@ export class AuditorPanelRenderer {
     nextNotes: string,
     shouldRerender: boolean,
   ): void {
-    this.manualChecklistState = this.manualChecklistState.map((item) =>
-      item.id === itemId ? { ...item, status: nextStatus, notes: nextNotes } : item,
-    );
-    savePersistedManualChecklist(this.getPageUrl(), this.manualChecklistState, this.storage);
+    this.sessionStore.updateManualItem(itemId, nextStatus, nextNotes);
     if (shouldRerender && this.currentReport) {
       this.render(this.currentReport);
     }

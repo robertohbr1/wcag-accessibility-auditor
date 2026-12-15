@@ -1,10 +1,15 @@
-import { AUDITOR_HOST_ID } from '../types/audit';
+import { AUDITOR_HOST_ID, SkippedIframeInfo, SkippedIframeReason } from '../types/audit';
 
 const MAX_BOUNDARY_DEPTH = 6;
 
 export interface CollectElementsOptions {
   scopeRoot?: Element;
   excludedSelectors?: string[];
+}
+
+export interface CollectElementsResult {
+  elements: Element[];
+  skippedIframes: SkippedIframeInfo[];
 }
 
 /**
@@ -47,41 +52,129 @@ function matchesExcludedSelectors(element: Element, selectors: string[]): boolea
   return false;
 }
 
-function tryReadIframeBody(
-  iframe: HTMLIFrameElement,
-  visitedDocs: Set<Document>,
-): HTMLElement | null {
+function resolveUrlOrigin(rawUrl: string, baseHref: string): string {
+  if (!rawUrl) {
+    return '(desconhecida)';
+  }
   try {
-    const frameDoc = iframe.contentDocument;
-    if (!frameDoc || !frameDoc.body || visitedDocs.has(frameDoc)) {
-      return null;
-    }
-    visitedDocs.add(frameDoc);
-    return frameDoc.body;
+    return new URL(rawUrl, baseHref || 'http://localhost').origin;
   } catch {
-    // Iframes cross-origin bloqueiam acesso a contentDocument por segurança do navegador
-    return null;
+    return '(desconhecida)';
   }
 }
 
+function buildIframeSelector(iframe: Element): string {
+  const id = (iframe.getAttribute('id') || '').trim();
+  if (id) {
+    return `#${id}`;
+  }
+  const name = (iframe.getAttribute('name') || '').trim();
+  if (name) {
+    return `iframe[name="${name.replace(/"/g, '\\"')}"]`;
+  }
+  const src = (iframe.getAttribute('src') || '').trim();
+  if (src) {
+    return `iframe[src="${src.slice(0, 80).replace(/"/g, '\\"')}"]`;
+  }
+  const parent = iframe.parentElement;
+  if (parent) {
+    const siblings = Array.from(parent.children).filter(
+      (child) => child.tagName.toLowerCase() === 'iframe',
+    );
+    const idx = siblings.indexOf(iframe);
+    if (idx >= 0) {
+      return `iframe:nth-of-type(${idx + 1})`;
+    }
+  }
+  return 'iframe';
+}
+
+function classifyInaccessibleIframe(
+  iframe: HTMLIFrameElement,
+  hostDoc: Document,
+  boundaryDepth: number,
+  visitedDocs: Set<Document>,
+): { body: HTMLElement | null; skippedReason?: SkippedIframeReason } {
+  if (boundaryDepth >= MAX_BOUNDARY_DEPTH) {
+    return { body: null, skippedReason: 'max-depth' };
+  }
+
+  const sandboxAttr = iframe.getAttribute('sandbox');
+  const rawSrc = (iframe.getAttribute('src') || '').trim();
+
+  try {
+    const frameDoc = iframe.contentDocument;
+    if (frameDoc && frameDoc.body) {
+      if (visitedDocs.has(frameDoc)) {
+        return { body: null };
+      }
+      visitedDocs.add(frameDoc);
+      return { body: frameDoc.body };
+    }
+  } catch {
+    return { body: null, skippedReason: 'cross-origin' };
+  }
+
+  if (sandboxAttr !== null) {
+    const tokens = sandboxAttr.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.includes('allow-same-origin')) {
+      return { body: null, skippedReason: 'sandboxed' };
+    }
+  }
+
+  if (rawSrc && /^https?:\/\//i.test(rawSrc)) {
+    const hostHref = hostDoc.defaultView?.location?.href || hostDoc.URL || 'http://localhost';
+    const hostOrigin = resolveUrlOrigin(hostHref, 'http://localhost');
+    const iframeOrigin = resolveUrlOrigin(rawSrc, hostHref);
+    if (
+      iframeOrigin !== '(desconhecida)' &&
+      hostOrigin !== '(desconhecida)' &&
+      iframeOrigin !== hostOrigin
+    ) {
+      return { body: null, skippedReason: 'cross-origin' };
+    }
+  }
+
+  return { body: null };
+}
+
 /**
- * Coleta todos os elementos auditáveis em ordem de leitura DOM, entrando em Shadow DOM aberto
- * (incluindo nós distribuídos por `<slot>`) e em `<iframe>` de mesma origem até profundidade máxima de 6 fronteiras.
+ * Coleta elementos auditáveis em ordem DOM e registra metadados de `<iframe>` que não puderam
+ * ser inspecionados (cross-origin, sandboxed sem `allow-same-origin` ou profundidade máxima).
  */
-export function collectAuditableElements(
+export function collectAuditableElementsWithMeta(
   doc: Document,
   options?: CollectElementsOptions,
-): Element[] {
+): CollectElementsResult {
   if (!doc.body && !options?.scopeRoot) {
-    return [];
+    return { elements: [], skippedIframes: [] };
   }
 
   const collected: Element[] = [];
+  const skippedIframes: SkippedIframeInfo[] = [];
   const visitedDocs = new Set<Document>([doc]);
   const visitedElements = new Set<Element>();
+  const recordedSkipped = new Set<Element>();
   const excludedSelectors = (options?.excludedSelectors || [])
     .map((sel) => sel.trim())
     .filter(Boolean);
+  const hostHref = doc.defaultView?.location?.href || doc.URL || 'http://localhost';
+
+  const recordSkippedIframe = (iframe: Element, reason: SkippedIframeReason): void => {
+    if (recordedSkipped.has(iframe)) {
+      return;
+    }
+    recordedSkipped.add(iframe);
+    const src = (iframe.getAttribute('src') || '').trim();
+    const title = (iframe.getAttribute('title') || iframe.getAttribute('aria-label') || '').trim();
+    skippedIframes.push({
+      selector: buildIframeSelector(iframe),
+      src,
+      origin: resolveUrlOrigin(src, hostHref),
+      title,
+      reason,
+    });
+  };
 
   const visitElement = (element: Element, boundaryDepth: number, inShadowRoot: boolean): void => {
     if (
@@ -99,10 +192,17 @@ export function collectAuditableElements(
       walkContainer(element.shadowRoot, boundaryDepth + 1, true);
     }
 
-    if (element.tagName.toLowerCase() === 'iframe' && boundaryDepth < MAX_BOUNDARY_DEPTH) {
-      const frameBody = tryReadIframeBody(element as HTMLIFrameElement, visitedDocs);
-      if (frameBody) {
-        walkContainer(frameBody, boundaryDepth + 1, false);
+    if (element.tagName.toLowerCase() === 'iframe') {
+      const outcome = classifyInaccessibleIframe(
+        element as HTMLIFrameElement,
+        doc,
+        boundaryDepth,
+        visitedDocs,
+      );
+      if (outcome.body) {
+        walkContainer(outcome.body, boundaryDepth + 1, false);
+      } else if (outcome.skippedReason) {
+        recordSkippedIframe(element, outcome.skippedReason);
       }
     }
 
@@ -136,13 +236,24 @@ export function collectAuditableElements(
     if (!isSelfOrAncestorAuditorHost(options.scopeRoot)) {
       visitElement(options.scopeRoot, 0, false);
     }
-    return collected;
+    return { elements: collected, skippedIframes };
   }
 
   if (doc.body) {
     walkContainer(doc.body, 0, false);
   }
-  return collected;
+  return { elements: collected, skippedIframes };
+}
+
+/**
+ * Coleta todos os elementos auditáveis em ordem de leitura DOM, entrando em Shadow DOM aberto
+ * (incluindo nós distribuídos por `<slot>`) e em `<iframe>` de mesma origem até profundidade máxima de 6 fronteiras.
+ */
+export function collectAuditableElements(
+  doc: Document,
+  options?: CollectElementsOptions,
+): Element[] {
+  return collectAuditableElementsWithMeta(doc, options).elements;
 }
 
 /**
