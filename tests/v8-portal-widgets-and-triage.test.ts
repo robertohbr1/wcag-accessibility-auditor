@@ -313,11 +313,19 @@ describe('v8.0 Portal Widgets, Action Plan Triage & Simplified Panel UI', () => 
       'triage-view-plan',
       'triage-sort',
       'triage-copy-plan',
+      'toggle-triage-section',
+      'triage-close',
     ]) {
       const el = shadow.querySelector(`[data-focus-key="${key}"]`) as HTMLElement | null;
       expect(el).not.toBeNull();
       expect((el?.getAttribute('data-hint') || '').length).toBeGreaterThan(20);
       expect(el?.hasAttribute('title')).toBe(false);
     }
+
+    // 6. Fechar e reabrir o quadro "Por onde começar"
+    (shadow.querySelector('[data-focus-key="triage-close"]') as HTMLButtonElement).click();
+    expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(true);
+    (shadow.querySelector('[data-focus-key="toggle-triage-section"]') as HTMLButtonElement).click();
+    expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(false);
   });
 });

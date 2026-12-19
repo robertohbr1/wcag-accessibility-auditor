@@ -17,6 +17,7 @@ export interface TriageStripCallbacks {
   onPriorityFocusChange: (next: PriorityFocusFilter) => void;
   onToggleActionPlanView: () => void;
   onSortChange: (next: IssueSortMode) => void;
+  onClose?: () => void;
   onAnnounce: (msg: string) => void;
 }
 
@@ -66,7 +67,18 @@ export function buildTriageSummaryStrip(
       callbacks.onAnnounce,
     );
   });
-  header.appendChild(copyPlanBtn);
+  const headerActions = createUiElement(doc, 'div', 'triage-header-actions');
+  headerActions.appendChild(copyPlanBtn);
+  if (callbacks.onClose) {
+    const closeBtn = createUiElement(doc, 'button', 'copy-btn triage-close-btn', '×');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Fechar Por onde começar');
+    closeBtn.setAttribute('data-focus-key', 'triage-close');
+    applyControlHint(closeBtn, 'triage-close');
+    closeBtn.addEventListener('click', () => callbacks.onClose?.());
+    headerActions.appendChild(closeBtn);
+  }
+  header.appendChild(headerActions);
   strip.appendChild(header);
 
   const chips = createUiElement(doc, 'div', 'triage-chips');

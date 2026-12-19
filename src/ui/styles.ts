@@ -172,6 +172,8 @@ export const AUDITOR_SHADOW_STYLES =
   '.toolbar-group-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#475569}' +
   '.triage-summary{padding:8px 14px;background:#f8fafc;border-bottom:1px solid #cbd5e1;display:flex;flex-direction:column;gap:6px;flex-shrink:0}' +
   '.triage-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
+  '.triage-header-actions{display:inline-flex;align-items:center;gap:5px}' +
+  '.triage-close-btn{min-width:24px;padding:2px 7px;line-height:1}' +
   '.triage-title-wrap{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}' +
   '.triage-title{font-size:12px;font-weight:800;color:#0f172a}' +
   '.triage-projection{font-size:11px;font-weight:600;color:#334155}' +

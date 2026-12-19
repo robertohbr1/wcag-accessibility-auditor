@@ -5,9 +5,9 @@
   function loadDevtoolsHintMode() {
     try {
       const saved = localStorage.getItem(HINT_MODE_STORAGE_KEY);
-      return saved === 'off' || saved === 'auto-3s' || saved === 'sticky' ? saved : 'auto-3s';
+      return saved === 'off' || saved === 'auto-3s' || saved === 'sticky' ? saved : 'off';
     } catch {
-      return 'auto-3s';
+      return 'off';
     }
   }
 
@@ -127,7 +127,7 @@
     if (hintsSelect) {
       hintsSelect.addEventListener('change', () => {
         const next = hintsSelect.value;
-        hintMode = next === 'off' || next === 'auto-3s' || next === 'sticky' ? next : 'auto-3s';
+        hintMode = next === 'off' || next === 'auto-3s' || next === 'sticky' ? next : 'off';
         saveDevtoolsHintMode(hintMode);
         if (hintMode === 'off') {
           hideTooltip();

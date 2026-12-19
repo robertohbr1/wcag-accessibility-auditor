@@ -20,8 +20,8 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 ### Melhorado
 
 - **Painel Shadow DOM e Extensão Chrome DevTools simplificados para decisão rápida**:
-  - Faixa **"Por onde começar"** com atalhos 1-clique (`Urgentes`, `Ganhos Rápidos`, `Template Global`), alternância para visão **Plano de Ação**, ordenação por impacto, botão `✕ Limpar filtros`, botão `Copiar tarefa` nos cards e `Copiar Plano (MD)`.
-  - Barra de ferramentas reorganizada em 4 grupos rotulados (`Auditoria`, `Camadas na página (Alt+1–5)`, `Testar & Simular`, `Exportar`), além de seletor de exibição dos **Hints** (`Hints (3s)` padrão, `Sem Hints` e `Hints Fixos`) com persistência local e fechamento imediato ao clicar.
+  - Faixa **"Por onde começar"** com atalhos 1-clique (`Urgentes`, `Ganhos Rápidos`, `Template Global`), alternância para visão **Plano de Ação**, ordenação por impacto, botão `✕ Limpar filtros`, botão `Copiar tarefa` nos cards, `Copiar Plano (MD)` e opção de fechar/recolher o quadro (`×` e `Ocultar/Mostrar Por onde começar`).
+  - Barra de ferramentas reorganizada em 4 grupos rotulados (`Auditoria`, `Camadas na página (Alt+1–5)`, `Testar & Simular`, `Exportar`), iniciando minimizada por padrão, com `Ordem Tab` e `Destaques Erro` desligados por padrão e seletor de exibição dos **Hints** (`Sem Hints` padrão, `Hints (3s)` e `Hints Fixos`) com persistência local e fechamento imediato ao clicar.
   - Extensão DevTools atualizada com agrupamento por regra, prévia `Antes / Depois`, swatch de cor sugerida e triagem por prioridade.
 
 ## [7.0.0] - 2026-12-14

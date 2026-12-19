@@ -9,6 +9,7 @@ export type PanelHintKey =
   | 'panel-close'
   | 'toggle-toolbar-section'
   | 'toggle-filter-section'
+  | 'toggle-triage-section'
   | 'toggle-expand-errors'
   | 'toolbar-revalidate'
   | 'toolbar-picker'
@@ -103,6 +104,7 @@ export type PanelHintKey =
   | 'triage-view-plan'
   | 'triage-sort'
   | 'triage-copy-plan'
+  | 'triage-close'
   | 'filter-reset-all'
   | 'card-copy-ticket';
 
@@ -132,10 +134,15 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     description:
       'Oculta a busca e os filtros ativos preservando o resumo numérico de filtros aplicados.',
   },
+  'toggle-triage-section': {
+    title: 'Recolher faixa "Por onde começar"',
+    description:
+      'Oculta os atalhos de triagem rápida e ordenação para liberar mais altura vertical para a lista de ocorrências.',
+  },
   'toggle-expand-errors': {
     title: 'Ampliar área de erros',
     description:
-      'Recolhe ou restaura simultaneamente a barra de ferramentas e os filtros para focar só nos problemas detectados.',
+      'Recolhe ou restaura simultaneamente a barra de ferramentas, os filtros e a faixa "Por onde começar" para focar só nos problemas detectados.',
   },
   'toolbar-revalidate': {
     title: 'Revalidar página',
@@ -584,6 +591,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     description:
       'Copia um resumo executivo e técnico com lista de tarefas priorizadas e exemplos pronto para colar no Jira, GitHub ou SEI.',
   },
+  'triage-close': {
+    title: 'Fechar "Por onde começar"',
+    description:
+      'Recolhe o quadro "Por onde começar". Você pode reabri-lo a qualquer momento no botão "Mostrar Por onde começar".',
+  },
   'filter-reset-all': {
     title: 'Limpar todos os filtros ativos',
     description:
@@ -597,6 +609,6 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'toolbar-hints-select': {
     title: 'Exibição dos hints (dicas)',
     description:
-      'Define se as dicas flutuantes aparecem por 3 segundos (padrão), ficam fixas até sair do controle ou ficam desativadas.',
+      'Define se as dicas flutuantes ficam desativadas (Sem Hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle.',
   },
 };

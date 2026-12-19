@@ -4,6 +4,22 @@ let latestPlanMarkdown = '';
 let latestSessionDiff = { hasBaseline: false, newIds: new Set() };
 let localSuppressions = [];
 let showCoverageView = false;
+let isTriageCollapsed = false;
+
+function syncTriageVisibility(hasTriage) {
+  const triageBar = document.getElementById('triage-bar');
+  const toggleBtn = document.getElementById('btn-toggle-triage');
+  if (toggleBtn) {
+    toggleBtn.hidden = !hasTriage;
+    toggleBtn.setAttribute('aria-expanded', String(!isTriageCollapsed));
+    toggleBtn.textContent = isTriageCollapsed
+      ? '▸ Mostrar Por onde começar'
+      : '▾ Ocultar Por onde começar';
+  }
+  if (triageBar) {
+    triageBar.hidden = !hasTriage || isTriageCollapsed;
+  }
+}
 
 function evalInPage(expression) {
   return new Promise((resolve, reject) => {
@@ -77,10 +93,10 @@ async function injectPageOverlay() {
 function renderTriageBar() {
   const triageBar = document.getElementById('triage-bar');
   if (!triageBar || !latestActionPlan || !latestReport || latestReport.issues.length === 0) {
-    if (triageBar) triageBar.hidden = true;
+    syncTriageVisibility(false);
     return;
   }
-  triageBar.hidden = false;
+  syncTriageVisibility(true);
   const s = latestActionPlan.summary;
   const projEl = document.getElementById('triage-projection');
   if (projEl) {
@@ -479,6 +495,15 @@ document
   .addEventListener('click', () => void runStatesAndApgAudit());
 bindRegionToggle('btn-toggle-hdr', 'hdr-controls-region', 'Ocultar opções', 'Mostrar opções');
 bindRegionToggle('btn-toggle-filters', 'filters-region', 'Ocultar filtros', 'Mostrar filtros');
+document.getElementById('btn-toggle-triage')?.addEventListener('click', () => {
+  isTriageCollapsed = !isTriageCollapsed;
+  syncTriageVisibility(Boolean(latestReport && latestReport.issues.length > 0));
+});
+document.getElementById('btn-close-triage')?.addEventListener('click', () => {
+  isTriageCollapsed = true;
+  syncTriageVisibility(Boolean(latestReport && latestReport.issues.length > 0));
+  document.getElementById('btn-toggle-triage')?.focus();
+});
 for (const id of [
   'flt-severity',
   'flt-level',

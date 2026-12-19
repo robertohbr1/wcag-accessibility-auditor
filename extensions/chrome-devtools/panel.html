@@ -54,10 +54,10 @@
           id="opt-hints"
           aria-label="Modo de exibição dos hints"
           data-hint-title="Exibição dos hints (dicas)"
-          data-hint="Define se as dicas flutuantes aparecem por 3 segundos (padrão), ficam fixas até sair do controle ou ficam desativadas."
+          data-hint="Define se as dicas flutuantes ficam desativadas (Sem Hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle."
         >
-          <option value="auto-3s" selected>Hints (3s)</option>
-          <option value="off">Sem Hints</option>
+          <option value="off" selected>Sem Hints</option>
+          <option value="auto-3s">Hints (3s)</option>
           <option value="sticky">Hints Fixos</option>
         </select>
         <button
@@ -104,15 +104,27 @@
       <div class="triage-head">
         <strong>Por onde começar:</strong>
         <span id="triage-projection" class="triage-projection"></span>
-        <button
-          id="btn-copy-plan"
-          class="btn-sec"
-          type="button"
-          data-hint-title="Copiar Plano de Ação (Markdown)"
-          data-hint="Copia a lista completa de correções ordenadas por prioridade, esforço e ganho na nota para colar no Jira, GitHub ou SEI."
-        >
-          📋 Copiar Plano (MD)
-        </button>
+        <div class="triage-head-actions">
+          <button
+            id="btn-copy-plan"
+            class="btn-sec"
+            type="button"
+            data-hint-title="Copiar Plano de Ação (Markdown)"
+            data-hint="Copia a lista completa de correções ordenadas por prioridade, esforço e ganho na nota para colar no Jira, GitHub ou SEI."
+          >
+            📋 Copiar Plano (MD)
+          </button>
+          <button
+            id="btn-close-triage"
+            class="btn-sec"
+            type="button"
+            aria-label="Fechar Por onde começar"
+            data-hint-title='Fechar "Por onde começar"'
+            data-hint='Recolhe o quadro "Por onde começar". Você pode reabri-lo pelo botão "Mostrar Por onde começar".'
+          >
+            ×
+          </button>
+        </div>
       </div>
       <div class="triage-chips">
         <button
@@ -170,6 +182,18 @@
         data-hint="Oculta a barra de filtros e botões de relatório para focar só nos problemas."
       >
         ▾ Ocultar filtros
+      </button>
+      <button
+        id="btn-toggle-triage"
+        class="btn-sec"
+        type="button"
+        hidden
+        aria-expanded="true"
+        aria-controls="triage-bar"
+        data-hint-title='Recolher faixa "Por onde começar"'
+        data-hint='Oculta os atalhos de triagem ("Por onde começar") para ampliar a lista de erros.'
+      >
+        ▾ Ocultar Por onde começar
       </button>
     </section>
 

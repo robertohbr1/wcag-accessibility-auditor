@@ -28,8 +28,8 @@ export const HINT_MODE_STORAGE_KEY = 'wcag-auditor-hint-mode';
 export const HINT_AUTO_HIDE_MS = 3000;
 
 export const HINT_DISPLAY_MODE_LABELS: Readonly<Record<HintDisplayMode, string>> = {
-  'auto-3s': 'Hints (3s)',
   off: 'Sem Hints',
+  'auto-3s': 'Hints (3s)',
   sticky: 'Hints Fixos',
 };
 
@@ -38,15 +38,15 @@ function isValidHintDisplayMode(value: unknown): value is HintDisplayMode {
 }
 
 /**
- * Carrega a preferência de exibição dos hints (`auto-3s` padrão, `off` ou `sticky`) de forma segura.
+ * Carrega a preferência de exibição dos hints (`off` padrão, `auto-3s` ou `sticky`) de forma segura.
  */
 export function loadPersistedHintMode(storage?: Storage): HintDisplayMode {
   try {
     const target = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
     const saved = target?.getItem(HINT_MODE_STORAGE_KEY);
-    return isValidHintDisplayMode(saved) ? saved : 'auto-3s';
+    return isValidHintDisplayMode(saved) ? saved : 'off';
   } catch {
-    return 'auto-3s';
+    return 'off';
   }
 }
 
@@ -85,7 +85,7 @@ export class PanelHintTooltipController {
   private autoHideTimer: ReturnType<typeof setTimeout> | null = null;
   private suppressFocusDepth = 0;
 
-  constructor(doc: Document, panelEl: HTMLElement, initialMode: HintDisplayMode = 'auto-3s') {
+  constructor(doc: Document, panelEl: HTMLElement, initialMode: HintDisplayMode = 'off') {
     this.doc = doc;
     this.panelEl = panelEl;
     this.mode = initialMode;

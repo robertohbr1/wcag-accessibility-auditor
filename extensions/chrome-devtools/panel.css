@@ -252,6 +252,11 @@ code {
   flex-wrap: wrap;
   gap: 8px;
 }
+.triage-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .triage-projection {
   font-size: 11px;
   color: #334155;

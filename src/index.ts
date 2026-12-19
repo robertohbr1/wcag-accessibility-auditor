@@ -15,6 +15,7 @@ import { LiveRegionInspectorController } from './ui/live-region-inspector';
 import { MotorTremorSimulatorController } from './ui/motor-cognitive-simulator';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
+import { DEFAULT_OVERLAY_VISIBILITY } from './ui/panel-toolbar-builder';
 import { ScreenCurtainController } from './ui/screen-curtain';
 import { ScreenMagnifierController } from './ui/screen-magnifier';
 import { SpaMutationWatcher } from './ui/spa-mutation-watcher';
@@ -64,13 +65,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   styleTag.textContent = AUDITOR_SHADOW_STYLES;
   shadowRoot.appendChild(styleTag);
 
-  let visibilityState: OverlayVisibilityState = {
-    showKeyboardOrder: true,
-    showIssueHighlights: true,
-    showScreenReaderBadges: false,
-    showLandmarksAndHeadings: false,
-    showTargetAreas: false,
-  };
+  let visibilityState: OverlayVisibilityState = { ...DEFAULT_OVERLAY_VISIBILITY };
 
   const overlay = new VisualOverlayRenderer(doc, win, shadowRoot);
   const visionSimulator = new VisionSimulatorController(doc);

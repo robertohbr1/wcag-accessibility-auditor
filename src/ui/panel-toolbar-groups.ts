@@ -179,11 +179,11 @@ export function buildAuditToolbarGroup(
     hintSelect.setAttribute('aria-label', 'Modo de exibição dos hints');
     hintSelect.setAttribute('data-focus-key', 'toolbar-hints-select');
     applyControlHint(hintSelect, 'toolbar-hints-select');
-    const hintModes: HintDisplayMode[] = ['auto-3s', 'off', 'sticky'];
+    const hintModes: HintDisplayMode[] = ['off', 'auto-3s', 'sticky'];
     for (const mode of hintModes) {
       const opt = createUiElement(doc, 'option', '', HINT_DISPLAY_MODE_LABELS[mode]);
       opt.value = mode;
-      opt.selected = mode === (state.hintMode ?? 'auto-3s');
+      opt.selected = mode === (state.hintMode ?? 'off');
       hintSelect.appendChild(opt);
     }
     hintSelect.addEventListener('change', () =>

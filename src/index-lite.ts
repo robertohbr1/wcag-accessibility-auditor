@@ -80,8 +80,8 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
 
   const overlay = new VisualOverlayRenderer(doc, win, shadow);
   const visibility: OverlayVisibilityState = {
-    showKeyboardOrder: true,
-    showIssueHighlights: true,
+    showKeyboardOrder: false,
+    showIssueHighlights: false,
     showScreenReaderBadges: false,
   };
 

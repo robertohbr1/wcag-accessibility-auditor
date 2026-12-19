@@ -141,8 +141,9 @@ export class AuditorPanelRenderer {
   private coverageFilter: CoverageFilterMode = 'all';
   private issueFilters: IssueFilterState = createDefaultIssueFilters();
   private isMinimized = false;
-  private isToolbarCollapsed = false;
+  private isToolbarCollapsed = true;
   private isFilterBarCollapsed = false;
+  private isTriageCollapsed = false;
   private dockPosition: PanelDockPosition = 'right';
   private currentReport: AuditReport | null = null;
   private baselineReport: AuditReport | null = null;
@@ -281,14 +282,34 @@ export class AuditorPanelRenderer {
     if (this.currentReport) this.render(this.currentReport);
   }
 
+  public setTriageCollapsed(collapsed: boolean): void {
+    this.isTriageCollapsed = collapsed;
+    this.announce(
+      collapsed ? 'Quadro "Por onde começar" ocultado.' : 'Quadro "Por onde começar" exibido.',
+    );
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  private hasVisibleTriageStrip(): boolean {
+    return (
+      this.activeTab === 'issues' &&
+      Boolean(this.currentReport && this.currentReport.issues.length > 0)
+    );
+  }
+
   public toggleExpandErrorsView(): void {
-    const next = !(this.isToolbarCollapsed && this.isFilterBarCollapsed);
+    const allCollapsed =
+      this.isToolbarCollapsed &&
+      this.isFilterBarCollapsed &&
+      (!this.hasVisibleTriageStrip() || this.isTriageCollapsed);
+    const next = !allCollapsed;
     this.isToolbarCollapsed = next;
     this.isFilterBarCollapsed = next;
+    this.isTriageCollapsed = next;
     this.announce(
       next
-        ? 'Regiões de filtros ocultadas para ampliar a lista de erros.'
-        : 'Regiões de filtros restauradas.',
+        ? 'Regiões de filtros e triagem ocultadas para ampliar a lista de erros.'
+        : 'Regiões de filtros e triagem restauradas.',
     );
     if (this.currentReport) this.render(this.currentReport);
   }
@@ -465,15 +486,18 @@ export class AuditorPanelRenderer {
       onAnnounce: (msg) => this.announce(msg),
     });
 
-    const bothCollapsed = this.isToolbarCollapsed && this.isFilterBarCollapsed;
+    const allCollapsed =
+      this.isToolbarCollapsed &&
+      this.isFilterBarCollapsed &&
+      (!this.hasVisibleTriageStrip() || this.isTriageCollapsed);
     const expandErrorsBtn = createUiElement(
       this.doc,
       'button',
-      `expand-errors-btn ${bothCollapsed ? 'active' : ''}`,
-      bothCollapsed ? '⤡ Mostrar filtros' : '⤢ Ampliar erros',
+      `expand-errors-btn ${allCollapsed ? 'active' : ''}`,
+      allCollapsed ? '⤡ Mostrar filtros' : '⤢ Ampliar erros',
     );
     expandErrorsBtn.type = 'button';
-    expandErrorsBtn.setAttribute('aria-pressed', String(bothCollapsed));
+    expandErrorsBtn.setAttribute('aria-pressed', String(allCollapsed));
     expandErrorsBtn.setAttribute('data-focus-key', 'toggle-expand-errors');
     applyControlHint(expandErrorsBtn, 'toggle-expand-errors');
     expandErrorsBtn.addEventListener('click', () => this.toggleExpandErrorsView());
@@ -517,9 +541,31 @@ export class AuditorPanelRenderer {
           });
         },
         onSortChange: (sortBy) => this.updateIssueFilters({ sortBy }),
+        onClose: () => {
+          this.pendingFocusKey = 'toggle-triage-section';
+          this.setTriageCollapsed(true);
+        },
         onAnnounce: (msg) => this.announce(msg),
       });
-      if (triageStrip) this.bodyEl.appendChild(triageStrip);
+      if (triageStrip) {
+        triageStrip.id = 'wcag-triage-region';
+        triageStrip.hidden = this.isTriageCollapsed;
+        this.bodyEl.appendChild(
+          buildSectionToggleBar(this.doc, {
+            expanded: !this.isTriageCollapsed,
+            controlsId: 'wcag-triage-region',
+            focusKey: 'toggle-triage-section',
+            expandedLabel: 'Ocultar Por onde começar',
+            collapsedLabel: 'Mostrar Por onde começar',
+            hintKey: 'toggle-triage-section',
+            summaryText: this.isTriageCollapsed
+              ? `Nota ${actionPlan.summary.currentScore}/100 · ${actionPlan.summary.urgentCount} urgente(s)`
+              : undefined,
+            onToggle: () => this.setTriageCollapsed(!this.isTriageCollapsed),
+          }),
+        );
+        this.bodyEl.appendChild(triageStrip);
+      }
     }
 
     const scrollArea = createUiElement(this.doc, 'div', 'list-scroll');

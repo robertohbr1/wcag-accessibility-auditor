@@ -8,6 +8,7 @@ import { AuditReport } from '../src/types/audit';
 import { VisualOverlayRenderer } from '../src/ui/overlay-renderer';
 import { filterAuditIssues } from '../src/ui/panel-filter-bar';
 import { AuditorPanelRenderer } from '../src/ui/panel-renderer';
+import { DEFAULT_OVERLAY_VISIBILITY } from '../src/ui/panel-toolbar-builder';
 
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
@@ -370,22 +371,33 @@ describe('panel-accessibility & persistence', () => {
     panel.render(report);
 
     const liveRegion = shadow.querySelector('[aria-live="polite"]') as HTMLElement;
-    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
-    expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(false);
-
-    // 1. Ocultar apenas ferramentas/simuladores
-    const toggleToolbarBtn = shadow.querySelector(
-      '[data-focus-key="toggle-toolbar-section"]',
-    ) as HTMLButtonElement;
-    toggleToolbarBtn.focus();
-    toggleToolbarBtn.click();
     expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(true);
     expect(
       shadow
         .querySelector('[data-focus-key="toggle-toolbar-section"]')
         ?.getAttribute('aria-expanded'),
     ).toBe('false');
+    expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(false);
+    expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(false);
+
+    // 1. Expandir e ocultar novamente ferramentas/simuladores
+    const toggleToolbarBtn = shadow.querySelector(
+      '[data-focus-key="toggle-toolbar-section"]',
+    ) as HTMLButtonElement;
+    toggleToolbarBtn.focus();
+    toggleToolbarBtn.click();
+    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
+    expect(
+      shadow
+        .querySelector('[data-focus-key="toggle-toolbar-section"]')
+        ?.getAttribute('aria-expanded'),
+    ).toBe('true');
     expect(shadow.activeElement?.getAttribute('data-focus-key')).toBe('toggle-toolbar-section');
+
+    (
+      shadow.querySelector('[data-focus-key="toggle-toolbar-section"]') as HTMLButtonElement
+    ).click();
+    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(true);
     expect(liveRegion.textContent).toContain('Barra de ferramentas');
 
     // 2. Aplicar filtro e ocultar barra de filtros (resumo exibe contagem ativa)
@@ -403,7 +415,18 @@ describe('panel-accessibility & persistence', () => {
     expect(shadow.textContent).toContain('1/2 · 1 filtro(s)');
     expect(shadow.querySelectorAll('.item-card')).toHaveLength(1);
 
-    // 3. Botão rápido restaura ambas quando ambas estão ocultas e oculta ambas no próximo clique
+    // 3. Fechar "Por onde começar" pelo botão × (move foco para o botão de reabrir e mantém resumo)
+    (shadow.querySelector('[data-focus-key="triage-close"]') as HTMLButtonElement).click();
+    expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(true);
+    expect(
+      shadow
+        .querySelector('[data-focus-key="toggle-triage-section"]')
+        ?.getAttribute('aria-expanded'),
+    ).toBe('false');
+    expect(shadow.activeElement?.getAttribute('data-focus-key')).toBe('toggle-triage-section');
+    expect(shadow.textContent).toContain('urgente(s)');
+
+    // 4. Botão rápido restaura todas quando todas estão ocultas e oculta todas no próximo clique
     const expandBtn = shadow.querySelector(
       '[data-focus-key="toggle-expand-errors"]',
     ) as HTMLButtonElement;
@@ -411,10 +434,12 @@ describe('panel-accessibility & persistence', () => {
     expandBtn.click();
     expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
     expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(false);
+    expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(false);
 
     (shadow.querySelector('[data-focus-key="toggle-expand-errors"]') as HTMLButtonElement).click();
     expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(true);
     expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(true);
+    expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(true);
     expect(liveRegion.textContent).toContain('ampliar a lista de erros');
   });
 
@@ -513,6 +538,7 @@ describe('panel-accessibility & persistence', () => {
         },
       );
 
+      panel.setHintMode('auto-3s');
       panel.render(createSamplePanelReport());
 
       const panelEl = shadow.querySelector('.auditor-panel') as HTMLElement;
@@ -561,7 +587,7 @@ describe('panel-accessibility & persistence', () => {
     }
   });
 
-  it('supports hint display modes (auto-3s default, off, sticky), closes on click, and persists mode in Storage', () => {
+  it('supports hint display modes (off default, auto-3s, sticky), closes on click, and persists mode in Storage', () => {
     vi.useFakeTimers();
     try {
       const host = document.createElement('div');
@@ -595,12 +621,24 @@ describe('panel-accessibility & persistence', () => {
       const hintSelect = shadow.querySelector(
         '[data-focus-key="toolbar-hints-select"]',
       ) as HTMLSelectElement;
+
+      // 1. Padrão é Sem Hints (off): não exibe em hover nem foco
+      expect(hintSelect.value).toBe('off');
+      const vpatBtnOff = shadow.querySelector(
+        '[data-focus-key="toolbar-export-vpat"]',
+      ) as HTMLButtonElement;
+      vpatBtnOff.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      vpatBtnOff.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(tooltipEl.hidden).toBe(true);
+
+      // 2. Modo Hints (3s): abre, permanece aos 2900ms e fecha automaticamente aos 3000ms; persiste no Storage
+      hintSelect.value = 'auto-3s';
+      hintSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(storage.getItem('wcag-auditor-hint-mode')).toBe('auto-3s');
+
       const sarifBtn = shadow.querySelector(
         '[data-focus-key="toolbar-export-sarif"]',
       ) as HTMLButtonElement;
-
-      // 1. Padrão é Hints (3s): abre, permanece aos 2900ms e fecha automaticamente aos 3000ms
-      expect(hintSelect.value).toBe('auto-3s');
       sarifBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(false);
       vi.advanceTimersByTime(2900);
@@ -618,18 +656,6 @@ describe('panel-accessibility & persistence', () => {
       vi.advanceTimersByTime(4000);
       expect(tooltipEl.hidden).toBe(false);
       revalBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(tooltipEl.hidden).toBe(true);
-
-      // 2. Modo Sem Hints (off): fecha e não exibe em hover nem foco; persiste no Storage
-      hintSelect.value = 'off';
-      hintSelect.dispatchEvent(new Event('change', { bubbles: true }));
-      expect(storage.getItem('wcag-auditor-hint-mode')).toBe('off');
-
-      const vpatBtn = shadow.querySelector(
-        '[data-focus-key="toolbar-export-vpat"]',
-      ) as HTMLButtonElement;
-      vpatBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      vpatBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(true);
 
       // 3. Modo Hints Fixos (sticky): permanece aberto mesmo após 10000ms e persiste entre instâncias
@@ -678,5 +704,36 @@ describe('panel-accessibility & persistence', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('defaults overlay visibility to off for Ordem Tab and Destaques Erro', () => {
+    expect(DEFAULT_OVERLAY_VISIBILITY.showKeyboardOrder).toBe(false);
+    expect(DEFAULT_OVERLAY_VISIBILITY.showIssueHighlights).toBe(false);
+
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      new VisualOverlayRenderer(document, window, shadow),
+      DEFAULT_OVERLAY_VISIBILITY,
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+      },
+      createMemoryStorage(),
+    );
+    panel.render(createSamplePanelReport());
+
+    const tabToggle = shadow.querySelector('[data-focus-key="overlay-tab"]') as HTMLInputElement;
+    const issuesToggle = shadow.querySelector(
+      '[data-focus-key="overlay-issues"]',
+    ) as HTMLInputElement;
+    expect(tabToggle.checked).toBe(false);
+    expect(issuesToggle.checked).toBe(false);
   });
 });

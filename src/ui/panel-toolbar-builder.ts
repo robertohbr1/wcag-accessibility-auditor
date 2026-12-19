@@ -34,6 +34,14 @@ export {
   type InspectorBannerCallbacks,
 };
 
+export const DEFAULT_OVERLAY_VISIBILITY: Readonly<OverlayVisibilityState> = {
+  showKeyboardOrder: false,
+  showIssueHighlights: false,
+  showScreenReaderBadges: false,
+  showLandmarksAndHeadings: false,
+  showTargetAreas: false,
+};
+
 export interface ToolbarState {
   visibilityState: OverlayVisibilityState;
   visionMode: VisionSimulationMode;
