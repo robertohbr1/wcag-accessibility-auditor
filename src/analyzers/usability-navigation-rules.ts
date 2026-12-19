@@ -1,4 +1,5 @@
-import { findElementByIdInRoot, getOwnerWindow } from '../dom/dom-traverser';
+import { findElementByIdInRoot } from '../dom/dom-traverser';
+import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import {
   buildElementSnippet,
   buildUniqueSelector,
@@ -11,7 +12,13 @@ import { AuditIssue } from '../types/audit';
 const SKIP_LINK_HINT_RE =
   /\b(pular|ir\s+para|saltar|skip|conte[uú]do|conteudo|main|content|navega[çc][ãa]o|rodap[eé])\b/i;
 const NAV_TOGGLE_RE =
-  /\b(menu|abrir\s+menu|fechar|toggle|hamburger|hamb[uú]rguer|expandir|recolher|close|open)\b/i;
+  /\b(menu|abrir\s+menu|fechar|toggle|hamburger|hamb[uú]rguer|expandir|recolher|close|open|contraste|alto\s+contraste|vlibras|busca|pesquisar|search|voltar|pr[oó]ximo|anterior)\b/i;
+const BRAND_LOGO_LINK_SELECTOR =
+  'a.logo, a[rel="home"], .logo a, .site-logo a, .br-header .header-logo a';
+const SOCIAL_CONTAINER_SELECTOR =
+  '.redes-sociais, .social, .social-links, [aria-label*="redes sociais" i], [aria-label*="social" i]';
+const JS_HASH_WIDGET_SELECTOR =
+  '[role="tab"], [data-toggle], [data-bs-toggle], [data-target], [data-bs-target], [aria-controls], [onclick]';
 const MAX_TOP_LEVEL_NAV_LINKS = 9;
 const MAX_NESTED_NAV_DEPTH = 3;
 
@@ -61,6 +68,9 @@ function checkBrokenInternalAnchors(
       rawHref.startsWith('#!') ||
       rawHref.startsWith('#/')
     ) {
+      continue;
+    }
+    if (el.matches(JS_HASH_WIDGET_SELECTOR)) {
       continue;
     }
     const linkText = (el.textContent || '').trim();
@@ -142,7 +152,14 @@ function checkIconOnlyNavigation(
       continue;
     }
     const ariaLabel = el.getAttribute('aria-label') || '';
-    if (NAV_TOGGLE_RE.test(ariaLabel) || NAV_TOGGLE_RE.test(el.getAttribute('title') || '')) {
+    const titleAttr = el.getAttribute('title') || '';
+    if (NAV_TOGGLE_RE.test(ariaLabel) || NAV_TOGGLE_RE.test(titleAttr)) {
+      continue;
+    }
+    if (el.matches(BRAND_LOGO_LINK_SELECTOR)) {
+      continue;
+    }
+    if ((ariaLabel.trim() || titleAttr.trim()) && el.closest(SOCIAL_CONTAINER_SELECTOR)) {
       continue;
     }
     issueCounter.value += 1;
@@ -197,13 +214,26 @@ function checkOverloadedNavigationMenu(
     if (!isElementVisible(nav, win) || isHiddenFromScreenReader(nav, win)) {
       continue;
     }
+    if (nav.closest('footer, [role="contentinfo"]') || nav.hasAttribute('hidden')) {
+      continue;
+    }
+    if (
+      nav.classList.contains('navigation-dropdown') &&
+      !nav.classList.contains('active') &&
+      !nav.classList.contains('open')
+    ) {
+      continue;
+    }
+    if (nav.classList.contains('br-menu') && !nav.classList.contains('active')) {
+      continue;
+    }
     const navLabel = `${nav.getAttribute('aria-label') || ''} ${nav.getAttribute('class') || ''}`;
     if (/\b(?:breadcrumb|migalha|pagina[cç][aã]o|pagination|rodap[eé]|footer)\b/i.test(navLabel)) {
       continue;
     }
     seenNavs.add(nav);
 
-    const style = getOwnerWindow(nav, win).getComputedStyle(nav);
+    const style = getCachedComputedStyle(nav, win);
     if (style.display === 'none') {
       continue;
     }

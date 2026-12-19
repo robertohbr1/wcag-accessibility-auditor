@@ -1,6 +1,5 @@
 import { preloadBackgroundImageSamples } from './analyzers/background-image-sampler';
-import { runCoreAccessibilityAudit } from './analyzers/core-audit-runner';
-import { formatDisabilityImpactBadgeText } from './analyzers/disability-impact-metadata';
+import { runLiteAccessibilityAudit } from './analyzers/lite-audit-runner';
 import { AUDITOR_HOST_ID, AuditReport, OverlayVisibilityState } from './types/audit';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 
@@ -60,7 +59,7 @@ function downloadJson(doc: Document, report: AuditReport): void {
 }
 
 /**
- * Versão compacta (Lite, ~50% menor que o bundle completo) do auditor WCAG 2.2 + eMAG.
+ * Versão compacta (Lite) do auditor WCAG 2.2 + eMAG + Heurísticas de Usabilidade.
  */
 export function toggleLiteAuditor(doc: Document, win: Window): void {
   if (win.__wcagAuditorLiteTeardown) {
@@ -93,7 +92,7 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
   const hdr = doc.createElement('div');
   hdr.className = 'lite-hdr';
   const title = doc.createElement('h2');
-  title.textContent = 'WCAG 2.2 + eMAG Lite v7.0';
+  title.textContent = 'WCAG 2.2 + eMAG Lite v9.1';
   const closeBtn = doc.createElement('button');
   closeBtn.className = 'lite-btn';
   closeBtn.type = 'button';
@@ -135,10 +134,12 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
     latest = report;
     overlay.render(report, visibility);
     const score = report.summary.accessibilityScore;
+    const uxScore = report.summary.usabilityScore;
     statusEl.className = `lite-status ${report.summary.errorCount === 0 ? 'pass' : 'fail'}`;
     statusEl.textContent =
       `${report.summary.errorCount} erro(s) · ${report.summary.warningCount} aviso(s)` +
-      (score ? ` · Nota ${score.score}/100 (${score.grade})` : '');
+      (score ? ` · WCAG ${score.score}/100 (${score.grade})` : '') +
+      (uxScore ? ` · UX ${uxScore.score}/100` : '');
 
     listEl.innerHTML = '';
     if (report.issues.length === 0) {
@@ -156,23 +157,11 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
 
       const meta = doc.createElement('div');
       meta.className = 'lite-meta';
-      meta.textContent =
-        `[${issue.severity === 'error' ? 'ERRO' : 'AVISO'}] ${issue.wcagCriterion} (${issue.wcagLevel})` +
-        (issue.emagRecommendation
-          ? ` · ${issue.emagRecommendation.split(' ').slice(0, 2).join(' ')}`
-          : '');
+      meta.textContent = `[${issue.severity === 'error' ? 'ERRO' : 'AVISO'}] ${issue.wcagCriterion} (${issue.wcagLevel})`;
 
       const cardTitle = doc.createElement('div');
       cardTitle.className = 'lite-title';
       cardTitle.textContent = issue.title;
-
-      const impactEl = doc.createElement('div');
-      impactEl.className = 'lite-meta';
-      if (issue.affectedDisabilities && issue.affectedDisabilities.length > 0) {
-        impactEl.textContent = issue.affectedDisabilities
-          .map((d) => formatDisabilityImpactBadgeText(d, 'pt-BR'))
-          .join(' · ');
-      }
 
       const rec = doc.createElement('div');
       rec.textContent = issue.recommendation;
@@ -181,11 +170,7 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
       sel.className = 'lite-sel';
       sel.textContent = issue.selector;
 
-      card.append(meta, cardTitle);
-      if (impactEl.textContent) {
-        card.appendChild(impactEl);
-      }
-      card.append(rec, sel);
+      card.append(meta, cardTitle, rec, sel);
       listEl.appendChild(card);
     }
   };
@@ -195,7 +180,7 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
     if (disposed) {
       return;
     }
-    renderReport(runCoreAccessibilityAudit(doc, win, lookup));
+    renderReport(runLiteAccessibilityAudit(doc, win, lookup));
   };
 
   const onScroll = (): void => overlay.syncScrollOffset();

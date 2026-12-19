@@ -2,6 +2,24 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.1.0] - 2026-12-19
+
+### Adicionado
+
+- **Importador de logs reais de leitores de tela (`src/analyzers/screen-reader-log-importer.ts`)**: suporte a NVDA Speech Viewer, JAWS Speech History e VoiceOver Caption Panel (`audit:usability-guide --import-sr-log <file> --sr-engine nvda|jaws|voiceover`), detectando controles sem rótulo, custo até `<main>`/1º campo, frases repetidas e gerando `UserTestingObservation[]`.
+- **Execução paralela, cache em disco e tendência de portfólio (`scripts/cli/governance-handlers.ts`, `src/analyzers/portfolio-aggregator.ts`, `src/exporters/portfolio-dashboard-exporter.ts`)**: flags `--concurrency`, `--max-pages`, `--max-depth`, `--cache-dir`, `--cache-ttl-hours`, `--history`, `--out-trend-html` em `audit:portfolio` e novo subcomando `audit:portfolio-trend` com gráfico SVG acessível e delta por unidade/secretaria.
+- **Configuração `.a11yrc.json` estendida (`src/analyzers/audit-config.ts`)**: suporte a `'usability'` em `maxByCategory`, `minUsabilityScore`, `maxUsabilityIssues`, `maxTabStops`, `includeUsability` e `webVitalsBudgets`, integrados em `audit:file` e `audit:browser --config`.
+- **Usabilidade separada da WCAG em Cobertura, VPAT 2.5 e PR Summary**: exibindo `UX` score, contagem de alertas e custo de interação (`Tab`/SR) sem alterar resultados de conformidade WCAG.
+- **GitHub Action reutilizável atualizada (`.github/actions/a11y-audit/action.yml`)**: inputs `min-usability-score`, `max-usability-issues`, `max-tab-stops`, `sitemap`, `wcag-em`, `web-vitals`, `network-3g` e modo `crawl`.
+
+### Corrigido e Otimizado
+
+- **Web Vitals no Chromium real (`scripts/browser-web-vitals.ts`)**: uso de `PerformanceObserver` com `buffered: true` para `layout-shift` (CLS) e `largest-contentful-paint` (LCP), com fallback para `getEntriesByType` e suporte a `webVitalsBudgets`.
+- **Bookmarklet Lite reduzido em ~68% (`~508 KB` → `~161 KB`)**: novo `src/analyzers/lite-audit-runner.ts` e desacoplamento de `report-basic-exporters.ts` e `csv-exporter.ts` do barrel `report-exporter.ts`.
+- **Calibração real em portais `gov.br`**: menos falsos positivos em `text-overflow: ellipsis` / `-webkit-line-clamp`, ícones sociais com `aria-label` em `.redes-sociais`, logos, âncoras JS (`role="tab"`, `data-bs-toggle`), menus dropdown recolhidos (`navigation-dropdown`, `br-menu`), cards independentes e dicas `.br-feedback`/`.help-text` em `.br-input`, além de `getCachedComputedStyle` e pré-filtros baratos de DOM.
+- **Decaimento da nota de usabilidade (`calculateUsabilityScore`)**: penalidade decrescente com teto por regra (erro: 10 + 4/extra, teto 25; aviso: 4 + 2/extra, teto 14).
+- **Lista canônica de Editor de Conteúdo na extensão Chrome DevTools**: `getContentEditorRuleIds()` substitui a regex local duplicada em `extensions/chrome-devtools/panel.js`.
+
 ## [9.0.0] - 2026-12-19
 
 ### Adicionado

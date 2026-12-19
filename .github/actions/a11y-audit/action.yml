@@ -5,7 +5,7 @@ inputs:
     description: 'Caminho do arquivo HTML ou PDF, ou URL para modo browser/crawl'
     required: true
   mode:
-    description: 'Modo de execução: audit, pdf, browser, sr-test'
+    description: 'Modo de execução: audit, pdf, browser, crawl, sr-test'
     required: false
     default: 'audit'
   max-errors:
@@ -13,9 +13,37 @@ inputs:
     required: false
     default: '0'
   min-score:
-    description: 'Nota mínima exigida (0-100)'
+    description: 'Nota mínima WCAG exigida (0-100)'
     required: false
     default: '0'
+  min-usability-score:
+    description: 'Nota mínima de Usabilidade (UX) opcional (0-100)'
+    required: false
+    default: ''
+  max-usability-issues:
+    description: 'Limite máximo opcional de alertas de usabilidade'
+    required: false
+    default: ''
+  max-tab-stops:
+    description: 'Limite máximo opcional de paradas de Tab'
+    required: false
+    default: ''
+  sitemap:
+    description: 'URL de sitemap.xml opcional para o modo crawl'
+    required: false
+    default: ''
+  wcag-em:
+    description: 'Ativar amostragem estruturada WCAG-EM no modo crawl (true/false)'
+    required: false
+    default: 'false'
+  web-vitals:
+    description: 'Coletar CLS, LCP e peso total no modo browser (true/false)'
+    required: false
+    default: 'false'
+  network-3g:
+    description: 'Emular perfil Slow 3G + Web Vitals no modo browser (true/false)'
+    required: false
+    default: 'false'
   baseline:
     description: 'Caminho opcional para relatório JSON base'
     required: false
@@ -77,6 +105,31 @@ runs:
           ARGS+=("--min-score" "${{ inputs.min-score }}" "--locale" "${{ inputs.locale }}" "--profile" "${{ inputs.profile }}" "--out-html" "$HTML_PATH" "--out-sarif" "$SARIF_PATH" "--out-vpat" "$VPAT_PATH" "--out-pr-md" "$PR_MD_PATH")
           if [ "${{ inputs.include-aaa }}" = "true" ]; then
             ARGS+=("--include-aaa")
+          fi
+          if [ -n "${{ inputs.min-usability-score }}" ]; then
+            ARGS+=("--min-usability-score" "${{ inputs.min-usability-score }}")
+          fi
+          if [ -n "${{ inputs.max-usability-issues }}" ]; then
+            ARGS+=("--max-usability-issues" "${{ inputs.max-usability-issues }}")
+          fi
+          if [ -n "${{ inputs.max-tab-stops }}" ]; then
+            ARGS+=("--max-tab-stops" "${{ inputs.max-tab-stops }}")
+          fi
+          if [ "${{ inputs.mode }}" = "browser" ]; then
+            if [ "${{ inputs.web-vitals }}" = "true" ]; then
+              ARGS+=("--web-vitals")
+            fi
+            if [ "${{ inputs.network-3g }}" = "true" ]; then
+              ARGS+=("--network-3g")
+            fi
+          fi
+        elif [ "${{ inputs.mode }}" = "crawl" ]; then
+          ARGS+=("--min-score" "${{ inputs.min-score }}" "--out-json" "${{ inputs.out-dir }}/crawl-report.json" "--out-html" "$HTML_PATH")
+          if [ -n "${{ inputs.sitemap }}" ]; then
+            ARGS+=("--sitemap" "${{ inputs.sitemap }}")
+          fi
+          if [ "${{ inputs.wcag-em }}" = "true" ]; then
+            ARGS+=("--wcag-em")
           fi
         elif [ "${{ inputs.mode }}" = "pdf" ]; then
           ARGS+=("--out-sarif" "$SARIF_PATH" "--out-json" "${{ inputs.out-dir }}/pdf-report.json")

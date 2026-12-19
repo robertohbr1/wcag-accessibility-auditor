@@ -59,24 +59,40 @@ export function calculateAccessibilityScore(issues: AuditIssue[]): Accessibility
 
 /**
  * Calcula a pontuação separada de usabilidade / heurísticas (0 a 100, conceito `A` a `F`)
- * considerando apenas achados da categoria `usability` (10 pts erro, 4 pts aviso).
+ * considerando apenas achados da categoria `usability`, com retorno decrescente e teto por regra
+ * para que repetições de um mesmo aviso não zerem a nota (erro: 10 pts + 4 pts/extra, teto 25;
+ * aviso: 4 pts + 2 pts/extra, teto 14).
  */
 export function calculateUsabilityScore(issues: AuditIssue[]): UsabilityScoreSummary {
   let errorCount = 0;
   let warningCount = 0;
+  const countsByRule = new Map<string, { errors: number; warnings: number }>();
 
   for (const issue of issues) {
     if (issue.category !== 'usability') {
       continue;
     }
+    const entry = countsByRule.get(issue.ruleId) ?? { errors: 0, warnings: 0 };
     if (issue.severity === 'error') {
       errorCount += 1;
+      entry.errors += 1;
     } else {
       warningCount += 1;
+      entry.warnings += 1;
     }
+    countsByRule.set(issue.ruleId, entry);
   }
 
-  const penalty = errorCount * 10 + warningCount * 4;
+  let penalty = 0;
+  for (const counts of countsByRule.values()) {
+    if (counts.errors > 0) {
+      penalty += Math.min(25, 10 + (counts.errors - 1) * 4);
+    }
+    if (counts.warnings > 0) {
+      penalty += Math.min(14, 4 + (counts.warnings - 1) * 2);
+    }
+  }
+  penalty = Math.round(penalty);
   const score = Math.max(0, Math.min(100, 100 - penalty));
   const grade = scoreToGrade(score, errorCount);
 

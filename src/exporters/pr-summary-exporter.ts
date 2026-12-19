@@ -1,3 +1,4 @@
+import { calculateUsabilityScore } from '../analyzers/audit-score';
 import { AuditGateResult } from '../analyzers/ci-gate';
 import {
   DISABILITY_GROUP_METADATA,
@@ -24,6 +25,7 @@ export function formatMarkdownPrSummary(
   options: PrSummaryOptions = {},
 ): string {
   const strings = getReportI18n(options.locale);
+  const ux = report.summary.usabilityScore ?? calculateUsabilityScore(report.issues);
   const statusIcon = gate.passed ? '✅' : '❌';
   const statusText = gate.passed ? strings.prStatusPassed : strings.prStatusFailed;
   const lines: string[] = [
@@ -35,6 +37,7 @@ export function formatMarkdownPrSummary(
     `| ${strings.prMetric} | ${strings.prValue} |`,
     '| --- | --- |',
     `| ${strings.cardScore} | **${gate.score}/100 (${gate.grade})** |`,
+    `| ${strings.cardUsabilityScore} | **UX ${ux.score}/100 (${ux.grade})** — ${ux.issueCount} alerta(s) |`,
     `| ${strings.ciErrors} | ${gate.effectiveErrorCount} |`,
     `| ${strings.ciWarnings} | ${gate.effectiveWarningCount} |`,
     `| ${strings.ciIgnored} | ${gate.ignoredIssuesCount} |`,
@@ -42,6 +45,12 @@ export function formatMarkdownPrSummary(
     `| ${strings.cardKeyboard} | ${report.summary.totalFocusableElements} |`,
     `| ${strings.cardContrast} | ${report.summary.passedContrastChecks}/${report.summary.totalContrastChecks} |`,
   ];
+  if (report.interactionCost) {
+    const ic = report.interactionCost;
+    lines.push(
+      `| Custo de Interação (Teclado) | ${ic.totalTabStops} parada(s) Tab (até \`<main>\`: ${ic.tabStopsToMain ?? 'n/d'}) |`,
+    );
+  }
 
   if (options.baselineReport) {
     const diff = compareAuditReports(options.baselineReport, report);

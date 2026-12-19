@@ -155,7 +155,11 @@ export async function runRealBrowserAudit(
 
     let webVitals: BrowserWebVitalsMetrics | undefined;
     if (options.collectWebVitals) {
-      webVitals = await collectBrowserWebVitals(page, options.networkProfile ?? 'default');
+      webVitals = await collectBrowserWebVitals(
+        page,
+        options.networkProfile ?? 'default',
+        options.webVitalsBudgets,
+      );
     }
 
     const capturedStatePaths = options.captureStatesDir

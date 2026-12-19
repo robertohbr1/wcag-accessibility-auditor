@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.0 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.1 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -74,8 +74,8 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade Web v8.0 — Portais Públicos &amp; Intranets (EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA)</h1>
-      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong> com <strong>triagem inteligente ("Por onde começar", Plano de Ação, Ganhos Rápidos e Template Global)</strong>, <strong>mapeamento explícito por deficiência (EN 301 549 Cláusula 4.2)</strong>, <strong>190 regras incluindo Carrosséis, LGPD/Cookies, Upload/Dropzones, Editores Rich Text, Loaders, Busca, DataGrids, Shadow DOM/Popovers e Daltonismo em Gráficos</strong>, além de <strong>eMAG 3.1 / RGAA 4.1</strong>, <strong>PDF/UA, Office e E-mail HTML</strong>, <strong>Pacote ZIP de Evidências</strong> e <strong>Extensão Chrome DevTools</strong>.</p>
+      <h1>Validador de Acessibilidade e Usabilidade v9.1 — Portais Públicos &amp; Intranets (EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA)</h1>
+      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong> com <strong>triagem inteligente ("Por onde começar", Plano de Ação, Ganhos Rápidos e Template Global)</strong>, <strong>mapeamento explícito por deficiência (EN 301 549 Cláusula 4.2)</strong>, <strong>212 regras incluindo Heurísticas de Usabilidade (Nielsen/ISO), Custo de Interação, Barra eMAG 3.1, Carrosséis, LGPD/Cookies, Upload/Dropzones, Editores Rich Text, Loaders, Busca, DataGrids, Shadow DOM/Popovers e Daltonismo em Gráficos</strong>, além de <strong>eMAG 3.1 / RGAA 4.1</strong>, <strong>PDF/UA, Office e E-mail HTML</strong>, <strong>Portfólio com Cache e Tendência</strong>, <strong>Pacote ZIP de Evidências</strong> e <strong>Extensão Chrome DevTools</strong>.</p>
     </div>
   </header>
 

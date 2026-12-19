@@ -63,3 +63,10 @@ export const CONTENT_EDITOR_RULE_IDS: ReadonlySet<string> = new Set([
 export function isContentEditorRule(ruleId: string): boolean {
   return CONTENT_EDITOR_RULE_IDS.has(ruleId);
 }
+
+/**
+ * Retorna a lista canônica de IDs de regras voltadas a editores de conteúdo (CMS).
+ */
+export function getContentEditorRuleIds(): string[] {
+  return Array.from(CONTENT_EDITOR_RULE_IDS);
+}

@@ -5,9 +5,9 @@ export {
 } from '../analyzers/action-plan-builder';
 export { runAccessibilityAudit, runAccessibilityAuditAsync } from '../analyzers/audit-runner';
 export { calculateUsabilityScore } from '../analyzers/audit-score';
-export { isContentEditorRule } from '../analyzers/content-editor-rules';
+export { getContentEditorRuleIds, isContentEditorRule } from '../analyzers/content-editor-rules';
 export { runCoreAccessibilityAudit } from '../analyzers/core-audit-runner';
 export { runDynamicStateAudit } from '../analyzers/dynamic-state-auditor';
 export { buildMatrixDrivenManualChecklist } from '../analyzers/manual-checklist';
 export { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
-export { serializeReportToJson } from '../exporters/report-exporter';
+export { serializeReportToJson } from '../exporters/report-basic-exporters';

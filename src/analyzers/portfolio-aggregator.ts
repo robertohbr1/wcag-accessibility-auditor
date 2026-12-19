@@ -3,7 +3,10 @@ import {
   PortfolioConfigFile,
   PortfolioSiteResult,
   PortfolioSummaryReport,
+  PortfolioTrendPoint,
+  PortfolioTrendSummary,
   PortfolioUnitRanking,
+  PortfolioUnitTrendEntry,
 } from '../types/audit';
 
 function averageGrade(avgScore: number, totalErrors: number): AccessibilityScoreSummary['grade'] {
@@ -113,5 +116,84 @@ export function aggregatePortfolioResults(
     totalUsabilityIssues,
     sites: sortedSites,
     unitRankings,
+  };
+}
+
+/**
+ * Compara snapshots cronológicos do portfólio para acompanhar evolução de notas WCAG,
+ * usabilidade e erros por unidade/secretaria ao longo do tempo.
+ */
+export function computePortfolioTrend(snapshots: PortfolioSummaryReport[]): PortfolioTrendSummary {
+  const sorted = [...snapshots].sort((a, b) => a.generatedAtIso.localeCompare(b.generatedAtIso));
+  const points: PortfolioTrendPoint[] = sorted.map((snap) => ({
+    generatedAtIso: snap.generatedAtIso,
+    title: snap.title,
+    totalSites: snap.totalSites,
+    averageScore: snap.averageScore,
+    averageUsabilityScore: snap.averageUsabilityScore,
+    totalErrors: snap.totalErrors,
+    totalUsabilityIssues: snap.totalUsabilityIssues,
+  }));
+
+  if (sorted.length === 0) {
+    return {
+      title: 'Tendência de Portfólio',
+      points: [],
+      scoreDelta: 0,
+      usabilityScoreDelta: 0,
+      errorDelta: 0,
+      direction: 'stable',
+      unitTrends: [],
+    };
+  }
+
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const scoreDelta = last.averageScore - first.averageScore;
+  const usabilityScoreDelta = last.averageUsabilityScore - first.averageUsabilityScore;
+  const errorDelta = last.totalErrors - first.totalErrors;
+
+  let direction: PortfolioTrendSummary['direction'] = 'stable';
+  if (scoreDelta > 0 || (scoreDelta === 0 && errorDelta < 0)) {
+    direction = 'improving';
+  } else if (scoreDelta < 0 || (scoreDelta === 0 && errorDelta > 0)) {
+    direction = 'regressing';
+  }
+
+  const unitFirst = new Map<string, PortfolioUnitRanking>();
+  const unitLast = new Map<string, PortfolioUnitRanking>();
+  for (const snap of sorted) {
+    for (const u of snap.unitRankings) {
+      if (!unitFirst.has(u.unit)) {
+        unitFirst.set(u.unit, u);
+      }
+      unitLast.set(u.unit, u);
+    }
+  }
+
+  const unitTrends: PortfolioUnitTrendEntry[] = Array.from(unitLast.entries())
+    .map(([unit, latest]) => {
+      const initial = unitFirst.get(unit) ?? latest;
+      return {
+        unit,
+        initialScore: initial.averageScore,
+        latestScore: latest.averageScore,
+        scoreDelta: latest.averageScore - initial.averageScore,
+        initialUsabilityScore: initial.averageUsabilityScore,
+        latestUsabilityScore: latest.averageUsabilityScore,
+        usabilityScoreDelta: latest.averageUsabilityScore - initial.averageUsabilityScore,
+        latestErrors: latest.totalErrors,
+      };
+    })
+    .sort((a, b) => b.scoreDelta - a.scoreDelta || b.latestScore - a.latestScore);
+
+  return {
+    title: last.title,
+    points,
+    scoreDelta,
+    usabilityScoreDelta,
+    errorDelta,
+    direction,
+    unitTrends,
   };
 }

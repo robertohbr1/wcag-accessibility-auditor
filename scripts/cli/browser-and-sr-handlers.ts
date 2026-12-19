@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { mergeAuditConfig, parseAuditConfigJson } from '../../src/analyzers/audit-config';
 import { formatCiSummary } from '../../src/analyzers/ci-gate';
 import { runDynamicStateAudit } from '../../src/analyzers/dynamic-state-auditor';
 import { VISUAL_REGRESSION_STATES } from '../../src/analyzers/visual-regression';
@@ -10,7 +11,12 @@ import {
   VisualStateComparisonInput,
 } from '../../src/analyzers/visual-regression-png';
 import { serializeReportToJson } from '../../src/exporters/report-exporter';
-import { ComplianceProfileId, ReportExportOptions, ReportLocale } from '../../src/types/audit';
+import {
+  ComplianceProfileId,
+  ReportExportOptions,
+  ReportLocale,
+  WebVitalsBudgets,
+} from '../../src/types/audit';
 import {
   BrowserEngineName,
   runBrowserPreferenceMatrix,
@@ -47,7 +53,13 @@ export interface ParsedBrowserCommand {
   maxErrors: number;
   maxWarnings?: number;
   minScore?: number;
+  minUsabilityScore?: number;
+  maxUsabilityIssues?: number;
   maxTabStops?: number;
+  maxCls?: number;
+  maxLcpMs?: number;
+  maxTransferBytes?: number;
+  configPath?: string;
   includeAAA?: boolean;
   locale?: ReportLocale;
   profile?: ComplianceProfileId;
@@ -113,7 +125,13 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let maxErrors = 0;
   let maxWarnings: number | undefined;
   let minScore: number | undefined;
+  let minUsabilityScore: number | undefined;
+  let maxUsabilityIssues: number | undefined;
   let maxTabStops: number | undefined;
+  let maxCls: number | undefined;
+  let maxLcpMs: number | undefined;
+  let maxTransferBytes: number | undefined;
+  let configPath: string | undefined;
   let includeAAA: boolean | undefined;
   let locale: ReportLocale | undefined;
   let profile: ComplianceProfileId | undefined;
@@ -202,8 +220,33 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
       i += 1;
       continue;
     }
-    if (arg === '--max-tab-stops') {
-      maxTabStops = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+    if (arg === '--min-usability-score') {
+      minUsabilityScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-usability-issues') {
+      maxUsabilityIssues = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-cls') {
+      maxCls = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 10);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-lcp-ms') {
+      maxLcpMs = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-transfer-bytes') {
+      maxTransferBytes = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--config') {
+      configPath = requireFlagValue(rest, i, arg);
       i += 1;
       continue;
     }
@@ -290,7 +333,13 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     ...(captureStatesDir ? { captureStatesDir } : {}),
     ...(maxWarnings !== undefined ? { maxWarnings } : {}),
     ...(minScore !== undefined ? { minScore } : {}),
+    ...(minUsabilityScore !== undefined ? { minUsabilityScore } : {}),
+    ...(maxUsabilityIssues !== undefined ? { maxUsabilityIssues } : {}),
     ...(maxTabStops !== undefined ? { maxTabStops } : {}),
+    ...(maxCls !== undefined ? { maxCls } : {}),
+    ...(maxLcpMs !== undefined ? { maxLcpMs } : {}),
+    ...(maxTransferBytes !== undefined ? { maxTransferBytes } : {}),
+    ...(configPath ? { configPath } : {}),
     ...(includeAAA !== undefined ? { includeAAA } : {}),
     ...(locale ? { locale } : {}),
     ...(profile ? { profile } : {}),
@@ -503,17 +552,40 @@ export function parseJourneyArgs(rest: string[]): ParsedJourneyCommand {
 }
 
 export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<number> {
+  const fileConfig = cmd.configPath
+    ? parseAuditConfigJson(await readFile(resolve(cmd.configPath), 'utf8'))
+    : {};
+  const cliWebVitalsBudgets: WebVitalsBudgets | undefined =
+    cmd.maxCls !== undefined || cmd.maxLcpMs !== undefined || cmd.maxTransferBytes !== undefined
+      ? {
+          ...(cmd.maxCls !== undefined ? { maxCls: cmd.maxCls } : {}),
+          ...(cmd.maxLcpMs !== undefined ? { maxLcpMs: cmd.maxLcpMs } : {}),
+          ...(cmd.maxTransferBytes !== undefined ? { maxTransferBytes: cmd.maxTransferBytes } : {}),
+        }
+      : undefined;
+  const merged = mergeAuditConfig(fileConfig, {
+    ...(cmd.minScore !== undefined ? { minScore: cmd.minScore } : {}),
+    ...(cmd.maxWarnings !== undefined ? { maxWarnings: cmd.maxWarnings } : {}),
+    ...(cmd.minUsabilityScore !== undefined ? { minUsabilityScore: cmd.minUsabilityScore } : {}),
+    ...(cmd.maxUsabilityIssues !== undefined ? { maxUsabilityIssues: cmd.maxUsabilityIssues } : {}),
+    ...(cmd.maxTabStops !== undefined ? { maxTabStops: cmd.maxTabStops } : {}),
+    ...(cliWebVitalsBudgets ? { webVitalsBudgets: cliWebVitalsBudgets } : {}),
+    ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
+    ...(cmd.locale ? { locale: cmd.locale } : {}),
+    ...(cmd.profile ? { profile: cmd.profile } : {}),
+  });
+
   const exportOptions: ReportExportOptions = {
-    locale: cmd.locale ?? 'pt-BR',
-    profile: cmd.profile ?? 'emag-3.1',
-    includeAAA: cmd.includeAAA,
+    locale: merged.locale ?? cmd.locale ?? 'pt-BR',
+    profile: merged.profile ?? cmd.profile ?? 'emag-3.1',
+    includeAAA: merged.includeAAA ?? cmd.includeAAA,
   };
   if (cmd.runMatrix) {
     const matrix = await runBrowserPreferenceMatrix(cmd.target, {
       engine: cmd.engine,
       auditOptions: {
-        includeAAA: cmd.includeAAA,
-        profile: cmd.profile,
+        includeAAA: exportOptions.includeAAA,
+        profile: exportOptions.profile,
       },
     });
     if (cmd.outJson) {
@@ -533,18 +605,24 @@ export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<n
     captureAxTree: cmd.captureAxTree,
     collectWebVitals: cmd.collectWebVitals,
     networkProfile: cmd.networkProfile,
+    webVitalsBudgets: merged.webVitalsBudgets,
     storageStatePath: cmd.storageStatePath,
     extraHttpHeaders: cmd.extraHttpHeaders,
     captureStatesDir: cmd.captureStatesDir,
     auditOptions: {
-      includeAAA: cmd.includeAAA,
-      profile: cmd.profile,
+      includeAAA: exportOptions.includeAAA,
+      profile: exportOptions.profile,
+      ignoredRuleIds: merged.ignoredRuleIds,
+      excludedSelectors: merged.excludedSelectors,
     },
     gateOptions: {
       maxErrors: cmd.maxErrors,
-      maxWarnings: cmd.maxWarnings,
-      minScore: cmd.minScore,
-      maxTabStops: cmd.maxTabStops,
+      maxWarnings: merged.maxWarnings ?? cmd.maxWarnings,
+      minScore: merged.minScore ?? cmd.minScore,
+      minUsabilityScore: merged.minUsabilityScore ?? cmd.minUsabilityScore,
+      maxUsabilityIssues: merged.maxUsabilityIssues ?? cmd.maxUsabilityIssues,
+      maxTabStops: merged.maxTabStops ?? cmd.maxTabStops,
+      suppressions: merged.suppressions,
     },
   });
 

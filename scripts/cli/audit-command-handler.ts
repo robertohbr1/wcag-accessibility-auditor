@@ -452,6 +452,9 @@ export function resolveEffectiveCliConfig(
     ...(cmd.maxWarnings !== undefined ? { maxWarnings: cmd.maxWarnings } : {}),
     ...(cmd.minScore !== undefined ? { minScore: cmd.minScore } : {}),
     ...(cmd.minGrade !== undefined ? { minGrade: cmd.minGrade } : {}),
+    ...(cmd.minUsabilityScore !== undefined ? { minUsabilityScore: cmd.minUsabilityScore } : {}),
+    ...(cmd.maxUsabilityIssues !== undefined ? { maxUsabilityIssues: cmd.maxUsabilityIssues } : {}),
+    ...(cmd.maxTabStops !== undefined ? { maxTabStops: cmd.maxTabStops } : {}),
     ...(cmd.maxByCategory ? { maxByCategory: cmd.maxByCategory } : {}),
     ...(cmd.maxByRule ? { maxByRule: cmd.maxByRule } : {}),
     ...(cmd.maxByLevel ? { maxByLevel: cmd.maxByLevel } : {}),
@@ -577,14 +580,27 @@ export async function runAuditSubcommand(
     includeAAA: merged.includeAAA ?? cmd.includeAAA,
   };
 
+  const wcagOnlyCategories: AuditCategory[] = [
+    'keyboard',
+    'contrast',
+    'screen-reader',
+    'plain-language',
+  ];
+  const effectiveOnlyCategories =
+    merged.includeUsability === false
+      ? cmd.onlyCategories
+        ? cmd.onlyCategories.filter((cat) => cat !== 'usability')
+        : wcagOnlyCategories
+      : cmd.onlyCategories;
+
   const { report, gate } = auditHtmlContent(html, merged.url ?? cmd.url, {
     maxErrors: merged.maxErrors ?? cmd.maxErrors,
     maxWarnings: merged.maxWarnings ?? cmd.maxWarnings,
     minScore: merged.minScore ?? cmd.minScore,
     minGrade: merged.minGrade ?? cmd.minGrade,
-    minUsabilityScore: cmd.minUsabilityScore,
-    maxUsabilityIssues: cmd.maxUsabilityIssues,
-    maxTabStops: cmd.maxTabStops,
+    minUsabilityScore: merged.minUsabilityScore ?? cmd.minUsabilityScore,
+    maxUsabilityIssues: merged.maxUsabilityIssues ?? cmd.maxUsabilityIssues,
+    maxTabStops: merged.maxTabStops ?? cmd.maxTabStops,
     maxByCategory: merged.maxByCategory ?? cmd.maxByCategory,
     maxByRule: merged.maxByRule ?? cmd.maxByRule,
     maxByLevel: merged.maxByLevel ?? cmd.maxByLevel,
@@ -598,7 +614,7 @@ export async function runAuditSubcommand(
     includeAAA: exportOptions.includeAAA,
     profile: exportOptions.profile,
     fastMode: cmd.fast,
-    onlyCategories: cmd.onlyCategories,
+    onlyCategories: effectiveOnlyCategories,
     onlyRuleIds: cmd.onlyRuleIds,
   });
 

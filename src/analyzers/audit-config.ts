@@ -5,6 +5,7 @@ import {
   GovernedSuppressionEntry,
   ReportLocale,
   WcagLevel,
+  WebVitalsBudgets,
 } from '../types/audit';
 import { AccessibilityGrade } from './ci-gate';
 
@@ -13,6 +14,11 @@ export interface AuditConfigFile {
   maxWarnings?: number;
   minScore?: number;
   minGrade?: AccessibilityGrade;
+  minUsabilityScore?: number;
+  maxUsabilityIssues?: number;
+  maxTabStops?: number;
+  includeUsability?: boolean;
+  webVitalsBudgets?: WebVitalsBudgets;
   maxByCategory?: Partial<Record<AuditCategory, number>>;
   maxByRule?: Record<string, number>;
   maxByLevel?: Partial<Record<WcagLevel, number>>;
@@ -33,6 +39,7 @@ const VALID_CATEGORIES = new Set<AuditCategory>([
   'contrast',
   'screen-reader',
   'plain-language',
+  'usability',
 ]);
 const VALID_LEVELS = new Set<WcagLevel>(['A', 'AA', 'AAA']);
 const VALID_PROFILES = new Set<ComplianceProfileId>([
@@ -49,7 +56,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 function parseOptionalNonNegativeInt(
   record: Record<string, unknown>,
-  field: 'maxErrors' | 'maxWarnings',
+  field: 'maxErrors' | 'maxWarnings' | 'maxUsabilityIssues' | 'maxTabStops',
 ): number | undefined {
   const val = record[field];
   if (val === undefined) {
@@ -65,7 +72,7 @@ function parseOptionalNonNegativeInt(
 
 function parseOptionalBoolean(
   record: Record<string, unknown>,
-  field: 'failOnNew' | 'failOnlyOnNewIssues' | 'includeAAA' | 'onlyCertain',
+  field: 'failOnNew' | 'failOnlyOnNewIssues' | 'includeAAA' | 'onlyCertain' | 'includeUsability',
 ): boolean | undefined {
   const val = record[field];
   if (val === undefined) {
@@ -138,12 +145,15 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
 
   const maxErrors = parseOptionalNonNegativeInt(parsed, 'maxErrors');
   const maxWarnings = parseOptionalNonNegativeInt(parsed, 'maxWarnings');
+  const maxUsabilityIssues = parseOptionalNonNegativeInt(parsed, 'maxUsabilityIssues');
+  const maxTabStops = parseOptionalNonNegativeInt(parsed, 'maxTabStops');
   const ignoredRuleIds = parseOptionalStringArray(parsed, 'ignoredRuleIds');
   const excludedSelectors = parseOptionalStringArray(parsed, 'excludedSelectors');
   const failOnNew = parseOptionalBoolean(parsed, 'failOnNew');
   const failOnlyOnNewIssues = parseOptionalBoolean(parsed, 'failOnlyOnNewIssues');
   const includeAAA = parseOptionalBoolean(parsed, 'includeAAA');
   const onlyCertain = parseOptionalBoolean(parsed, 'onlyCertain');
+  const includeUsability = parseOptionalBoolean(parsed, 'includeUsability');
 
   let suppressions: GovernedSuppressionEntry[] | undefined;
   if (parsed.suppressions !== undefined) {
@@ -199,6 +209,45 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
       );
     }
     minScore = parsed.minScore;
+  }
+
+  let minUsabilityScore: number | undefined;
+  if (parsed.minUsabilityScore !== undefined) {
+    if (
+      typeof parsed.minUsabilityScore !== 'number' ||
+      Number.isNaN(parsed.minUsabilityScore) ||
+      parsed.minUsabilityScore < 0 ||
+      parsed.minUsabilityScore > 100
+    ) {
+      throw new Error(
+        `Invalid config field "minUsabilityScore" (${String(parsed.minUsabilityScore)}). Expected 0..100.`,
+      );
+    }
+    minUsabilityScore = parsed.minUsabilityScore;
+  }
+
+  let webVitalsBudgets: WebVitalsBudgets | undefined;
+  if (parsed.webVitalsBudgets !== undefined) {
+    if (!isPlainRecord(parsed.webVitalsBudgets)) {
+      throw new Error(
+        'Invalid config field "webVitalsBudgets". Expected an object with maxCls/maxLcpMs/maxTransferBytes.',
+      );
+    }
+    const rawBudgets = parsed.webVitalsBudgets;
+    const parsedBudgets: WebVitalsBudgets = {};
+    for (const key of ['maxCls', 'maxLcpMs', 'maxTransferBytes'] as const) {
+      const value = rawBudgets[key];
+      if (value === undefined) {
+        continue;
+      }
+      if (typeof value !== 'number' || Number.isNaN(value) || value < 0) {
+        throw new Error(
+          `Invalid config field "webVitalsBudgets.${key}" (${String(value)}). Expected a non-negative number.`,
+        );
+      }
+      parsedBudgets[key] = value;
+    }
+    webVitalsBudgets = parsedBudgets;
   }
 
   let minGrade: AccessibilityGrade | undefined;
@@ -259,6 +308,11 @@ export function parseAuditConfigJson(rawJson: string): AuditConfigFile {
     ...(maxWarnings !== undefined ? { maxWarnings } : {}),
     ...(minScore !== undefined ? { minScore } : {}),
     ...(minGrade !== undefined ? { minGrade } : {}),
+    ...(minUsabilityScore !== undefined ? { minUsabilityScore } : {}),
+    ...(maxUsabilityIssues !== undefined ? { maxUsabilityIssues } : {}),
+    ...(maxTabStops !== undefined ? { maxTabStops } : {}),
+    ...(includeUsability !== undefined ? { includeUsability } : {}),
+    ...(webVitalsBudgets ? { webVitalsBudgets } : {}),
     ...(maxByCategory ? { maxByCategory } : {}),
     ...(maxByRule ? { maxByRule } : {}),
     ...(maxByLevel ? { maxByLevel } : {}),
@@ -302,6 +356,11 @@ export function mergeAuditConfig(
       ? { ...fileConfig.maxByLevel, ...cliOverrides.maxByLevel }
       : undefined;
 
+  const mergedWebVitals =
+    fileConfig.webVitalsBudgets || cliOverrides.webVitalsBudgets
+      ? { ...fileConfig.webVitalsBudgets, ...cliOverrides.webVitalsBudgets }
+      : undefined;
+
   const suppressions = [...(fileConfig.suppressions || []), ...(cliOverrides.suppressions || [])];
 
   return {
@@ -313,6 +372,19 @@ export function mergeAuditConfig(
     ...(cliOverrides.minGrade !== undefined || fileConfig.minGrade !== undefined
       ? { minGrade: cliOverrides.minGrade ?? fileConfig.minGrade }
       : {}),
+    ...(cliOverrides.minUsabilityScore !== undefined || fileConfig.minUsabilityScore !== undefined
+      ? { minUsabilityScore: cliOverrides.minUsabilityScore ?? fileConfig.minUsabilityScore }
+      : {}),
+    ...(cliOverrides.maxUsabilityIssues !== undefined || fileConfig.maxUsabilityIssues !== undefined
+      ? { maxUsabilityIssues: cliOverrides.maxUsabilityIssues ?? fileConfig.maxUsabilityIssues }
+      : {}),
+    ...(cliOverrides.maxTabStops !== undefined || fileConfig.maxTabStops !== undefined
+      ? { maxTabStops: cliOverrides.maxTabStops ?? fileConfig.maxTabStops }
+      : {}),
+    ...(cliOverrides.includeUsability !== undefined || fileConfig.includeUsability !== undefined
+      ? { includeUsability: cliOverrides.includeUsability ?? fileConfig.includeUsability }
+      : {}),
+    ...(mergedWebVitals ? { webVitalsBudgets: mergedWebVitals } : {}),
     ...(mergedCategory ? { maxByCategory: mergedCategory } : {}),
     ...(mergedRule ? { maxByRule: mergedRule } : {}),
     ...(mergedLevel ? { maxByLevel: mergedLevel } : {}),

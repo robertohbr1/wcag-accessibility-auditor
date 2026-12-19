@@ -1,4 +1,4 @@
-import { getOwnerWindow } from '../dom/dom-traverser';
+import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import {
   buildElementSnippet,
   buildUniqueSelector,
@@ -46,6 +46,27 @@ function parsePixelValue(raw: string): number | null {
   return Number.isFinite(num) && num > 0 ? num : null;
 }
 
+const DECORATIVE_SHORT_TEXT_RE = /^[\p{P}\p{S}\s]{1,2}$/u;
+
+function isIntentionalEllipsisTruncation(el: Element, style: CSSStyleDeclaration): boolean {
+  const clampRaw =
+    style.getPropertyValue('-webkit-line-clamp') ||
+    (style as unknown as { webkitLineClamp?: string }).webkitLineClamp ||
+    '';
+  const clampVal = Number.parseInt(clampRaw, 10);
+  if (Number.isFinite(clampVal) && clampVal > 0) {
+    return true;
+  }
+  if (
+    style.textOverflow === 'ellipsis' &&
+    style.whiteSpace === 'nowrap' &&
+    (el.hasAttribute('title') || el.hasAttribute('aria-label'))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function checkTextSpacingClipping(
   win: Window,
   elements: Element[],
@@ -54,23 +75,37 @@ function checkTextSpacingClipping(
   const issues: AuditIssue[] = [];
 
   for (const el of elements) {
+    // Cheap DOM guards run before getComputedStyle / visibility checks for speed on large portals.
+    const tag = el.tagName.toLowerCase();
     if (
-      !isElementVisible(el, win) ||
-      isHiddenFromScreenReader(el, win) ||
-      isVisuallyClippedSrOnly(el, win) ||
+      tag === 'input' ||
+      tag === 'textarea' ||
+      tag === 'select' ||
+      tag === 'option' ||
+      tag === 'svg' ||
+      tag === 'canvas' ||
       !hasDirectNonEmptyText(el)
     ) {
       continue;
     }
-
-    const tag = el.tagName.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'option') {
+    const rawTrimmed = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!rawTrimmed || DECORATIVE_SHORT_TEXT_RE.test(rawTrimmed)) {
+      continue;
+    }
+    if (
+      !isElementVisible(el, win) ||
+      isHiddenFromScreenReader(el, win) ||
+      isVisuallyClippedSrOnly(el, win)
+    ) {
       continue;
     }
 
-    const style = getOwnerWindow(el, win).getComputedStyle(el);
+    const style = getCachedComputedStyle(el, win);
     const clippedAxes = isOverflowClipped(style);
     if (!clippedAxes.x && !clippedAxes.y) {
+      continue;
+    }
+    if (isIntentionalEllipsisTruncation(el, style)) {
       continue;
     }
 

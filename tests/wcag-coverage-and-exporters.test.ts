@@ -197,7 +197,7 @@ describe('wcag-coverage-matrix & honest VPAT / EARL / HTML / ZIP exporters', () 
       coverageSummary?: { totalCriteria: number; automatedCount: number };
       skippedIframes?: Array<{ reason: string; origin: string }>;
     };
-    expect(manifest.schemaVersion).toBe('9.0.0');
+    expect(manifest.schemaVersion).toBe('9.1.0');
     expect(manifest.coverageSummary?.totalCriteria).toBeGreaterThan(40);
     expect(manifest.skippedIframes).toHaveLength(1);
     expect(manifest.skippedIframes?.[0]?.reason).toBe('cross-origin');

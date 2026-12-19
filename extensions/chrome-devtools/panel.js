@@ -3,6 +3,7 @@ let latestActionPlan = null;
 let latestPlanMarkdown = '';
 let latestSessionDiff = { hasBaseline: false, newIds: new Set() };
 let localSuppressions = [];
+let contentEditorRuleIds = new Set();
 let showCoverageView = false;
 let showStructureView = false;
 let isTriageCollapsed = false;
@@ -122,12 +123,13 @@ async function runDevtoolsAudit() {
     await ensureCoreLibInjected();
     const optsJson = JSON.stringify({ includeAAA, profile });
     const rawPayload = await evalInPage(
-      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var p = window.WcagAuditorCore.buildActionPlan(r); return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p) }); })()`,
+      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds }); })()`,
     );
     const parsed = JSON.parse(rawPayload);
     latestReport = parsed.report;
     latestActionPlan = parsed.plan;
     latestPlanMarkdown = parsed.planMarkdown || '';
+    contentEditorRuleIds = new Set(Array.isArray(parsed.editorRuleIds) ? parsed.editorRuleIds : []);
     localSuppressions = window.DevtoolsStorageHelper.loadSuppressions(latestReport.url);
     latestSessionDiff = window.DevtoolsStorageHelper.evaluateSessionBaseline(latestReport);
     showCoverageView = false;
@@ -307,9 +309,6 @@ function renderReport() {
   const clearBtn = document.getElementById('btn-clear-filters');
   if (clearBtn) clearBtn.hidden = !hasActiveFilters;
 
-  const EDITOR_RULE_HINTS =
-    /^(?:img-alt-|role-img-|image-of-text-|document-title-|page-missing-h1|heading-|section-headings-|link-|linked-document-|media-|live-media-|video-sign-|caption-|plain-language-|gender-neutral-|ambiguous-text-|sensory-characteristics-|abbreviation-|reading-level-|unusual-words-|inline-foreign-|table-missing-|table-complex-|fake-|usability-generic-error|usability-unhelpful-empty|usability-broken-|usability-inconsistent-|pdf-|office-)/;
-
   const filtered = latestReport.issues.filter((issue) => {
     const suppressed = window.DevtoolsStorageHelper.findActiveSuppression(issue, localSuppressions);
     if (!showSuppressed && suppressed) return false;
@@ -317,7 +316,7 @@ function renderReport() {
       return false;
     }
     if (cat !== 'all' && issue.category !== cat) return false;
-    if (editorMode && !EDITOR_RULE_HINTS.test(issue.ruleId)) return false;
+    if (editorMode && !contentEditorRuleIds.has(issue.ruleId)) return false;
     if (sev !== 'all' && issue.severity !== sev) return false;
     if (lvl !== 'all' && issue.wcagLevel !== lvl) return false;
     const issueConfidence = issue.confidence || 'certain';

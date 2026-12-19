@@ -1,4 +1,4 @@
-import { calculateAccessibilityScore } from '../analyzers/audit-score';
+import { calculateAccessibilityScore, calculateUsabilityScore } from '../analyzers/audit-score';
 import { resolveEn301549Clause, resolveRgaaCriterion } from '../analyzers/compliance-profiles';
 import {
   DISABILITY_GROUP_METADATA,
@@ -133,6 +133,58 @@ function renderEn301549FunctionalPerformanceSection(
   ];
 }
 
+function renderUsabilitySupplementalSection(
+  report: AuditReport,
+  strings: ReportI18nStrings,
+): string[] {
+  const ux = report.summary.usabilityScore ?? calculateUsabilityScore(report.issues);
+  const heading =
+    strings.locale === 'en'
+      ? '## Supplemental Usability Indicator (Separate from WCAG Conformance)'
+      : strings.locale === 'es'
+        ? '## Indicador Complementario de Usabilidad (Separado de la Conformidad WCAG)'
+        : '## Indicador Complementar de Usabilidade (Separado da Conformidade WCAG)';
+  const note =
+    strings.locale === 'en'
+      ? 'Heuristic usability findings (Nielsen/ISO 9241) do not affect WCAG A/AA/AAA conformance status.'
+      : strings.locale === 'es'
+        ? 'Los hallazgos heurísticos de usabilidad (Nielsen/ISO 9241) no alteran la conformidad WCAG A/AA/AAA.'
+        : 'Achados heurísticos de usabilidade (Nielsen/ISO 9241) não alteram a nota nem o status de conformidade WCAG A/AA/AAA.';
+
+  const counts = new Map<string, number>();
+  for (const issue of report.issues) {
+    if (issue.category !== 'usability') {
+      continue;
+    }
+    counts.set(issue.ruleId, (counts.get(issue.ruleId) ?? 0) + 1);
+  }
+  const topRules = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([ruleId, count]) => `\`${ruleId}\` (${count}×)`)
+    .join(', ');
+
+  const lines = [
+    '',
+    heading,
+    '',
+    `> ${note}`,
+    '',
+    `- **${strings.cardUsabilityScore}:** ${ux.score}/100 (${ux.grade})`,
+    `- **${strings.catUsability}:** ${ux.issueCount} (${ux.errorCount} error(s), ${ux.warningCount} warning(s))`,
+  ];
+  if (topRules) {
+    lines.push(`- **Top heuristics:** ${topRules}`);
+  }
+  if (report.interactionCost) {
+    const ic = report.interactionCost;
+    lines.push(
+      `- **Interaction Cost (Keyboard / SR):** Tab=${ic.totalTabStops}, to \`<main>\`=${ic.tabStopsToMain ?? 'n/a'}, to 1st field=${ic.tabStopsToFirstFormField ?? 'n/a'}, SR to \`<main>\`=${ic.screenReaderStopsToMain ?? 'n/a'}`,
+    );
+  }
+  return lines;
+}
+
 /**
  * Gera um Relatório de Conformidade de Acessibilidade (ACR / VPAT 2.5) em Markdown,
  * com suporte multilíngue (`pt-BR`, `en`, `es`), perfis (`eMAG 3.1`, `EN 301 549`, `RGAA 4.1`),
@@ -196,6 +248,7 @@ export function serializeReportToVpatMarkdown(
   }
 
   lines.push(...renderEn301549FunctionalPerformanceSection(report, strings));
+  lines.push(...renderUsabilitySupplementalSection(report, strings));
   lines.push('');
   return lines.join('\n');
 }

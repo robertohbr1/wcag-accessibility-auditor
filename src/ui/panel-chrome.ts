@@ -1,18 +1,22 @@
+import { generateAccessibilityStatementMarkdown } from '../exporters/accessibility-statement-exporter';
+import { serializeReportToCsv } from '../exporters/csv-exporter';
+import { serializeReportToEarlJsonLd } from '../exporters/earl-exporter';
+import { buildAuditEvidenceZip } from '../exporters/evidence-bundle-exporter';
 import {
-  buildActionableTickets,
-  buildAuditEvidenceZip,
-  generateAccessibilityStatementMarkdown,
-  serializeReportToCsv,
-  serializeReportToEarlJsonLd,
-  serializeReportToHtml,
   serializeReportToJson,
-  serializeReportToSarif,
-  serializeReportToVpatMarkdown,
-  serializeTicketsToAzureDevOpsCsv,
-  serializeTicketsToJiraCsv,
   triggerBinaryDownload,
   triggerReportDownload,
-} from '../exporters/report-exporter';
+} from '../exporters/report-basic-exporters';
+import { buildInteractiveHtmlReport } from '../exporters/report-html-template';
+import { serializeReportToSarif } from '../exporters/sarif-exporter';
+import {
+  buildActionableTickets,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToJiraCsv,
+} from '../exporters/ticket-exporter';
+import { serializeReportToVpatMarkdown } from '../exporters/vpat-exporter';
+
+const serializeReportToHtml = buildInteractiveHtmlReport;
 import {
   AuditComparisonResult,
   AuditReport,
@@ -133,7 +137,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.1'),
   );
   titleGroup.appendChild(
     createUiElement(

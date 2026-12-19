@@ -1,3 +1,4 @@
+import { calculateUsabilityScore } from '../analyzers/audit-score';
 import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 import { AuditReport, CriterionCoverageKind, CriterionVerificationStatus } from '../types/audit';
 import { createUiElement } from './panel-filter-bar';
@@ -53,6 +54,38 @@ export function renderCoverageTabContent(
     createUiElement(doc, 'span', 'pill pill-count', `Não testados: ${summary.notTestedCount}`),
   );
   container.appendChild(summaryBox);
+
+  const ux = report.summary.usabilityScore ?? calculateUsabilityScore(report.issues);
+  const uxBox = createUiElement(doc, 'div', 'checklist-summary');
+  uxBox.setAttribute('aria-label', 'Indicador complementar de usabilidade separado da WCAG');
+  uxBox.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      'pill pill-lang',
+      `Usabilidade (separada da WCAG): UX ${ux.score}/100 (${ux.grade})`,
+    ),
+  );
+  uxBox.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      ux.issueCount > 0 ? 'pill pill-warning' : 'pill pill-ok',
+      `${ux.issueCount} alerta(s) UX`,
+    ),
+  );
+  if (report.interactionCost) {
+    const ic = report.interactionCost;
+    uxBox.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'pill pill-count',
+        `Tab: ${ic.totalTabStops} parada(s) · até <main>: ${ic.tabStopsToMain ?? 'n/d'} · até 1º campo: ${ic.tabStopsToFirstFormField ?? 'n/d'}`,
+      ),
+    );
+  }
+  container.appendChild(uxBox);
 
   const filterBar = createUiElement(doc, 'div', 'filter-bar');
   const filters: Array<{ id: CoverageFilterMode; label: string }> = [

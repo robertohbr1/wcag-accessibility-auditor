@@ -210,7 +210,13 @@ function checkFormsUsability(
         .join(' ');
       const placeholder = control.getAttribute('placeholder') || '';
       const nextText = control.nextElementSibling?.textContent || '';
-      const combinedHints = `${label} ${placeholder} ${describedText} ${nextText}`;
+      const wrapper = control.closest('.br-input, .form-group, .field');
+      const wrapperHintText = wrapper
+        ? Array.from(wrapper.querySelectorAll('.br-feedback, .help-text, .form-text, .hint'))
+            .map((node) => node.textContent || '')
+            .join(' ')
+        : '';
+      const combinedHints = `${label} ${placeholder} ${describedText} ${nextText} ${wrapperHintText}`;
 
       if (FORMAT_HINT_RE.test(combinedHints)) {
         continue;
@@ -255,7 +261,9 @@ function checkCompetingPrimaryActions(
     const primaryButtons = Array.from(container.querySelectorAll(PRIMARY_ACTION_SELECTOR)).filter(
       (btn) =>
         isElementVisible(btn, win) &&
-        btn.closest('form, section, main, article, [role="dialog"]') === container,
+        btn.closest(
+          'form, section, main, article, [role="dialog"], .card, .br-card, .modal, .br-modal',
+        ) === container,
     );
     if (primaryButtons.length < 3) {
       continue;
@@ -289,15 +297,15 @@ function checkUnhelpfulEmptySearch(
   const flagged = new Set<Element>();
 
   for (const el of elements) {
-    if (!isElementVisible(el, win) || isHiddenFromScreenReader(el, win)) {
-      continue;
-    }
     const tag = el.tagName.toLowerCase();
     if (tag !== 'div' && tag !== 'section' && tag !== 'p' && tag !== 'article') {
       continue;
     }
     const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
     if (!text || text.length > 260 || !EMPTY_SEARCH_RE.test(text)) {
+      continue;
+    }
+    if (!isElementVisible(el, win) || isHiddenFromScreenReader(el, win)) {
       continue;
     }
     const container = el.closest('section, main, [role="region"], [role="status"], div') || el;

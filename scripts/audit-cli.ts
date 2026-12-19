@@ -41,9 +41,12 @@ import {
 import {
   ParsedPortfolioCommand,
   parsePortfolioArgs,
+  ParsedPortfolioTrendCommand,
+  parsePortfolioTrendArgs,
   ParsedStatementCommand,
   parseStatementArgs,
   runPortfolioSubcommand,
+  runPortfolioTrendSubcommand,
   runStatementSubcommand,
 } from './cli/governance-handlers';
 import {
@@ -89,6 +92,7 @@ export {
   ParsedOfficeCommand,
   ParsedPdfCommand,
   ParsedPortfolioCommand,
+  ParsedPortfolioTrendCommand,
   ParsedScreenReaderCommand,
   ParsedStatementCommand,
   ParsedStatesCommand,
@@ -120,7 +124,8 @@ export type ParsedCliCommand =
   | ParsedJourneyCommand
   | ParsedDiagnosticsCommand
   | ParsedStatementCommand
-  | ParsedPortfolioCommand;
+  | ParsedPortfolioCommand
+  | ParsedPortfolioTrendCommand;
 
 /**
  * Faz o parsing e valida os argumentos de linha de comando para todos os subcomandos da CLI.
@@ -184,9 +189,12 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'portfolio') {
     return parsePortfolioArgs(argv.slice(1));
   }
+  if (subcommand === 'portfolio-trend') {
+    return parsePortfolioTrendArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", "diagnostics", "statement", or "portfolio".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", "diagnostics", "statement", "portfolio", or "portfolio-trend".`,
     );
   }
   return parseAuditArgs(argv.slice(1));
@@ -233,6 +241,8 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runStatementSubcommand(parsed);
   } else if (parsed.mode === 'portfolio') {
     exitCode = await runPortfolioSubcommand(parsed);
+  } else if (parsed.mode === 'portfolio-trend') {
+    exitCode = await runPortfolioTrendSubcommand(parsed);
   } else {
     exitCode = await runUsabilityGuideSubcommand(parsed);
   }

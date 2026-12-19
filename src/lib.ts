@@ -39,13 +39,19 @@ export {
   calculateUsabilityScore,
   computeAuditTrend,
 } from './analyzers/audit-score';
-export { CONTENT_EDITOR_RULE_IDS, isContentEditorRule } from './analyzers/content-editor-rules';
+export {
+  CONTENT_EDITOR_RULE_IDS,
+  getContentEditorRuleIds,
+  isContentEditorRule,
+} from './analyzers/content-editor-rules';
 export { analyzeEmagPortalRules } from './analyzers/emag-portal-rules';
 export { analyzeInteractionCost } from './analyzers/interaction-cost-analyzer';
 export {
   aggregatePortfolioResults,
+  computePortfolioTrend,
   parsePortfolioConfigJson,
 } from './analyzers/portfolio-aggregator';
+export { importScreenReaderLog } from './analyzers/screen-reader-log-importer';
 export {
   calculateSusScore,
   summarizeSusAndSeq,
@@ -277,6 +283,7 @@ export {
   generateAccessibilityStatementHtml,
   generateAccessibilityStatementMarkdown,
   serializePortfolioToHtmlDashboard,
+  serializePortfolioTrendToHtmlDashboard,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,

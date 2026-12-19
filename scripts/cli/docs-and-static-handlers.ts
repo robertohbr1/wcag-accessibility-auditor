@@ -16,12 +16,17 @@ import {
   lintMultipleSources,
   serializeSourceLintToSarif,
 } from '../../src/analyzers/source-a11y-linter';
+import { importScreenReaderLog } from '../../src/analyzers/screen-reader-log-importer';
 import {
   createUserTestingProtocol,
   formatUserTestingProtocolMarkdown,
   summarizeUserTestingSession,
 } from '../../src/analyzers/user-testing-session';
-import type { SusSurveyResponse, UserTestingObservation } from '../../src/types/audit';
+import type {
+  RealScreenReaderEngine,
+  SusSurveyResponse,
+  UserTestingObservation,
+} from '../../src/types/audit';
 import { serializeReportToSarif } from '../../src/exporters/report-exporter';
 import {
   buildEditorDiagnostics,
@@ -75,6 +80,8 @@ export interface ParsedUsabilityGuideCommand {
   productName: string;
   url: string;
   scoreSessionPath?: string;
+  importSrLogPath?: string;
+  srEngine?: RealScreenReaderEngine;
   outMd?: string;
   outJson?: string;
 }
@@ -243,6 +250,8 @@ export function parseUsabilityGuideArgs(rest: string[]): ParsedUsabilityGuideCom
   let productName = '';
   let url = 'https://portal.exemplo.local/';
   let scoreSessionPath: string | undefined;
+  let importSrLogPath: string | undefined;
+  let srEngine: RealScreenReaderEngine | undefined;
   let outMd: string | undefined;
   let outJson: string | undefined;
 
@@ -259,6 +268,20 @@ export function parseUsabilityGuideArgs(rest: string[]): ParsedUsabilityGuideCom
     }
     if (arg === '--score-session') {
       scoreSessionPath = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--import-sr-log') {
+      importSrLogPath = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--sr-engine') {
+      const val = requireFlagValue(rest, i, arg).toLowerCase();
+      if (val !== 'nvda' && val !== 'jaws' && val !== 'voiceover') {
+        throw new Error(`Invalid --sr-engine "${val}". Expected "nvda", "jaws", or "voiceover".`);
+      }
+      srEngine = val;
       i += 1;
       continue;
     }
@@ -283,6 +306,8 @@ export function parseUsabilityGuideArgs(rest: string[]): ParsedUsabilityGuideCom
     productName,
     url,
     ...(scoreSessionPath ? { scoreSessionPath } : {}),
+    ...(importSrLogPath ? { importSrLogPath } : {}),
+    ...(srEngine ? { srEngine } : {}),
     ...(outMd ? { outMd } : {}),
     ...(outJson ? { outJson } : {}),
   };
@@ -537,19 +562,33 @@ export async function runLintSubcommand(cmd: ParsedLintCommand): Promise<number>
 export async function runUsabilityGuideSubcommand(
   cmd: ParsedUsabilityGuideCommand,
 ): Promise<number> {
+  const importedSr = cmd.importSrLogPath
+    ? importScreenReaderLog(
+        await readFile(resolve(cmd.importSrLogPath), 'utf8'),
+        cmd.srEngine ?? 'nvda',
+      )
+    : undefined;
+
   if (cmd.scoreSessionPath) {
     const raw = JSON.parse(await readFile(resolve(cmd.scoreSessionPath), 'utf8')) as {
       protocolId?: string;
       observations?: UserTestingObservation[];
       susResponses?: SusSurveyResponse[];
     };
+    const mergedObservations = [
+      ...(raw.observations ?? []),
+      ...(importedSr ? importedSr.observations : []),
+    ];
     const summary = summarizeUserTestingSession(
       raw.protocolId ?? cmd.productName,
-      raw.observations ?? [],
+      mergedObservations,
       raw.susResponses ?? [],
     );
     if (cmd.outJson) {
-      await writeReportOutput(cmd.outJson, JSON.stringify(summary, null, 2));
+      await writeReportOutput(
+        cmd.outJson,
+        JSON.stringify(importedSr ? { summary, screenReaderLog: importedSr } : summary, null, 2),
+      );
     }
     const susInfo =
       summary.susScoreAverage !== undefined
@@ -559,6 +598,38 @@ export async function runUsabilityGuideSubcommand(
     console.log(
       `Sessão "${summary.protocolId}": Conclusão=${Math.round(summary.completionRate * 100)}% | Bloqueadores=${summary.blockerCount}${susInfo}${seqInfo}`,
     );
+    return 0;
+  }
+
+  if (importedSr) {
+    const mdLines = [
+      `# Log Real de Leitor de Tela (${importedSr.engine.toUpperCase()})`,
+      '',
+      `- **Falas analisadas:** ${importedSr.totalUtterances}`,
+      `- **Controles sem rótulo:** ${importedSr.unlabeledControls.length}`,
+      `- **Paradas até \`<main>\`:** ${importedSr.stopsToMain ?? 'n/d'}`,
+      `- **Paradas até 1º campo:** ${importedSr.stopsToFirstFormField ?? 'n/d'}`,
+      `- **Frases repetidas (>=3×):** ${importedSr.repeatedPhrases.length}`,
+      `- **Observações sintetizadas:** ${importedSr.observations.length}`,
+      '',
+    ];
+    for (const obs of importedSr.observations) {
+      mdLines.push(`- **[${obs.severity.toUpperCase()}]** ${obs.notes}`);
+    }
+    const md = `${mdLines.join('\n')}\n`;
+    if (cmd.outJson) {
+      await writeReportOutput(cmd.outJson, JSON.stringify(importedSr, null, 2));
+    }
+    if (cmd.outMd) {
+      await writeReportOutput(cmd.outMd, md);
+    }
+    if (!cmd.outJson && !cmd.outMd) {
+      console.log(md);
+    } else {
+      console.log(
+        `Log ${importedSr.engine.toUpperCase()}: ${importedSr.totalUtterances} falas | Sem rótulo=${importedSr.unlabeledControls.length} | Até <main>=${importedSr.stopsToMain ?? 'n/d'}`,
+      );
+    }
     return 0;
   }
 

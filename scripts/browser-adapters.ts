@@ -11,6 +11,7 @@ import {
   BrowserWebVitalsMetrics,
   DynamicStateAuditReport,
   VisualRegressionStateName,
+  WebVitalsBudgets,
 } from '../src/types/audit';
 
 export type BrowserEngineName = 'playwright' | 'puppeteer';
@@ -57,6 +58,7 @@ export interface RealBrowserAuditOptions {
   captureAxTree?: boolean;
   collectWebVitals?: boolean;
   networkProfile?: 'default' | 'slow-3g';
+  webVitalsBudgets?: WebVitalsBudgets;
   storageStatePath?: string;
   extraHttpHeaders?: Record<string, string>;
   axeScriptContent?: string;

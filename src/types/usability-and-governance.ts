@@ -28,6 +28,12 @@ export interface InteractionCostMetrics {
   estimatedPointerDistancePx: number;
 }
 
+export interface WebVitalsBudgets {
+  maxCls?: number;
+  maxLcpMs?: number;
+  maxTransferBytes?: number;
+}
+
 export interface BrowserWebVitalsMetrics {
   cls: number;
   lcpMs: number | null;
@@ -174,4 +180,58 @@ export interface ExportedTicketItem {
   labels: string[];
   effort: 'low' | 'medium' | 'high';
   estimatedScoreGain: number;
+}
+
+export type RealScreenReaderEngine = 'nvda' | 'jaws' | 'voiceover';
+
+export interface ScreenReaderLogEntry {
+  index: number;
+  rawText: string;
+  normalizedText: string;
+  detectedRole?: string;
+  isUnlabeledControl: boolean;
+  isLandmarkMain: boolean;
+  isFormControl: boolean;
+}
+
+export interface ImportedScreenReaderLogReport {
+  engine: RealScreenReaderEngine;
+  totalUtterances: number;
+  entries: ScreenReaderLogEntry[];
+  unlabeledControls: ScreenReaderLogEntry[];
+  stopsToMain: number | null;
+  stopsToFirstFormField: number | null;
+  repeatedPhrases: Array<{ text: string; count: number }>;
+  observations: import('./audit').UserTestingObservation[];
+}
+
+export interface PortfolioTrendPoint {
+  generatedAtIso: string;
+  title: string;
+  totalSites: number;
+  averageScore: number;
+  averageUsabilityScore: number;
+  totalErrors: number;
+  totalUsabilityIssues: number;
+}
+
+export interface PortfolioUnitTrendEntry {
+  unit: string;
+  initialScore: number;
+  latestScore: number;
+  scoreDelta: number;
+  initialUsabilityScore: number;
+  latestUsabilityScore: number;
+  usabilityScoreDelta: number;
+  latestErrors: number;
+}
+
+export interface PortfolioTrendSummary {
+  title: string;
+  points: PortfolioTrendPoint[];
+  scoreDelta: number;
+  usabilityScoreDelta: number;
+  errorDelta: number;
+  direction: 'improving' | 'regressing' | 'stable';
+  unitTrends: PortfolioUnitTrendEntry[];
 }

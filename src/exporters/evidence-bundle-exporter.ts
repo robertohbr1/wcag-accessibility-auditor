@@ -5,8 +5,9 @@ import { createStoredZipBuffer } from '../analyzers/zip-reader';
 import { AuditReport, EvidenceBundleOptions } from '../types/audit';
 import { decodeEvidenceDataUrl } from '../ui/evidence-capture';
 import { generateAccessibilityStatementMarkdown } from './accessibility-statement-exporter';
+import { serializeReportToCsv } from './csv-exporter';
 import { serializeReportToEarlJsonLd } from './earl-exporter';
-import { serializeReportToCsv, serializeReportToJson } from './report-exporter';
+import { serializeReportToJson } from './report-basic-exporters';
 import { buildInteractiveHtmlReport } from './report-html-template';
 import { serializeReportToSarif } from './sarif-exporter';
 import { serializeReportToVpatMarkdown } from './vpat-exporter';
@@ -61,10 +62,10 @@ export function buildAuditEvidenceZip(
   }
 
   const manifest = {
-    schemaVersion: '9.0.0',
+    schemaVersion: '9.1.0',
     generatedAtIso: new Date().toISOString(),
     productName: options.productName || report.pageTitle,
-    auditorName: options.auditorName || 'WCAG Accessibility Auditor v9.0.0',
+    auditorName: options.auditorName || 'WCAG Accessibility Auditor v9.1.0',
     targetUrl: report.url,
     auditedAtIso: report.auditedAtIso,
     profile: exportOpts.profile,
