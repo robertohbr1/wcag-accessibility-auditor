@@ -9,6 +9,7 @@ import { VisualOverlayRenderer } from '../src/ui/overlay-renderer';
 import { filterAuditIssues } from '../src/ui/panel-filter-bar';
 import { AuditorPanelRenderer } from '../src/ui/panel-renderer';
 import { DEFAULT_OVERLAY_VISIBILITY } from '../src/ui/panel-toolbar-builder';
+import { AUDITOR_SHADOW_STYLES } from '../src/ui/styles';
 
 function createMemoryStorage(): Storage {
   const store = new Map<string, string>();
@@ -735,5 +736,16 @@ describe('panel-accessibility & persistence', () => {
     ) as HTMLInputElement;
     expect(tabToggle.checked).toBe(false);
     expect(issuesToggle.checked).toBe(false);
+  });
+
+  it('stacks card footer selector above wrapping action buttons without squishing code or overflowing', () => {
+    expect(AUDITOR_SHADOW_STYLES).toContain(
+      '.card-footer{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px}',
+    );
+    expect(AUDITOR_SHADOW_STYLES).toContain(
+      '.card-footer-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;max-width:100%}',
+    );
+    expect(AUDITOR_SHADOW_STYLES).toContain('overflow-wrap:anywhere;word-break:break-word');
+    expect(AUDITOR_SHADOW_STYLES).not.toContain('word-break:break-all;flex:1');
   });
 });

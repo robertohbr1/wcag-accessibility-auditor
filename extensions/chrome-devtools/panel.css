@@ -163,10 +163,17 @@ input[type='search'] {
 }
 .card-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   margin-top: 6px;
+}
+.card-footer code {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .pill-impact {
   display: inline-block;
@@ -364,6 +371,7 @@ code {
   display: inline-flex;
   gap: 5px;
   flex-wrap: wrap;
+  max-width: 100%;
 }
 .selector-chips {
   display: flex;

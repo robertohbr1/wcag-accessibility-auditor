@@ -100,7 +100,7 @@ export const AUDITOR_SHADOW_STYLES =
   '.card-title{font-weight:700;color:#0f172a;margin-bottom:3px;font-size:12px}' +
   '.card-desc{color:#334155;font-size:11px;margin-bottom:4px}' +
   '.card-snippet{display:block;background:#f8fafc;border:1px solid #e2e8f0;color:#0f172a;padding:3px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;word-break:break-all;margin:4px 0}' +
-  '.card-code{display:block;background:#f1f5f9;color:#0f172a;padding:3px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;word-break:break-all;flex:1}' +
+  '.card-code{display:block;background:#f1f5f9;color:#0f172a;padding:3px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;overflow-wrap:anywhere;word-break:break-word;max-width:100%}' +
   '.fix-preview{margin:5px 0;border:1px solid #cbd5e1;border-radius:5px;overflow:hidden;font-size:10px}' +
   '.fix-row{padding:3px 6px;word-break:break-all}' +
   '.fix-row code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}' +
@@ -108,8 +108,8 @@ export const AUDITOR_SHADOW_STYLES =
   '.fix-after{background:#f0fdf4;color:#14532d;border-top:1px solid #dcfce7}' +
   '.suggested-chip{display:flex;align-items:center;gap:4px;font-weight:700;color:#0f172a}' +
   '.color-swatch{display:inline-block;width:11px;height:11px;border:1px solid #475569;border-radius:2px;vertical-align:middle}' +
-  '.card-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:5px}' +
-  '.card-footer-actions{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap}' +
+  '.card-footer{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-top:6px}' +
+  '.card-footer-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;max-width:100%}' +
   '.copy-btn{background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:4px;min-height:24px;min-width:24px;padding:3px 8px;font-size:10px;font-weight:700;cursor:pointer}' +
   '.copy-btn:hover{background:#f1f5f9}' +
   '.active-preview-btn{background:#1e40af;color:#fff;border-color:#1e3a8a}' +
