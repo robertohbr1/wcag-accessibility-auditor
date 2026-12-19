@@ -3,6 +3,7 @@ import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 import { createStoredZipBuffer } from '../analyzers/zip-reader';
 import { AuditReport, EvidenceBundleOptions } from '../types/audit';
+import { decodeEvidenceDataUrl } from '../ui/evidence-capture';
 import { serializeReportToEarlJsonLd } from './earl-exporter';
 import { serializeReportToCsv, serializeReportToJson } from './report-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
@@ -42,16 +43,33 @@ export function buildAuditEvidenceZip(
       locale: exportOpts.locale,
     });
 
+  const screenshotEntries: Record<string, Uint8Array> = {};
+  let screenshotCount = 0;
+  for (const issue of report.issues) {
+    if (!issue.screenshotDataUrl) {
+      continue;
+    }
+    const decoded = decodeEvidenceDataUrl(issue.screenshotDataUrl);
+    if (!decoded) {
+      continue;
+    }
+    const safeId =
+      issue.id.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64) || `issue_${screenshotCount}`;
+    screenshotEntries[`screenshots/${safeId}.${decoded.ext}`] = decoded.bytes;
+    screenshotCount += 1;
+  }
+
   const manifest = {
     schemaVersion: '7.0.0',
     generatedAtIso: new Date().toISOString(),
     productName: options.productName || report.pageTitle,
-    auditorName: options.auditorName || 'WCAG Accessibility Auditor v7.0.0',
+    auditorName: options.auditorName || 'WCAG Accessibility Auditor v8.1.0',
     targetUrl: report.url,
     auditedAtIso: report.auditedAtIso,
     profile: exportOpts.profile,
     locale: exportOpts.locale,
     includeAAA: exportOpts.includeAAA,
+    screenshotCount,
     summary: {
       ...report.summary,
       certainIssuesCount: certainCount,
@@ -72,6 +90,7 @@ export function buildAuditEvidenceZip(
     'relatorio.earl.jsonld': serializeReportToEarlJsonLd(report, exportOpts),
     'matriz-cobertura.json': JSON.stringify(coverageMatrix, null, 2),
     'checklist-manual.json': JSON.stringify(report.manualChecklist ?? [], null, 2),
+    ...screenshotEntries,
     ...(options.extraFiles ?? {}),
   };
 

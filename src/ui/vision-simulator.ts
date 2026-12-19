@@ -44,7 +44,9 @@ const THEME_SIMULATION_CSS: Partial<Record<VisionSimulationMode, string>> = {
   'forced-colors':
     `${PAGE_SCOPE_SELECTOR}{background:#000!important;background-image:none!important;color:#fff!important;border-color:#fff!important;box-shadow:none!important;text-shadow:none!important}` +
     `body > *:not(#${AUDITOR_HOST_ID}) a,body > *:not(#${AUDITOR_HOST_ID}) a *{color:#ff0!important}` +
-    `body > *:not(#${AUDITOR_HOST_ID}) button,body > *:not(#${AUDITOR_HOST_ID}) input,body > *:not(#${AUDITOR_HOST_ID}) select{border:1px solid #1ae6ff!important;color:#fff!important;background:#000!important}`,
+    `body > *:not(#${AUDITOR_HOST_ID}) button,body > *:not(#${AUDITOR_HOST_ID}) input,body > *:not(#${AUDITOR_HOST_ID}) select{border:1px solid #1ae6ff!important;color:#fff!important;background:#000!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) svg,body > *:not(#${AUDITOR_HOST_ID}) svg *{fill:currentColor!important;stroke:currentColor!important}` +
+    `body > *:not(#${AUDITOR_HOST_ID}) :focus,body > *:not(#${AUDITOR_HOST_ID}) :focus-visible{outline:2px solid #1ae6ff!important;outline-offset:2px!important}`,
   'dark-mode':
     `${PAGE_SCOPE_SELECTOR}{background-color:#0f172a!important;color:#f1f5f9!important;border-color:#475569!important}` +
     `body > *:not(#${AUDITOR_HOST_ID}) a{color:#93c5fd!important}`,

@@ -11,8 +11,10 @@ import { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 import { ElementPickerController } from './ui/element-picker';
 import { FocusLiveTrackerController } from './ui/focus-live-tracker';
 import { LiveColorPreviewController } from './ui/live-color-preview';
+import { LiveHtmlPreviewController } from './ui/live-html-preview';
 import { LiveRegionInspectorController } from './ui/live-region-inspector';
 import { MotorTremorSimulatorController } from './ui/motor-cognitive-simulator';
+import { NarratorVoiceController } from './ui/narrator-controller';
 import { VisualOverlayRenderer } from './ui/overlay-renderer';
 import { AuditorPanelRenderer } from './ui/panel-renderer';
 import { DEFAULT_OVERLAY_VISIBILITY } from './ui/panel-toolbar-builder';
@@ -21,6 +23,7 @@ import { ScreenMagnifierController } from './ui/screen-magnifier';
 import { SpaMutationWatcher } from './ui/spa-mutation-watcher';
 import { AUDITOR_SHADOW_STYLES } from './ui/styles';
 import { TextSpacingSimulatorController } from './ui/text-spacing-simulator';
+import { TextZoomSimulatorController } from './ui/text-zoom-simulator';
 import { ViewportSimulatorController } from './ui/viewport-simulator';
 import { VisionSimulatorController } from './ui/vision-simulator';
 import { VoiceControlSimulatorController } from './ui/voice-control-simulator';
@@ -78,15 +81,21 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     overlay.highlightHoverBox(box),
   );
   const colorPreview = new LiveColorPreviewController(doc);
+  const htmlPreview = new LiveHtmlPreviewController(doc);
   const magnifier = new ScreenMagnifierController(doc, win, shadowRoot);
   const voiceControl = new VoiceControlSimulatorController(doc, win, shadowRoot);
   const screenCurtain = new ScreenCurtainController(doc, win, shadowRoot);
   const motorTremor = new MotorTremorSimulatorController(doc, win, shadowRoot);
   const liveRegionInspector = new LiveRegionInspectorController(doc, shadowRoot);
+  const narrator = new NarratorVoiceController(doc, win, shadowRoot, (el) =>
+    overlay.highlightLiveFocus(el),
+  );
+  const textZoom = new TextZoomSimulatorController(doc, win);
 
   let activeScopeRoot: Element | undefined;
   let reducedMotionEnabled = false;
   let keyboardOnlyEnabled = false;
+  let forcedColorsEnabled = false;
   let includeAAA = false;
   let activeProfile: ComplianceProfileId = 'emag-3.1';
   let latestReport: AuditReport | undefined;
@@ -107,6 +116,10 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       return report;
     }
     latestReport = report;
+    const linearElements = (report.linearReadingFlow || [])
+      .map((node) => node.elementRef)
+      .filter((el): el is Element => Boolean(el));
+    narrator.setLinearElements(linearElements);
     overlay.render(latestReport, visibilityState);
     if (voiceControl.isEnabled()) {
       voiceControl.refresh();
@@ -159,11 +172,14 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     textSpacing.dispose();
     elementPicker.dispose();
     colorPreview.dispose();
+    htmlPreview.dispose();
     magnifier.dispose();
     voiceControl.dispose();
     screenCurtain.dispose();
     motorTremor.dispose();
     liveRegionInspector.dispose();
+    narrator.dispose();
+    textZoom.dispose();
     spaWatcher.dispose();
     spaRouteMonitor.dispose();
     win.removeEventListener('scroll', onScroll, true);
@@ -340,6 +356,79 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         next ? 'Monitor de regiões aria-live ativado.' : 'Monitor de regiões aria-live desativado.',
       );
     },
+    onToggleNarrator: () => {
+      const next = narrator.toggle();
+      panel.setToolbarState({ narratorEnabled: next });
+      panel.announce(
+        next ? 'Narrador integrado ativado (Speech Viewer).' : 'Narrador integrado desativado.',
+      );
+    },
+    onToggleTextZoom: () => {
+      if (textZoom.isActive()) {
+        textZoom.reset();
+        overlay.highlightClippedElements([]);
+        panel.setToolbarState({ textZoomEnabled: false, textZoomClippedCount: 0 });
+        panel.announce('Zoom de texto 200% desativado.');
+        return;
+      }
+      const clipped = textZoom.apply();
+      overlay.highlightClippedElements(clipped);
+      panel.setToolbarState({ textZoomEnabled: true, textZoomClippedCount: clipped.length });
+      panel.announce(
+        clipped.length > 0
+          ? `Texto 200% (WCAG 1.4.4) ativo: ${clipped.length} recorte(s) detectado(s).`
+          : 'Texto 200% (WCAG 1.4.4) ativo sem recortes detectados.',
+      );
+    },
+    onToggleForcedColors: () => {
+      forcedColorsEnabled = !forcedColorsEnabled;
+      const nextMode = forcedColorsEnabled ? 'forced-colors' : 'none';
+      visionSimulator.apply(nextMode);
+      panel.setToolbarState({ forcedColorsEnabled, visionMode: nextMode });
+      panel.announce(
+        forcedColorsEnabled
+          ? 'Simulação de Alto Contraste (Forced Colors) ativada.'
+          : 'Simulação de Alto Contraste desativada.',
+      );
+    },
+    onSpeakElement: (element) => {
+      narrator.speakFromElement(element);
+      panel.setToolbarState({ narratorEnabled: true });
+      panel.announce(`Lendo elemento no narrador: ${narrator.getLatestAnnouncement()}`);
+    },
+    onPrepareWindowsNarrator: (element) => {
+      narrator.prepareForWindowsNarrator(
+        element,
+        () => panel.setMinimized(true),
+        () => panel.setMinimized(false),
+      );
+    },
+    onApplyHtmlEdit: (issueId, element, html) => {
+      const result = htmlPreview.applyHtmlEdit(issueId, element, html);
+      if (result.ok && latestReport) {
+        if (result.primaryElement) {
+          overlay.focusElement(result.primaryElement);
+        }
+        panel.render(latestReport);
+        panel.announce('HTML editado aplicado temporariamente na página.');
+      }
+      return result;
+    },
+    onRestoreHtmlEdit: (issueId) => {
+      if (htmlPreview.restoreEdit(issueId) && latestReport) {
+        panel.render(latestReport);
+        panel.announce('Elemento HTML original restaurado.');
+      }
+    },
+    onRestoreAllHtmlEdits: () => {
+      htmlPreview.restoreAll();
+      if (latestReport) {
+        panel.render(latestReport);
+      }
+      panel.announce('Todas as prévias HTML foram restauradas ao original.');
+    },
+    isHtmlEditActive: (issueId) => htmlPreview.isEditActive(issueId),
+    getActiveHtmlEditsCount: () => htmlPreview.getActiveCount(),
     onToggleIncludeAaa: (nextAaa) => {
       includeAAA = nextAaa;
       panel.setToolbarState({ includeAAA: nextAaa });

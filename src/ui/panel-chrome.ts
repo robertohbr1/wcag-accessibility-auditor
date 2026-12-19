@@ -18,6 +18,7 @@ import {
   ReportExportOptions,
 } from '../types/audit';
 import {
+  buildActiveHtmlEditsBanner,
   buildComparisonBanner,
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
@@ -169,6 +170,10 @@ export interface TopBannersContext {
   onClearComparison: () => void;
   onClearDynamicFocus?: () => void;
   onClearDynamicState?: () => void;
+  onSpeakElement?: (element: Element) => void;
+  onPrepareWindowsNarrator?: (element: Element) => void;
+  activeHtmlEditsCount?: number;
+  onRestoreAllHtmlEdits?: () => void;
   onAnnounce: (msg: string) => void;
 }
 
@@ -190,6 +195,11 @@ export function appendPanelTopBanners(
   if (ctx.report.scopedSelector) {
     bodyEl.appendChild(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
   }
+  if ((ctx.activeHtmlEditsCount ?? 0) > 0 && ctx.onRestoreAllHtmlEdits) {
+    bodyEl.appendChild(
+      buildActiveHtmlEditsBanner(doc, ctx.activeHtmlEditsCount ?? 0, ctx.onRestoreAllHtmlEdits),
+    );
+  }
   if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
     bodyEl.appendChild(
       buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
@@ -205,6 +215,8 @@ export function appendPanelTopBanners(
       buildInspectorBanner(doc, ctx.inspectedSummary, {
         onScopeToElement: ctx.onScopeToInspected,
         onClear: ctx.onClearInspected,
+        onSpeakElement: ctx.onSpeakElement,
+        onPrepareWindowsNarrator: ctx.onPrepareWindowsNarrator,
         onAnnounce: ctx.onAnnounce,
       }),
     );

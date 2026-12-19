@@ -52,9 +52,15 @@ import {
   ReportExportFormat,
   SuppressIssueFormInput,
 } from './panel-issue-card';
+import { ApplyHtmlEditResult } from './live-html-preview';
 import { buildPlainLanguageFilterBar, PlainLanguageFilter } from './panel-language-renderer';
 import { renderActivePanelTabContent } from './panel-list-renderer';
 import { PanelSessionStore } from './panel-session-store';
+import {
+  buildPageStructureSummary,
+  buildStructureFilterBar,
+  StructureViewFilter,
+} from './panel-structure-renderer';
 import {
   applyOverlayShortcutKey,
   buildPanelToolbar,
@@ -64,7 +70,14 @@ import {
 import { buildTriageSummaryStrip } from './panel-triage-renderer';
 
 type PanelTab =
-  'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'coverage' | 'manual';
+  | 'issues'
+  | 'keyboard'
+  | 'contrast'
+  | 'screen-reader'
+  | 'structure'
+  | 'language'
+  | 'coverage'
+  | 'manual';
 
 export interface PanelCallbacks {
   onRevalidate: () => void;
@@ -88,6 +101,16 @@ export interface PanelCallbacks {
   onToggleScreenCurtain?: () => void;
   onToggleMotorTremor?: () => void;
   onToggleLiveRegionInspector?: () => void;
+  onToggleNarrator?: () => void;
+  onToggleTextZoom?: () => void;
+  onToggleForcedColors?: () => void;
+  onSpeakElement?: (element: Element) => void;
+  onPrepareWindowsNarrator?: (element: Element) => void;
+  onApplyHtmlEdit?: (issueId: string, element: Element, html: string) => ApplyHtmlEditResult;
+  onRestoreHtmlEdit?: (issueId: string) => void;
+  onRestoreAllHtmlEdits?: () => void;
+  isHtmlEditActive?: (issueId: string) => boolean;
+  getActiveHtmlEditsCount?: () => number;
   onToggleIncludeAaa?: (includeAAA: boolean) => void;
   onProfileChange?: (profile: ComplianceProfileId) => void;
 }
@@ -137,6 +160,10 @@ export class AuditorPanelRenderer {
   private dockBtn!: HTMLButtonElement;
   private activeTab: PanelTab = 'issues';
   private linearFlowFilter: LinearFlowFilter = 'components';
+  private structureFilter: StructureViewFilter = 'outline';
+  private openHtmlEditorIssueId: string | null = null;
+  private readonly htmlDraftByIssueId = new Map<string, string>();
+  private readonly screenshotsByIssueId = new Map<string, string>();
   private plainLanguageFilter: PlainLanguageFilter = 'all';
   private coverageFilter: CoverageFilterMode = 'all';
   private issueFilters: IssueFilterState = createDefaultIssueFilters();
@@ -190,6 +217,10 @@ export class AuditorPanelRenderer {
       screenCurtainEnabled: false,
       motorTremorEnabled: false,
       liveRegionInspectorEnabled: false,
+      narratorEnabled: false,
+      textZoomEnabled: false,
+      textZoomClippedCount: 0,
+      forcedColorsEnabled: false,
       includeAAA: false,
       exportLocale: 'pt-BR',
       complianceProfile: 'emag-3.1',
@@ -361,6 +392,10 @@ export class AuditorPanelRenderer {
   private buildExportableReport(report: AuditReport): AuditReport {
     return {
       ...report,
+      issues: report.issues.map((issue) => {
+        const storedShot = this.screenshotsByIssueId.get(issue.id);
+        return storedShot ? { ...issue, screenshotDataUrl: storedShot } : issue;
+      }),
       manualChecklist: this.sessionStore.getManualChecklist().map((item) => ({ ...item })),
     };
   }
@@ -423,6 +458,15 @@ export class AuditorPanelRenderer {
       ...(this.callbacks.onToggleLiveRegionInspector
         ? { onToggleLiveRegionInspector: () => this.callbacks.onToggleLiveRegionInspector?.() }
         : {}),
+      ...(this.callbacks.onToggleNarrator
+        ? { onToggleNarrator: () => this.callbacks.onToggleNarrator?.() }
+        : {}),
+      ...(this.callbacks.onToggleTextZoom
+        ? { onToggleTextZoom: () => this.callbacks.onToggleTextZoom?.() }
+        : {}),
+      ...(this.callbacks.onToggleForcedColors
+        ? { onToggleForcedColors: () => this.callbacks.onToggleForcedColors?.() }
+        : {}),
       ...(this.callbacks.onToggleIncludeAaa
         ? {
             onToggleIncludeAaa: () => {
@@ -477,6 +521,10 @@ export class AuditorPanelRenderer {
       onClearInspected: () => this.setInspectedElement(null),
       onClearDynamicFocus: () => this.setDynamicFocusResult(null),
       onClearDynamicState: () => this.setDynamicStateResult(null),
+      onSpeakElement: this.callbacks.onSpeakElement,
+      onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
+      activeHtmlEditsCount: this.callbacks.getActiveHtmlEditsCount?.() ?? 0,
+      onRestoreAllHtmlEdits: this.callbacks.onRestoreAllHtmlEdits,
       onClearComparison: () => {
         this.baselineReport = null;
         this.comparisonResult = null;
@@ -577,6 +625,7 @@ export class AuditorPanelRenderer {
     renderActivePanelTabContent(this.doc, scrollArea, report, {
       activeTab: this.activeTab,
       linearFlowFilter: this.linearFlowFilter,
+      structureFilter: this.structureFilter,
       plainLanguageFilter: this.plainLanguageFilter,
       coverageFilter: this.coverageFilter,
       issueFilters: this.issueFilters,
@@ -631,6 +680,32 @@ export class AuditorPanelRenderer {
       },
       onToggleColorPreview: this.callbacks.onToggleColorPreview,
       isColorPreviewActive: this.callbacks.isColorPreviewActive,
+      onSpeakElement: this.callbacks.onSpeakElement,
+      onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
+      onApplyHtmlEdit: this.callbacks.onApplyHtmlEdit,
+      onRestoreHtmlEdit: this.callbacks.onRestoreHtmlEdit,
+      isHtmlEditActive: this.callbacks.isHtmlEditActive,
+      getHtmlEditDraft: (id) => this.htmlDraftByIssueId.get(id),
+      onSetHtmlEditDraft: (id, draft) => {
+        this.htmlDraftByIssueId.set(id, draft);
+      },
+      openHtmlEditorIssueId: this.openHtmlEditorIssueId,
+      onToggleHtmlEditor: (id) => {
+        this.openHtmlEditorIssueId = this.openHtmlEditorIssueId === id ? null : id;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onSetIssueScreenshot: (id, dataUrl) => {
+        if (dataUrl) {
+          this.screenshotsByIssueId.set(id, dataUrl);
+          this.announce('Evidência visual anexada à ocorrência.');
+        } else {
+          this.screenshotsByIssueId.delete(id);
+          this.announce('Evidência visual removida.');
+        }
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      getIssueScreenshot: (id) => this.screenshotsByIssueId.get(id),
+      pageUrl: this.getPageUrl(),
       onAnnounce: (msg) => this.announce(msg),
       onUpdateManualItem: (id, st, notes, rr) => this.updateManualItem(id, st, notes, rr),
     });
@@ -732,6 +807,18 @@ export class AuditorPanelRenderer {
         this.linearFlowFilter = next;
         if (this.currentReport) this.render(this.currentReport);
       });
+    } else if (this.activeTab === 'structure') {
+      const structSummary = buildPageStructureSummary(report);
+      summaryText = `${structSummary.landmarks.length} landmark(s) · ${structSummary.headings.length} título(s)`;
+      filterBarEl = buildStructureFilterBar(
+        this.doc,
+        structSummary,
+        this.structureFilter,
+        (next) => {
+          this.structureFilter = next;
+          if (this.currentReport) this.render(this.currentReport);
+        },
+      );
     } else if (this.activeTab === 'language') {
       const findings = report.plainLanguageFindings || [];
       summaryText = `${findings.length} item(ns)`;
@@ -806,6 +893,11 @@ export class AuditorPanelRenderer {
         id: 'screen-reader',
         label: `Leitor (${report.summary.totalScreenReaderItems})`,
         hintKey: 'tab-screen-reader',
+      },
+      {
+        id: 'structure',
+        label: 'Estrutura',
+        hintKey: 'tab-structure',
       },
       {
         id: 'language',

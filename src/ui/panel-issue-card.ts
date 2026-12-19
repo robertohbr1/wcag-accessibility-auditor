@@ -19,6 +19,11 @@ import {
   LocalSuppressionEntry,
   ManualCheckItem,
 } from '../types/audit';
+import { ApplyHtmlEditResult } from './live-html-preview';
+import {
+  appendCardEvidenceControls,
+  appendCardLiveHtmlEditorControls,
+} from './panel-card-interactive-tools';
 import {
   appendPanelTopBanners,
   buildPanelHeader,
@@ -60,6 +65,18 @@ export interface IssueCardActionCallbacks {
   manualChecklist?: ManualCheckItem[];
   onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
+  onSpeakElement?: (element: Element) => void;
+  onPrepareWindowsNarrator?: (element: Element) => void;
+  onApplyHtmlEdit?: (issueId: string, element: Element, html: string) => ApplyHtmlEditResult;
+  onRestoreHtmlEdit?: (issueId: string) => void;
+  isHtmlEditActive?: (issueId: string) => boolean;
+  getHtmlEditDraft?: (issueId: string) => string | undefined;
+  onSetHtmlEditDraft?: (issueId: string, draft: string) => void;
+  openHtmlEditorIssueId?: string | null;
+  onToggleHtmlEditor?: (issueId: string) => void;
+  onSetIssueScreenshot?: (issueId: string, dataUrl: string | null) => void;
+  getIssueScreenshot?: (issueId: string) => string | undefined;
+  pageUrl?: string;
   onAnnounce?: (message: string) => void;
 }
 
@@ -395,6 +412,29 @@ export function renderDetailedIssuesList(
         actions.appendChild(previewBtn);
       }
     }
+
+    if (issue.elementRef && callbacks.onSpeakElement) {
+      const speakBtn = createUiElement(doc, 'button', 'copy-btn', '🔊 Ouvir');
+      speakBtn.type = 'button';
+      speakBtn.setAttribute('data-focus-key', `speak-${issue.id}`);
+      applyControlHint(speakBtn, 'card-speak-element');
+      speakBtn.addEventListener('click', () => callbacks.onSpeakElement?.(issue.elementRef!));
+      actions.appendChild(speakBtn);
+    }
+
+    if (issue.elementRef && callbacks.onPrepareWindowsNarrator) {
+      const winBtn = createUiElement(doc, 'button', 'copy-btn', '🎯 Narrador Win');
+      winBtn.type = 'button';
+      winBtn.setAttribute('data-focus-key', `win-narrator-${issue.id}`);
+      applyControlHint(winBtn, 'card-win-narrator');
+      winBtn.addEventListener('click', () =>
+        callbacks.onPrepareWindowsNarrator?.(issue.elementRef!),
+      );
+      actions.appendChild(winBtn);
+    }
+
+    appendCardLiveHtmlEditorControls(doc, card, actions, issue, callbacks);
+    appendCardEvidenceControls(doc, card, actions, issue, callbacks.pageUrl ?? '', callbacks);
 
     let activeForm: HTMLFormElement | null = null;
     if (matchedSuppression && callbacks.onRemoveSuppression) {

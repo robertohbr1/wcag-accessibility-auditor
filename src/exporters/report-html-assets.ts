@@ -20,6 +20,9 @@ export const REPORT_HTML_STYLE =
   '.fix-example{margin-top:6px;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden;font-size:12px}' +
   '.fix-line{padding:4px 7px}.fix-before{background:#fef2f2;color:#7f1d1d}.fix-after{background:#f0fdf4;color:#14532d;border-top:1px solid #dcfce7}' +
   '.suggested-color{margin-top:5px;font-size:12px;font-weight:600}.wcag-link{color:#1d4ed8;font-weight:700;text-decoration:underline}' +
+  '.evidence-shot{margin:8px 0 0;border:1px solid #cbd5e1;border-radius:6px;padding:6px;background:#f8fafc}' +
+  '.evidence-shot img{display:block;max-width:100%;height:auto;border-radius:4px}' +
+  '.evidence-shot figcaption{font-size:11px;color:#475569;margin-top:4px}' +
   '.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}.badge-error{background:#fee2e2;color:#991b1b}' +
   '.badge-warning{background:#fef3c7;color:#92400e}.badge-ok{background:#dcfce7;color:#166534}.badge-placeholder{background:#e0e7ff;color:#3730a3}.badge-hidden{background:#f3e8ff;color:#6b21a8}.badge-muted{background:#e2e8f0;color:#334155}' +
   '.swatch{display:inline-block;width:12px;height:12px;border:1px solid #64748b;vertical-align:middle;border-radius:2px}' +

@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { formatRuleCatalogMarkdown, serializeRuleCatalogJson } from '../src/analyzers/rule-catalog';
@@ -45,6 +45,7 @@ async function main(): Promise<void> {
   const esmDir = resolve(distDir, 'esm');
   const extensionLibDir = resolve(rootDir, 'extensions/chrome-devtools/lib');
   await mkdir(distDir, { recursive: true });
+  await rm(esmDir, { recursive: true, force: true });
   await mkdir(esmDir, { recursive: true });
   await mkdir(extensionLibDir, { recursive: true });
 

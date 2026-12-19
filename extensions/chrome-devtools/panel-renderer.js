@@ -201,6 +201,107 @@
     return form;
   }
 
+  function renderStructureView(resultsEl, report, onInspectSelector, onNarrateSelector) {
+    resultsEl.innerHTML = '';
+    const items = report.screenReaderItems || [];
+    const relevant = items.filter((i) =>
+      ['landmark', 'heading', 'link', 'button'].includes(i.category),
+    );
+    if (relevant.length === 0) {
+      resultsEl.textContent = 'Nenhum landmark, cabeçalho, link ou botão encontrado.';
+      return;
+    }
+
+    let prevLevel = 0;
+    for (const item of relevant) {
+      const isHeading = item.category === 'heading';
+      const level = isHeading ? item.headingLevel || 2 : 0;
+      const fromLevel = prevLevel;
+      const skipped = isHeading && fromLevel > 0 && level > fromLevel + 1;
+      if (isHeading) prevLevel = level;
+
+      const row = document.createElement('div');
+      row.className = `structure-row ${item.hasIssue || skipped ? 'structure-row-warn' : ''}`;
+      if (isHeading && level > 1) {
+        row.style.marginLeft = `${Math.min((level - 1) * 14, 70)}px`;
+      }
+
+      const main = document.createElement('div');
+      main.className = 'structure-row-main';
+      const pill = document.createElement('span');
+      pill.className = 'pill';
+      pill.textContent = isHeading ? `H${level}` : item.role || item.category;
+      const label = document.createElement('span');
+      label.textContent = item.accessibleName || item.announcementPreview || '(sem nome)';
+      main.append(pill, label);
+      if (skipped) {
+        const alertPill = document.createElement('span');
+        alertPill.className = 'pill';
+        alertPill.textContent = `Salto H${fromLevel}→H${level}`;
+        main.appendChild(alertPill);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      const inspectBtn = document.createElement('button');
+      inspectBtn.type = 'button';
+      inspectBtn.className = 'btn-sec';
+      inspectBtn.textContent = 'Inspecionar';
+      inspectBtn.addEventListener('click', () => onInspectSelector(item.selector));
+
+      const narrateBtn = document.createElement('button');
+      narrateBtn.type = 'button';
+      narrateBtn.className = 'btn-sec';
+      narrateBtn.textContent = '🔊 Narrar';
+      narrateBtn.addEventListener('click', () => onNarrateSelector(item.selector));
+
+      actions.append(inspectBtn, narrateBtn);
+      row.append(main, actions);
+      resultsEl.appendChild(row);
+    }
+  }
+
+  function buildHtmlPreviewEditor(issue, onApply, onRestore, onResetStatus) {
+    const box = document.createElement('div');
+    box.className = 'html-preview-editor';
+    const ta = document.createElement('textarea');
+    ta.className = 'html-preview-textarea';
+    ta.setAttribute('aria-label', `Editor HTML ao vivo para ${issue.ruleId}`);
+    const afterText = issue.fixExample && issue.fixExample.after ? issue.fixExample.after : '';
+    const hasTag = /<[a-z][\s\S]*>/i.test(afterText.replace(/<!--[\s\S]*?-->/g, ''));
+    ta.value = hasTag ? afterText : issue.snippet || '';
+
+    const status = document.createElement('div');
+    status.className = 'card-desc';
+    const btnRow = document.createElement('div');
+    btnRow.className = 'card-actions';
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'btn-primary';
+    applyBtn.textContent = 'Aplicar na página';
+    applyBtn.addEventListener('click', () => {
+      void onApply(ta.value, (msg) => {
+        status.textContent = msg;
+      });
+    });
+
+    const restoreBtn = document.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.className = 'btn-sec';
+    restoreBtn.textContent = 'Restaurar original';
+    restoreBtn.addEventListener('click', () => {
+      void onRestore((msg) => {
+        status.textContent = msg;
+        if (onResetStatus) onResetStatus();
+      });
+    });
+
+    btnRow.append(applyBtn, restoreBtn);
+    box.append(ta, btnRow, status);
+    return box;
+  }
+
   window.DevtoolsRendererHelper = {
     DISABILITY_SHORT_LABELS,
     INTENSITY_SHORT_LABELS,
@@ -209,6 +310,8 @@
     formatTicketMarkdownLocal,
     appendFixPreviewAndColor,
     renderCoverageView,
+    renderStructureView,
+    buildHtmlPreviewEditor,
     buildInlineSuppressForm,
   };
 })();

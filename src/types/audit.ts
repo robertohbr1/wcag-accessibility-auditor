@@ -108,6 +108,7 @@ export interface AuditIssue {
   recommendation: string;
   fixExample?: IssueFixExample;
   suggestedColorHex?: string;
+  screenshotDataUrl?: string;
   selector: string;
   snippet: string;
   box?: BoundingBox;

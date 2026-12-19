@@ -1,0 +1,7 @@
+{
+  "name": "com.wcag_auditor.narrator_host",
+  "description": "Host nativo local para ligar/desligar o Narrador do Windows a partir da extensão WCAG Accessibility Auditor.",
+  "path": "C:\\SUBSTITUA_PELO_CAMINHO\\extensions\\chrome-devtools\\native-host\\narrator-host.cmd",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://SUBSTITUA_PELO_ID_DA_EXTENSAO/"]
+}

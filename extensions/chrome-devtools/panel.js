@@ -4,7 +4,62 @@ let latestPlanMarkdown = '';
 let latestSessionDiff = { hasBaseline: false, newIds: new Set() };
 let localSuppressions = [];
 let showCoverageView = false;
+let showStructureView = false;
 let isTriageCollapsed = false;
+let winNarratorRunning = false;
+
+const NARRATOR_HOST_NAME = 'com.wcag_auditor.narrator_host';
+
+function sendNativeNarratorCommand(action) {
+  return new Promise((resolve) => {
+    if (!chrome.runtime || typeof chrome.runtime.sendNativeMessage !== 'function') {
+      resolve({ ok: false, running: false, error: 'Native Messaging indisponível.' });
+      return;
+    }
+    chrome.runtime.sendNativeMessage(NARRATOR_HOST_NAME, { action }, (response) => {
+      if (chrome.runtime.lastError) {
+        resolve({ ok: false, running: false, error: chrome.runtime.lastError.message });
+        return;
+      }
+      resolve(response || { ok: false, running: false, error: 'Sem resposta do host nativo.' });
+    });
+  });
+}
+
+function syncWinNarratorButton() {
+  const btn = document.getElementById('btn-win-narrator');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', String(winNarratorRunning));
+  btn.textContent = winNarratorRunning ? '🔇 Parar Narrador Win' : '🔊 Narrador Windows';
+}
+
+async function focusSelectorInInspectedTab(selector) {
+  const selJson = JSON.stringify(selector);
+  await evalInPage(
+    `(function(){var el=document.querySelector(${selJson});if(!el)return false;el.scrollIntoView({behavior:'smooth',block:'center'});if(!el.hasAttribute('tabindex')&&!['A','BUTTON','INPUT','SELECT','TEXTAREA','SUMMARY'].includes(el.tagName)){el.setAttribute('tabindex','-1');el.addEventListener('blur',function(){el.removeAttribute('tabindex');},{once:true});}el.focus({preventScroll:true});return true;})()`,
+  );
+}
+
+async function captureIssueEvidencePng(selector) {
+  const selJson = JSON.stringify(selector);
+  await evalInPage(
+    `(function(){var el=document.querySelector(${selJson});if(!el)return;el.scrollIntoView({block:'center'});window.__wcagPrevOutline=el.style.outline;window.__wcagPrevOutlineEl=el;el.style.outline='4px solid #dc2626';})()`,
+  );
+  await new Promise((r) => setTimeout(r, 120));
+  const dataUrl = await new Promise((resolve, reject) => {
+    chrome.tabs.captureVisibleTab(null, { format: 'png' }, (url) => {
+      if (chrome.runtime.lastError || !url) {
+        reject(new Error(chrome.runtime.lastError?.message || 'Falha ao capturar aba visível.'));
+        return;
+      }
+      resolve(url);
+    });
+  });
+  await evalInPage(
+    `(function(){if(window.__wcagPrevOutlineEl){window.__wcagPrevOutlineEl.style.outline=window.__wcagPrevOutline||'';window.__wcagPrevOutlineEl=null;}})()`,
+  );
+  return dataUrl;
+}
 
 function syncTriageVisibility(hasTriage) {
   const triageBar = document.getElementById('triage-bar');
@@ -76,6 +131,7 @@ async function runDevtoolsAudit() {
     localSuppressions = window.DevtoolsStorageHelper.loadSuppressions(latestReport.url);
     latestSessionDiff = window.DevtoolsStorageHelper.evaluateSessionBaseline(latestReport);
     showCoverageView = false;
+    showStructureView = false;
     renderTriageBar();
     renderReport();
   } catch (err) {
@@ -166,6 +222,7 @@ function renderReport() {
     'exp-earl',
     'exp-evidence-zip',
     'btn-toggle-coverage',
+    'btn-toggle-structure',
     'btn-pin-baseline',
   ]) {
     const el = document.getElementById(id);
@@ -180,6 +237,29 @@ function renderReport() {
 
   if (showCoverageView) {
     window.DevtoolsRendererHelper.renderCoverageView(resultsEl, latestReport);
+    return;
+  }
+  if (showStructureView) {
+    window.DevtoolsRendererHelper.renderStructureView(
+      resultsEl,
+      latestReport,
+      (sel) => {
+        void evalInPage(`inspect(document.querySelector(${JSON.stringify(sel)}))`);
+      },
+      (sel) => {
+        void (async () => {
+          await focusSelectorInInspectedTab(sel);
+          const res = await sendNativeNarratorCommand('start');
+          if (res.ok) {
+            winNarratorRunning = true;
+            syncWinNarratorButton();
+          } else {
+            summaryBar.textContent =
+              'Elemento focado! Pressione Win + Ctrl + Enter para ligar o Narrador do Windows (ou instale o host nativo).';
+          }
+        })();
+      },
+    );
     return;
   }
 
@@ -391,9 +471,106 @@ function renderReport() {
       void evalInPage(`inspect(document.querySelector(${JSON.stringify(issue.selector)}))`);
     });
 
-    actions.append(fpBtn, ticketBtn, inspectBtn);
+    const narrateBtn = document.createElement('button');
+    narrateBtn.type = 'button';
+    narrateBtn.className = 'btn-sec';
+    narrateBtn.textContent = '🔊 Narrar Win';
+    narrateBtn.addEventListener('click', () => {
+      void (async () => {
+        await focusSelectorInInspectedTab(issue.selector);
+        const res = await sendNativeNarratorCommand('start');
+        if (res.ok) {
+          winNarratorRunning = true;
+          syncWinNarratorButton();
+          summaryBar.textContent = `Narrador do Windows iniciado sobre ${issue.selector}.`;
+        } else {
+          summaryBar.textContent =
+            'Elemento focado! Pressione Win + Ctrl + Enter para ligar o Narrador (instale o host nativo para 1 clique).';
+        }
+      })();
+    });
+
+    const evidenceBtn = document.createElement('button');
+    evidenceBtn.type = 'button';
+    evidenceBtn.className = 'btn-sec';
+    evidenceBtn.textContent = issue.screenshotDataUrl ? 'Evidência ✓' : '📷 Evidência';
+    evidenceBtn.addEventListener('click', () => {
+      void (async () => {
+        try {
+          issue.screenshotDataUrl = await captureIssueEvidencePng(issue.selector);
+          renderReport();
+        } catch (err) {
+          summaryBar.className = 'summary fail';
+          summaryBar.textContent = `Erro ao capturar evidência: ${err instanceof Error ? err.message : String(err)}`;
+        }
+      })();
+    });
+
+    let openHtmlEditor = null;
+    const testHtmlBtn = document.createElement('button');
+    testHtmlBtn.type = 'button';
+    testHtmlBtn.className = 'btn-sec';
+    testHtmlBtn.textContent = '✏️ Testar HTML';
+    testHtmlBtn.addEventListener('click', () => {
+      if (openHtmlEditor) {
+        openHtmlEditor.remove();
+        openHtmlEditor = null;
+        return;
+      }
+      const keyJson = JSON.stringify(issue.id);
+      const selJson = JSON.stringify(issue.selector);
+      openHtmlEditor = window.DevtoolsRendererHelper.buildHtmlPreviewEditor(
+        issue,
+        async (html, onStatus) => {
+          const htmlJson = JSON.stringify(html);
+          const ok = await evalInPage(
+            `(function(){window.__wcagHtmlPreviewBackups=window.__wcagHtmlPreviewBackups||{};var rec=window.__wcagHtmlPreviewBackups[${keyJson}];var target=rec?rec.nodes[0]:document.querySelector(${selJson});if(!target||!target.parentNode)return false;var tpl=document.createElement('template');tpl.innerHTML=${htmlJson};tpl.content.querySelectorAll('script').forEach(function(s){s.remove();});var nodes=Array.from(tpl.content.childNodes);if(!nodes.length)return false;var orig=rec?rec.orig:target;var parent=target.parentNode;nodes.forEach(function(n){parent.insertBefore(n,target);});if(rec){rec.nodes.forEach(function(o){o.parentNode&&o.parentNode.removeChild(o);});}else{parent.removeChild(target);}window.__wcagHtmlPreviewBackups[${keyJson}]={orig:orig,nodes:nodes};return true;})()`,
+          );
+          onStatus(ok ? 'HTML aplicado na página!' : 'Elemento não encontrado no DOM atual.');
+        },
+        async (onStatus) => {
+          const ok = await evalInPage(
+            `(function(){var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];if(!rec)return false;var first=rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});delete map[${keyJson}];return true;})()`,
+          );
+          onStatus(ok ? 'Elemento original restaurado.' : 'Nenhuma edição ativa.');
+        },
+      );
+      card.appendChild(openHtmlEditor);
+    });
+
+    actions.append(fpBtn, ticketBtn, inspectBtn, narrateBtn, evidenceBtn, testHtmlBtn);
     footer.append(code, actions);
     card.append(footer);
+    if (issue.screenshotDataUrl) {
+      const evBox = document.createElement('div');
+      evBox.className = 'evidence-preview';
+      const img = document.createElement('img');
+      img.src = issue.screenshotDataUrl;
+      img.alt = `Evidência visual de ${issue.title}`;
+      const evActions = document.createElement('div');
+      evActions.className = 'card-actions';
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'btn-sec';
+      dlBtn.textContent = 'Baixar PNG';
+      dlBtn.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = issue.screenshotDataUrl;
+        a.download = `evidencia-${issue.id}.png`;
+        a.click();
+      });
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'btn-sec';
+      rmBtn.textContent = 'Remover';
+      rmBtn.addEventListener('click', () => {
+        delete issue.screenshotDataUrl;
+        renderReport();
+      });
+      evActions.append(dlBtn, rmBtn);
+      evBox.append(img, evActions);
+      card.appendChild(evBox);
+    }
     resultsEl.appendChild(card);
   }
 }
@@ -537,7 +714,33 @@ document.getElementById('btn-clear-filters').addEventListener('click', () => {
 });
 document.getElementById('btn-toggle-coverage')?.addEventListener('click', () => {
   showCoverageView = !showCoverageView;
+  if (showCoverageView) showStructureView = false;
   renderReport();
+});
+document.getElementById('btn-toggle-structure')?.addEventListener('click', () => {
+  showStructureView = !showStructureView;
+  if (showStructureView) showCoverageView = false;
+  renderReport();
+});
+document.getElementById('btn-win-narrator')?.addEventListener('click', () => {
+  void (async () => {
+    const res = await sendNativeNarratorCommand('toggle');
+    const summaryBar = document.getElementById('summary-bar');
+    if (res.ok) {
+      winNarratorRunning = Boolean(res.running);
+      syncWinNarratorButton();
+      if (summaryBar) {
+        summaryBar.textContent = winNarratorRunning
+          ? 'Narrador do Windows ligado.'
+          : 'Narrador do Windows desligado.';
+      }
+      return;
+    }
+    if (summaryBar) {
+      summaryBar.textContent =
+        'Host nativo do Narrador não instalado. Pressione Win + Ctrl + Enter ou execute native-host/install-windows-narrator-host.ps1.';
+    }
+  })();
 });
 document.getElementById('btn-pin-baseline')?.addEventListener('click', () => {
   if (!latestReport) return;

@@ -57,6 +57,10 @@ export interface ToolbarState {
   screenCurtainEnabled?: boolean;
   motorTremorEnabled?: boolean;
   liveRegionInspectorEnabled?: boolean;
+  narratorEnabled?: boolean;
+  textZoomEnabled?: boolean;
+  textZoomClippedCount?: number;
+  forcedColorsEnabled?: boolean;
   includeAAA?: boolean;
   exportLocale?: ReportLocale;
   complianceProfile?: ComplianceProfileId;
@@ -90,6 +94,9 @@ export interface ToolbarCallbacks {
   onToggleScreenCurtain?: () => void;
   onToggleMotorTremor?: () => void;
   onToggleLiveRegionInspector?: () => void;
+  onToggleNarrator?: () => void;
+  onToggleTextZoom?: () => void;
+  onToggleForcedColors?: () => void;
   onToggleIncludeAaa?: () => void;
   onExportLocaleChange?: (locale: ReportLocale) => void;
   onComplianceProfileChange?: (profile: ComplianceProfileId) => void;
@@ -261,6 +268,46 @@ function buildSimulatorsToolbarGroup(
         'sim-live-region',
         'sim-live-region',
         callbacks.onToggleLiveRegionInspector,
+      ),
+    );
+  }
+  if (callbacks.onToggleNarrator) {
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        '🔊 Narrador (Voz)',
+        Boolean(state.narratorEnabled),
+        'sim-narrator',
+        'sim-narrator',
+        callbacks.onToggleNarrator,
+      ),
+    );
+  }
+  if (callbacks.onToggleTextZoom) {
+    const zoomLabel =
+      state.textZoomEnabled && (state.textZoomClippedCount ?? 0) > 0
+        ? `Texto 200% (${state.textZoomClippedCount} recorte)`
+        : 'Texto 200%';
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        zoomLabel,
+        Boolean(state.textZoomEnabled),
+        'sim-text-zoom',
+        'sim-text-zoom',
+        callbacks.onToggleTextZoom,
+      ),
+    );
+  }
+  if (callbacks.onToggleForcedColors) {
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        'Alto Contraste',
+        Boolean(state.forcedColorsEnabled),
+        'sim-forced-colors',
+        'sim-forced-colors',
+        callbacks.onToggleForcedColors,
       ),
     );
   }

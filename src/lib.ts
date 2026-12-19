@@ -285,6 +285,29 @@ export {
   type MotorTremorPointerState,
 } from './ui/motor-cognitive-simulator';
 export { LiveRegionInspectorController } from './ui/live-region-inspector';
+export {
+  LiveHtmlPreviewController,
+  resolveInitialHtmlDraft,
+  type ActiveHtmlEditRecord,
+  type ApplyHtmlEditResult,
+} from './ui/live-html-preview';
+export {
+  focusElementForScreenReader,
+  formatAccessibleAnnouncement,
+  NarratorVoiceController,
+} from './ui/narrator-controller';
+export {
+  buildAnnotatedEvidenceSvgDataUrl,
+  decodeEvidenceDataUrl,
+  isSafeEvidenceImageDataUrl,
+} from './ui/evidence-capture';
+export {
+  buildPageStructureSummary,
+  type PageStructureSummary,
+  type StructureHeadingNode,
+  type StructureViewFilter,
+} from './ui/panel-structure-renderer';
+export { TextZoomSimulatorController } from './ui/text-zoom-simulator';
 export { ScreenCurtainController } from './ui/screen-curtain';
 export { VoiceControlSimulatorController } from './ui/voice-control-simulator';
 export * from './types/audit';

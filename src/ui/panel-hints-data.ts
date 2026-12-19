@@ -40,6 +40,9 @@ export type PanelHintKey =
   | 'sim-screen-curtain'
   | 'sim-motor-tremor'
   | 'sim-live-region'
+  | 'sim-narrator'
+  | 'sim-text-zoom'
+  | 'sim-forced-colors'
   | 'sim-include-aaa'
   | 'toolbar-locale-select'
   | 'toolbar-profile-select'
@@ -48,6 +51,7 @@ export type PanelHintKey =
   | 'tab-keyboard'
   | 'tab-contrast'
   | 'tab-screen-reader'
+  | 'tab-structure'
   | 'tab-language'
   | 'tab-manual'
   | 'tab-coverage'
@@ -106,7 +110,17 @@ export type PanelHintKey =
   | 'triage-copy-plan'
   | 'triage-close'
   | 'filter-reset-all'
-  | 'card-copy-ticket';
+  | 'card-copy-ticket'
+  | 'card-speak-element'
+  | 'card-win-narrator'
+  | 'card-html-preview'
+  | 'card-capture-evidence'
+  | 'structure-filter-outline'
+  | 'structure-filter-landmarks'
+  | 'structure-filter-headings'
+  | 'structure-filter-links'
+  | 'structure-filter-buttons'
+  | 'banner-restore-html-edits';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -605,6 +619,72 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Copiar tarefa pronta em Markdown',
     description:
       'Copia um chamado estruturado com prioridade, quem é afetado, o que alterar, seletor CSS e exemplo Antes/Depois.',
+  },
+  'sim-narrator': {
+    title: 'Narrador integrado (Speech Viewer)',
+    description:
+      'Lê o elemento atual em voz alta (pt-BR) e mostra o histórico de anúncios ARIA e regiões live em tempo real.',
+  },
+  'sim-text-zoom': {
+    title: 'Zoom só de texto 200% (WCAG 1.4.4)',
+    description:
+      'Duplica o tamanho da fonte dos textos visíveis da página e destaca containers com overflow que passaram a recortar conteúdo.',
+  },
+  'sim-forced-colors': {
+    title: 'Alto Contraste (Forced Colors)',
+    description:
+      'Simula o modo de alto contraste do Windows destacando bordas, links, ícones SVG e indicadores de foco que somem.',
+  },
+  'tab-structure': {
+    title: 'Árvore de estrutura da página',
+    description:
+      'Lista navegável (estilo Insert+F7) de landmarks, cabeçalhos H1–H6 com alertas de salto de nível, links e botões.',
+  },
+  'card-speak-element': {
+    title: 'Ouvir elemento no Narrador integrado',
+    description:
+      'Move o foco para o elemento selecionado e anuncia função, nome acessível, descrição, estados ARIA e landmark em voz alta.',
+  },
+  'card-win-narrator': {
+    title: 'Focar para o Narrador do Windows',
+    description:
+      'Rola e foca o elemento selecionado minimizando o painel para você pressionar Win+Ctrl+Enter e testar no Narrador real.',
+  },
+  'card-html-preview': {
+    title: 'Testar sugestão HTML ao vivo',
+    description:
+      'Abre um editor inline para alterar o HTML sugerido, aplicar temporariamente na página, ouvir o resultado e restaurar o original.',
+  },
+  'card-capture-evidence': {
+    title: 'Gerar/anexar evidência visual',
+    description:
+      'Gera um cartão SVG anotado (ou anexa um print PNG/JPG) embutido automaticamente no relatório HTML e no ZIP de evidências.',
+  },
+  'structure-filter-outline': {
+    title: 'Árvore semântica (Outline)',
+    description:
+      'Exibe landmarks e cabeçalhos H1–H6 na ordem da página destacando saltos de nível.',
+  },
+  'structure-filter-landmarks': {
+    title: 'Filtrar Landmarks',
+    description: 'Lista regiões semânticas (header, nav, main, footer, aside, search).',
+  },
+  'structure-filter-headings': {
+    title: 'Filtrar Cabeçalhos H1–H6',
+    description: 'Mostra a hierarquia indentada de títulos e sinaliza pulos de nível.',
+  },
+  'structure-filter-links': {
+    title: 'Filtrar Links',
+    description: 'Lista os links da página e destaca aqueles sem nome acessível.',
+  },
+  'structure-filter-buttons': {
+    title: 'Filtrar Botões',
+    description: 'Lista os botões da página e destaca aqueles sem nome acessível.',
+  },
+  'banner-restore-html-edits': {
+    title: 'Restaurar todas as prévias HTML',
+    description:
+      'Reverte imediatamente todos os trechos HTML aplicados temporariamente na página para seus elementos originais.',
   },
   'toolbar-hints-select': {
     title: 'Exibição dos hints (dicas)',

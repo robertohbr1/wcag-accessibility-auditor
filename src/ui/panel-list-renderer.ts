@@ -23,7 +23,9 @@ import {
   renderGroupedIssuesList,
   SuppressIssueFormInput,
 } from './panel-issue-card';
+import { ApplyHtmlEditResult } from './live-html-preview';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
+import { renderStructureTabContent, StructureViewFilter } from './panel-structure-renderer';
 import { renderActionPlanView } from './panel-triage-renderer';
 
 export type { IssueFilter } from './panel-filter-bar';
@@ -299,8 +301,16 @@ export function renderScreenReaderTabContent(
 
 export interface PanelTabBodyParams {
   activeTab:
-    'issues' | 'keyboard' | 'contrast' | 'screen-reader' | 'language' | 'manual' | 'coverage';
+    | 'issues'
+    | 'keyboard'
+    | 'contrast'
+    | 'screen-reader'
+    | 'structure'
+    | 'language'
+    | 'manual'
+    | 'coverage';
   linearFlowFilter: LinearFlowFilter;
+  structureFilter?: StructureViewFilter;
   plainLanguageFilter: PlainLanguageFilter;
   coverageFilter?: CoverageFilterMode;
   issueFilters: IssueFilterState;
@@ -323,6 +333,18 @@ export interface PanelTabBodyParams {
   onExitGuidedReview?: () => void;
   onToggleColorPreview?: (element: Element, ruleId: string, suggestedHex: string) => void;
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
+  onSpeakElement?: (element: Element) => void;
+  onPrepareWindowsNarrator?: (element: Element) => void;
+  onApplyHtmlEdit?: (issueId: string, element: Element, html: string) => ApplyHtmlEditResult;
+  onRestoreHtmlEdit?: (issueId: string) => void;
+  isHtmlEditActive?: (issueId: string) => boolean;
+  getHtmlEditDraft?: (issueId: string) => string | undefined;
+  onSetHtmlEditDraft?: (issueId: string, draft: string) => void;
+  openHtmlEditorIssueId?: string | null;
+  onToggleHtmlEditor?: (issueId: string) => void;
+  onSetIssueScreenshot?: (issueId: string, dataUrl: string | null) => void;
+  getIssueScreenshot?: (issueId: string) => string | undefined;
+  pageUrl?: string;
   onAnnounce: (msg: string) => void;
   onUpdateManualItem: (
     id: string,
@@ -358,6 +380,18 @@ export function renderActivePanelTabContent(
         manualChecklist: params.manualChecklistState,
         onToggleColorPreview: params.onToggleColorPreview,
         isColorPreviewActive: params.isColorPreviewActive,
+        onSpeakElement: params.onSpeakElement,
+        onPrepareWindowsNarrator: params.onPrepareWindowsNarrator,
+        onApplyHtmlEdit: params.onApplyHtmlEdit,
+        onRestoreHtmlEdit: params.onRestoreHtmlEdit,
+        isHtmlEditActive: params.isHtmlEditActive,
+        getHtmlEditDraft: params.getHtmlEditDraft,
+        onSetHtmlEditDraft: params.onSetHtmlEditDraft,
+        openHtmlEditorIssueId: params.openHtmlEditorIssueId,
+        onToggleHtmlEditor: params.onToggleHtmlEditor,
+        onSetIssueScreenshot: params.onSetIssueScreenshot,
+        getIssueScreenshot: params.getIssueScreenshot,
+        pageUrl: params.pageUrl,
         onAnnounce: params.onAnnounce,
       },
       params.actionPlan,
@@ -373,6 +407,13 @@ export function renderActivePanelTabContent(
       onFocusTarget: params.onFocusTarget,
       onToggleColorPreview: params.onToggleColorPreview,
       isColorPreviewActive: params.isColorPreviewActive,
+    });
+    return;
+  }
+  if (params.activeTab === 'structure') {
+    renderStructureTabContent(doc, container, report, params.structureFilter ?? 'outline', {
+      onFocusTarget: params.onFocusTarget,
+      onSpeakElement: params.onSpeakElement,
     });
     return;
   }

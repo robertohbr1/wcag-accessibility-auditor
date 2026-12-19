@@ -11,6 +11,8 @@ import { applyControlHint } from './panel-hints';
 export interface InspectorBannerCallbacks {
   onScopeToElement: (element: Element) => void;
   onClear: () => void;
+  onSpeakElement?: (element: Element) => void;
+  onPrepareWindowsNarrator?: (element: Element) => void;
   onAnnounce?: (message: string) => void;
 }
 
@@ -189,8 +191,52 @@ export function buildInspectorBanner(
     ),
   );
   actions.appendChild(copyBtn);
+  if (callbacks.onSpeakElement) {
+    const speakBtn = createUiElement(doc, 'button', 'copy-btn', '🔊 Ouvir');
+    speakBtn.type = 'button';
+    speakBtn.setAttribute('data-focus-key', 'inspector-speak');
+    applyControlHint(speakBtn, 'card-speak-element');
+    speakBtn.addEventListener('click', () => callbacks.onSpeakElement?.(summary.elementRef));
+    actions.appendChild(speakBtn);
+  }
+  if (callbacks.onPrepareWindowsNarrator) {
+    const winBtn = createUiElement(doc, 'button', 'copy-btn', '🎯 Narrador Win');
+    winBtn.type = 'button';
+    winBtn.setAttribute('data-focus-key', 'inspector-win-narrator');
+    applyControlHint(winBtn, 'card-win-narrator');
+    winBtn.addEventListener('click', () =>
+      callbacks.onPrepareWindowsNarrator?.(summary.elementRef),
+    );
+    actions.appendChild(winBtn);
+  }
   banner.appendChild(actions);
 
+  return banner;
+}
+
+/**
+ * Constrói o banner indicando quantas edições temporárias de HTML estão ativas na página.
+ */
+export function buildActiveHtmlEditsBanner(
+  doc: Document,
+  activeCount: number,
+  onRestoreAll: () => void,
+): HTMLElement {
+  const banner = createUiElement(doc, 'div', 'html-edits-banner');
+  banner.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `${activeCount} prévia(s) de HTML editado ativa(s) na página`,
+    ),
+  );
+  const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar tudo');
+  restoreBtn.type = 'button';
+  restoreBtn.setAttribute('data-focus-key', 'restore-all-html-edits');
+  applyControlHint(restoreBtn, 'banner-restore-html-edits');
+  restoreBtn.addEventListener('click', onRestoreAll);
+  banner.appendChild(restoreBtn);
   return banner;
 }
 

@@ -14,7 +14,15 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 - **Facilidades para Avaliar o que é Importante Alterar & Simplificação da UI**:
   - **Motor de Plano de Ação e Triagem (`src/analyzers/action-plan-builder.ts`)**: calcula prioridade (`Bloqueador`, `Crítico`, `Ganho Rápido`, `Alto`, `Moderado`), esforço estimado (`Baixo (~5 min)`, `Médio`, `Alto`), ganho estimado na nota (`+X pts`), região da página (`Cabeçalho`, `Menu`, `Rodapé`, `Lateral` como **Template Global** vs `Conteúdo`) e gera chamados prontos em Markdown (`formatIssueAsMarkdownTicket` / `formatActionPlanAsMarkdown`).
   - **Faixa "Por onde começar" no Painel e na Extensão Chrome DevTools**: filtros 1-clique para `Urgentes`, `Ganhos Rápidos` e `Template Global`, visão `Plano de Ação`, ordenação por impacto, botão `✕ Limpar filtros`, botão `Copiar tarefa` em cada card, `Copiar Plano (MD)` e opção de fechar/recolher o quadro (`×` e `Ocultar/Mostrar Por onde começar`).
-  - **Barra de ferramentas organizada em 4 grupos claros (minimizada por padrão)**: `Auditoria`, `Camadas na página (Alt+1–5)` (com `Ordem Tab` e `Destaques Erro` desligados por padrão), `Testar & Simular` e `Exportar`, com seletor **Hints** (`Sem Hints` padrão, `Hints (3s)` ou `Hints Fixos`) e fechamento imediato ao clicar.
+  - **Barra de ferramentas organizada em 4 grupos claros (minimizada por padrão)**: `Auditoria`, `Camadas na página (Alt+1–5)` (com `Ordem Tab` e `Destaques Erro` desligados por padrão), `Testar & Simular` (incluindo `🔊 Narrador (Voz)`, `Texto 200%` e `Alto Contraste`) e `Exportar`, com seletor **Hints** (`Sem Hints` padrão, `Hints (3s)` ou `Hints Fixos`) e fechamento imediato ao clicar.
+  - **Narrador Integrado (A) + Foco p/ Narrador do Windows (B) + Controle Nativo `Narrator.exe` (C)**:
+    - Speech Viewer flutuante com leitura em `pt-BR` a partir do elemento selecionado (`🔊 Ouvir`), navegação Anterior/Próximo/Ler daqui, controle de velocidade/voz e histórico de regiões `aria-live`.
+    - Botão `🎯 Narrador Win` que posiciona o foco real no elemento, minimiza o painel e orienta `Win + Ctrl + Enter`.
+    - Na extensão Chrome/Edge, Native Messaging Host opcional em `extensions/chrome-devtools/native-host/` para ligar/desligar o `Narrator.exe` real em 1 clique.
+  - **Aba `Estrutura` (estilo `Insert+F7`)**: árvore navegável de landmarks, cabeçalhos `H1–H6` (com alertas de salto de nível), links e botões com foco e leitura em voz.
+  - **Texto 200% (WCAG 1.4.4) e Alto Contraste (`forced-colors`)**: detecção de recortes em overflow ao dobrar o tamanho da fonte sem efeito cascata e destaque de ícones SVG e anéis de foco.
+  - **Evidência Visual (`📷 Evidência` / `Anexar print`)**: gera cartão SVG anotado no painel ou captura print PNG real da aba no Chrome DevTools, embutindo automaticamente no relatório HTML e no ZIP de evidências (`screenshots/`).
+  - **Editor ao vivo de HTML sugerido (`✏️ Testar HTML`)**: permite alterar o HTML sugerido diretamente no card, aplicar temporariamente na página, ouvir o resultado alterado no Narrador e restaurar o nó original intacto.
   - **Cards enriquecidos na Extensão Chrome DevTools**: exibe prioridade, esforço, região de template, cor `#HEX` sugerida, prévia `Antes / Depois`, agrupamento por regra e botão `Copiar tarefa`.
 
 ## O que há de novo na v7.0 (Enterprise, Governança e Produtividade)

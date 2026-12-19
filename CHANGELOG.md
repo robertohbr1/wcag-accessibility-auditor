@@ -2,6 +2,16 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [8.1.0] - 2026-12-18
+
+### Adicionado
+
+- **Narrador Integrado (Speech Viewer) + Foco p/ Narrador do Windows + Host Nativo `Narrator.exe` (`src/ui/narrator-controller.ts`, `extensions/chrome-devtools/native-host/`)**: leitura em voz `pt-BR` iniciando no elemento selecionado (`🔊 Ouvir`), controles Anterior/Próximo/Ler daqui/velocidade/voz, histórico `aria-live`, modo `🎯 Narrador Win` (`Win + Ctrl + Enter`) e Native Messaging Host opcional para ligar/desligar `Narrator.exe` em 1 clique na extensão Chrome/Edge.
+- **Aba `Estrutura` navegável (`src/ui/panel-structure-renderer.ts` e extensão DevTools)**: árvore hierárquica de landmarks, cabeçalhos `H1–H6` (com alertas de ausência de `H1`/`<main>` e saltos de nível), links e botões com foco e leitura em voz.
+- **Simulador de Texto 200% (WCAG 1.4.4) (`src/ui/text-zoom-simulator.ts`) e reforço em Alto Contraste (`forced-colors`)**: amplia texto em 2× sem multiplicação em cascata, sinaliza recortes por `overflow` e realça ícones SVG e anéis de foco no modo `forced-colors`.
+- **Evidência visual anotada e embutida (`src/ui/evidence-capture.ts`, `src/exporters/report-html-template.ts`, `src/exporters/evidence-bundle-exporter.ts`)**: cartão SVG anotado + anexo PNG/JPG no painel, captura PNG real da aba (`captureVisibleTab`) na extensão DevTools e inclusão automática no relatório HTML e no ZIP de evidências (`screenshots/`).
+- **Editor ao vivo de HTML sugerido (`src/ui/live-html-preview.ts`, `src/ui/panel-card-interactive-tools.ts`)**: permite editar o trecho HTML sugerido diretamente no card (`✏️ Testar HTML`), aplicar temporariamente com sanitização, ouvir a versão alterada e restaurar o nó DOM original intacto.
+
 ## [8.0.0] - 2026-12-14
 
 ### Adicionado

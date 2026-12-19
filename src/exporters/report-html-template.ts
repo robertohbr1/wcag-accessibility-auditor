@@ -15,6 +15,7 @@ import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 import { getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
+import { isSafeEvidenceImageDataUrl } from '../ui/evidence-capture';
 import {
   AssistiveTechnologyId,
   AuditCategory,
@@ -77,6 +78,15 @@ function renderIssueSolutionCell(issue: AuditIssue, strings: ReportI18nStrings):
         `<div class="fix-line fix-before"><strong>${escapeHtml(strings.beforeLabel)}</strong> <code>${escapeHtml(issue.fixExample.before)}</code></div>` +
         `<div class="fix-line fix-after"><strong>${escapeHtml(strings.afterLabel)}</strong> <code>${escapeHtml(issue.fixExample.after)}</code></div>` +
         `</div>`,
+    );
+  }
+
+  if (isSafeEvidenceImageDataUrl(issue.screenshotDataUrl)) {
+    parts.push(
+      `<figure class="evidence-shot">` +
+        `<img src="${escapeHtml(issue.screenshotDataUrl)}" alt="Evidência visual: ${escapeHtml(issue.title)}" loading="lazy">` +
+        `<figcaption>Evidência capturada (${escapeHtml(issue.selector)})</figcaption>` +
+        `</figure>`,
     );
   }
 
