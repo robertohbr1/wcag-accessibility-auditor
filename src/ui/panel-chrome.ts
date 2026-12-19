@@ -1,11 +1,15 @@
 import {
+  buildActionableTickets,
   buildAuditEvidenceZip,
+  generateAccessibilityStatementMarkdown,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToJiraCsv,
   triggerBinaryDownload,
   triggerReportDownload,
 } from '../exporters/report-exporter';
@@ -30,7 +34,16 @@ import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 
 export type ReportExportFormat =
-  'html' | 'csv' | 'json' | 'sarif' | 'vpat' | 'earl' | 'evidence-zip';
+  | 'html'
+  | 'csv'
+  | 'json'
+  | 'sarif'
+  | 'vpat'
+  | 'earl'
+  | 'evidence-zip'
+  | 'statement'
+  | 'jira-csv'
+  | 'azure-csv';
 
 const EXPORT_MIME_TYPES: Record<Exclude<ReportExportFormat, 'evidence-zip'>, string> = {
   html: 'text/html;charset=utf-8',
@@ -39,6 +52,9 @@ const EXPORT_MIME_TYPES: Record<Exclude<ReportExportFormat, 'evidence-zip'>, str
   sarif: 'application/sarif+json;charset=utf-8',
   vpat: 'text/markdown;charset=utf-8',
   earl: 'application/ld+json;charset=utf-8',
+  statement: 'text/markdown;charset=utf-8',
+  'jira-csv': 'text/csv;charset=utf-8',
+  'azure-csv': 'text/csv;charset=utf-8',
 };
 
 /**
@@ -61,7 +77,18 @@ export function exportPanelReportArtifact(
     );
     return;
   }
-  const ext = format === 'vpat' ? 'vpat.md' : format === 'earl' ? 'earl.jsonld' : format;
+  const ext =
+    format === 'vpat'
+      ? 'vpat.md'
+      : format === 'earl'
+        ? 'earl.jsonld'
+        : format === 'statement'
+          ? 'declaracao.md'
+          : format === 'jira-csv'
+            ? 'jira.csv'
+            : format === 'azure-csv'
+              ? 'azure-devops.csv'
+              : format;
   const filename = `acessibilidade-wcag-${stamp}.${ext}`;
   const content =
     format === 'html'
@@ -74,7 +101,17 @@ export function exportPanelReportArtifact(
             ? serializeReportToVpatMarkdown(report, undefined, exportOptions)
             : format === 'earl'
               ? serializeReportToEarlJsonLd(report, exportOptions)
-              : serializeReportToJson(report);
+              : format === 'statement'
+                ? generateAccessibilityStatementMarkdown(report, {
+                    organizationName: 'Instituição Responsável',
+                    productName: report.pageTitle,
+                    locale: exportOptions?.locale,
+                  })
+                : format === 'jira-csv'
+                  ? serializeTicketsToJiraCsv(buildActionableTickets(report))
+                  : format === 'azure-csv'
+                    ? serializeTicketsToAzureDevOpsCsv(buildActionableTickets(report))
+                    : serializeReportToJson(report);
   triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
 }
 
@@ -96,7 +133,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Perfis v8.0'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.0'),
   );
   titleGroup.appendChild(
     createUiElement(
@@ -150,7 +187,17 @@ export function buildPanelStatusStrip(doc: Document, report: AuditReport): HTMLE
         doc,
         'span',
         'score-badge',
-        `${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`,
+        `WCAG ${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`,
+      ),
+    );
+  }
+  if (summary.usabilityScore) {
+    strip.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'score-badge usability-score-badge',
+        `UX ${summary.usabilityScore.score}/100 (${summary.usabilityScore.grade})`,
       ),
     );
   }

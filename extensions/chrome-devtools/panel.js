@@ -204,7 +204,9 @@ function renderReport() {
   renderTriageBar();
 
   const score = latestReport.summary.accessibilityScore;
-  const scoreLabel = score ? ` · Nota ${score.score}/100 (${score.grade})` : '';
+  const uxScore = latestReport.summary.usabilityScore;
+  const scoreLabel = score ? ` · WCAG ${score.score}/100 (${score.grade})` : '';
+  const uxLabel = uxScore ? ` · UX ${uxScore.score}/100 (${uxScore.grade})` : '';
   const iframeWarn =
     latestReport.skippedIframes && latestReport.skippedIframes.length > 0
       ? ` · ⚠ ${latestReport.skippedIframes.length} iframe(s) não auditado(s)`
@@ -212,7 +214,7 @@ function renderReport() {
   summaryBar.className = `summary ${latestReport.summary.errorCount === 0 ? 'pass' : 'fail'}`;
   summaryBar.textContent =
     `${latestReport.pageTitle} — ${latestReport.summary.errorCount} erro(s), ` +
-    `${latestReport.summary.warningCount} aviso(s)${scoreLabel}${iframeWarn}`;
+    `${latestReport.summary.warningCount} aviso(s)${scoreLabel}${uxLabel}${iframeWarn}`;
 
   for (const id of [
     'exp-html',
@@ -221,6 +223,9 @@ function renderReport() {
     'exp-vpat',
     'exp-earl',
     'exp-evidence-zip',
+    'exp-statement',
+    'exp-jira',
+    'exp-azure',
     'btn-toggle-coverage',
     'btn-toggle-structure',
     'btn-pin-baseline',
@@ -263,12 +268,14 @@ function renderReport() {
     return;
   }
 
+  const cat = document.getElementById('flt-category')?.value || 'all';
   const sev = document.getElementById('flt-severity').value;
   const lvl = document.getElementById('flt-level').value;
   const disability = document.getElementById('flt-disability').value;
   const confidence = document.getElementById('flt-confidence').value;
   const priority = document.getElementById('flt-priority').value;
   const sortBy = document.getElementById('flt-sort').value;
+  const editorMode = Boolean(document.getElementById('opt-editor-mode')?.checked);
   const onlyNew = Boolean(document.getElementById('opt-only-new')?.checked);
   const showSuppressed = Boolean(document.getElementById('opt-show-suppressed')?.checked);
   const groupByRule = document.getElementById('opt-group-rule').checked;
@@ -286,11 +293,13 @@ function renderReport() {
   } = window.DevtoolsRendererHelper;
 
   const hasActiveFilters =
+    cat !== 'all' ||
     sev !== 'all' ||
     lvl !== 'all' ||
     disability !== 'all' ||
     confidence !== 'all' ||
     priority !== 'all' ||
+    editorMode ||
     onlyNew ||
     showSuppressed ||
     Boolean(query) ||
@@ -298,12 +307,17 @@ function renderReport() {
   const clearBtn = document.getElementById('btn-clear-filters');
   if (clearBtn) clearBtn.hidden = !hasActiveFilters;
 
+  const EDITOR_RULE_HINTS =
+    /^(?:img-alt-|role-img-|image-of-text-|document-title-|page-missing-h1|heading-|section-headings-|link-|linked-document-|media-|live-media-|video-sign-|caption-|plain-language-|gender-neutral-|ambiguous-text-|sensory-characteristics-|abbreviation-|reading-level-|unusual-words-|inline-foreign-|table-missing-|table-complex-|fake-|usability-generic-error|usability-unhelpful-empty|usability-broken-|usability-inconsistent-|pdf-|office-)/;
+
   const filtered = latestReport.issues.filter((issue) => {
     const suppressed = window.DevtoolsStorageHelper.findActiveSuppression(issue, localSuppressions);
     if (!showSuppressed && suppressed) return false;
     if (onlyNew && latestSessionDiff.hasBaseline && !latestSessionDiff.newIds.has(issue.id)) {
       return false;
     }
+    if (cat !== 'all' && issue.category !== cat) return false;
+    if (editorMode && !EDITOR_RULE_HINTS.test(issue.ruleId)) return false;
     if (sev !== 'all' && issue.severity !== sev) return false;
     if (lvl !== 'all' && issue.wcagLevel !== lvl) return false;
     const issueConfidence = issue.confidence || 'certain';
@@ -614,6 +628,18 @@ async function downloadExport(format) {
     expr = `window.WcagAuditorExporters.serializeReportToEarlJsonLd(${reportJson}, ${optsJson})`;
     ext = 'earl.jsonld';
     mime = 'application/ld+json;charset=utf-8';
+  } else if (format === 'statement') {
+    expr = `window.WcagAuditorExporters.generateAccessibilityStatementMarkdown(${reportJson}, { organizationName: 'Instituição Responsável', productName: ${JSON.stringify(latestReport.pageTitle || 'Portal')}, locale: ${JSON.stringify(locale)} })`;
+    ext = 'declaracao.md';
+    mime = 'text/markdown;charset=utf-8';
+  } else if (format === 'jira-csv') {
+    expr = `window.WcagAuditorExporters.serializeTicketsToJiraCsv(window.WcagAuditorExporters.buildActionableTickets(${reportJson}))`;
+    ext = 'jira.csv';
+    mime = 'text/csv;charset=utf-8';
+  } else if (format === 'azure-csv') {
+    expr = `window.WcagAuditorExporters.serializeTicketsToAzureDevOpsCsv(window.WcagAuditorExporters.buildActionableTickets(${reportJson}))`;
+    ext = 'azure-devops.csv';
+    mime = 'text/csv;charset=utf-8';
   } else {
     expr = `Array.from(window.WcagAuditorExporters.buildAuditEvidenceZip(${reportJson}, ${optsJson}))`;
     ext = 'evidencias.zip';
@@ -682,12 +708,14 @@ document.getElementById('btn-close-triage')?.addEventListener('click', () => {
   document.getElementById('btn-toggle-triage')?.focus();
 });
 for (const id of [
+  'flt-category',
   'flt-severity',
   'flt-level',
   'flt-disability',
   'flt-confidence',
   'flt-priority',
   'flt-sort',
+  'opt-editor-mode',
   'opt-group-rule',
   'opt-only-new',
   'opt-show-suppressed',
@@ -698,12 +726,16 @@ for (const id of [
 }
 document.getElementById('flt-search').addEventListener('input', renderReport);
 document.getElementById('btn-clear-filters').addEventListener('click', () => {
+  const catEl = document.getElementById('flt-category');
+  if (catEl) catEl.value = 'all';
   document.getElementById('flt-severity').value = 'all';
   document.getElementById('flt-level').value = 'all';
   document.getElementById('flt-disability').value = 'all';
   document.getElementById('flt-confidence').value = 'all';
   document.getElementById('flt-priority').value = 'all';
   document.getElementById('flt-sort').value = 'priority';
+  const edEl = document.getElementById('opt-editor-mode');
+  if (edEl) edEl.checked = false;
   document.getElementById('opt-group-rule').checked = false;
   const onlyNewEl = document.getElementById('opt-only-new');
   if (onlyNewEl) onlyNewEl.checked = false;
@@ -782,3 +814,12 @@ document.getElementById('exp-earl').addEventListener('click', () => void downloa
 document
   .getElementById('exp-evidence-zip')
   .addEventListener('click', () => void downloadExport('evidence-zip'));
+document
+  .getElementById('exp-statement')
+  ?.addEventListener('click', () => void downloadExport('statement'));
+document
+  .getElementById('exp-jira')
+  ?.addEventListener('click', () => void downloadExport('jira-csv'));
+document
+  .getElementById('exp-azure')
+  ?.addEventListener('click', () => void downloadExport('azure-csv'));

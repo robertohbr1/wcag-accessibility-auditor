@@ -334,12 +334,26 @@ export async function runScreenReaderJourney(
     const outcomes = assertions.map((a) => evaluateAssertion(a, spokenPhraseLog));
     const passed = outcomes.every((o) => o.passed);
 
+    const stopsToMainIdx = spokenPhraseLog.findIndex((p) =>
+      /\b(?:main|conte[uú]do\s+principal|regi[ãa]o\s+principal)\b/i.test(p),
+    );
+    const stopsToFormIdx = spokenPhraseLog.findIndex((p) =>
+      /\b(?:campo|caixa\s+de\s+texto|input|textbox|combobox|listbox|sele[cç][aã]o|textarea)\b/i.test(
+        p,
+      ),
+    );
+
     return {
       engine: driver.engineName,
       totalSteps: stepResults.length,
       spokenPhraseLog,
       steps: stepResults,
       assertions: outcomes,
+      interactionCost: {
+        totalNavigations: spokenPhraseLog.length,
+        stopsToMain: stopsToMainIdx >= 0 ? stopsToMainIdx + 1 : null,
+        stopsToFirstFormField: stopsToFormIdx >= 0 ? stopsToFormIdx + 1 : null,
+      },
       passed,
     };
   } finally {

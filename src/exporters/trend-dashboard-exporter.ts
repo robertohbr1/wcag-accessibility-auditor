@@ -4,12 +4,13 @@ import {
   formatDisabilityImpactBadgeText,
 } from '../analyzers/disability-impact-metadata';
 import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
-import { AuditReport, ReportLocale } from '../types/audit';
+import { AuditReport, ReportLocale, UserTestingSessionSummary } from '../types/audit';
 import { escapeHtml } from './report-html-template';
 
 export interface TrendDashboardOptions {
   title?: string;
   locale?: ReportLocale;
+  usabilitySessions?: UserTestingSessionSummary[];
 }
 
 const DIRECTION_LABELS: Record<'improving' | 'stable' | 'regressing', string> = {
@@ -71,9 +72,44 @@ function buildScoreChartSvg(
   );
 }
 
+function buildUsabilitySessionsHtml(sessions: UserTestingSessionSummary[]): string {
+  if (sessions.length === 0) {
+    return '';
+  }
+  const rows: string[] = [];
+  for (const session of sessions) {
+    const susLabel =
+      session.susScoreAverage !== undefined
+        ? `${session.susScoreAverage}/100 (${escapeHtml(session.susGrade ?? '-')})`
+        : 'N/A';
+    const seqLabel = session.seqAverage !== undefined ? `${session.seqAverage}/7` : 'N/A';
+    const durLabel =
+      session.avgDurationSeconds !== undefined ? `${session.avgDurationSeconds}s` : 'N/A';
+    rows.push(
+      `<tr><td><strong>${escapeHtml(session.protocolId)}</strong> (Geral)</td>` +
+        `<td>${Math.round(session.completionRate * 100)}%</td>` +
+        `<td>${susLabel}</td><td>${seqLabel}</td><td>${durLabel}</td><td>${session.blockerCount}</td></tr>`,
+    );
+    for (const [profile, stats] of Object.entries(session.byProfile)) {
+      rows.push(
+        `<tr><td>↳ ${escapeHtml(profile)}</td>` +
+          `<td>${Math.round(stats.completionRate * 100)}%</td>` +
+          `<td>${stats.avgSus !== undefined ? `${stats.avgSus}/100` : '-'}</td>` +
+          `<td>${stats.avgSeq !== undefined ? `${stats.avgSeq}/7` : '-'}</td>` +
+          `<td>${stats.avgDurationSeconds !== undefined ? `${stats.avgDurationSeconds}s` : '-'}</td>` +
+          `<td>${stats.blockers}</td></tr>`,
+      );
+    }
+  }
+  return (
+    `<h2>Usabilidade Real (SUS / SEQ por Perfil de Deficiência)</h2>` +
+    `<table><thead><tr><th scope="col">Sessão / Perfil</th><th scope="col">Taxa de Sucesso</th><th scope="col">SUS</th><th scope="col">SEQ</th><th scope="col">Tempo Médio</th><th scope="col">Bloqueadores</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+  );
+}
+
 /**
  * Gera um dashboard HTML autocontido e acessível com evolução histórica de pontuação,
- * tendência, regras prioritárias por impacto e série cronológica completa.
+ * tendência, regras prioritárias por impacto, sessões reais (SUS/SEQ) e série cronológica completa.
  */
 export function serializeTrendToHtmlDashboard(
   reports: AuditReport[],
@@ -119,6 +155,8 @@ export function serializeTrendToHtmlDashboard(
         .join('')
     : '';
 
+  const usabilitySection = buildUsabilitySessionsHtml(options.usabilitySessions ?? []);
+
   return (
     `<!DOCTYPE html><html lang="${escapeHtml(locale)}"><head><meta charset="UTF-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1">` +
@@ -153,6 +191,7 @@ export function serializeTrendToHtmlDashboard(
     (priorityRows
       ? `<h2>Prioridades Atuais por Impacto</h2><table><thead><tr><th scope="col">Prioridade</th><th scope="col">Impacto</th><th scope="col">Regra</th><th scope="col">Critério WCAG</th><th scope="col">Grupos Afetados</th></tr></thead><tbody>${priorityRows}</tbody></table>`
       : '') +
+    usabilitySection +
     `<h2>Histórico Cronológico</h2>` +
     `<table><thead><tr><th scope="col">Data</th><th scope="col">URL</th><th scope="col">Nota</th><th scope="col">Erros</th><th scope="col">Avisos</th></tr></thead><tbody>${historyRows}</tbody></table>` +
     `</main></body></html>`

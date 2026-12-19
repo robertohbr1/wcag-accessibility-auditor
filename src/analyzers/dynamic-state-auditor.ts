@@ -18,6 +18,7 @@ import {
 import { runAriaApgKeyboardAudit } from './aria-apg-keyboard-auditor';
 import { runCoreAccessibilityAudit } from './core-audit-runner';
 import { enrichIssueWithRemediation } from './remediation-guide';
+import { checkFormErrorSummary } from './usability-heuristics-rules';
 
 interface InteractiveTriggerCandidate {
   element: Element;
@@ -473,6 +474,13 @@ export function runDynamicStateAudit(
         notes.push('Aviso: erro de submissão não anunciado programaticamente.');
       } else {
         notes.push('Validação de envio apresentou sinalização acessível.');
+      }
+
+      const summaryIssue = checkFormErrorSummary(formEl, win, behavioralCounter);
+      if (summaryIssue) {
+        behavioralCountForState += 1;
+        behavioralIssues.push(summaryIssue);
+        notes.push('Aviso de usabilidade: formulário com múltiplos erros sem resumo no topo.');
       }
 
       newIssuesForState = collectDeltaIssues(

@@ -171,7 +171,7 @@ describe('v7.0 workflows: Template Deduplication, Attachments, Evidence ZIP & Sc
     expect(names).toContain('notas.txt');
 
     const manifestText = new TextDecoder().decode(entries.get('manifest.json')!);
-    expect(manifestText).toContain('"schemaVersion": "7.0.0"');
+    expect(manifestText).toContain('"schemaVersion": "9.0.0"');
     expect(manifestText).toContain('Portal Transparência');
   });
 

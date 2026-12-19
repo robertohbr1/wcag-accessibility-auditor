@@ -9,7 +9,7 @@ import {
   ReportLocale,
   WcagLevel,
 } from '../types/audit';
-import { calculateAccessibilityScore } from './audit-score';
+import { calculateAccessibilityScore, calculateUsabilityScore } from './audit-score';
 import { resolveRuleConfidence } from './rule-confidence';
 
 export type AccessibilityGrade = AccessibilityScoreSummary['grade'];
@@ -19,6 +19,9 @@ export interface AuditGateOptions {
   maxWarnings?: number;
   minScore?: number;
   minGrade?: AccessibilityGrade;
+  minUsabilityScore?: number;
+  maxUsabilityIssues?: number;
+  maxTabStops?: number;
   maxByCategory?: Partial<Record<AuditCategory, number>>;
   maxByRule?: Record<string, number>;
   maxByLevel?: Partial<Record<WcagLevel, number>>;
@@ -42,6 +45,9 @@ export interface AuditGateResult {
   newIssuesCount: number;
   score: number;
   grade: AccessibilityGrade;
+  usabilityScore?: number;
+  usabilityIssuesCount?: number;
+  totalTabStops?: number;
   budgetViolations: string[];
   reasons: string[];
   filteredIssues: AuditIssue[];
@@ -114,6 +120,24 @@ export function evaluateAuditGate(
   if (options.minScore !== undefined) {
     validateScoreThreshold(options.minScore);
   }
+  if (options.minUsabilityScore !== undefined) {
+    if (
+      typeof options.minUsabilityScore !== 'number' ||
+      Number.isNaN(options.minUsabilityScore) ||
+      options.minUsabilityScore < 0 ||
+      options.minUsabilityScore > 100
+    ) {
+      throw new Error(
+        `Invalid minUsabilityScore "${options.minUsabilityScore}". Expected a number between 0 and 100.`,
+      );
+    }
+  }
+  if (options.maxUsabilityIssues !== undefined) {
+    validateNonNegativeInt(options.maxUsabilityIssues, 'maxUsabilityIssues');
+  }
+  if (options.maxTabStops !== undefined) {
+    validateNonNegativeInt(options.maxTabStops, 'maxTabStops');
+  }
   const normalizedMinGrade =
     options.minGrade !== undefined ? validateGradeThreshold(options.minGrade) : undefined;
 
@@ -167,22 +191,32 @@ export function evaluateAuditGate(
 
   let effectiveErrorCount = 0;
   let effectiveWarningCount = 0;
+  let usabilityIssuesCount = 0;
   const countsByCategory = new Map<string, number>();
   const countsByRule = new Map<string, number>();
   const countsByLevel = new Map<string, number>();
 
   for (const issue of filteredIssues) {
+    countsByCategory.set(issue.category, (countsByCategory.get(issue.category) || 0) + 1);
+    countsByRule.set(issue.ruleId, (countsByRule.get(issue.ruleId) || 0) + 1);
+    countsByLevel.set(issue.wcagLevel, (countsByLevel.get(issue.wcagLevel) || 0) + 1);
+
+    // Achados de usabilidade possuem nota e orçamento próprios para não quebrar gates WCAG existentes
+    if (issue.category === 'usability') {
+      usabilityIssuesCount += 1;
+      continue;
+    }
+
     if (issue.severity === 'error') {
       effectiveErrorCount += 1;
     } else {
       effectiveWarningCount += 1;
     }
-    countsByCategory.set(issue.category, (countsByCategory.get(issue.category) || 0) + 1);
-    countsByRule.set(issue.ruleId, (countsByRule.get(issue.ruleId) || 0) + 1);
-    countsByLevel.set(issue.wcagLevel, (countsByLevel.get(issue.wcagLevel) || 0) + 1);
   }
 
   const effectiveScoreSummary = calculateAccessibilityScore(filteredIssues);
+  const effectiveUsabilitySummary = calculateUsabilityScore(filteredIssues);
+  const totalTabStops = report.interactionCost?.totalTabStops ?? report.keyboardStops.length;
 
   let newIssuesCount = 0;
   let newErrorCount = 0;
@@ -190,11 +224,13 @@ export function evaluateAuditGate(
   if (options.baselineReport) {
     const filteredBaseline: AuditReport = {
       ...options.baselineReport,
-      issues: options.baselineReport.issues.filter(isIssueIncluded),
+      issues: options.baselineReport.issues.filter(
+        (i) => isIssueIncluded(i) && i.category !== 'usability',
+      ),
     };
     const filteredCurrent: AuditReport = {
       ...report,
-      issues: filteredIssues,
+      issues: filteredIssues.filter((i) => i.category !== 'usability'),
     };
     const diff = compareAuditReports(filteredBaseline, filteredCurrent);
     newIssuesCount = diff.newIssues.length;
@@ -259,6 +295,28 @@ export function evaluateAuditGate(
     reasons.push(msg);
   }
 
+  if (
+    options.minUsabilityScore !== undefined &&
+    effectiveUsabilitySummary.score < options.minUsabilityScore
+  ) {
+    const msg = `Pontuação de usabilidade (${effectiveUsabilitySummary.score}/100) está abaixo do mínimo exigido (${options.minUsabilityScore}/100).`;
+    budgetViolations.push(msg);
+    reasons.push(msg);
+  }
+  if (
+    options.maxUsabilityIssues !== undefined &&
+    usabilityIssuesCount > options.maxUsabilityIssues
+  ) {
+    const msg = `Achados de usabilidade (${usabilityIssuesCount}) excedem o limite permitido (${options.maxUsabilityIssues}).`;
+    budgetViolations.push(msg);
+    reasons.push(msg);
+  }
+  if (options.maxTabStops !== undefined && totalTabStops > options.maxTabStops) {
+    const msg = `Custo de teclado excedido: ${totalTabStops} paradas de Tab > limite ${options.maxTabStops}.`;
+    budgetViolations.push(msg);
+    reasons.push(msg);
+  }
+
   const mapViolations = [
     ...evaluateBudgetMap(countsByCategory, options.maxByCategory, 'categoria'),
     ...evaluateBudgetMap(countsByRule, options.maxByRule, 'regra'),
@@ -277,6 +335,9 @@ export function evaluateAuditGate(
     newIssuesCount,
     score: effectiveScoreSummary.score,
     grade: effectiveScoreSummary.grade,
+    usabilityScore: effectiveUsabilitySummary.score,
+    usabilityIssuesCount,
+    totalTabStops,
     budgetViolations,
     reasons,
     filteredIssues,

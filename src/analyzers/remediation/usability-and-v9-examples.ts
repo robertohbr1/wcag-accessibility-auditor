@@ -1,0 +1,113 @@
+import { fallbackSnippet, FixExampleBuilder } from './wcag-urls';
+
+/**
+ * Exemplos práticos Antes/Depois para as 22 regras adicionadas na v9.0.0.
+ */
+export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilder>> = {
+  'text-spacing-content-clipped': (issue) => ({
+    before: `${issue.selector} { height: 22px; overflow: hidden; }`,
+    after: `${issue.selector} { min-height: 22px; overflow: visible; line-height: 1.5; }`,
+  }),
+  'live-media-missing-captions': (issue) => ({
+    before: fallbackSnippet(issue, '<video src="live.m3u8" controls></video>'),
+    after:
+      '<video src="live.m3u8" controls>\n  <track kind="captions" src="live-pt.vtt" srclang="pt-BR" label="Português (ao vivo)" default>\n</video>',
+  }),
+  'emag-access-bar-missing': () => ({
+    before: '<header><nav>...</nav></header>',
+    after:
+      '<header>\n  <ul class="barra-emag">\n    <li><a href="#conteudo" accesskey="1">Ir para o conteúdo [1]</a></li>\n    <li><a href="#menu" accesskey="2">Ir para o menu [2]</a></li>\n    <li><a href="#busca" accesskey="3">Ir para a busca [3]</a></li>\n    <li><a href="#rodape" accesskey="4">Ir para o rodapé [4]</a></li>\n    <li><a href="/acessibilidade">Acessibilidade</a></li>\n    <li><button type="button" id="alto-contraste">Alto Contraste</button></li>\n  </ul>\n</header>',
+  }),
+  'emag-accesskey-target-missing': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#conteudo" accesskey="1">Ir para o conteúdo</a>'),
+    after:
+      '<a href="#conteudo" accesskey="1">Ir para o conteúdo</a>\n<!-- Adicione o destino visível: -->\n<main id="conteudo" tabindex="-1">...</main>',
+  }),
+  'usability-generic-error-message': (issue) => ({
+    before: fallbackSnippet(issue, '<span class="error" role="alert">Inválido</span>'),
+    after:
+      '<span class="error" role="alert">CPF inválido. Informe os 11 dígitos numéricos (ex.: 123.456.789-00).</span>',
+  }),
+  'usability-form-missing-error-summary': () => ({
+    before: '<form>\n  <input aria-invalid="true">\n  <input aria-invalid="true">\n</form>',
+    after:
+      '<form>\n  <div class="error-summary" role="alert" tabindex="-1">\n    <h2>Corrija os erros abaixo:</h2>\n    <ul>\n      <li><a href="#cpf">Informe um CPF válido</a></li>\n      <li><a href="#email">Informe um e-mail válido</a></li>\n    </ul>\n  </div>\n  ...\n</form>',
+  }),
+  'usability-long-form-without-steps': () => ({
+    before: '<form>\n  <!-- 15 campos soltos em bloco único -->\n</form>',
+    after:
+      '<form>\n  <p class="stepper" aria-current="step">Etapa 1 de 3: Dados pessoais</p>\n  <fieldset><legend>Identificação</legend>...</fieldset>\n</form>',
+  }),
+  'usability-formatted-input-missing-hint': (issue) => ({
+    before: fallbackSnippet(issue, '<label for="cpf">CPF</label><input id="cpf" type="text">'),
+    after:
+      '<label for="cpf">CPF</label>\n<small id="cpf-hint">Formato: 000.000.000-00</small>\n<input id="cpf" type="text" inputmode="numeric" aria-describedby="cpf-hint">',
+  }),
+  'usability-competing-primary-actions': () => ({
+    before:
+      '<button class="btn-primary">Salvar</button>\n<button class="btn-primary">Exportar</button>\n<button class="btn-primary">Enviar</button>',
+    after:
+      '<button class="btn-primary">Enviar</button>\n<button class="btn-secondary">Salvar rascunho</button>\n<button class="btn-link">Exportar</button>',
+  }),
+  'usability-unhelpful-empty-search': () => ({
+    before: '<div class="results">Nenhum resultado encontrado.</div>',
+    after:
+      '<div class="results">Nenhum resultado para o termo pesquisado. <button type="button">Limpar filtros</button> ou tente termos mais amplos.</div>',
+  }),
+  'usability-long-table-missing-controls': () => ({
+    before: '<table><tbody><!-- 30 linhas --></tbody></table>',
+    after:
+      '<input type="search" aria-label="Filtrar tabela" placeholder="Filtrar...">\n<table><thead><tr><th aria-sort="ascending"><button>Nome</button></th></tr></thead><tbody>...</tbody></table>\n<nav aria-label="Paginação"><a href="?p=1" aria-current="page">1</a></nav>',
+  }),
+  'usability-broken-internal-anchor': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#secao-antiga">Ver detalhes</a>'),
+    after: '<a href="#secao-detalhes">Ver detalhes</a>\n<section id="secao-detalhes">...</section>',
+  }),
+  'usability-icon-only-navigation': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<nav><a href="/servicos"><svg aria-hidden="true"></svg></a></nav>',
+    ),
+    after: '<nav><a href="/servicos"><svg aria-hidden="true"></svg><span>Serviços</span></a></nav>',
+  }),
+  'usability-overloaded-navigation-menu': () => ({
+    before: '<nav><ul><!-- 14 itens no topo ou 5 níveis --></ul></nav>',
+    after:
+      '<nav aria-label="Principal"><ul><!-- 5 a 9 categorias principais, até 3 níveis --></ul></nav>',
+  }),
+  'usability-broken-link-http': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/pagina-removida">Manual</a>'),
+    after: '<a href="/documentos/manual-atual">Manual atualizado</a>',
+  }),
+  'usability-inconsistent-action-terminology': () => ({
+    before: 'Página A: <button>Enviar</button> | Página B: <button>Submeter</button>',
+    after: 'Página A: <button>Enviar</button> | Página B: <button>Enviar</button>',
+  }),
+  'context-change-on-request-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/guia" target="_blank">Guia</a>'),
+    after: '<a href="/guia">Guia do usuário</a> <!-- ou avise "(abre em nova aba)" -->',
+  }),
+  'unusual-words-without-glossary-aaa': () => ({
+    before: '<p>Indeferimos o pleito em razão de petição intempestiva.</p>',
+    after:
+      '<p>Negamos o pedido porque ele foi enviado fora do prazo. <a href="/glossario">Glossário de termos</a></p>',
+  }),
+  'contextual-help-missing-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<label for="nit">NIT</label><input id="nit">'),
+    after:
+      '<label for="nit">NIT</label>\n<small id="nit-help">Número de Identificação do Trabalhador (11 dígitos, encontrado no CNIS).</small>\n<input id="nit" aria-describedby="nit-help">',
+  }),
+  'link-purpose-link-only-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/relatorio-2026">Saiba mais</a>'),
+    after: '<a href="/relatorio-2026">Ler relatório anual de acessibilidade 2026</a>',
+  }),
+  'reauthentication-data-loss-aaa': () => ({
+    before: '<div role="alert">Sua sessão expirou. Faça login novamente.</div>',
+    after:
+      '<div role="alert">Sua sessão expirou. Seus dados foram salvos automaticamente e serão restaurados após novo login.</div>',
+  }),
+  'background-audio-not-controllable-aaa': (issue) => ({
+    before: fallbackSnippet(issue, '<audio src="ambiente.mp3" autoplay loop></audio>'),
+    after: '<audio src="ambiente.mp3" controls muted></audio>',
+  }),
+};

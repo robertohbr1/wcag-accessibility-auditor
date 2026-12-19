@@ -10,9 +10,12 @@ import {
   extractPageConsistencySnapshot,
 } from '../src/analyzers/cross-page-consistency-analyzer';
 import { deduplicateMultipageIssues } from '../src/analyzers/template-deduplicator';
+import { enrichIssueWithRemediation } from '../src/analyzers/remediation-guide';
+import { buildWcagEmSamplingPlan, parseSitemapXml } from '../src/analyzers/wcag-em-sampler';
 import {
   AttachmentAuditResult,
   AttachmentKind,
+  AuditIssue,
   AuditRunOptions,
   CrawlPageResult,
   PageConsistencySnapshot,
@@ -40,6 +43,9 @@ export interface CrawlOptions {
   auditOptions?: AuditRunOptions;
   headers?: Record<string, string>;
   cookie?: string;
+  sitemapUrl?: string;
+  sitemapXml?: string;
+  enableWcagEmSampling?: boolean;
 }
 
 async function defaultFetchAttachment(
@@ -144,10 +150,39 @@ export async function crawlSiteUrls(
   const origin = new URL(entryUrl).origin;
 
   const visited = new Set<string>([entryUrl]);
+  const sourceByUrl = new Map<string, string>();
   const queue: Array<{ url: string; depth: number }> = [{ url: entryUrl, depth: 0 }];
+  const sitemapDiscoveredUrls: string[] = [];
+
+  if (options.sitemapXml) {
+    sitemapDiscoveredUrls.push(...parseSitemapXml(options.sitemapXml, origin));
+  } else if (options.sitemapUrl) {
+    try {
+      const resp = await fetch(options.sitemapUrl, {
+        headers: {
+          ...(options.headers ?? {}),
+          ...(options.cookie ? { Cookie: options.cookie } : {}),
+        },
+      });
+      if (resp.ok) {
+        sitemapDiscoveredUrls.push(...parseSitemapXml(await resp.text(), origin));
+      }
+    } catch {
+      // Sitemap opcional indisponível — prossegue apenas com BFS
+    }
+  }
+
+  for (const sUrl of sitemapDiscoveredUrls) {
+    if (!visited.has(sUrl) && visited.size < maxPages * 3) {
+      visited.add(sUrl);
+      queue.push({ url: sUrl, depth: 1 });
+    }
+  }
   const pages: CrawlPageResult[] = [];
   const consistencySnapshots: PageConsistencySnapshot[] = [];
   const failedUrls: Array<{ url: string; reason: string }> = [];
+  const brokenLinks: Array<{ sourceUrl: string; targetUrl: string; statusCode: number }> = [];
+  const brokenLinkIssues: AuditIssue[] = [];
   const discoveredAttachments = new Map<string, AttachmentKind>();
 
   while (queue.length > 0 && pages.length < maxPages) {
@@ -164,6 +199,26 @@ export async function crawlSiteUrls(
     }
 
     const effectiveUrl = fetched.finalUrl || current.url;
+    if (fetched.statusCode >= 400) {
+      const sourceUrl = sourceByUrl.get(current.url) ?? entryUrl;
+      brokenLinks.push({ sourceUrl, targetUrl: effectiveUrl, statusCode: fetched.statusCode });
+      brokenLinkIssues.push(
+        enrichIssueWithRemediation({
+          id: `crawl-broken-${brokenLinks.length}`,
+          ruleId: 'usability-broken-link-http',
+          wcagCriterion: '2.4.4 Finalidade do Link (Em Contexto)',
+          wcagLevel: 'A',
+          category: 'usability',
+          severity: 'warning',
+          title: `Link quebrado HTTP ${fetched.statusCode} encontrado em ${sourceUrl}`,
+          description: `O destino ${effectiveUrl} retornou status HTTP ${fetched.statusCode} durante o rastreamento do portal/intranet.`,
+          recommendation:
+            'Corrija a URL do link, configure redirecionamento 301 ou remova a referência quebrada.',
+          selector: `a[href*="${effectiveUrl.replace(origin, '')}"]`,
+          snippet: `<a href="${effectiveUrl}">...</a>`,
+        }),
+      );
+    }
     const dom = new JSDOM(fetched.html, { url: effectiveUrl });
     try {
       const report = runAccessibilityAudit(
@@ -207,6 +262,7 @@ export async function crawlSiteUrls(
         for (const nextUrl of discovered) {
           if (!visited.has(nextUrl) && visited.size < maxPages * 3) {
             visited.add(nextUrl);
+            sourceByUrl.set(nextUrl, effectiveUrl);
             queue.push({ url: nextUrl, depth: current.depth + 1 });
           }
         }
@@ -233,9 +289,13 @@ export async function crawlSiteUrls(
   }
 
   const crossPageConsistency = analyzeCrossPageConsistency(consistencySnapshots);
-  const crossPageIssues = crossPageConsistency.issues;
-  const crossErrors = crossPageIssues.filter((i) => i.severity === 'error').length;
-  const crossWarnings = crossPageIssues.filter((i) => i.severity === 'warning').length;
+  const crossPageIssues = [...crossPageConsistency.issues, ...brokenLinkIssues];
+  const crossErrors = crossPageIssues.filter(
+    (i) => i.severity === 'error' && i.category !== 'usability',
+  ).length;
+  const crossWarnings = crossPageIssues.filter(
+    (i) => i.severity === 'warning' && i.category !== 'usability',
+  ).length;
   const attErrors = attachments.reduce((acc, a) => acc + a.errorCount, 0);
   const attWarnings = attachments.reduce((acc, a) => acc + a.warningCount, 0);
   const templateDeduplication = deduplicateMultipageIssues(
@@ -248,6 +308,14 @@ export async function crawlSiteUrls(
     pages.reduce((acc, p) => acc + p.warningCount, 0) + crossWarnings + attWarnings;
   const averageScore =
     totalPages > 0 ? Math.round(pages.reduce((acc, p) => acc + p.score, 0) / totalPages) : 0;
+  const wcagEmSamplingPlan =
+    options.enableWcagEmSampling || options.sitemapUrl || options.sitemapXml
+      ? buildWcagEmSamplingPlan(
+          entryUrl,
+          Array.from(new Set([...pages.map((p) => p.url), ...sitemapDiscoveredUrls])),
+          options.sitemapUrl ? { sitemapUrl: options.sitemapUrl } : {},
+        )
+      : undefined;
 
   return {
     startUrl: entryUrl,
@@ -258,9 +326,11 @@ export async function crawlSiteUrls(
     totalWarnings,
     pages,
     failedUrls,
+    ...(brokenLinks.length > 0 ? { brokenLinks } : {}),
     crossPageConsistency,
     crossPageIssues,
     templateDeduplication,
+    ...(wcagEmSamplingPlan ? { wcagEmSamplingPlan } : {}),
     ...(options.includeAttachments ? { attachments, failedAttachments } : {}),
   };
 }

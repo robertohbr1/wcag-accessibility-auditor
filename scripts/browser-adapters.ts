@@ -8,6 +8,7 @@ import {
   AxTreeCrossCheckReport,
   AxTreeNodeLike,
   BrowserEmulatedPreferences,
+  BrowserWebVitalsMetrics,
   DynamicStateAuditReport,
   VisualRegressionStateName,
 } from '../src/types/audit';
@@ -23,6 +24,7 @@ export interface RealBrowserPageHandle {
   goto: (url: string) => Promise<void>;
   setViewportSize: (width: number, height: number) => Promise<void>;
   emulateMedia?: (prefs: BrowserEmulatedPreferences) => Promise<void>;
+  emulateNetworkProfile?: (profile: 'default' | 'slow-3g') => Promise<void>;
   addScriptTag: (scriptContent: string) => Promise<void>;
   addStyleTag: (cssContent: string) => Promise<void>;
   evaluate: <T>(fn: string | ((...args: never[]) => T | Promise<T>)) => Promise<T>;
@@ -53,6 +55,8 @@ export interface RealBrowserAuditOptions {
   runAxe?: boolean;
   runDynamicStates?: boolean;
   captureAxTree?: boolean;
+  collectWebVitals?: boolean;
+  networkProfile?: 'default' | 'slow-3g';
   storageStatePath?: string;
   extraHttpHeaders?: Record<string, string>;
   axeScriptContent?: string;
@@ -67,6 +71,7 @@ export interface RealBrowserAuditResult {
   axeCrossCheck?: AxeCrossCheckSummary;
   axTreeCrossCheck?: AxTreeCrossCheckReport;
   dynamicStates?: DynamicStateAuditReport;
+  webVitals?: BrowserWebVitalsMetrics;
   capturedStatePaths: Partial<Record<VisualRegressionStateName, string>>;
 }
 
@@ -142,6 +147,22 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
           if (prefs.forcedColors) mediaOpts.forcedColors = prefs.forcedColors;
           if (prefs.contrast) mediaOpts.contrast = prefs.contrast;
           await page.emulateMedia(mediaOpts);
+        },
+        emulateNetworkProfile: async (profile) => {
+          if (profile !== 'slow-3g' || typeof context.newCDPSession !== 'function') {
+            return;
+          }
+          const cdp = await context.newCDPSession(page);
+          await (
+            cdp as unknown as {
+              send: (method: string, params?: Record<string, unknown>) => Promise<unknown>;
+            }
+          ).send('Network.emulateNetworkConditions', {
+            offline: false,
+            latency: 400,
+            downloadThroughput: Math.round((400 * 1024) / 8),
+            uploadThroughput: Math.round((400 * 1024) / 8),
+          });
         },
         addScriptTag: async (content) => {
           await page.addScriptTag({ content });
@@ -244,6 +265,22 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
           if (features.length > 0) {
             await page.emulateMediaFeatures(features);
           }
+        },
+        emulateNetworkProfile: async (profile) => {
+          if (profile !== 'slow-3g' || typeof page.createCDPSession !== 'function') {
+            return;
+          }
+          const cdp = await page.createCDPSession();
+          await (
+            cdp as unknown as {
+              send: (method: string, params?: Record<string, unknown>) => Promise<unknown>;
+            }
+          ).send('Network.emulateNetworkConditions', {
+            offline: false,
+            latency: 400,
+            downloadThroughput: Math.round((400 * 1024) / 8),
+            uploadThroughput: Math.round((400 * 1024) / 8),
+          });
         },
         addScriptTag: async (content) => {
           await page.addScriptTag({ content });

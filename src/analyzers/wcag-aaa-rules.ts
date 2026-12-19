@@ -24,6 +24,7 @@ import {
   checkProgrammaticPurposeAaa,
   checkTimeoutDataLossWarningAaa,
 } from './wcag-aaa-cognitive-rules';
+import { analyzeWcagAaaExtraRules } from './wcag-aaa-extra-rules';
 
 const AAA_TARGET_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="switch"]';
@@ -375,5 +376,6 @@ export function analyzeWcagAaaRules(
     ...checkWebVisualPresentationAaa(win, elements, issueCounter),
     ...checkVideoSignLanguageAaa(doc, win, elements, issueCounter),
     ...checkMobileAndCognitiveAaaRules(doc, win, elements, issueCounter),
+    ...analyzeWcagAaaExtraRules(doc, win, elements, issueCounter),
   ];
 }

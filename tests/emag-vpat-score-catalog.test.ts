@@ -138,7 +138,7 @@ describe('eMAG 3.1, VPAT 2.5, Accessibility Score/Trend & Rule Catalog', () => {
   it('registers every analyzer ruleId in RULE_CATALOG with valid wcagUrl, eMAG, fixExample, and explicit EN 301 549 4.2 disability impact', () => {
     const catalogIds = new Set(RULE_CATALOG.map((r) => r.ruleId));
     expect(catalogIds.size).toBe(RULE_CATALOG.length);
-    expect(RULE_CATALOG.length).toBe(190);
+    expect(RULE_CATALOG.length).toBe(212);
     const validGroupSet = new Set(ALL_DISABILITY_GROUPS);
 
     for (const entry of RULE_CATALOG) {

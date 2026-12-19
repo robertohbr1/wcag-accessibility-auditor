@@ -15,6 +15,7 @@ export interface ReportI18nStrings {
   statusPass: string;
   statusFail: (errors: number, warnings: number) => string;
   cardScore: string;
+  cardUsabilityScore: string;
   cardErrors: string;
   cardWarnings: string;
   cardKeyboard: string;
@@ -31,6 +32,7 @@ export interface ReportI18nStrings {
   catContrast: string;
   catScreenReader: string;
   catPlainLanguage: string;
+  catUsability: string;
   groupByRule: string;
   colSeverity: string;
   colArea: string;
@@ -121,6 +123,7 @@ export interface ReportI18nStrings {
   vpatNoAutomatedCoverage: string;
   vpatAutomatedPrefix: (errors: number, warnings: number) => string;
   secCoverage: (total: number) => string;
+  secInteractionCost: string;
   secSkippedIframes: (count: number) => string;
   ciErrors: string;
   ciWarnings: string;

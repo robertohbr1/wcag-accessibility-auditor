@@ -23,7 +23,7 @@ const ERROR_SUGGESTION_HINT_PATTERN =
   /(informe|digite|use|formato|exemplo|ex\.|m[ií]nimo|m[aá]ximo|entre|deve|precisa|conter|caracteres|d[ií]gitos|@|\d)/i;
 
 const DESTRUCTIVE_ACTION_PATTERN =
-  /\b(excluir\s+conta|apagar\s+conta|deletar\s+conta|encerrar\s+conta|remover\s+cadastro|finalizar\s+compra|confirmar\s+pagamento|efetuar\s+pagamento|concluir\s+transfer[êe]ncia|enviar\s+declara[çc][ãa]o|assinar\s+contrato|delete\s+account|close\s+account|complete\s+purchase|confirm\s+payment|submit\s+payment)\b/i;
+  /\b(excluir\s+conta|apagar\s+conta|deletar\s+conta|encerrar\s+conta|remover\s+cadastro|finalizar\s+compra|confirmar\s+pagamento|efetuar\s+pagamento|pagar(?:\s+agora|\s+guia|\s+boleto|\s+fatura|\s+taxa)?|protocolar(?:\s+requerimento|\s+recurso|\s+pedido|\s+processo)?|enviar\s+requerimento|enviar\s+recurso|transmitir\s+declara[cç][aã]o|finalizar\s+inscri[cç][aã]o|emitir\s+guia|cancelar\s+processo|excluir\s+processo|concluir\s+transfer[êe]ncia|enviar\s+declara[çc][ãa]o|assinar\s+contrato|delete\s+account|close\s+account|complete\s+purchase|confirm\s+payment|submit\s+payment|submit\s+application|place\s+order|wire\s+transfer)\b/i;
 const CONFIRMATION_STEP_HINT_PATTERN =
   /\b(confirmo|confirma[çc][ãa]o|revisar|revis[ãa]o|irrevog[aá]vel|irrevers[ií]vel|confirm|review)\b/i;
 

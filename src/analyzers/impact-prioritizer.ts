@@ -47,6 +47,11 @@ const QUICK_WIN_RULES = new Set<string>([
   'inline-lang-invalid',
   'page-missing-h1',
   'duplicate-landmark-missing-label',
+  'emag-accesskey-target-missing',
+  'usability-broken-internal-anchor',
+  'usability-formatted-input-missing-hint',
+  'usability-generic-error-message',
+  'link-purpose-link-only-aaa',
 ]);
 
 const HIGH_EFFORT_RULES = new Set<string>([
@@ -61,6 +66,9 @@ const HIGH_EFFORT_RULES = new Set<string>([
   'inconsistent-navigation-order',
   'inconsistent-component-identification',
   'auth-cognitive-test-no-exception-aaa',
+  'usability-long-form-without-steps',
+  'usability-overloaded-navigation-menu',
+  'usability-long-table-missing-controls',
 ]);
 
 /**

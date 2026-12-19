@@ -165,9 +165,46 @@ function hasRelativeOrderInversion(baseOrder: string[], currentOrder: string[]):
   return false;
 }
 
+const ACTION_SYNONYM_FAMILIES: ReadonlyArray<{
+  family: string;
+  terms: ReadonlySet<string>;
+}> = [
+  { family: 'envio', terms: new Set(['enviar', 'submeter', 'protocolar', 'transmitir']) },
+  { family: 'busca', terms: new Set(['buscar', 'pesquisar', 'procurar', 'consultar']) },
+  { family: 'cancelamento', terms: new Set(['cancelar', 'desistir', 'abortar']) },
+  { family: 'exclusao', terms: new Set(['excluir', 'apagar', 'remover', 'deletar']) },
+  { family: 'download', terms: new Set(['baixar', 'download', 'fazer download']) },
+];
+
+function resolveActionSynonymFamily(normalizedLabel: string): string | null {
+  const cleaned = normalizedLabel
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) {
+    return null;
+  }
+  const firstWord = cleaned.split(' ')[0] || '';
+  for (const group of ACTION_SYNONYM_FAMILIES) {
+    if (group.terms.has(cleaned) || group.terms.has(firstWord)) {
+      return group.family;
+    }
+  }
+  return null;
+}
+
+function getCanonicalActionVerb(normalizedLabel: string): string {
+  const cleaned = normalizedLabel
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.startsWith('fazer download') ? 'fazer download' : cleaned.split(' ')[0] || cleaned;
+}
+
 /**
  * Compara snapshots de múltiplas páginas do mesmo site para detectar falhas de
- * Navegação Consistente (WCAG 3.2.3) e Identificação Consistente (WCAG 3.2.4).
+ * Navegação Consistente (WCAG 3.2.3), Identificação Consistente (WCAG 3.2.4) e
+ * terminologia inconsistente de ações entre páginas (usabilidade).
  */
 export function analyzeCrossPageConsistency(
   snapshots: PageConsistencySnapshot[],
@@ -274,6 +311,54 @@ export function analyzeCrossPageConsistency(
           'Padronize o texto visível e o nome acessível de componentes que executam a mesma função em todo o sistema.',
         selector: occurrences[0].selector,
         snippet: sampleVariants,
+      }),
+    );
+  }
+
+  // 3. Usabilidade — Terminologia inconsistente entre verbos de ação (ex.: Enviar / Submeter / Protocolar)
+  const verbsByFamily = new Map<
+    string,
+    Map<string, { label: string; url: string; selector: string }>
+  >();
+  for (const page of snapshots) {
+    for (const comp of page.components) {
+      if (comp.functionalKey.startsWith('link:')) {
+        continue;
+      }
+      const family = resolveActionSynonymFamily(comp.normalizedName);
+      if (!family) {
+        continue;
+      }
+      const verb = getCanonicalActionVerb(comp.normalizedName);
+      const map = verbsByFamily.get(family) ?? new Map();
+      if (!map.has(verb)) {
+        map.set(verb, { label: comp.accessibleName, url: page.url, selector: comp.selector });
+      }
+      verbsByFamily.set(family, map);
+    }
+  }
+
+  for (const [family, verbMap] of verbsByFamily.entries()) {
+    if (verbMap.size < 2) {
+      continue;
+    }
+    counter += 1;
+    const entries = Array.from(verbMap.values());
+    const variantsText = entries.map((e) => `"${e.label}" (${e.url})`).join(', ');
+    issues.push(
+      enrichIssueWithRemediation({
+        id: `consistency-ux-term-${counter}`,
+        ruleId: 'usability-inconsistent-action-terminology',
+        wcagCriterion: '3.2.4 Identificação Consistente',
+        wcagLevel: 'AA',
+        category: 'usability',
+        severity: 'warning',
+        title: `Terminologia inconsistente para ação de ${family} entre páginas`,
+        description: `A mesma intenção (${family}) usa rótulos sinônimos distintos entre páginas: ${variantsText}.`,
+        recommendation:
+          'Defina um glossário único de ações no sistema (ex.: usar sempre "Enviar" em vez de alternar com "Submeter" ou "Protocolar").',
+        selector: entries[0].selector,
+        snippet: variantsText,
       }),
     );
   }

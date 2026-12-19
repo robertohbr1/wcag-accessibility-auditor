@@ -132,6 +132,7 @@ function createDefaultIssueFilters(): IssueFilterState {
     priorityFocus: 'all',
     onlyNew: false,
     showSuppressed: false,
+    contentEditorOnly: false,
     sortBy: 'priority',
     viewMode: 'detailed',
     query: '',
@@ -420,6 +421,9 @@ export class AuditorPanelRenderer {
       onExportVpat: () => this.triggerExport(report, 'vpat'),
       onExportEarl: () => this.triggerExport(report, 'earl'),
       onExportEvidenceZip: () => this.triggerExport(report, 'evidence-zip'),
+      onExportStatement: () => this.triggerExport(report, 'statement'),
+      onExportJiraCsv: () => this.triggerExport(report, 'jira-csv'),
+      onExportAzureCsv: () => this.triggerExport(report, 'azure-csv'),
       onCompareFile: (file) => void this.handleCompareFileSelected(file, report),
       onVisibilityChange: (nextState) => {
         this.toolbarState.visibilityState = nextState;
@@ -778,6 +782,11 @@ export class AuditorPanelRenderer {
             this.updateIssueFilters({
               groupByRule: nextGrouped,
               viewMode: nextGrouped ? 'grouped' : 'detailed',
+            });
+          },
+          onToggleContentEditorOnly: () => {
+            this.updateIssueFilters({
+              contentEditorOnly: !this.issueFilters.contentEditorOnly,
             });
           },
           onResetFilters: () => {

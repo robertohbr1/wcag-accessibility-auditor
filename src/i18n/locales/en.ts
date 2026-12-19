@@ -12,6 +12,7 @@ export const EN_STRINGS: ReportI18nStrings = {
   statusPass: 'PASSED (No critical WCAG A + Contrast 1.4.3 errors)',
   statusFail: (errors, warnings) => `FAILED (${errors} error(s) and ${warnings} warning(s))`,
   cardScore: 'Accessibility Score',
+  cardUsabilityScore: 'Usability Score (Separate)',
   cardErrors: 'Critical Errors',
   cardWarnings: 'Warnings / Checks',
   cardKeyboard: 'Keyboard Stops (Tab)',
@@ -28,6 +29,7 @@ export const EN_STRINGS: ReportI18nStrings = {
   catContrast: 'Contrast',
   catScreenReader: 'Screen Reader',
   catPlainLanguage: 'Plain Language',
+  catUsability: 'Usability',
   groupByRule: 'Group by rule',
   colSeverity: 'Severity',
   colArea: 'Area',
@@ -116,6 +118,7 @@ export const EN_STRINGS: ReportI18nStrings = {
   vpatAutomatedPrefix: (errors, warnings) =>
     `Automated: ${errors} error(s), ${warnings} warning(s).`,
   secCoverage: (total) => `7. WCAG Criterion Coverage Matrix (${total} criteria)`,
+  secInteractionCost: 'Interaction Cost (Keyboard & Screen Reader)',
   secSkippedIframes: (count) => `Unaudited Iframes (${count})`,
   ciErrors: 'Errors',
   ciWarnings: 'Warnings',

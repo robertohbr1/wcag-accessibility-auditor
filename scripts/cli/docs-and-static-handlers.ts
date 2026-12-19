@@ -19,7 +19,9 @@ import {
 import {
   createUserTestingProtocol,
   formatUserTestingProtocolMarkdown,
+  summarizeUserTestingSession,
 } from '../../src/analyzers/user-testing-session';
+import type { SusSurveyResponse, UserTestingObservation } from '../../src/types/audit';
 import { serializeReportToSarif } from '../../src/exporters/report-exporter';
 import {
   buildEditorDiagnostics,
@@ -72,6 +74,7 @@ export interface ParsedUsabilityGuideCommand {
   mode: 'usability-guide';
   productName: string;
   url: string;
+  scoreSessionPath?: string;
   outMd?: string;
   outJson?: string;
 }
@@ -239,6 +242,7 @@ export function parseLintArgs(rest: string[]): ParsedLintCommand {
 export function parseUsabilityGuideArgs(rest: string[]): ParsedUsabilityGuideCommand {
   let productName = '';
   let url = 'https://portal.exemplo.local/';
+  let scoreSessionPath: string | undefined;
   let outMd: string | undefined;
   let outJson: string | undefined;
 
@@ -250,6 +254,11 @@ export function parseUsabilityGuideArgs(rest: string[]): ParsedUsabilityGuideCom
     }
     if (arg === '--url') {
       url = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--score-session') {
+      scoreSessionPath = requireFlagValue(rest, i, arg);
       i += 1;
       continue;
     }
@@ -273,6 +282,7 @@ export function parseUsabilityGuideArgs(rest: string[]): ParsedUsabilityGuideCom
     mode: 'usability-guide',
     productName,
     url,
+    ...(scoreSessionPath ? { scoreSessionPath } : {}),
     ...(outMd ? { outMd } : {}),
     ...(outJson ? { outJson } : {}),
   };
@@ -527,6 +537,31 @@ export async function runLintSubcommand(cmd: ParsedLintCommand): Promise<number>
 export async function runUsabilityGuideSubcommand(
   cmd: ParsedUsabilityGuideCommand,
 ): Promise<number> {
+  if (cmd.scoreSessionPath) {
+    const raw = JSON.parse(await readFile(resolve(cmd.scoreSessionPath), 'utf8')) as {
+      protocolId?: string;
+      observations?: UserTestingObservation[];
+      susResponses?: SusSurveyResponse[];
+    };
+    const summary = summarizeUserTestingSession(
+      raw.protocolId ?? cmd.productName,
+      raw.observations ?? [],
+      raw.susResponses ?? [],
+    );
+    if (cmd.outJson) {
+      await writeReportOutput(cmd.outJson, JSON.stringify(summary, null, 2));
+    }
+    const susInfo =
+      summary.susScoreAverage !== undefined
+        ? ` | SUS=${summary.susScoreAverage}/100 (${summary.susGrade ?? '-'})`
+        : '';
+    const seqInfo = summary.seqAverage !== undefined ? ` | SEQ=${summary.seqAverage}/7` : '';
+    console.log(
+      `Sessão "${summary.protocolId}": Conclusão=${Math.round(summary.completionRate * 100)}% | Bloqueadores=${summary.blockerCount}${susInfo}${seqInfo}`,
+    );
+    return 0;
+  }
+
   const protocol = createUserTestingProtocol(cmd.productName, cmd.url);
   const md = formatUserTestingProtocolMarkdown(protocol);
   if (cmd.outMd) {

@@ -11,7 +11,8 @@ export type ReportLocale = 'pt-BR' | 'en' | 'es';
 export type ComplianceProfileId =
   'wcag22-aa' | 'wcag22-aaa' | 'emag-3.1' | 'en-301-549' | 'rgaa-4.1';
 
-export type AuditCategory = 'keyboard' | 'contrast' | 'screen-reader' | 'plain-language';
+export type AuditCategory =
+  'keyboard' | 'contrast' | 'screen-reader' | 'plain-language' | 'usability';
 
 export type IssueSeverity = 'error' | 'warning';
 
@@ -163,6 +164,7 @@ export interface AuditSummary {
   contrastIssuesCount: number;
   screenReaderIssuesCount: number;
   plainLanguageIssuesCount?: number;
+  usabilityIssuesCount?: number;
   totalFocusableElements: number;
   totalContrastChecks: number;
   passedContrastChecks: number;
@@ -170,6 +172,7 @@ export interface AuditSummary {
   totalPlainLanguageFindings?: number;
   meetsMinimumWcagAPlusContrast: boolean;
   accessibilityScore?: AccessibilityScoreSummary;
+  usabilityScore?: import('./usability-and-governance').UsabilityScoreSummary;
 }
 
 export type PlainLanguageFindingKind = 'plain-language' | 'gender-neutral' | 'ambiguous-text';
@@ -250,6 +253,8 @@ export interface AuditRunOptions {
   onlyRuleIds?: string[];
   fastMode?: boolean;
   includePlainLanguage?: boolean;
+  includeUsability?: boolean;
+  interactionTargetSelector?: string;
   includeAAA?: boolean;
   profile?: ComplianceProfileId;
 }
@@ -316,6 +321,7 @@ export interface AuditReport {
   skippedIframes?: import('./triage-and-coverage').SkippedIframeInfo[];
   coverageMatrix?: import('./triage-and-coverage').WcagCoverageMatrix;
   performanceProfile?: import('./triage-and-coverage').AuditPerformanceProfile;
+  interactionCost?: import('./usability-and-governance').InteractionCostMetrics;
 }
 
 export interface OverlayVisibilityState {
@@ -435,6 +441,8 @@ export interface SiteCrawlReport {
   templateDeduplication?: import('./governance-and-enterprise').TemplateDeduplicationReport;
   attachments?: import('./governance-and-enterprise').AttachmentAuditResult[];
   failedAttachments?: Array<{ url: string; reason: string }>;
+  brokenLinks?: Array<{ sourceUrl: string; targetUrl: string; statusCode: number }>;
+  wcagEmSamplingPlan?: import('./usability-and-governance').WcagEmSamplingPlan;
 }
 
 export interface PdfCheckItem {
@@ -543,6 +551,11 @@ export interface ScreenReaderJourneyReport {
   spokenPhraseLog: string[];
   steps: ScreenReaderStepResult[];
   assertions: ScreenReaderAssertionOutcome[];
+  interactionCost?: {
+    totalNavigations: number;
+    stopsToMain: number | null;
+    stopsToFirstFormField: number | null;
+  };
   passed: boolean;
 }
 
@@ -551,3 +564,4 @@ export * from './disability-impact';
 export * from './portal-widgets-and-flows';
 export * from './governance-and-enterprise';
 export * from './triage-and-coverage';
+export * from './usability-and-governance';

@@ -1,8 +1,15 @@
 export {
+  buildActionableTickets,
   buildAuditEvidenceZip,
+  generateAccessibilityStatementHtml,
+  generateAccessibilityStatementMarkdown,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToGitLabCsv,
+  serializeTicketsToJiraCsv,
+  serializeToWcagEmReportToolJson,
 } from '../exporters/report-exporter';

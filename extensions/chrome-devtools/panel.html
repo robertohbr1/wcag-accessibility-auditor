@@ -209,6 +209,19 @@
 
     <section id="filters-region" class="filters">
       <select
+        id="flt-category"
+        aria-label="Filtrar por categoria"
+        data-hint-title="Filtrar por categoria"
+        data-hint="Alterna entre Teclado, Contraste, Leitor de Tela, Linguagem e Usabilidade (heurísticas Nielsen/ISO)."
+      >
+        <option value="all">Todas categorias</option>
+        <option value="keyboard">Teclado</option>
+        <option value="contrast">Contraste</option>
+        <option value="screen-reader">Leitor</option>
+        <option value="plain-language">Linguagem</option>
+        <option value="usability">Usabilidade</option>
+      </select>
+      <select
         id="flt-severity"
         aria-label="Filtrar por severidade"
         data-hint-title="Filtrar por severidade"
@@ -279,6 +292,14 @@
         <option value="severity">Ordenar: Severidade</option>
         <option value="dom">Ordenar: Página</option>
       </select>
+      <label
+        class="chk"
+        data-hint-title="Modo Editor de Conteúdo"
+        data-hint="Exibe apenas achados corrigíveis no CMS por quem publica conteúdo (alt, títulos, links, tabelas, PDFs, legendas e linguagem)."
+      >
+        <input id="opt-editor-mode" type="checkbox" />
+        ✍️ Editor de Conteúdo
+      </label>
       <label
         class="chk"
         data-hint-title="Agrupar por regra"
@@ -411,9 +432,39 @@
           type="button"
           disabled
           data-hint-title="Exportar Pacote ZIP de Evidências"
-          data-hint="Empacota HTML, JSON, SARIF, VPAT Markdown e EARL 1.0 em um único arquivo ZIP auditável."
+          data-hint="Empacota HTML, JSON, SARIF, VPAT Markdown, Declaração e EARL 1.0 em um único arquivo ZIP auditável."
         >
           ZIP Evidência
+        </button>
+        <button
+          id="exp-statement"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar Declaração de Acessibilidade"
+          data-hint="Gera rascunho em Markdown (LBI art. 63 / eMAG 3.1 / W3C) com conformidade e limitações conhecidas."
+        >
+          Declaração
+        </button>
+        <button
+          id="exp-jira"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar chamados para Jira (CSV)"
+          data-hint="Exporta CSV pronto para importação no Jira agrupando falhas de Template Global."
+        >
+          Jira CSV
+        </button>
+        <button
+          id="exp-azure"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Exportar Work Items para Azure DevOps (CSV)"
+          data-hint="Exporta CSV pronto para importação no Azure Boards com prioridade e tags."
+        >
+          Azure CSV
         </button>
       </div>
     </section>

@@ -4,17 +4,39 @@ import {
   AuditReport,
   AuditTrendPoint,
   AuditTrendSummary,
+  UsabilityScoreSummary,
 } from '../types/audit';
 
+function scoreToGrade(score: number, errorCount: number): AccessibilityScoreSummary['grade'] {
+  if (score >= 90 && errorCount === 0) {
+    return 'A';
+  }
+  if (score >= 75) {
+    return 'B';
+  }
+  if (score >= 60) {
+    return 'C';
+  }
+  if (score >= 40) {
+    return 'D';
+  }
+  return 'F';
+}
+
 /**
- * Calcula a pontuação de acessibilidade (0 a 100) e o conceito (`A` a `F`) com base nas
- * ocorrências detectadas (10 pontos por erro, 2 pontos por aviso).
+ * Calcula a pontuação de acessibilidade WCAG (0 a 100) e o conceito (`A` a `F`) com base nas
+ * ocorrências técnicas de acessibilidade (10 pontos por erro, 2 pontos por aviso).
+ * Ocorrências da categoria `usability` são contabilizadas em `calculateUsabilityScore`
+ * para não distorcer a nota de conformidade WCAG.
  */
 export function calculateAccessibilityScore(issues: AuditIssue[]): AccessibilityScoreSummary {
   let errorCount = 0;
   let warningCount = 0;
 
   for (const issue of issues) {
+    if (issue.category === 'usability') {
+      continue;
+    }
     if (issue.severity === 'error') {
       errorCount += 1;
     } else {
@@ -25,25 +47,46 @@ export function calculateAccessibilityScore(issues: AuditIssue[]): Accessibility
   const errorPenalty = errorCount * 10;
   const warningPenalty = warningCount * 2;
   const score = Math.max(0, Math.min(100, 100 - errorPenalty - warningPenalty));
-
-  let grade: AccessibilityScoreSummary['grade'];
-  if (score >= 90 && errorCount === 0) {
-    grade = 'A';
-  } else if (score >= 75) {
-    grade = 'B';
-  } else if (score >= 60) {
-    grade = 'C';
-  } else if (score >= 40) {
-    grade = 'D';
-  } else {
-    grade = 'F';
-  }
+  const grade = scoreToGrade(score, errorCount);
 
   return {
     score,
     grade,
     errorPenalty,
     warningPenalty,
+  };
+}
+
+/**
+ * Calcula a pontuação separada de usabilidade / heurísticas (0 a 100, conceito `A` a `F`)
+ * considerando apenas achados da categoria `usability` (10 pts erro, 4 pts aviso).
+ */
+export function calculateUsabilityScore(issues: AuditIssue[]): UsabilityScoreSummary {
+  let errorCount = 0;
+  let warningCount = 0;
+
+  for (const issue of issues) {
+    if (issue.category !== 'usability') {
+      continue;
+    }
+    if (issue.severity === 'error') {
+      errorCount += 1;
+    } else {
+      warningCount += 1;
+    }
+  }
+
+  const penalty = errorCount * 10 + warningCount * 4;
+  const score = Math.max(0, Math.min(100, 100 - penalty));
+  const grade = scoreToGrade(score, errorCount);
+
+  return {
+    score,
+    grade,
+    issueCount: errorCount + warningCount,
+    errorCount,
+    warningCount,
+    penalty,
   };
 }
 

@@ -271,6 +271,7 @@ export interface UserTestingObservation {
   completed: boolean;
   severity: 'blocker' | 'major' | 'minor' | 'none';
   durationSeconds?: number;
+  seqRating?: number;
   notes: string;
 }
 
@@ -280,15 +281,11 @@ export interface UserTestingSessionSummary {
   completionRate: number;
   blockerCount: number;
   majorCount: number;
-  byProfile: Record<
-    string,
-    {
-      total: number;
-      completed: number;
-      completionRate: number;
-      blockers: number;
-    }
-  >;
+  susScoreAverage?: number;
+  susGrade?: 'A' | 'B' | 'C' | 'D' | 'F';
+  seqAverage?: number;
+  avgDurationSeconds?: number;
+  byProfile: Record<string, import('./usability-and-governance').UsabilityMetricsByProfile>;
   keyFindings: string[];
 }
 

@@ -4,6 +4,7 @@ import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 import { createStoredZipBuffer } from '../analyzers/zip-reader';
 import { AuditReport, EvidenceBundleOptions } from '../types/audit';
 import { decodeEvidenceDataUrl } from '../ui/evidence-capture';
+import { generateAccessibilityStatementMarkdown } from './accessibility-statement-exporter';
 import { serializeReportToEarlJsonLd } from './earl-exporter';
 import { serializeReportToCsv, serializeReportToJson } from './report-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
@@ -60,10 +61,10 @@ export function buildAuditEvidenceZip(
   }
 
   const manifest = {
-    schemaVersion: '7.0.0',
+    schemaVersion: '9.0.0',
     generatedAtIso: new Date().toISOString(),
     productName: options.productName || report.pageTitle,
-    auditorName: options.auditorName || 'WCAG Accessibility Auditor v8.1.0',
+    auditorName: options.auditorName || 'WCAG Accessibility Auditor v9.0.0',
     targetUrl: report.url,
     auditedAtIso: report.auditedAtIso,
     profile: exportOpts.profile,
@@ -90,6 +91,11 @@ export function buildAuditEvidenceZip(
     'relatorio.earl.jsonld': serializeReportToEarlJsonLd(report, exportOpts),
     'matriz-cobertura.json': JSON.stringify(coverageMatrix, null, 2),
     'checklist-manual.json': JSON.stringify(report.manualChecklist ?? [], null, 2),
+    'declaracao-acessibilidade.md': generateAccessibilityStatementMarkdown(report, {
+      organizationName: options.auditorName || 'Instituição Responsável',
+      productName: options.productName || report.pageTitle,
+      locale: exportOpts.locale,
+    }),
     ...screenshotEntries,
     ...(options.extraFiles ?? {}),
   };

@@ -4,19 +4,39 @@ import {
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { AuditReport, ReportExportOptions } from '../types/audit';
+import {
+  generateAccessibilityStatementHtml,
+  generateAccessibilityStatementMarkdown,
+} from './accessibility-statement-exporter';
 import { buildAuditEvidenceZip } from './evidence-bundle-exporter';
 import { serializeReportToEarlJsonLd } from './earl-exporter';
+import { serializePortfolioToHtmlDashboard } from './portfolio-dashboard-exporter';
 import { formatMarkdownPrSummary } from './pr-summary-exporter';
 import { buildInteractiveHtmlReport } from './report-html-template';
 import { serializeReportToSarif } from './sarif-exporter';
+import {
+  buildActionableTickets,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToGitLabCsv,
+  serializeTicketsToJiraCsv,
+} from './ticket-exporter';
 import { serializeReportToVpatMarkdown } from './vpat-exporter';
+import { serializeToWcagEmReportToolJson } from './wcag-em-exporter';
 
 export {
+  buildActionableTickets,
   buildAuditEvidenceZip,
   formatMarkdownPrSummary,
+  generateAccessibilityStatementHtml,
+  generateAccessibilityStatementMarkdown,
+  serializePortfolioToHtmlDashboard,
   serializeReportToEarlJsonLd,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToGitLabCsv,
+  serializeTicketsToJiraCsv,
+  serializeToWcagEmReportToolJson,
 };
 
 function escapeCsvCell(raw: string): string {
@@ -54,6 +74,7 @@ export function serializeReportToJson(report: AuditReport): string {
     ...(report.skippedIframes ? { skippedIframes: report.skippedIframes } : {}),
     ...(report.coverageMatrix ? { coverageMatrix: report.coverageMatrix } : {}),
     ...(report.performanceProfile ? { performanceProfile: report.performanceProfile } : {}),
+    ...(report.interactionCost ? { interactionCost: report.interactionCost } : {}),
   };
 
   return JSON.stringify(cleanPayload, null, 2);

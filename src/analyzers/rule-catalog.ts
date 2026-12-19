@@ -5,6 +5,7 @@ import { FORMS_MEDIA_AND_DOCS_CATALOG } from './catalog/forms-media-and-docs-rul
 import { KEYBOARD_AND_INTERACTION_CATALOG } from './catalog/keyboard-and-interaction-rules';
 import { PORTAL_DATAGRID_AND_LANGUAGE_CATALOG } from './catalog/portal-datagrid-and-language-rules';
 import { SEMANTICS_AND_ARIA_CATALOG } from './catalog/semantics-and-aria-rules';
+import { USABILITY_AND_V9_CATALOG } from './catalog/usability-and-v9-rules';
 import { RawRuleCatalogEntry } from './catalog/types';
 import { resolveComplianceReferences } from './compliance-profiles';
 import {
@@ -22,6 +23,7 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
   ...SEMANTICS_AND_ARIA_CATALOG,
   ...FORMS_MEDIA_AND_DOCS_CATALOG,
   ...PORTAL_DATAGRID_AND_LANGUAGE_CATALOG,
+  ...USABILITY_AND_V9_CATALOG,
 ];
 
 /**

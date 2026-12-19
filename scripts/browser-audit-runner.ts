@@ -28,6 +28,8 @@ import {
   DEFAULT_BROWSER_MATRIX_PRESETS,
   runBrowserPreferenceMatrix,
 } from './browser-preference-matrix';
+import { collectBrowserWebVitals } from './browser-web-vitals';
+import { BrowserWebVitalsMetrics } from '../src/types/audit';
 
 export {
   BrowserContextOptions,
@@ -103,6 +105,9 @@ export async function runRealBrowserAudit(
   const page = await adapter.openPage(viewport, contextOptions);
 
   try {
+    if (options.networkProfile === 'slow-3g' && typeof page.emulateNetworkProfile === 'function') {
+      await page.emulateNetworkProfile('slow-3g');
+    }
     await page.goto(targetUrl);
     await page.addScriptTag(bundleCode);
 
@@ -148,6 +153,11 @@ export async function runRealBrowserAudit(
       axTreeCrossCheck = crossCheckWithAxTree(report, axNodes);
     }
 
+    let webVitals: BrowserWebVitalsMetrics | undefined;
+    if (options.collectWebVitals) {
+      webVitals = await collectBrowserWebVitals(page, options.networkProfile ?? 'default');
+    }
+
     const capturedStatePaths = options.captureStatesDir
       ? await captureRegressionStateScreenshots(page, viewport, options.captureStatesDir)
       : {};
@@ -162,6 +172,7 @@ export async function runRealBrowserAudit(
       ...(axeCrossCheck ? { axeCrossCheck } : {}),
       ...(axTreeCrossCheck ? { axTreeCrossCheck } : {}),
       ...(dynamicStates ? { dynamicStates } : {}),
+      ...(webVitals ? { webVitals } : {}),
       capturedStatePaths,
     };
   } finally {

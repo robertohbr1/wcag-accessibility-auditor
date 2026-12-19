@@ -102,9 +102,9 @@ describe('wcag-coverage-matrix & honest VPAT / EARL / HTML / ZIP exporters', () 
     expect(c246?.status).toBe('partial');
     expect(c246?.warningCount).toBe(1);
 
-    // 1.2.4 (Captions Live) has no deterministic rule in browser DOM and no manual check -> never falsely pass
+    // 1.2.4 (Captions Live) has only heuristic (needs-review) rule in v9.0 -> partial coverage, never falsely pass
     const c124 = matrixAa.criteria.find((c) => c.code === '1.2.4');
-    expect(c124?.coverageKind).toBe('not-tested');
+    expect(c124?.coverageKind).toBe('partial');
     expect(c124?.status).toBe('not-evaluated');
 
     // Manual checklist passes promote manual criterion to pass; pending marks manual-pending
@@ -172,7 +172,7 @@ describe('wcag-coverage-matrix & honest VPAT / EARL / HTML / ZIP exporters', () 
     expect(c143Title ? outcomesByTitle.get(c143Title) : undefined).toBe('earl:passed');
 
     const c124Title = Array.from(outcomesByTitle.keys()).find((t) => t.startsWith('1.2.4 '));
-    expect(c124Title ? outcomesByTitle.get(c124Title) : undefined).toBe('earl:untested');
+    expect(c124Title ? outcomesByTitle.get(c124Title) : undefined).toBe('earl:cantTell');
   });
 
   it('includes WCAG coverage matrix, skipped iframes alert, and matriz-cobertura.json in HTML and ZIP exports', () => {
@@ -197,7 +197,7 @@ describe('wcag-coverage-matrix & honest VPAT / EARL / HTML / ZIP exporters', () 
       coverageSummary?: { totalCriteria: number; automatedCount: number };
       skippedIframes?: Array<{ reason: string; origin: string }>;
     };
-    expect(manifest.schemaVersion).toBe('7.0.0');
+    expect(manifest.schemaVersion).toBe('9.0.0');
     expect(manifest.coverageSummary?.totalCriteria).toBeGreaterThan(40);
     expect(manifest.skippedIframes).toHaveLength(1);
     expect(manifest.skippedIframes?.[0]?.reason).toBe('cross-origin');

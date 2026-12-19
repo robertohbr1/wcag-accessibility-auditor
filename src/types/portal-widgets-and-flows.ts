@@ -180,6 +180,8 @@ export interface BrowserJourneyStepResult {
   grade: AccessibilityScoreSummary['grade'];
   errorCount: number;
   warningCount: number;
+  tabStops?: number;
+  tabStopsToMain?: number | null;
   report: AuditReport;
 }
 
@@ -194,6 +196,13 @@ export interface BrowserJourneyReport {
   crossPageConsistency?: CrossPageConsistencyReport;
   crossPageIssues: AuditIssue[];
   templateDeduplication?: import('./governance-and-enterprise').TemplateDeduplicationReport;
+  interactionCost?: {
+    totalClicks: number;
+    totalFills: number;
+    totalKeyPresses: number;
+    maxTabStopsObserved: number;
+    averageTabStopsToMain: number | null;
+  };
   passed: boolean;
 }
 

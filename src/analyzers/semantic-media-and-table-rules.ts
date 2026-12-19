@@ -23,25 +23,38 @@ const GENERIC_HEADING_TEXTS = new Set([
   'texto',
   'item',
   'outros',
+  'dados',
+  'informações',
+  'informacoes',
+  'detalhes',
+  'geral',
   'heading',
   'section',
   'title',
+  'details',
+  'info',
 ]);
 
 const GENERIC_LABEL_TEXTS = new Set([
   'campo',
   'dado',
+  'dados',
   'valor',
   'entrada',
   'input',
   'label',
   'texto',
+  'informações',
+  'informacoes',
   'preencha',
   'digite',
   'selecione',
   'opção',
   'opcao',
 ]);
+
+const NUMBERED_GENERIC_PATTERN =
+  /^(?:campo|field|se[cç][aã]o|bloco|item|dado|dados|informa[cç][õo]es|informacoes|detalhes|geral|outros)(?:\s+\d+)?$/i;
 
 /**
  * Helper compartilhado para criar achados de estrutura semântica.
@@ -247,7 +260,7 @@ function checkDescriptiveHeadingsAndLabels(
 
     if (role === 'heading') {
       const text = computeAccessibleName(el, ownerDoc).replace(/\s+/g, ' ').trim().toLowerCase();
-      if (text && GENERIC_HEADING_TEXTS.has(text)) {
+      if (text && (GENERIC_HEADING_TEXTS.has(text) || NUMBERED_GENERIC_PATTERN.test(text))) {
         issueCounter.value += 1;
         issues.push(
           makeSemanticIssue(
@@ -276,7 +289,7 @@ function checkDescriptiveHeadingsAndLabels(
       if (!text) {
         continue;
       }
-      if (GENERIC_LABEL_TEXTS.has(text)) {
+      if (GENERIC_LABEL_TEXTS.has(text) || NUMBERED_GENERIC_PATTERN.test(text)) {
         issueCounter.value += 1;
         issues.push(
           makeSemanticIssue(

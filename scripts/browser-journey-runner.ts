@@ -132,6 +132,9 @@ export async function runBrowserJourneyAudit(
   const page = await adapter.openPage(viewport, contextOptions);
   const steps: BrowserJourneyStepResult[] = [];
   const snapshots: PageConsistencySnapshot[] = [];
+  let totalClicks = 0;
+  let totalFills = 0;
+  let totalKeyPresses = 0;
 
   try {
     for (let i = 0; i < journey.steps.length; i += 1) {
@@ -139,6 +142,7 @@ export async function runBrowserJourneyAudit(
       if (step.type === 'navigate') {
         await page.goto(resolveStepUrl(step.url, journey.baseUrl));
       } else if (step.type === 'fill') {
+        totalFills += 1;
         if (typeof page.fill === 'function') {
           await page.fill(step.selector, step.value);
         } else {
@@ -147,6 +151,7 @@ export async function runBrowserJourneyAudit(
           );
         }
       } else if (step.type === 'click') {
+        totalClicks += 1;
         if (typeof page.click === 'function') {
           await page.click(step.selector);
         } else {
@@ -155,6 +160,7 @@ export async function runBrowserJourneyAudit(
           );
         }
       } else if (step.type === 'press') {
+        totalKeyPresses += 1;
         await page.pressKey(step.key);
       } else if (step.type === 'waitForSelector') {
         if (typeof page.waitForSelector === 'function') {
@@ -179,6 +185,8 @@ export async function runBrowserJourneyAudit(
 
         const scoreSummary =
           report.summary.accessibilityScore ?? calculateAccessibilityScore(report.issues);
+        const tabStops = report.interactionCost?.totalTabStops ?? report.keyboardStops.length;
+        const tabStopsToMain = report.interactionCost?.tabStopsToMain ?? null;
         steps.push({
           stepIndex: i + 1,
           label: step.label,
@@ -188,6 +196,8 @@ export async function runBrowserJourneyAudit(
           grade: scoreSummary.grade,
           errorCount: report.summary.errorCount,
           warningCount: report.summary.warningCount,
+          tabStops,
+          tabStopsToMain,
           report,
         });
       }
@@ -209,6 +219,14 @@ export async function runBrowserJourneyAudit(
   const totalWarnings = steps.reduce((acc, s) => acc + s.warningCount, 0) + crossWarnings;
   const averageScore =
     steps.length > 0 ? Math.round(steps.reduce((acc, s) => acc + s.score, 0) / steps.length) : 0;
+  const maxTabStopsObserved = steps.reduce((max, s) => Math.max(max, s.tabStops ?? 0), 0);
+  const mainStopsValues = steps
+    .map((s) => s.tabStopsToMain)
+    .filter((v): v is number => typeof v === 'number');
+  const averageTabStopsToMain =
+    mainStopsValues.length > 0
+      ? Math.round((mainStopsValues.reduce((a, b) => a + b, 0) / mainStopsValues.length) * 10) / 10
+      : null;
 
   return {
     journeyName: journey.name,
@@ -221,6 +239,13 @@ export async function runBrowserJourneyAudit(
     ...(crossPageConsistency ? { crossPageConsistency } : {}),
     crossPageIssues,
     templateDeduplication,
+    interactionCost: {
+      totalClicks,
+      totalFills,
+      totalKeyPresses,
+      maxTabStopsObserved,
+      averageTabStopsToMain,
+    },
     passed: totalErrors === 0,
   };
 }

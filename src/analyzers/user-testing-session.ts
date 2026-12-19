@@ -1,10 +1,12 @@
 import {
+  SusSurveyResponse,
   UserTestingObservation,
   UserTestingProfileId,
   UserTestingProtocol,
   UserTestingSessionSummary,
   UserTestingTask,
 } from '../types/audit';
+import { summarizeSusAndSeq, SUS_QUESTIONS_PT_BR } from './sus-seq-calculator';
 
 const ALL_PROFILES: ReadonlyArray<UserTestingProfileId> = [
   'screen-reader-nvda-jaws',
@@ -171,24 +173,39 @@ export function formatUserTestingProtocolMarkdown(protocol: UserTestingProtocol)
     task.steps.forEach((step, idx) => lines.push(`  ${idx + 1}. ${step}`));
     lines.push('- **Critérios de Sucesso:**');
     task.successCriteria.forEach((sc) => lines.push(`  - ${sc}`));
+    lines.push(
+      '- **SEQ (1 = Muito difícil .. 7 = Muito fácil):** [ ] 1  [ ] 2  [ ] 3  [ ] 4  [ ] 5  [ ] 6  [ ] 7',
+    );
     lines.push('');
   }
+
+  lines.push('## Questionário SUS (System Usability Scale — 1 a 5)', '');
+  lines.push(
+    'Marque de **1 (Discordo totalmente)** a **5 (Concordo totalmente)** ao final da sessão:',
+    '',
+  );
+  SUS_QUESTIONS_PT_BR.forEach((q, idx) => {
+    lines.push(`${idx + 1}. ${q} — Nota: \`[   ]\``);
+  });
+  lines.push('');
 
   return lines.join('\n');
 }
 
 /**
  * Consolida as observações coletadas em sessões com usuários reais calculando taxa de conclusão,
- * bloqueadores por perfil e principais achados para priorização.
+ * bloqueadores por perfil, métricas SUS (0–100) / SEQ (1–7) / tempo médio e principais achados.
  */
 export function summarizeUserTestingSession(
   protocolId: string,
   observations: UserTestingObservation[],
+  susResponses: SusSurveyResponse[] = [],
 ): UserTestingSessionSummary {
   const total = observations.length;
   const completedTotal = observations.filter((o) => o.completed).length;
   const blockerCount = observations.filter((o) => o.severity === 'blocker').length;
   const majorCount = observations.filter((o) => o.severity === 'major').length;
+  const susSeq = summarizeSusAndSeq(observations, susResponses);
 
   const byProfile: UserTestingSessionSummary['byProfile'] = {};
   for (const obs of observations) {
@@ -205,6 +222,21 @@ export function summarizeUserTestingSession(
     byProfile[obs.profileId] = entry;
   }
 
+  for (const [profile, entry] of Object.entries(byProfile)) {
+    if (
+      susSeq.avgDurationSeconds !== undefined &&
+      susSeq.durationByProfile[profile] !== undefined
+    ) {
+      entry.avgDurationSeconds = susSeq.durationByProfile[profile];
+    }
+    if (susSeq.seqByProfile[profile] !== undefined) {
+      entry.avgSeq = susSeq.seqByProfile[profile];
+    }
+    if (susSeq.susByProfile[profile] !== undefined) {
+      entry.avgSus = susSeq.susByProfile[profile];
+    }
+  }
+
   const keyFindings = observations
     .filter((o) => o.severity === 'blocker' || o.severity === 'major')
     .sort((a, b) => (a.severity === 'blocker' ? -1 : 1) - (b.severity === 'blocker' ? -1 : 1))
@@ -216,6 +248,12 @@ export function summarizeUserTestingSession(
     completionRate: total > 0 ? Math.round((completedTotal / total) * 1000) / 1000 : 0,
     blockerCount,
     majorCount,
+    ...(susSeq.susScoreAverage !== undefined ? { susScoreAverage: susSeq.susScoreAverage } : {}),
+    ...(susSeq.susGrade !== undefined ? { susGrade: susSeq.susGrade } : {}),
+    ...(susSeq.seqAverage !== undefined ? { seqAverage: susSeq.seqAverage } : {}),
+    ...(susSeq.avgDurationSeconds !== undefined
+      ? { avgDurationSeconds: susSeq.avgDurationSeconds }
+      : {}),
     byProfile,
     keyFindings,
   };

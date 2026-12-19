@@ -16,14 +16,20 @@ import {
 } from '../../src/analyzers/ci-gate';
 import { parseAuditReportJson } from '../../src/exporters/report-comparison';
 import {
+  buildActionableTickets,
   buildAuditEvidenceZip,
   formatMarkdownPrSummary,
+  generateAccessibilityStatementMarkdown,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToGitLabCsv,
+  serializeTicketsToJiraCsv,
+  serializeToWcagEmReportToolJson,
 } from '../../src/exporters/report-exporter';
 import {
   AuditCategory,
@@ -57,6 +63,9 @@ export interface ParsedAuditCommand {
   maxWarnings?: number;
   minScore?: number;
   minGrade?: AccessibilityGrade;
+  minUsabilityScore?: number;
+  maxUsabilityIssues?: number;
+  maxTabStops?: number;
   maxByCategory?: Partial<Record<AuditCategory, number>>;
   maxByRule?: Record<string, number>;
   maxByLevel?: Partial<Record<WcagLevel, number>>;
@@ -83,6 +92,11 @@ export interface ParsedAuditCommand {
   outEarl?: string;
   outPrMd?: string;
   outEvidenceZip?: string;
+  outStatementMd?: string;
+  outJiraCsv?: string;
+  outAzureCsv?: string;
+  outGitlabCsv?: string;
+  outWcagEm?: string;
 }
 
 export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
@@ -92,6 +106,9 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
   let maxWarnings: number | undefined;
   let minScore: number | undefined;
   let minGrade: AccessibilityGrade | undefined;
+  let minUsabilityScore: number | undefined;
+  let maxUsabilityIssues: number | undefined;
+  let maxTabStops: number | undefined;
   let maxByCategory: Partial<Record<AuditCategory, number>> | undefined;
   let maxByRule: Record<string, number> | undefined;
   let maxByLevel: Partial<Record<WcagLevel, number>> | undefined;
@@ -118,6 +135,11 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
   let outEarl: string | undefined;
   let outPrMd: string | undefined;
   let outEvidenceZip: string | undefined;
+  let outStatementMd: string | undefined;
+  let outJiraCsv: string | undefined;
+  let outAzureCsv: string | undefined;
+  let outGitlabCsv: string | undefined;
+  let outWcagEm: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -290,6 +312,46 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
       i += 1;
       continue;
     }
+    if (arg === '--min-usability-score') {
+      minUsabilityScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-usability-issues') {
+      maxUsabilityIssues = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-tab-stops') {
+      maxTabStops = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-statement-md') {
+      outStatementMd = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-jira-csv') {
+      outJiraCsv = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-azure-csv') {
+      outAzureCsv = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-gitlab-csv') {
+      outGitlabCsv = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-wcag-em') {
+      outWcagEm = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     throw new Error(`Invalid argument "${arg}". Expected HTML file path and supported --flags.`);
   }
 
@@ -305,6 +367,9 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
     maxWarnings,
     ...(minScore !== undefined ? { minScore } : {}),
     ...(minGrade !== undefined ? { minGrade } : {}),
+    ...(minUsabilityScore !== undefined ? { minUsabilityScore } : {}),
+    ...(maxUsabilityIssues !== undefined ? { maxUsabilityIssues } : {}),
+    ...(maxTabStops !== undefined ? { maxTabStops } : {}),
     ...(maxByCategory ? { maxByCategory } : {}),
     ...(maxByRule ? { maxByRule } : {}),
     ...(maxByLevel ? { maxByLevel } : {}),
@@ -331,6 +396,11 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
     ...(outEarl ? { outEarl } : {}),
     ...(outPrMd ? { outPrMd } : {}),
     ...(outEvidenceZip ? { outEvidenceZip } : {}),
+    ...(outStatementMd ? { outStatementMd } : {}),
+    ...(outJiraCsv ? { outJiraCsv } : {}),
+    ...(outAzureCsv ? { outAzureCsv } : {}),
+    ...(outGitlabCsv ? { outGitlabCsv } : {}),
+    ...(outWcagEm ? { outWcagEm } : {}),
   };
 }
 
@@ -412,6 +482,11 @@ export async function writeAuditArtifactOutputs(
     outEarl?: string;
     outPrMd?: string;
     outEvidenceZip?: string;
+    outStatementMd?: string;
+    outJiraCsv?: string;
+    outAzureCsv?: string;
+    outGitlabCsv?: string;
+    outWcagEm?: string;
     updateBaselinePath?: string;
     baselineReport?: AuditReport;
   },
@@ -450,6 +525,34 @@ export async function writeAuditArtifactOutputs(
   if (outs.outEvidenceZip) {
     await writeReportOutput(outs.outEvidenceZip, buildAuditEvidenceZip(report, exportOptions));
   }
+  if (outs.outStatementMd) {
+    await writeReportOutput(
+      outs.outStatementMd,
+      generateAccessibilityStatementMarkdown(report, {
+        organizationName: 'Instituição Responsável',
+        productName: report.pageTitle,
+        locale: exportOptions.locale,
+      }),
+    );
+  }
+  if (outs.outJiraCsv || outs.outAzureCsv || outs.outGitlabCsv) {
+    const tickets = buildActionableTickets(report);
+    if (outs.outJiraCsv) {
+      await writeReportOutput(outs.outJiraCsv, serializeTicketsToJiraCsv(tickets));
+    }
+    if (outs.outAzureCsv) {
+      await writeReportOutput(outs.outAzureCsv, serializeTicketsToAzureDevOpsCsv(tickets));
+    }
+    if (outs.outGitlabCsv) {
+      await writeReportOutput(outs.outGitlabCsv, serializeTicketsToGitLabCsv(tickets));
+    }
+  }
+  if (outs.outWcagEm) {
+    await writeReportOutput(
+      outs.outWcagEm,
+      serializeToWcagEmReportToolJson(report, undefined, { includeAAA: exportOptions.includeAAA }),
+    );
+  }
   if (outs.updateBaselinePath) {
     await writeReportOutput(outs.updateBaselinePath, serializeReportToJson(report));
   }
@@ -479,6 +582,9 @@ export async function runAuditSubcommand(
     maxWarnings: merged.maxWarnings ?? cmd.maxWarnings,
     minScore: merged.minScore ?? cmd.minScore,
     minGrade: merged.minGrade ?? cmd.minGrade,
+    minUsabilityScore: cmd.minUsabilityScore,
+    maxUsabilityIssues: cmd.maxUsabilityIssues,
+    maxTabStops: cmd.maxTabStops,
     maxByCategory: merged.maxByCategory ?? cmd.maxByCategory,
     maxByRule: merged.maxByRule ?? cmd.maxByRule,
     maxByLevel: merged.maxByLevel ?? cmd.maxByLevel,
@@ -508,6 +614,11 @@ export async function runAuditSubcommand(
       outEarl: cmd.outEarl,
       outPrMd: cmd.outPrMd,
       outEvidenceZip: cmd.outEvidenceZip,
+      outStatementMd: cmd.outStatementMd,
+      outJiraCsv: cmd.outJiraCsv,
+      outAzureCsv: cmd.outAzureCsv,
+      outGitlabCsv: cmd.outGitlabCsv,
+      outWcagEm: cmd.outWcagEm,
       updateBaselinePath: cmd.updateBaselinePath,
       baselineReport,
     },

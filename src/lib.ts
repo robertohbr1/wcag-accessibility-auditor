@@ -34,7 +34,37 @@ export {
 } from './analyzers/audit-config';
 export { runAriaApgKeyboardAudit } from './analyzers/aria-apg-keyboard-auditor';
 export { runAccessibilityAudit, runAccessibilityAuditAsync } from './analyzers/audit-runner';
-export { calculateAccessibilityScore, computeAuditTrend } from './analyzers/audit-score';
+export {
+  calculateAccessibilityScore,
+  calculateUsabilityScore,
+  computeAuditTrend,
+} from './analyzers/audit-score';
+export { CONTENT_EDITOR_RULE_IDS, isContentEditorRule } from './analyzers/content-editor-rules';
+export { analyzeEmagPortalRules } from './analyzers/emag-portal-rules';
+export { analyzeInteractionCost } from './analyzers/interaction-cost-analyzer';
+export {
+  aggregatePortfolioResults,
+  parsePortfolioConfigJson,
+} from './analyzers/portfolio-aggregator';
+export {
+  calculateSusScore,
+  summarizeSusAndSeq,
+  SUS_QUESTIONS_PT_BR,
+  type SusSeqAggregateResult,
+} from './analyzers/sus-seq-calculator';
+export { analyzeTextSpacingAndLiveMediaRules } from './analyzers/text-spacing-and-media-rules';
+export {
+  analyzeUsabilityHeuristicsRules,
+  checkFormErrorSummary,
+} from './analyzers/usability-heuristics-rules';
+export { analyzeUsabilityNavigationRules } from './analyzers/usability-navigation-rules';
+export { analyzeWcagAaaExtraRules } from './analyzers/wcag-aaa-extra-rules';
+export {
+  buildWcagEmSamplingPlan,
+  classifyPortalPageType,
+  parseSitemapXml,
+  type WcagEmSamplingOptions,
+} from './analyzers/wcag-em-sampler';
 export { crossCheckWithAxeResults, runOptionalAxeCrossCheck } from './analyzers/axe-bridge';
 export { crossCheckWithAxTree } from './analyzers/axtree-bridge';
 export { auditCaptionTrack, parseCaptionTrack } from './analyzers/caption-track-validator';
@@ -116,6 +146,7 @@ export { analyzeKeyboardNavigation } from './analyzers/keyboard-analyzer';
 export { analyzeLanguageOfPartsRules } from './analyzers/language-of-parts-rule';
 export {
   buildManualChecklistStorageKey,
+  buildMatrixDrivenManualChecklist,
   createDefaultManualChecklist,
   extractCriterionCodes,
   findIssuesForManualItem,
@@ -241,13 +272,21 @@ export {
   parseAuditReportJson,
 } from './exporters/report-comparison';
 export {
+  buildActionableTickets,
   buildAuditEvidenceZip,
+  generateAccessibilityStatementHtml,
+  generateAccessibilityStatementMarkdown,
+  serializePortfolioToHtmlDashboard,
   serializeReportToCsv,
   serializeReportToEarlJsonLd,
   serializeReportToHtml,
   serializeReportToJson,
   serializeReportToSarif,
   serializeReportToVpatMarkdown,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToGitLabCsv,
+  serializeTicketsToJiraCsv,
+  serializeToWcagEmReportToolJson,
 } from './exporters/report-exporter';
 export {
   getCachedBoundingClientRect,

@@ -11,13 +11,17 @@ import { analyzeCssLayoutOrderRules } from './css-layout-order-rules';
 import { analyzeDatagridAndTableRules } from './datagrid-and-table-rules';
 import { analyzeDatavizAndPortalRules } from './dataviz-and-portal-rules';
 import { analyzeDocumentAndMediaRules } from './document-media-rules';
+import { analyzeEmagPortalRules } from './emag-portal-rules';
 import { analyzeLanguageOfPartsRules } from './language-of-parts-rule';
 import { analyzeMobileInputRules } from './mobile-and-cognitive-rules';
 import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
 import { analyzePortalWidgetRules } from './portal-widgets-rules';
 import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules';
 import { analyzeSemanticStructureRules } from './semantic-structure-rules';
+import { analyzeTextSpacingAndLiveMediaRules } from './text-spacing-and-media-rules';
 import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
+import { analyzeUsabilityHeuristicsRules } from './usability-heuristics-rules';
+import { analyzeUsabilityNavigationRules } from './usability-navigation-rules';
 import { analyzeWcagAaaRules } from './wcag-aaa-rules';
 import { analyzeWcag22AndInteractionRules } from './wcag22-interaction-rules';
 import { analyzeWebComponentsRules } from './web-components-rules';
@@ -338,6 +342,61 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
       ),
   },
   {
+    id: 'text-spacing-live-media',
+    category: 'multi',
+    isFastModeEligible: true,
+    ruleIds: ['text-spacing-content-clipped', 'live-media-missing-captions'],
+    run: (ctx) =>
+      analyzeTextSpacingAndLiveMediaRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.sharedCounter,
+      ),
+  },
+  {
+    id: 'emag-portal',
+    category: 'keyboard',
+    isFastModeEligible: true,
+    ruleIds: ['emag-access-bar-missing', 'emag-accesskey-target-missing'],
+    run: (ctx) =>
+      analyzeEmagPortalRules(
+        ctx.doc,
+        ctx.win,
+        ctx.auditableElements,
+        ctx.sharedCounter,
+        ctx.options,
+      ),
+  },
+  {
+    id: 'usability-heuristics',
+    category: 'usability',
+    isFastModeEligible: true,
+    ruleIds: [
+      'usability-generic-error-message',
+      'usability-form-missing-error-summary',
+      'usability-long-form-without-steps',
+      'usability-formatted-input-missing-hint',
+      'usability-competing-primary-actions',
+      'usability-unhelpful-empty-search',
+      'usability-long-table-missing-controls',
+    ],
+    run: (ctx) =>
+      analyzeUsabilityHeuristicsRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'usability-navigation',
+    category: 'usability',
+    isFastModeEligible: true,
+    ruleIds: [
+      'usability-broken-internal-anchor',
+      'usability-icon-only-navigation',
+      'usability-overloaded-navigation-menu',
+    ],
+    run: (ctx) =>
+      analyzeUsabilityNavigationRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
     id: 'wcag-aaa',
     category: 'multi',
     isAaaOnly: true,
@@ -358,6 +417,12 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
       'focus-partially-obscured-aaa',
       'unsolicited-interruptive-popup',
       'concurrent-input-locked-aaa',
+      'context-change-on-request-aaa',
+      'unusual-words-without-glossary-aaa',
+      'contextual-help-missing-aaa',
+      'link-purpose-link-only-aaa',
+      'reauthentication-data-loss-aaa',
+      'background-audio-not-controllable-aaa',
     ],
     run: (ctx) =>
       analyzeWcagAaaRules(
@@ -384,6 +449,9 @@ export function evaluateAnalyzerSkipReason(
   const aaaEnabled = Boolean(options?.includeAAA) || options?.profile === 'wcag22-aaa';
   if (def.isAaaOnly && !aaaEnabled) {
     return 'aaa-disabled';
+  }
+  if (def.category === 'usability' && options?.includeUsability === false) {
+    return 'usability-disabled';
   }
   if (options?.fastMode && def.isFastModeEligible === false) {
     return 'fast-mode';

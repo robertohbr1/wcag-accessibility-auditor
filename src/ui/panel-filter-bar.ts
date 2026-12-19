@@ -53,6 +53,7 @@ export interface IssueFilterBarCallbacks {
   onDisabilityChange?: (next: DisabilityFilter) => void;
   onConfidenceChange?: (next: ConfidenceFilter) => void;
   onToggleOnlyNew?: () => void;
+  onToggleContentEditorOnly?: () => void;
   onPinSessionBaseline?: () => void;
   onToggleShowSuppressed?: () => void;
   onClearLocalSuppressions?: () => void;
@@ -133,6 +134,11 @@ export function buildIssueFilterBar(
       label: `Linguagem (${report.summary.plainLanguageIssuesCount ?? 0})`,
       hintKey: 'filter-cat-plain-language',
     },
+    {
+      id: 'usability',
+      label: `Usabilidade (${report.summary.usabilityIssuesCount ?? 0})`,
+      hintKey: 'filter-cat-usability',
+    },
   ];
   for (const item of categories) {
     appendFilterPill(
@@ -178,6 +184,18 @@ export function buildIssueFilterBar(
       `filter-lvl-${item.id}`,
       () => callbacks.onWcagLevelChange(item.id),
       item.hintKey,
+    );
+  }
+
+  if (callbacks.onToggleContentEditorOnly) {
+    appendFilterPill(
+      doc,
+      bar,
+      '✍️ Editor de Conteúdo',
+      Boolean(state.contentEditorOnly),
+      'filter-content-editor',
+      callbacks.onToggleContentEditorOnly,
+      'filter-content-editor',
     );
   }
 

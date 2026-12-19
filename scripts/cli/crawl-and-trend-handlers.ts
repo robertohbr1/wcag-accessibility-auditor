@@ -7,12 +7,20 @@ import {
 } from '../../src/analyzers/rule-catalog';
 import { compareAuditReports, parseAuditReportJson } from '../../src/exporters/report-comparison';
 import {
+  buildActionableTickets,
   buildAuditEvidenceZip,
   serializeReportToJson,
   serializeReportToVpatMarkdown,
+  serializeTicketsToAzureDevOpsCsv,
+  serializeTicketsToJiraCsv,
+  serializeToWcagEmReportToolJson,
 } from '../../src/exporters/report-exporter';
 import { serializeTrendToHtmlDashboard } from '../../src/exporters/trend-dashboard-exporter';
-import { ComplianceProfileId, ReportLocale } from '../../src/types/audit';
+import {
+  ComplianceProfileId,
+  ReportLocale,
+  UserTestingSessionSummary,
+} from '../../src/types/audit';
 import { crawlSiteUrls } from '../url-crawler';
 import {
   normalizeLocaleArg,
@@ -43,10 +51,15 @@ export interface ParsedCrawlCommand {
   includeAAA?: boolean;
   includeAttachments?: boolean;
   maxAttachments?: number;
+  sitemapUrl?: string;
+  enableWcagEmSampling?: boolean;
   profile?: ComplianceProfileId;
   outJson?: string;
   outVpat?: string;
   outEvidenceZip?: string;
+  outWcagEm?: string;
+  outJiraCsv?: string;
+  outAzureCsv?: string;
 }
 
 export interface ParsedTrendCommand {
@@ -54,6 +67,7 @@ export interface ParsedTrendCommand {
   reportPaths: string[];
   outHtml?: string;
   locale?: ReportLocale;
+  usabilitySessionPath?: string;
 }
 
 export interface ParsedCatalogCommand {
@@ -105,10 +119,15 @@ export function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
   let includeAAA: boolean | undefined;
   let includeAttachments: boolean | undefined;
   let maxAttachments: number | undefined;
+  let sitemapUrl: string | undefined;
+  let enableWcagEmSampling: boolean | undefined;
   let profile: ComplianceProfileId | undefined;
   let outJson: string | undefined;
   let outVpat: string | undefined;
   let outEvidenceZip: string | undefined;
+  let outWcagEm: string | undefined;
+  let outJiraCsv: string | undefined;
+  let outAzureCsv: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -179,6 +198,30 @@ export function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
       i += 1;
       continue;
     }
+    if (arg === '--sitemap') {
+      sitemapUrl = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--wcag-em') {
+      enableWcagEmSampling = true;
+      continue;
+    }
+    if (arg === '--out-wcag-em') {
+      outWcagEm = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-jira-csv') {
+      outJiraCsv = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--out-azure-csv') {
+      outAzureCsv = requireFlagValue(rest, i, arg);
+      i += 1;
+      continue;
+    }
     throw new Error(`Unknown crawl option "${arg}".`);
   }
 
@@ -198,10 +241,15 @@ export function parseCrawlArgs(rest: string[]): ParsedCrawlCommand {
     ...(includeAAA !== undefined ? { includeAAA } : {}),
     ...(includeAttachments !== undefined ? { includeAttachments } : {}),
     ...(maxAttachments !== undefined ? { maxAttachments } : {}),
+    ...(sitemapUrl ? { sitemapUrl } : {}),
+    ...(enableWcagEmSampling !== undefined ? { enableWcagEmSampling } : {}),
     ...(profile ? { profile } : {}),
     ...(outJson ? { outJson } : {}),
     ...(outVpat ? { outVpat } : {}),
     ...(outEvidenceZip ? { outEvidenceZip } : {}),
+    ...(outWcagEm ? { outWcagEm } : {}),
+    ...(outJiraCsv ? { outJiraCsv } : {}),
+    ...(outAzureCsv ? { outAzureCsv } : {}),
   };
 }
 
@@ -209,6 +257,7 @@ export function parseTrendArgs(rest: string[]): ParsedTrendCommand {
   const reportPaths: string[] = [];
   let outHtml: string | undefined;
   let locale: ReportLocale | undefined;
+  let usabilitySessionPath: string | undefined;
 
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -219,6 +268,11 @@ export function parseTrendArgs(rest: string[]): ParsedTrendCommand {
     }
     if (arg === '--locale') {
       locale = normalizeLocaleArg(requireFlagValue(rest, i, arg));
+      i += 1;
+      continue;
+    }
+    if (arg === '--usability-session') {
+      usabilitySessionPath = requireFlagValue(rest, i, arg);
       i += 1;
       continue;
     }
@@ -236,6 +290,7 @@ export function parseTrendArgs(rest: string[]): ParsedTrendCommand {
     reportPaths,
     ...(outHtml ? { outHtml } : {}),
     ...(locale ? { locale } : {}),
+    ...(usabilitySessionPath ? { usabilitySessionPath } : {}),
   };
 }
 
@@ -289,6 +344,10 @@ export async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<numbe
     cookie: cmd.cookie,
     ...(cmd.includeAttachments !== undefined ? { includeAttachments: cmd.includeAttachments } : {}),
     ...(cmd.maxAttachments !== undefined ? { maxAttachments: cmd.maxAttachments } : {}),
+    ...(cmd.sitemapUrl ? { sitemapUrl: cmd.sitemapUrl } : {}),
+    ...(cmd.enableWcagEmSampling !== undefined
+      ? { enableWcagEmSampling: cmd.enableWcagEmSampling }
+      : {}),
     auditOptions: {
       ignoredRuleIds: cmd.ignoredRuleIds,
       ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
@@ -323,6 +382,26 @@ export async function runCrawlSubcommand(cmd: ParsedCrawlCommand): Promise<numbe
     });
     await writeReportOutput(cmd.outEvidenceZip, zipBytes);
   }
+  if (cmd.outWcagEm) {
+    await writeReportOutput(
+      cmd.outWcagEm,
+      serializeToWcagEmReportToolJson(crawlReport, crawlReport.wcagEmSamplingPlan, {
+        includeAAA: cmd.includeAAA,
+      }),
+    );
+  }
+  if ((cmd.outJiraCsv || cmd.outAzureCsv) && crawlReport.pages[0]) {
+    const tickets = buildActionableTickets(
+      crawlReport.pages[0].report,
+      crawlReport.templateDeduplication,
+    );
+    if (cmd.outJiraCsv) {
+      await writeReportOutput(cmd.outJiraCsv, serializeTicketsToJiraCsv(tickets));
+    }
+    if (cmd.outAzureCsv) {
+      await writeReportOutput(cmd.outAzureCsv, serializeTicketsToAzureDevOpsCsv(tickets));
+    }
+  }
 
   const dedupInfo = crawlReport.templateDeduplication
     ? ` | Template clusters=${crawlReport.templateDeduplication.uniqueTemplateClustersCount} (${crawlReport.templateDeduplication.deduplicatedTemplateOccurrences} ocorrências)`
@@ -342,10 +421,17 @@ export async function runTrendSubcommand(cmd: ParsedTrendCommand): Promise<numbe
     cmd.reportPaths.map(async (p) => parseAuditReportJson(await readFile(resolve(p), 'utf8'))),
   );
   const trend = computeAuditTrend(reports);
+  let usabilitySessions: UserTestingSessionSummary[] | undefined;
+  if (cmd.usabilitySessionPath) {
+    const raw = JSON.parse(await readFile(resolve(cmd.usabilitySessionPath), 'utf8')) as unknown;
+    usabilitySessions = Array.isArray(raw)
+      ? (raw as UserTestingSessionSummary[])
+      : [raw as UserTestingSessionSummary];
+  }
   if (cmd.outHtml) {
     await writeReportOutput(
       cmd.outHtml,
-      serializeTrendToHtmlDashboard(reports, { locale: cmd.locale }),
+      serializeTrendToHtmlDashboard(reports, { locale: cmd.locale, usabilitySessions }),
     );
   }
   console.log(

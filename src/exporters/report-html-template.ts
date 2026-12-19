@@ -562,6 +562,9 @@ export function buildInteractiveHtmlReport(
     (report.summary.accessibilityScore
       ? `<div class="card"><div class="card-num">${report.summary.accessibilityScore.score}/100 (${escapeHtml(report.summary.accessibilityScore.grade)})</div><div class="card-label">${escapeHtml(strings.cardScore)}</div></div>`
       : '') +
+    (report.summary.usabilityScore
+      ? `<div class="card"><div class="card-num">${report.summary.usabilityScore.score}/100 (${escapeHtml(report.summary.usabilityScore.grade)})</div><div class="card-label">${escapeHtml(strings.cardUsabilityScore)}</div></div>`
+      : '') +
     `<div class="card"><div class="card-num">${report.summary.errorCount}</div><div class="card-label">${escapeHtml(strings.cardErrors)}</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.warningCount}</div><div class="card-label">${escapeHtml(strings.cardWarnings)}</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.totalFocusableElements}</div><div class="card-label">${escapeHtml(strings.cardKeyboard)}</div></div>` +
@@ -578,7 +581,8 @@ export function buildInteractiveHtmlReport(
     `<button type="button" class="flt-btn" data-issue-cat="keyboard" aria-pressed="false">${escapeHtml(strings.catKeyboard)}</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="contrast" aria-pressed="false">${escapeHtml(strings.catContrast)}</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">${escapeHtml(strings.catScreenReader)}</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">${escapeHtml(strings.catPlainLanguage)}</button></div>` +
+    `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">${escapeHtml(strings.catPlainLanguage)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="usability" aria-pressed="false">${escapeHtml(strings.catUsability)}</button></div>` +
     `<div class="filter-group"><label for="issue-disability-filter">${escapeHtml(strings.filterDisability)}</label> ` +
     `<select id="issue-disability-filter" class="flt-select"><option value="all">${escapeHtml(strings.filterDisabilityAll)}</option>` +
     ALL_DISABILITY_GROUPS.map((g) => {
@@ -593,6 +597,9 @@ export function buildInteractiveHtmlReport(
     `<div id="issues-grouped-wrap" hidden><table><thead><tr><th>${escapeHtml(strings.colSeverity)}</th><th>${escapeHtml(strings.colOccurrences)}</th><th>${escapeHtml(strings.colWcag)}</th><th>${escapeHtml(strings.colRule)}</th><th>${escapeHtml(strings.colRecommendation)}</th><th>${escapeHtml(strings.colSelectors)}</th></tr></thead>` +
     `<tbody>${renderGroupedIssuesRows(report, strings, profile)}</tbody></table></div>` +
     `<h2>${escapeHtml(strings.secKeyboard(report.keyboardStops.length))}</h2>` +
+    (report.interactionCost
+      ? `<p><strong>${escapeHtml(strings.secInteractionCost)}:</strong> ${report.interactionCost.totalTabStops} Tab stops | até <code>&lt;main&gt;</code>: ${report.interactionCost.tabStopsToMain ?? 'N/A'} | até 1º campo: ${report.interactionCost.tabStopsToFirstFormField ?? 'N/A'} | SR até <code>&lt;main&gt;</code>: ${report.interactionCost.screenReaderStopsToMain ?? 'N/A'}</p>`
+      : '') +
     `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colTabIndex)}</th><th>${escapeHtml(strings.colRole)}</th><th>${escapeHtml(strings.colAccessibleName)}</th><th>${escapeHtml(strings.colDisposition)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
     `<tbody>${keyboardRows}</tbody></table>` +
     `<h2>${escapeHtml(strings.secContrast(report.contrastMeasurements.length))}</h2>` +

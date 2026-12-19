@@ -2,6 +2,29 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.0.0] - 2026-12-19
+
+### Adicionado
+
+- **22 novas regras de acessibilidade e usabilidade (`212` regras totais catalogadas)** com 100% de mapeamento explícito EN 301 549 Cláusula 4.2, referências eMAG 3.1/RGAA 4.1 e exemplos Antes/Depois:
+  - **Lacunas WCAG A/AA (`src/analyzers/text-spacing-and-media-rules.ts`)**: `text-spacing-content-clipped` (`1.4.12` AA — recorte real ou risco determinístico de corte sob espaçamento) e `live-media-missing-captions` (`1.2.4` AA — players HLS/DASH e embeds ao vivo sem CC/legendas).
+  - **Barra de Acessibilidade eMAG 3.1 / gov.br (`src/analyzers/emag-portal-rules.ts`)**: `emag-access-bar-missing` (ativa no perfil `emag-3.1` em páginas completas) e `emag-accesskey-target-missing` (atalhos `accesskey="1"`–`"4"` com alvo inexistente ou oculto).
+  - **Reforço de `2.4.6` e `3.3.4`**: detecção de rótulos/cabeçalhos genéricos numerados (`"Campo 1"`, `"Dados"`, `"Informações"`, `"Detalhes"`) e ações transacionais/legais (`pagar`, `protocolar`, `enviar requerimento`, `emitir guia`).
+  - **Nova categoria `usability` (12 regras — Heurísticas de Nielsen / ISO 9241-110)** com **nota separada `usabilityScore` (0–100, A–F)** que não penaliza a nota WCAG nem quebra CI Gates existentes:
+    - `usability-generic-error-message`, `usability-form-missing-error-summary` (integrada também a `dynamic-state-auditor`), `usability-long-form-without-steps`, `usability-formatted-input-missing-hint`, `usability-competing-primary-actions`, `usability-unhelpful-empty-search`, `usability-long-table-missing-controls`, `usability-broken-internal-anchor`, `usability-icon-only-navigation`, `usability-overloaded-navigation-menu`, `usability-broken-link-http` (no crawler HTTP 4xx/5xx) e `usability-inconsistent-action-terminology` (verbos sinônimos entre páginas).
+  - **6 regras AAA opt-in adicionais (`src/analyzers/wcag-aaa-extra-rules.ts`)**: `context-change-on-request-aaa` (`3.2.5`), `unusual-words-without-glossary-aaa` (`3.1.3`), `contextual-help-missing-aaa` (`3.3.5`), `link-purpose-link-only-aaa` (`2.4.9`), `reauthentication-data-loss-aaa` (`2.2.5`) e `background-audio-not-controllable-aaa` (`1.4.7`).
+- **Checklist manual guiado pela matriz (`buildMatrixDrivenManualChecklist`)**: gera itens manuais automáticos para critérios `not-tested`/`partial` na matriz WCAG com sugestão de aplicabilidade pelo DOM.
+- **Custo de interação, SUS/SEQ e Web Vitals**:
+  - `analyzeInteractionCost` (`src/analyzers/interaction-cost-analyzer.ts`): calcula Tab stops até `<main>`, 1º campo e alvo, paradas de leitor de tela e distância estimada de ponteiro; integrado ao `core-audit-runner`, `screen-reader-e2e` e `browser-journey-runner` e ao CI Gate (`--max-tab-stops`, `--min-usability-score`, `--max-usability-issues`).
+  - Questionário **SUS (0–100)** e **SEQ (1–7)** (`src/analyzers/sus-seq-calculator.ts`), integrados a `user-testing-session.ts`, CLI `usability-guide --score-session` e `audit:trend --usability-session` no dashboard HTML.
+  - **Web Vitals e rede 3G (`scripts/browser-web-vitals.ts`)**: coleta `CLS`, `LCP` e peso transferido via `--web-vitals` e `--network-3g`.
+- **Declaração de Acessibilidade, Amostragem WCAG-EM, Portfólio, Chamados Jira/Azure/GitLab e Modo Editor**:
+  - `generateAccessibilityStatementMarkdown`/`Html` (`audit:statement`, `--out-statement-md` e inclusão automática `declaracao-acessibilidade.md` no ZIP de evidências).
+  - `parseSitemapXml`, `buildWcagEmSamplingPlan` e `serializeToWcagEmReportToolJson` (`--sitemap`, `--wcag-em`, `--out-wcag-em`).
+  - Visão de portfólio (`audit:portfolio`, `portfolio-aggregator.ts`, `portfolio-dashboard-exporter.ts`) com ranking por unidade/secretaria.
+  - Exportação de chamados (`ticket-exporter.ts`) agrupando falhas de Template Global em **Jira CSV**, **Azure DevOps CSV** e **GitLab CSV**.
+  - **Modo Editor de Conteúdo (`content-editor-rules.ts`)**: filtro `✍️ Editor de Conteúdo` no painel lateral e na extensão Chrome/Edge DevTools destacando apenas achados corrigíveis diretamente no CMS.
+
 ## [8.1.0] - 2026-12-18
 
 ### Adicionado

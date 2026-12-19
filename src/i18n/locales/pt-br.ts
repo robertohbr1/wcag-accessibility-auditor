@@ -12,6 +12,7 @@ export const PT_BR_STRINGS: ReportI18nStrings = {
   statusPass: 'APROVADO (Sem erros críticos WCAG A + Contraste 1.4.3)',
   statusFail: (errors, warnings) => `REPROVADO (${errors} erro(s) e ${warnings} aviso(s))`,
   cardScore: 'Pontuação de Acessibilidade',
+  cardUsabilityScore: 'Usabilidade (Separada)',
   cardErrors: 'Erros Críticos',
   cardWarnings: 'Avisos / Verificações',
   cardKeyboard: 'Paradas de Teclado (Tab)',
@@ -28,6 +29,7 @@ export const PT_BR_STRINGS: ReportI18nStrings = {
   catContrast: 'Contraste',
   catScreenReader: 'Leitor',
   catPlainLanguage: 'Linguagem',
+  catUsability: 'Usabilidade',
   groupByRule: 'Agrupar por regra',
   colSeverity: 'Severidade',
   colArea: 'Área',
@@ -116,6 +118,7 @@ export const PT_BR_STRINGS: ReportI18nStrings = {
   vpatAutomatedPrefix: (errors, warnings) =>
     `Automatizado: ${errors} erro(s), ${warnings} aviso(s).`,
   secCoverage: (total) => `7. Matriz de Cobertura por Critério WCAG (${total} critérios)`,
+  secInteractionCost: 'Custo de Interação (Teclado & Leitor de Tela)',
   secSkippedIframes: (count) => `Iframes Não Auditados (${count})`,
   ciErrors: 'Erros',
   ciWarnings: 'Avisos',

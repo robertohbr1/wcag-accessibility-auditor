@@ -1,6 +1,22 @@
-# Validador de Acessibilidade Web (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v8.0)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.0)
 
-Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v9.0 (Acessibilidade + Usabilidade + Governança em Escala)
+
+- **22 novas regras (`212` regras totais catalogadas)** com mapeamento explícito EN 301 549 Cláusula 4.2, eMAG 3.1/RGAA 4.1 e exemplos Antes/Depois:
+  - **Fechamento de lacunas WCAG A/AA (`src/analyzers/text-spacing-and-media-rules.ts`)**: `text-spacing-content-clipped` (`1.4.12` AA) e `live-media-missing-captions` (`1.2.4` AA), além de reforço em `2.4.6` (rótulos/cabeçalhos genéricos numerados como `"Campo 1"`, `"Dados"`) e `3.3.4` (ações como `pagar`, `protocolar`, `enviar requerimento`, `emitir guia`).
+  - **Barra de Acessibilidade eMAG 3.1 / gov.br (`src/analyzers/emag-portal-rules.ts`)**: `emag-access-bar-missing` (ativa quando `--profile emag-3.1` em páginas completas) e `emag-accesskey-target-missing` (`accesskey="1"`–`"4"`).
+  - **Nova categoria `usability` (12 regras — Heurísticas de Nielsen / ISO 9241-110)** com **nota separada `usabilityScore` (0–100, A–F)** que **não penaliza a nota WCAG** nem quebra gates existentes: `usability-generic-error-message`, `usability-form-missing-error-summary`, `usability-long-form-without-steps`, `usability-formatted-input-missing-hint`, `usability-competing-primary-actions`, `usability-unhelpful-empty-search`, `usability-long-table-missing-controls`, `usability-broken-internal-anchor`, `usability-icon-only-navigation`, `usability-overloaded-navigation-menu`, `usability-broken-link-http` (HTTP 4xx/5xx no crawler) e `usability-inconsistent-action-terminology`.
+  - **6 regras AAA opt-in (`src/analyzers/wcag-aaa-extra-rules.ts`)**: `context-change-on-request-aaa` (`3.2.5`), `unusual-words-without-glossary-aaa` (`3.1.3`), `contextual-help-missing-aaa` (`3.3.5`), `link-purpose-link-only-aaa` (`2.4.9`), `reauthentication-data-loss-aaa` (`2.2.5`) e `background-audio-not-controllable-aaa` (`1.4.7`).
+- **Checklist manual guiado pela matriz (`buildMatrixDrivenManualChecklist`)**: gera itens manuais automáticos para critérios `not-tested`/`partial` com sugestão de aplicabilidade pelo DOM.
+- **Custo de interação, SUS/SEQ e Web Vitals**: `analyzeInteractionCost` (`Tab` stops até `<main>` e 1º campo, paradas de leitor de tela e distância estimada), `calculateSusScore`/`summarizeSusAndSeq` integrados ao roteiro de usuários (`audit:usability-guide --score-session`) e dashboard de tendência (`audit:trend --usability-session`), além de `CLS`/`LCP`/peso em `audit:browser --web-vitals --network-3g` e novos limites no CI Gate (`--min-usability-score`, `--max-usability-issues`, `--max-tab-stops`).
+- **Declaração de Acessibilidade, WCAG-EM + `sitemap.xml`, Portfólio, Chamados e Modo Editor**:
+  - `audit:statement` (LBI art. 63 / eMAG 3.1 / W3C em Markdown/HTML e inclusão automática no ZIP de evidências).
+  - Amostragem formal **WCAG-EM 1.0** com `sitemap.xml` (`--sitemap`, `--wcag-em`, `--out-wcag-em`).
+  - Visão de portfólio (`audit:portfolio`) com ranking por unidade/secretaria.
+  - Exportação de chamados agrupando **Template Global** em **Jira CSV**, **Azure DevOps CSV** e **GitLab CSV**.
+  - **Modo Editor de Conteúdo (`✍️ Editor de Conteúdo`)** no painel e na extensão Chrome/Edge DevTools.
 
 ## O que há de novo na v8.0 (Mais Validações de Portais & Triagem Simplificada)
 
@@ -124,7 +140,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 - **Pontuação (0–100, conceitos A–F)** + **Priorização por Impacto** (bloqueadores, quick wins, intensidade `Bloqueia`/`Dificulta`/`Incomoda` e 11 grupos da **EN 301 549 Cláusula 4.2**).
 - **Perfis de conformidade**: **eMAG 3.1**, **EN 301 549 v3.2.1**, **RGAA 4.1.2**, **WCAG 2.2 AA** e **WCAG 2.2 AAA**.
-- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **171 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
+- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **212 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
 
 ---
 
@@ -192,6 +208,21 @@ npm run audit:crawl -- https://intranet.empresa.local/ --max-pages 15 --max-dept
 npm run audit:compare -- ./antes.json ./depois.json --fail-on-new
 npm run audit:trend -- ./r1.json ./r2.json ./r3.json --out-html ./trend-dashboard.html
 npm run audit:catalog -- --out-md ./dist/rule-catalog.md --out-json ./dist/rule-catalog.json --locale pt-BR
+
+# Gerar Declaração de Acessibilidade (MD/HTML), auditar portfólio e exportar chamados Jira/Azure/GitLab
+npm run audit:statement -- ./relatorio.json --org "Órgão Público" --product "Portal do Cidadão" --email acessibilidade@orgao.gov.br --out-md ./declaracao.md --out-html ./declaracao.html
+npm run audit:portfolio -- ./portfolio.json --min-score 80 --out-json ./portfolio-report.json --out-html ./portfolio.html
+npm run audit:file -- ./pagina.html --min-usability-score 75 --max-tab-stops 30 --out-statement-md ./declaracao.md --out-jira-csv ./jira.csv --out-azure-csv ./azure.csv --out-gitlab-csv ./gitlab.csv --out-wcag-em ./wcag-em.json
+
+# Crawler com sitemap.xml, amostragem WCAG-EM 1.0 e exportação de chamados agrupados por Template Global
+npm run audit:crawl -- https://portal.exemplo.local/ --sitemap https://portal.exemplo.local/sitemap.xml --wcag-em --out-wcag-em ./wcag-em.json --out-jira-csv ./jira.csv --out-azure-csv ./azure.csv
+
+# Navegador real com métricas Web Vitals (CLS/LCP/peso) simulando rede 3G e limite de Tab stops
+npm run audit:browser -- https://intranet.empresa.local/ --web-vitals --network-3g --max-tab-stops 25
+
+# Pontuar sessão real de testes (SUS / SEQ) e incluir no dashboard de tendência
+npm run audit:usability-guide -- "Portal do Cidadão" --score-session ./sessao.json --out-json ./sessao-resumo.json
+npm run audit:trend -- ./r1.json ./r2.json --usability-session ./sessao-resumo.json --out-html ./trend-dashboard.html
 
 # Instalar hook pre-commit para auditar HTML, JSX, TSX, Vue, Svelte e CSS em stage automaticamente
 npm run hooks:install

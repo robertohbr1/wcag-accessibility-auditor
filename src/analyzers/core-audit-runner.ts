@@ -22,13 +22,15 @@ import {
   measureDurationMs,
   PRIMARY_ANALYZER_RULE_IDS,
 } from './analyzer-registry';
-import { calculateAccessibilityScore } from './audit-score';
+import { calculateAccessibilityScore, calculateUsabilityScore } from './audit-score';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
 import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
 import { resolveEmagRecommendation } from './emag-mapping';
+import { analyzeInteractionCost } from './interaction-cost-analyzer';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
+import { buildMatrixDrivenManualChecklist } from './manual-checklist';
 import { resolveRuleConfidence } from './rule-confidence';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
 import { buildWcagCoverageMatrix } from './wcag-coverage-matrix';
@@ -82,8 +84,14 @@ function buildCoreSummary(
   let contrastIssuesCount = 0;
   let screenReaderIssuesCount = 0;
   let plainLanguageIssuesCount = 0;
+  let usabilityIssuesCount = 0;
 
   for (const issue of issues) {
+    if (issue.category === 'usability') {
+      usabilityIssuesCount += 1;
+      continue;
+    }
+
     if (issue.severity === 'error') {
       errorCount += 1;
     } else {
@@ -109,6 +117,7 @@ function buildCoreSummary(
     contrastIssuesCount,
     screenReaderIssuesCount,
     plainLanguageIssuesCount,
+    usabilityIssuesCount,
     totalFocusableElements,
     totalContrastChecks: contrastTotal,
     passedContrastChecks: contrastPassed,
@@ -116,6 +125,7 @@ function buildCoreSummary(
     totalPlainLanguageFindings,
     meetsMinimumWcagAPlusContrast: errorCount === 0,
     accessibilityScore: calculateAccessibilityScore(issues),
+    usabilityScore: calculateUsabilityScore(issues),
   };
 }
 
@@ -383,11 +393,26 @@ export function runCoreAccessibilityAudit(
         analyzers: analyzerTimings,
         skippedCount,
       },
+      interactionCost: analyzeInteractionCost(
+        doc,
+        win,
+        keyboardStops,
+        screenReaderItems,
+        options?.interactionTargetSelector,
+      ),
     };
 
     baseReport.coverageMatrix = buildWcagCoverageMatrix(baseReport, {
       includeAAA: Boolean(options?.includeAAA) || options?.profile === 'wcag22-aaa',
     });
+
+    if (extras?.manualChecklist) {
+      baseReport.manualChecklist = buildMatrixDrivenManualChecklist(
+        baseReport,
+        extras.manualChecklist,
+        doc,
+      );
+    }
 
     return baseReport;
   });

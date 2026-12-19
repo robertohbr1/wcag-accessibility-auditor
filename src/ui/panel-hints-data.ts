@@ -60,6 +60,11 @@ export type PanelHintKey =
   | 'filter-cat-contrast'
   | 'filter-cat-screen-reader'
   | 'filter-cat-plain-language'
+  | 'filter-cat-usability'
+  | 'filter-content-editor'
+  | 'toolbar-export-statement'
+  | 'toolbar-export-jira'
+  | 'toolbar-export-azure'
   | 'filter-sev-all'
   | 'filter-sev-error'
   | 'filter-sev-warning'
@@ -690,5 +695,30 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Exibição dos hints (dicas)',
     description:
       'Define se as dicas flutuantes ficam desativadas (Sem Hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle.',
+  },
+  'filter-cat-usability': {
+    title: 'Filtrar Usabilidade (Heurísticas)',
+    description:
+      'Exibe apenas alertas de facilidade de uso (Nielsen/ISO 9241-110), com nota separada que não penaliza a conformidade WCAG.',
+  },
+  'filter-content-editor': {
+    title: 'Modo Editor de Conteúdo',
+    description:
+      'Filtra apenas problemas corrigíveis no CMS por quem publica conteúdo (alt, títulos, links, tabelas, PDFs, legendas e linguagem).',
+  },
+  'toolbar-export-statement': {
+    title: 'Exportar Declaração de Acessibilidade',
+    description:
+      'Gera rascunho em Markdown (LBI art. 63 / eMAG 3.1 / W3C) com conformidade, limitações conhecidas e canal de contato.',
+  },
+  'toolbar-export-jira': {
+    title: 'Exportar CSV para Jira',
+    description:
+      'Baixa chamados prontos para importação no Jira, priorizados por impacto e agrupando falhas de Template Global.',
+  },
+  'toolbar-export-azure': {
+    title: 'Exportar CSV para Azure DevOps',
+    description:
+      'Baixa Work Items prontos para importação no Azure Boards com prioridade, tags e seletores CSS.',
   },
 };

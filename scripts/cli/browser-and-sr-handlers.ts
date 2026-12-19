@@ -39,12 +39,15 @@ export interface ParsedBrowserCommand {
   runMatrix?: boolean;
   runDynamicStates?: boolean;
   captureAxTree?: boolean;
+  collectWebVitals?: boolean;
+  networkProfile?: 'default' | 'slow-3g';
   storageStatePath?: string;
   extraHttpHeaders?: Record<string, string>;
   captureStatesDir?: string;
   maxErrors: number;
   maxWarnings?: number;
   minScore?: number;
+  maxTabStops?: number;
   includeAAA?: boolean;
   locale?: ReportLocale;
   profile?: ComplianceProfileId;
@@ -87,6 +90,7 @@ export interface ParsedJourneyCommand {
   engine: BrowserEngineName;
   storageStatePath?: string;
   maxErrors: number;
+  maxTabStops?: number;
   includeAAA?: boolean;
   profile?: ComplianceProfileId;
   outJson?: string;
@@ -101,12 +105,15 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let runMatrix = false;
   let runDynamicStates = false;
   let captureAxTree = false;
+  let collectWebVitals = false;
+  let networkProfile: 'default' | 'slow-3g' | undefined;
   let storageStatePath: string | undefined;
   const extraHttpHeaders: Record<string, string> = {};
   let captureStatesDir: string | undefined;
   let maxErrors = 0;
   let maxWarnings: number | undefined;
   let minScore: number | undefined;
+  let maxTabStops: number | undefined;
   let includeAAA: boolean | undefined;
   let locale: ReportLocale | undefined;
   let profile: ComplianceProfileId | undefined;
@@ -180,6 +187,11 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
       i += 1;
       continue;
     }
+    if (arg === '--max-tab-stops') {
+      maxTabStops = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
     if (arg === '--max-warnings') {
       maxWarnings = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
       i += 1;
@@ -188,6 +200,20 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     if (arg === '--min-score') {
       minScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
       i += 1;
+      continue;
+    }
+    if (arg === '--max-tab-stops') {
+      maxTabStops = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--web-vitals') {
+      collectWebVitals = true;
+      continue;
+    }
+    if (arg === '--network-3g') {
+      networkProfile = 'slow-3g';
+      collectWebVitals = true;
       continue;
     }
     if (arg === '--include-aaa') {
@@ -256,12 +282,15 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     ...(runMatrix ? { runMatrix } : {}),
     ...(runDynamicStates ? { runDynamicStates } : {}),
     ...(captureAxTree ? { captureAxTree } : {}),
+    ...(collectWebVitals ? { collectWebVitals } : {}),
+    ...(networkProfile ? { networkProfile } : {}),
     ...(storageStatePath ? { storageStatePath } : {}),
     ...(Object.keys(extraHttpHeaders).length > 0 ? { extraHttpHeaders } : {}),
     maxErrors,
     ...(captureStatesDir ? { captureStatesDir } : {}),
     ...(maxWarnings !== undefined ? { maxWarnings } : {}),
     ...(minScore !== undefined ? { minScore } : {}),
+    ...(maxTabStops !== undefined ? { maxTabStops } : {}),
     ...(includeAAA !== undefined ? { includeAAA } : {}),
     ...(locale ? { locale } : {}),
     ...(profile ? { profile } : {}),
@@ -405,6 +434,7 @@ export function parseJourneyArgs(rest: string[]): ParsedJourneyCommand {
   let engine: BrowserEngineName = 'playwright';
   let storageStatePath: string | undefined;
   let maxErrors = 0;
+  let maxTabStops: number | undefined;
   let includeAAA: boolean | undefined;
   let profile: ComplianceProfileId | undefined;
   let outJson: string | undefined;
@@ -434,6 +464,11 @@ export function parseJourneyArgs(rest: string[]): ParsedJourneyCommand {
       i += 1;
       continue;
     }
+    if (arg === '--max-tab-stops') {
+      maxTabStops = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
     if (arg === '--include-aaa') {
       includeAAA = true;
       continue;
@@ -460,6 +495,7 @@ export function parseJourneyArgs(rest: string[]): ParsedJourneyCommand {
     engine,
     ...(storageStatePath ? { storageStatePath } : {}),
     maxErrors,
+    ...(maxTabStops !== undefined ? { maxTabStops } : {}),
     ...(includeAAA !== undefined ? { includeAAA } : {}),
     ...(profile ? { profile } : {}),
     ...(outJson ? { outJson } : {}),
@@ -495,6 +531,8 @@ export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<n
     runAxe: cmd.runAxe,
     runDynamicStates: cmd.runDynamicStates,
     captureAxTree: cmd.captureAxTree,
+    collectWebVitals: cmd.collectWebVitals,
+    networkProfile: cmd.networkProfile,
     storageStatePath: cmd.storageStatePath,
     extraHttpHeaders: cmd.extraHttpHeaders,
     captureStatesDir: cmd.captureStatesDir,
@@ -506,6 +544,7 @@ export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<n
       maxErrors: cmd.maxErrors,
       maxWarnings: cmd.maxWarnings,
       minScore: cmd.minScore,
+      maxTabStops: cmd.maxTabStops,
     },
   });
 
@@ -532,6 +571,15 @@ export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<n
   }
   if (result.axTreeCrossCheck) {
     console.log(`AXTree CDP: ${result.axTreeCrossCheck.agreementSummary}`);
+  }
+  if (result.webVitals) {
+    const mb = (result.webVitals.totalTransferBytes / (1024 * 1024)).toFixed(2);
+    console.log(
+      `Web Vitals (${result.webVitals.networkProfile}): CLS=${result.webVitals.cls} | LCP=${result.webVitals.lcpMs ?? 'N/A'}ms | Peso=${mb}MB`,
+    );
+    for (const w of result.webVitals.warnings) {
+      console.log(`  Aviso: ${w}`);
+    }
   }
   return result.gate.passed ? 0 : 1;
 }
@@ -635,7 +683,10 @@ export async function runJourneySubcommand(cmd: ParsedJourneyCommand): Promise<n
   }
 
   console.log(
-    `Jornada "${report.journeyName}": ${report.auditedStepsCount} etapa(s) auditada(s) | Nota média=${report.averageScore}/100 | Erros=${report.totalErrors} | Avisos=${report.totalWarnings}`,
+    `Jornada "${report.journeyName}": ${report.auditedStepsCount} etapa(s) auditada(s) | Nota média=${report.averageScore}/100 | Erros=${report.totalErrors} | Avisos=${report.totalWarnings}${report.interactionCost ? ` | Max Tabs=${report.interactionCost.maxTabStopsObserved}` : ''}`,
   );
-  return report.totalErrors > cmd.maxErrors ? 1 : 0;
+  const tabExceeded =
+    cmd.maxTabStops !== undefined &&
+    (report.interactionCost?.maxTabStopsObserved ?? 0) > cmd.maxTabStops;
+  return report.totalErrors > cmd.maxErrors || tabExceeded ? 1 : 0;
 }

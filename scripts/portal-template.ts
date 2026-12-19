@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade Corporativa v8.0 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.0 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }

@@ -1,4 +1,5 @@
 import { inferIssuePageRegion, isTemplateShellRegion } from '../analyzers/action-plan-builder';
+import { isContentEditorRule } from '../analyzers/content-editor-rules';
 import {
   formatAssistiveTechLabel,
   formatDisabilityGroupLabel,
@@ -36,6 +37,7 @@ export interface IssueFilterState {
   priorityFocus?: PriorityFocusFilter;
   onlyNew?: boolean;
   showSuppressed?: boolean;
+  contentEditorOnly?: boolean;
   sortBy?: IssueSortMode;
   viewMode?: IssueViewMode;
   query: string;
@@ -156,6 +158,9 @@ export function filterAuditIssues(
     if (state.onlyNew && context?.newIssueIds && !context.newIssueIds.has(issue.id)) {
       return false;
     }
+    if (state.contentEditorOnly && !isContentEditorRule(issue.ruleId)) {
+      return false;
+    }
     if (state.category !== 'all' && issue.category !== state.category) {
       return false;
     }
@@ -237,6 +242,7 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if ((state.priorityFocus ?? 'all') !== 'all') count += 1;
   if (state.onlyNew) count += 1;
   if (state.showSuppressed) count += 1;
+  if (state.contentEditorOnly) count += 1;
   if (state.query.trim().length > 0) count += 1;
   if (state.groupByRule) count += 1;
   if (state.mutedRuleIds.size > 0) count += 1;

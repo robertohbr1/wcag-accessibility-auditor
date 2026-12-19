@@ -1,12 +1,13 @@
-# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v8.1
+# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.0
 
 Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 
 ## Recursos principais
 
-- Auditoria WCAG 2.2 (A/AA/AAA), eMAG 3.1, EN 301 549 e RGAA 4.1.
+- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`212` regras catalogadas).
+- **Modo Editor de Conteúdo (`✍️ Editor de Conteúdo`)** e filtro dedicado por categoria **Usabilidade** para facilitar triagem entre equipe editorial/CMS e desenvolvimento.
 - Exibição de **deficiências afetadas (EN 301 549 Cláusula 4.2)** com intensidade (`Bloqueia` / `Dificulta` / `Incomoda`), **tecnologias assistivas** e explicação **"Como isso afeta"** em cada ocorrência, além de filtro dedicado por deficiência.
-- Inspeção direta do elemento no painel Elements e exportação em **HTML, JSON, SARIF 2.1.0, VPAT 2.5, EARL 1.0 e ZIP de Evidências**.
+- Inspeção direta do elemento no painel Elements e exportação em **HTML, JSON, SARIF 2.1.0, VPAT 2.5, EARL 1.0, ZIP de Evidências (com Declaração), Declaração de Acessibilidade (MD), Jira CSV e Azure DevOps CSV**.
 - **Controle do Narrador do Windows (`Narrator.exe`) em 1 clique** a partir do elemento focado (via Native Messaging Host opcional no Windows, com fallback `Win + Ctrl + Enter`).
 - **Árvore de Estrutura (`🌳 Estrutura`)**: lista navegável de landmarks, cabeçalhos `H1–H6` (com alertas de salto de nível), links e botões.
 - **Captura de evidência visual (`📷 Evidência`)**: destaca o elemento e captura print PNG da aba visível, embutido no relatório HTML e no ZIP de evidências.

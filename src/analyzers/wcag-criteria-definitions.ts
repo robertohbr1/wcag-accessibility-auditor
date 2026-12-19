@@ -440,6 +440,15 @@ export const WCAG_CRITERIA_AAA: ReadonlyArray<WcagCriterionDefinition> = [
     },
   },
   {
+    code: '1.4.7',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Áudio de Fundo Baixo ou Inexistente',
+      en: 'Low or No Background Audio',
+      es: 'Sonido de Fondo Bajo o Ausente',
+    },
+  },
+  {
     code: '1.4.8',
     level: 'AAA',
     names: {
@@ -458,6 +467,15 @@ export const WCAG_CRITERIA_AAA: ReadonlyArray<WcagCriterionDefinition> = [
     },
   },
   {
+    code: '2.2.5',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Reautenticação',
+      en: 'Re-authenticating',
+      es: 'Reautenticación',
+    },
+  },
+  {
     code: '2.2.6',
     level: 'AAA',
     names: {
@@ -473,6 +491,15 @@ export const WCAG_CRITERIA_AAA: ReadonlyArray<WcagCriterionDefinition> = [
       'pt-BR': 'Localização',
       en: 'Location',
       es: 'Ubicación',
+    },
+  },
+  {
+    code: '2.4.9',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Finalidade do Link (Apenas Link)',
+      en: 'Link Purpose (Link Only)',
+      es: 'Propósito de los Enlaces (Solo Enlaces)',
     },
   },
   {
@@ -517,6 +544,15 @@ export const WCAG_CRITERIA_AAA: ReadonlyArray<WcagCriterionDefinition> = [
     },
   },
   {
+    code: '3.1.3',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Palavras Incomuns',
+      en: 'Unusual Words',
+      es: 'Palabras Inusuales',
+    },
+  },
+  {
     code: '3.1.4',
     level: 'AAA',
     names: { 'pt-BR': 'Abreviações', en: 'Abbreviations', es: 'Abreviaturas' },
@@ -525,6 +561,20 @@ export const WCAG_CRITERIA_AAA: ReadonlyArray<WcagCriterionDefinition> = [
     code: '3.1.5',
     level: 'AAA',
     names: { 'pt-BR': 'Nível de Leitura', en: 'Reading Level', es: 'Nivel de Lectura' },
+  },
+  {
+    code: '3.2.5',
+    level: 'AAA',
+    names: {
+      'pt-BR': 'Alteração mediante Solicitação',
+      en: 'Change on Request',
+      es: 'Cambios a Petición',
+    },
+  },
+  {
+    code: '3.3.5',
+    level: 'AAA',
+    names: { 'pt-BR': 'Ajuda', en: 'Help', es: 'Ayuda' },
   },
   {
     code: '3.3.9',

@@ -27,6 +27,7 @@ export const VALID_AUDIT_CATEGORIES = new Set<AuditCategory>([
   'contrast',
   'screen-reader',
   'plain-language',
+  'usability',
 ]);
 
 export function requireFlagValue(argv: string[], index: number, flag: string): string {
@@ -101,7 +102,7 @@ export function parseCategoryListArg(raw: string, flag: string): AuditCategory[]
   for (const item of items) {
     if (!VALID_AUDIT_CATEGORIES.has(item as AuditCategory)) {
       throw new Error(
-        `Invalid category "${item}" for ${flag}. Expected keyboard, contrast, screen-reader, or plain-language.`,
+        `Invalid category "${item}" for ${flag}. Expected keyboard, contrast, screen-reader, plain-language, or usability.`,
       );
     }
     out.push(item as AuditCategory);

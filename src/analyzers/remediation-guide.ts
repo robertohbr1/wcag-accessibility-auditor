@@ -5,6 +5,7 @@ import { resolveEmagRecommendation } from './emag-mapping';
 import { KEYBOARD_INTERACTION_EXAMPLES } from './remediation/keyboard-and-interaction-examples';
 import { MEDIA_PORTAL_AND_DOCS_EXAMPLES } from './remediation/media-portal-and-docs-examples';
 import { SEMANTICS_AND_FORMS_EXAMPLES } from './remediation/semantics-and-forms-examples';
+import { USABILITY_AND_V9_EXAMPLES } from './remediation/usability-and-v9-examples';
 import { FixExampleBuilder, resolveWcagReferenceUrl } from './remediation/wcag-urls';
 import { resolveRuleConfidence } from './rule-confidence';
 
@@ -14,6 +15,7 @@ const FIX_EXAMPLE_BUILDERS: Readonly<Record<string, FixExampleBuilder>> = {
   ...KEYBOARD_INTERACTION_EXAMPLES,
   ...SEMANTICS_AND_FORMS_EXAMPLES,
   ...MEDIA_PORTAL_AND_DOCS_EXAMPLES,
+  ...USABILITY_AND_V9_EXAMPLES,
 };
 
 /**

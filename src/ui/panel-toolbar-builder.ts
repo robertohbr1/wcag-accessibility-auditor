@@ -78,6 +78,9 @@ export interface ToolbarCallbacks {
   onExportVpat: () => void;
   onExportEarl?: () => void;
   onExportEvidenceZip?: () => void;
+  onExportStatement?: () => void;
+  onExportJiraCsv?: () => void;
+  onExportAzureCsv?: () => void;
   onCompareFile: (file: File) => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
   onVisionModeChange: (mode: VisionSimulationMode) => void;

@@ -1,4 +1,4 @@
-import { AuditIssue, ManualCheckItem, ManualCheckStatus } from '../types/audit';
+import { AuditIssue, AuditReport, ManualCheckItem, ManualCheckStatus } from '../types/audit';
 
 const STORAGE_KEY_PREFIX = 'wcag-a11y-manual-checklist::';
 const VALID_MANUAL_STATUSES = new Set<ManualCheckStatus>([
@@ -309,4 +309,116 @@ export function findIssuesForManualItem(
   return issues.filter((issue) =>
     extractCriterionCodes(issue.wcagCriterion).some((code) => itemCodes.has(code)),
   );
+}
+
+const MATRIX_CRITERION_GUIDANCE: Readonly<Record<string, { guidance: string; steps: string[] }>> = {
+  '1.2.4': {
+    guidance:
+      'Quando houver transmissão de áudio/vídeo ao vivo, confirme a presença de legendas sincronizadas em tempo real.',
+    steps: [
+      'Identifique se a página exibe player ao vivo, webinar ou live embed.',
+      'Ative o controle CC/Legendas e verifique sincronização e legibilidade.',
+    ],
+  },
+  '1.3.3': {
+    guidance:
+      'Confirme que instruções não dependem exclusivamente de cor, forma, tamanho, posição visual ou som.',
+    steps: [
+      'Leia avisos, textos de ajuda e tutoriais procurando termos como "botão verde" ou "à direita".',
+      'Garanta que o rótulo textual exato do controle seja citado nas instruções.',
+    ],
+  },
+  '2.4.6': {
+    guidance:
+      'Avalie se cabeçalhos e rótulos de formulário descrevem claramente o tema ou dado esperado.',
+    steps: [
+      'Percorra a lista de cabeçalhos na aba Estrutura.',
+      'Confirme que nenhum campo ou seção usa títulos genéricos como "Dados" ou "Campo 1".',
+    ],
+  },
+  '3.3.4': {
+    guidance:
+      'Para ações legais, financeiras ou exclusão de dados, confirme possibilidade de reversão, verificação ou confirmação explícita.',
+    steps: [
+      'Identifique botões de pagamento, protocolo, envio de requerimento ou exclusão.',
+      'Verifique se existe tela de revisão, confirmação acessível ou opção de desfazer.',
+    ],
+  },
+  '3.3.5': {
+    guidance:
+      'Verifique se formulários complexos oferecem ajuda contextual acessível próxima aos campos.',
+    steps: ['Revise campos técnicos (códigos, datas, documentos) buscando exemplos e orientações.'],
+  },
+};
+
+function resolvePageApplicabilityNote(code: string, doc?: Document): string | undefined {
+  if (!doc) {
+    return undefined;
+  }
+  if (code === '1.2.4') {
+    const hasMedia = Boolean(
+      doc.querySelector(
+        'video, audio, iframe[src*="youtube"], iframe[src*="vimeo"], iframe[src*="twitch"]',
+      ),
+    );
+    return hasMedia
+      ? 'Mídia detectada na página — confirmar legendas ao vivo.'
+      : 'Sugestão automática: Não Aplicável (nenhum player de áudio/vídeo detectado).';
+  }
+  if (code === '3.3.4' || code === '3.3.5') {
+    const hasForm = Boolean(doc.querySelector('form'));
+    return hasForm
+      ? 'Formulário detectado — verificar etapas de revisão/ajuda.'
+      : 'Sugestão automática: verificar aplicabilidade (nenhum <form> detectado).';
+  }
+  return undefined;
+}
+
+/**
+ * Expande o checklist manual gerando automaticamente itens para todos os critérios marcados como
+ * `not-tested` ou `partial` na matriz de cobertura WCAG que ainda não possuam verificação manual dedicada.
+ */
+export function buildMatrixDrivenManualChecklist(
+  report: Pick<AuditReport, 'coverageMatrix' | 'manualChecklist'>,
+  baseChecklist?: ManualCheckItem[],
+  doc?: Document,
+): ManualCheckItem[] {
+  const base = baseChecklist ?? report.manualChecklist ?? createDefaultManualChecklist();
+  const matrix = report.coverageMatrix;
+  if (!matrix) {
+    return [...base];
+  }
+
+  const coveredCodes = new Set<string>();
+  for (const item of base) {
+    for (const code of extractCriterionCodes(item.wcagCriterion)) {
+      coveredCodes.add(code);
+    }
+  }
+
+  const generated: ManualCheckItem[] = [];
+  for (const entry of matrix.criteria) {
+    if (entry.coverageKind !== 'not-tested' && entry.coverageKind !== 'partial') {
+      continue;
+    }
+    if (coveredCodes.has(entry.code)) {
+      continue;
+    }
+    const extra = MATRIX_CRITERION_GUIDANCE[entry.code];
+    const applicabilityNote = resolvePageApplicabilityNote(entry.code, doc);
+    generated.push({
+      id: `manual-matrix-${entry.code}`,
+      wcagCriterion: entry.code,
+      wcagLevel: entry.level,
+      title: `[Matriz] ${entry.code} ${entry.name}`,
+      guidance:
+        extra?.guidance ??
+        `Critério com cobertura ${entry.coverageKind === 'partial' ? 'parcial (heurística)' : 'não automatizada'}. Valide manualmente a conformidade de "${entry.name}".`,
+      ...(extra?.steps ? { steps: extra.steps } : {}),
+      status: 'pending',
+      notes: applicabilityNote ?? '',
+    });
+  }
+
+  return [...base, ...generated];
 }

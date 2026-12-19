@@ -17,6 +17,7 @@ import { CONTRAST_VISUAL_IMPACT_MAP } from './disability-impact/contrast-and-vis
 import { SEMANTICS_FORMS_MEDIA_IMPACT_MAP } from './disability-impact/semantics-forms-and-media';
 import { PORTAL_WIDGETS_DATAGRID_IMPACT_MAP } from './disability-impact/portal-widgets-and-datagrid';
 import { DOCUMENTS_AND_LANGUAGE_IMPACT_MAP } from './disability-impact/documents-and-language';
+import { USABILITY_AND_V9_IMPACT_MAP } from './disability-impact/usability-and-v9';
 
 /**
  * Registro central unificado com o mapeamento explícito de deficiências (EN 301 549 4.2),
@@ -28,6 +29,7 @@ export const RULE_DISABILITY_IMPACT_MAP: Readonly<Record<string, RuleUserImpactP
   ...SEMANTICS_FORMS_MEDIA_IMPACT_MAP,
   ...PORTAL_WIDGETS_DATAGRID_IMPACT_MAP,
   ...DOCUMENTS_AND_LANGUAGE_IMPACT_MAP,
+  ...USABILITY_AND_V9_IMPACT_MAP,
 };
 
 /**

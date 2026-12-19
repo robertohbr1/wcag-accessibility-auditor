@@ -6348,5 +6348,728 @@
       "braille-display"
     ],
     "howItAffects": "Sem landmark <search> ou role=\"search\", pessoas cegas não conseguem ir direto ao campo de busca pelo menu de regiões do leitor de tela."
+  },
+  {
+    "ruleId": "text-spacing-content-clipped",
+    "wcagCriterion": "1.4.12 Espaçamento de Texto",
+    "wcagLevel": "AA",
+    "category": "contrast",
+    "severity": "warning",
+    "title": "Texto recortado ou em risco de corte sob espaçamento de texto (1.4.12)",
+    "recommendation": "Use min-height em vez de height fixo e evite overflow: hidden em containers de texto.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.12 Text spacing",
+    "rgaaCriterion": "RGAA 10.12 Espacement du texte",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Quando o usuário amplia o espaçamento de linhas e letras para ler melhor, o texto desaparece atrás do recorte de overflow."
+  },
+  {
+    "ruleId": "live-media-missing-captions",
+    "wcagCriterion": "1.2.4 Legendas (Ao Vivo)",
+    "wcagLevel": "AA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Transmissão ao vivo sem indicação de legendas em tempo real (CC)",
+    "recommendation": "Forneça legendas sincronizadas em tempo real ou link para transcrição ao vivo junto ao player.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/captions-live.html",
+    "emagRecommendation": "5.1 Fornecer alternativa para vídeo",
+    "en301549Clause": "EN 301 549 9.1.2.4 Captions (live)",
+    "rgaaCriterion": "RGAA 4.3+ Sous-titres en direct",
+    "affectedUsers": [
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.4"
+      },
+      {
+        "group": "limited-hearing",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.5"
+      }
+    ],
+    "assistiveTechnologies": [
+      "captions-transcript"
+    ],
+    "howItAffects": "Sem legendas em tempo real em transmissões ao vivo, pessoas surdas ou com perda auditiva não acompanham o evento."
+  },
+  {
+    "ruleId": "emag-access-bar-missing",
+    "wcagCriterion": "2.4.1 Ignorar Blocos",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Barra de acessibilidade eMAG / gov.br incompleta",
+    "recommendation": "Adicione atalhos accesskey 1–4, link para Acessibilidade e botão de Alto Contraste no topo.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
+    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
+    "en301549Clause": "EN 301 549 9.2.4.1 Bypass blocks",
+    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Sem a barra de acessibilidade padrão eMAG/gov.br, usuários de teclado e baixa visão perdem atalhos diretos e alto contraste."
+  },
+  {
+    "ruleId": "emag-accesskey-target-missing",
+    "wcagCriterion": "2.4.1 Ignorar Blocos",
+    "wcagLevel": "A",
+    "category": "keyboard",
+    "severity": "error",
+    "title": "Atalho eMAG accesskey=\"1\"–\"4\" aponta para âncora inexistente ou oculta",
+    "recommendation": "Garanta que o id de destino exista e esteja visível no documento.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html",
+    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
+    "en301549Clause": "EN 301 549 9.2.4.1 Bypass blocks",
+    "rgaaCriterion": "RGAA 12.7 Liens d’évitement et zones repères",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Ao acionar o atalho Alt+1..4 da barra eMAG, o foco não salta para a seção esperada porque o id alvo não existe ou está oculto."
+  },
+  {
+    "ruleId": "usability-generic-error-message",
+    "wcagCriterion": "3.3.3 Sugestão de Erro",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Mensagem de erro genérica sem orientação de correção",
+    "recommendation": "Explique o motivo do erro e informe o formato esperado com exemplo.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.3 Error suggestion",
+    "rgaaCriterion": "RGAA 11.11 Suggestion de correction d’erreur",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Mensagens vagas como \"Erro\" ou \"Inválido\" obrigam tentativa e erro, aumentando ansiedade e abandono do formulário."
+  },
+  {
+    "ruleId": "usability-form-missing-error-summary",
+    "wcagCriterion": "3.3.1 Identificação de Erro",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Formulário com múltiplos erros sem resumo consolidado no topo",
+    "recommendation": "Inclua um bloco role=\"alert\" no topo listando os erros com links para cada campo inválido.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.1 Error identification",
+    "rgaaCriterion": "RGAA 11.10 Contrôle de saisie et erreurs identifiées",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Sem resumo de erros no topo com links diretos, usuários de teclado e leitor de tela precisam percorrer todo o formulário caçando campos inválidos."
+  },
+  {
+    "ruleId": "usability-long-form-without-steps",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Formulário longo sem agrupamento <fieldset> nem indicador de etapas",
+    "recommendation": "Agrupe campos relacionados com <fieldset> ou divida em etapas com stepper.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.7 Agrupar campos de formulário",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "keyboard-only"
+    ],
+    "howItAffects": "Formulários muito extensos sem divisão em etapas ou seções sobrecarregam a memória de trabalho e dificultam o acompanhamento do progresso."
+  },
+  {
+    "ruleId": "usability-formatted-input-missing-hint",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo com formato específico (CPF/CNPJ/CEP/data/telefone) sem exemplo visível",
+    "recommendation": "Exiba um texto auxiliar com exemplo do formato conectado via aria-describedby.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem exemplo visível de formato (CPF, CEP, data), o usuário só descobre o padrão esperado depois de errar e reenviar o formulário."
+  },
+  {
+    "ruleId": "usability-competing-primary-actions",
+    "wcagCriterion": "3.2.4 Identificação Consistente",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Múltiplas ações primárias competindo na mesma seção",
+    "recommendation": "Mantenha apenas uma ação primária destacada por seção ou formulário.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.3.2.4 Consistent identification",
+    "rgaaCriterion": "RGAA 12.3 Identification cohérente",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Vários botões primários lado a lado geram dúvida sobre qual ação conclui a tarefa e aumentam cliques equivocados."
+  },
+  {
+    "ruleId": "usability-unhelpful-empty-search",
+    "wcagCriterion": "3.3.3 Sugestão de Erro",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Estado \"nenhum resultado\" sem ação de recuperação ou sugestão",
+    "recommendation": "Ofereça botão de limpar filtros, sugestões de termos ou links úteis.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.3 Error suggestion",
+    "rgaaCriterion": "RGAA 11.11 Suggestion de correction d’erreur",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Receber apenas \"Nenhum resultado\" sem opção de limpar filtros ou sugestões deixa o usuário sem caminho para concluir a busca."
+  },
+  {
+    "ruleId": "usability-long-table-missing-controls",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Tabela longa sem filtro, ordenação ou paginação",
+    "recommendation": "Adicione busca textual, paginação acessível ou ordenação com aria-sort.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "3.9 Em tabelas, utilizar títulos e resumos de forma apropriada",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Tabelas com dezenas de linhas sem busca, paginação ou ordenação tornam lenta a localização de registros para quem navega sem mouse."
+  },
+  {
+    "ruleId": "usability-broken-internal-anchor",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Âncora interna (#id) aponta para destino inexistente",
+    "recommendation": "Corrija o atributo href ou crie o elemento com o id correspondente.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "1.5 Fornecer âncoras para ir direto a um bloco de conteúdo",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Clicar em um sumário ou atalho interno que não leva a lugar nenhum interrompe a navegação e desorienta o usuário."
+  },
+  {
+    "ruleId": "usability-icon-only-navigation",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Item de navegação exibido apenas com ícone sem rótulo visível",
+    "recommendation": "Adicione um rótulo textual curto ao lado do ícone para facilitar reconhecimento.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-magnifier",
+      "voice-control"
+    ],
+    "howItAffects": "Ícones sem rótulo visível exigem memorizar significados abstratos e dificultam acionar o menu por comando de voz."
+  },
+  {
+    "ruleId": "usability-overloaded-navigation-menu",
+    "wcagCriterion": "2.4.5 Várias Formas",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Menu de navegação com excesso de itens ou profundidade",
+    "recommendation": "Limite o 1º nível a 5–9 itens e submenus a no máximo 3 níveis.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/multiple-ways.html",
+    "emagRecommendation": "3.4 Informar o usuário sobre sua localização na página",
+    "en301549Clause": "EN 301 549 9.2.4.5 Multiple ways",
+    "rgaaCriterion": "RGAA 12.1 Systèmes de navigation multiples",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Menus com muitos itens ou subníveis profundos aumentam a carga visual e o número de Tab até o conteúdo principal."
+  },
+  {
+    "ruleId": "usability-broken-link-http",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link interno quebrado (HTTP 4xx/5xx) detectado no crawler",
+    "recommendation": "Corrija a URL de destino, crie redirecionamento 301 ou remova o link.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links que retornam erro 404 ou 500 quebram jornadas essenciais do portal e desperdiçam esforço de navegação."
+  },
+  {
+    "ruleId": "usability-inconsistent-action-terminology",
+    "wcagCriterion": "3.2.4 Identificação Consistente",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Terminologia inconsistente para verbos de ação entre páginas",
+    "recommendation": "Padronize os rótulos de botões com mesma intenção em todo o sistema.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.3.2.4 Consistent identification",
+    "rgaaCriterion": "RGAA 12.3 Identification cohérente",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Alternar termos como \"Enviar\", \"Submeter\" e \"Protocolar\" para a mesma ação gera dúvida se são funções diferentes."
+  },
+  {
+    "ruleId": "context-change-on-request-aaa",
+    "wcagCriterion": "3.2.5 Alteração mediante Solicitação",
+    "wcagLevel": "AAA",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Mudança de contexto automática ou nova aba sem aviso (3.2.5 AAA)",
+    "recommendation": "Evite meta refresh e target=\"_blank\" sem aviso explícito ao usuário.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/change-on-request.html",
+    "emagRecommendation": "1.9 Não abrir novas instâncias sem a solicitação do usuário",
+    "en301549Clause": "EN 301 549 9.3.2.5 Change on request",
+    "rgaaCriterion": "RGAA 13.2 Ouverture de nouvelle fenêtre annoncée",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Atualizações automáticas ou novas abas inesperadas desorientam leitores de tela e fazem o usuário perder o botão Voltar."
+  },
+  {
+    "ruleId": "unusual-words-without-glossary-aaa",
+    "wcagCriterion": "3.1.3 Palavras Incomuns",
+    "wcagLevel": "AAA",
+    "category": "plain-language",
+    "severity": "warning",
+    "title": "Termos técnicos/jurídicos sem glossário ou definição (3.1.3 AAA)",
+    "recommendation": "Inclua glossário, lista <dl> ou elementos <dfn> explicando os termos.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/unusual-words.html",
+    "emagRecommendation": "3.12 Disponibilizar uma explicação para siglas, abreviaturas e palavras incomuns",
+    "en301549Clause": "EN 301 549 9.3.1.3 Unusual words (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Mots inhabituels (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "deaf-hard-of-hearing",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.4"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant"
+    ],
+    "howItAffects": "Jargões jurídicos ou técnicos sem explicação criam barreira de compreensão para cidadãos, surdos sinalizantes e pessoas com dislexia."
+  },
+  {
+    "ruleId": "contextual-help-missing-aaa",
+    "wcagCriterion": "3.3.5 Ajuda",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Campo complexo sem ajuda contextual (3.3.5 AAA)",
+    "recommendation": "Conecte instruções e exemplos práticos ao campo via aria-describedby.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/help.html",
+    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
+    "en301549Clause": "EN 301 549 9.3.3.5 Help (AAA)",
+    "rgaaCriterion": "RGAA 11.10+ Aide contextuelle (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Sem ajuda contextual em campos técnicos como NIT/RENAVAM/protocolo, o usuário pode abandonar a solicitação ou errar o código."
+  },
+  {
+    "ruleId": "link-purpose-link-only-aaa",
+    "wcagCriterion": "2.4.9 Finalidade do Link (Apenas Link)",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Link não compreensível isoladamente (2.4.9 AAA)",
+    "recommendation": "Escreva um texto de link autossuficiente sem depender do contexto externo.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-link-only.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.9 Link purpose (link only - AAA)",
+    "rgaaCriterion": "RGAA 6.1+ Intitulé de lien autonome (AAA)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "speech-voice-control",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.6"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Ao listar todos os links fora de contexto no NVDA (Insert+F7), textos genéricos como \"Saiba mais\" ficam indistinguíveis."
+  },
+  {
+    "ruleId": "reauthentication-data-loss-aaa",
+    "wcagCriterion": "2.2.5 Reautenticação",
+    "wcagLevel": "AAA",
+    "category": "keyboard",
+    "severity": "warning",
+    "title": "Aviso de reautenticação sem garantia de preservação de dados (2.2.5 AAA)",
+    "recommendation": "Salve rascunhos automaticamente e informe que os dados serão mantidos.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/re-authenticating.html",
+    "emagRecommendation": "2.5 Fornecer alternativa para modificar limite de tempo",
+    "en301549Clause": "EN 301 549 9.2.2.5 Re-authenticating (AAA)",
+    "rgaaCriterion": "RGAA 13.1+ Ré-authentification (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Perder todo o texto digitado após expirar a sessão penaliza quem precisa de mais tempo para ler e preencher formulários."
+  },
+  {
+    "ruleId": "background-audio-not-controllable-aaa",
+    "wcagCriterion": "1.4.7 Áudio de Fundo Baixo ou Inexistente",
+    "wcagLevel": "AAA",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Áudio de fundo contínuo sem controle de silenciar (1.4.7 AAA)",
+    "recommendation": "Remova autoplay/loop ou forneça controle acessível para desligar o som.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/low-or-no-background-audio.html",
+    "emagRecommendation": "5.4 Fornecer controle de áudio para som",
+    "en301549Clause": "EN 301 549 9.1.4.7 Low or no background audio (AAA)",
+    "rgaaCriterion": "RGAA 4.10+ Son d’arrière-plan (AAA)",
+    "affectedUsers": [
+      {
+        "group": "limited-hearing",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.5"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "captions-transcript"
+    ],
+    "howItAffects": "Áudio de fundo contínuo compete com a voz do leitor de tela e dificulta distinguir a fala principal."
   }
 ]

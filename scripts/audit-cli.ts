@@ -39,6 +39,14 @@ import {
   runTrendSubcommand,
 } from './cli/crawl-and-trend-handlers';
 import {
+  ParsedPortfolioCommand,
+  parsePortfolioArgs,
+  ParsedStatementCommand,
+  parseStatementArgs,
+  runPortfolioSubcommand,
+  runStatementSubcommand,
+} from './cli/governance-handlers';
+import {
   parseCaptionsArgs,
   ParsedCaptionsCommand,
   parseDiagnosticsArgs,
@@ -80,7 +88,9 @@ export {
   ParsedLintCommand,
   ParsedOfficeCommand,
   ParsedPdfCommand,
+  ParsedPortfolioCommand,
   ParsedScreenReaderCommand,
+  ParsedStatementCommand,
   ParsedStatesCommand,
   ParsedTokensCommand,
   ParsedTrendCommand,
@@ -108,7 +118,9 @@ export type ParsedCliCommand =
   | ParsedCaptionsCommand
   | ParsedTokensCommand
   | ParsedJourneyCommand
-  | ParsedDiagnosticsCommand;
+  | ParsedDiagnosticsCommand
+  | ParsedStatementCommand
+  | ParsedPortfolioCommand;
 
 /**
  * Faz o parsing e valida os argumentos de linha de comando para todos os subcomandos da CLI.
@@ -166,9 +178,15 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'diagnostics') {
     return parseDiagnosticsArgs(argv.slice(1));
   }
+  if (subcommand === 'statement') {
+    return parseStatementArgs(argv.slice(1));
+  }
+  if (subcommand === 'portfolio') {
+    return parsePortfolioArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", or "diagnostics".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", "diagnostics", "statement", or "portfolio".`,
     );
   }
   return parseAuditArgs(argv.slice(1));
@@ -211,6 +229,10 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runJourneySubcommand(parsed);
   } else if (parsed.mode === 'diagnostics') {
     exitCode = await runDiagnosticsSubcommand(parsed);
+  } else if (parsed.mode === 'statement') {
+    exitCode = await runStatementSubcommand(parsed);
+  } else if (parsed.mode === 'portfolio') {
+    exitCode = await runPortfolioSubcommand(parsed);
   } else {
     exitCode = await runUsabilityGuideSubcommand(parsed);
   }

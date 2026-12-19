@@ -322,6 +322,36 @@ export function buildLayersAndExportGroups(
           },
         ]
       : []),
+    ...(callbacks.onExportStatement
+      ? [
+          {
+            label: 'Declaração',
+            key: 'toolbar-export-statement' as PanelHintKey,
+            focusKey: 'export-statement',
+            handler: callbacks.onExportStatement,
+          },
+        ]
+      : []),
+    ...(callbacks.onExportJiraCsv
+      ? [
+          {
+            label: 'Jira CSV',
+            key: 'toolbar-export-jira' as PanelHintKey,
+            focusKey: 'export-jira',
+            handler: callbacks.onExportJiraCsv,
+          },
+        ]
+      : []),
+    ...(callbacks.onExportAzureCsv
+      ? [
+          {
+            label: 'Azure CSV',
+            key: 'toolbar-export-azure' as PanelHintKey,
+            focusKey: 'export-azure',
+            handler: callbacks.onExportAzureCsv,
+          },
+        ]
+      : []),
   ];
   for (const item of exportButtons) {
     const btn = createUiElement(doc, 'button', 'secondary-btn', item.label);
