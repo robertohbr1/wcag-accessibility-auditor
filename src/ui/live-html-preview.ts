@@ -1,6 +1,10 @@
+import { buildUniqueSelector } from '../dom/element-inspector';
+import { isShadowRootNode } from '../dom/dom-traverser';
+import { isCssCodeInput, normalizeCssForLivePreview } from './live-fix-draft-builder';
+
 export interface ActiveHtmlEditRecord {
   issueId: string;
-  kind: 'replace' | 'attributes';
+  kind: 'replace' | 'attributes' | 'style';
   originalElement: Element;
   originalHtml: string;
   appliedHtml: string;
@@ -9,10 +13,13 @@ export interface ActiveHtmlEditRecord {
   previousAttributes?: Map<string, string | null>;
   previousHeadTitle?: { element: HTMLTitleElement; text: string };
   insertedChildNodes?: Node[];
+  styleElement?: HTMLStyleElement;
+  appliedCss?: string;
 }
 
 export type ApplyHtmlEditResult =
-  { ok: true; primaryElement: Element | null } | { ok: false; error: string };
+  | { ok: true; primaryElement: Element | null; mode?: 'html' | 'css' }
+  | { ok: false; error: string };
 
 const HTML_TAG_PATTERN = /<[a-z][\s\S]*>/i;
 
@@ -286,25 +293,86 @@ export class LiveHtmlPreviewController {
     return { ok: true, primaryElement };
   }
 
+  private applyStyleEdit(
+    issueId: string,
+    targetElement: Element,
+    trimmedCss: string,
+    ownerDoc: Document,
+    fallbackSelector?: string,
+  ): ApplyHtmlEditResult {
+    const existing = this.edits.get(issueId);
+    if (existing && existing.kind !== 'style') {
+      this.restoreEdit(issueId);
+    }
+
+    const effectiveSelector = fallbackSelector?.trim() || buildUniqueSelector(targetElement);
+    const boostedCss = normalizeCssForLivePreview(trimmedCss, effectiveSelector, true);
+    if (!boostedCss) {
+      return { ok: false, error: 'Informe uma regra ou declaração CSS válida antes de aplicar.' };
+    }
+
+    const prevStyle = this.edits.get(issueId)?.styleElement;
+    const styleEl = prevStyle && prevStyle.parentNode ? prevStyle : ownerDoc.createElement('style');
+    styleEl.setAttribute('data-wcag-live-css', issueId);
+    styleEl.textContent = boostedCss;
+
+    if (!styleEl.parentNode) {
+      const root = targetElement.getRootNode();
+      const mountTarget = isShadowRootNode(root) ? root : ownerDoc.head || ownerDoc.documentElement;
+      mountTarget.appendChild(styleEl);
+    }
+
+    this.edits.set(issueId, {
+      issueId,
+      kind: 'style',
+      originalElement: targetElement,
+      originalHtml: targetElement.outerHTML,
+      appliedHtml: trimmedCss,
+      appliedCss: boostedCss,
+      styleElement: styleEl,
+      replacementNodes: [],
+      primaryElement: targetElement,
+    });
+    return { ok: true, primaryElement: targetElement, mode: 'css' };
+  }
+
   /**
-   * Aplica o HTML editado no lugar do elemento alvo (ou atualiza uma edição já ativa).
+   * Aplica o HTML editado no lugar do elemento alvo ou injeta uma folha `<style>` temporária
+   * quando o trecho informado for CSS (permitindo prévia fiel mesmo quando afeta outros pontos da tela).
    */
   public applyHtmlEdit(
     issueId: string,
     targetElement: Element,
     editedHtml: string,
+    fallbackSelector?: string,
   ): ApplyHtmlEditResult {
     const trimmed = editedHtml.trim();
     if (!trimmed) {
-      return { ok: false, error: 'Informe um trecho HTML válido antes de aplicar.' };
+      return { ok: false, error: 'Informe um trecho HTML ou CSS válido antes de aplicar.' };
     }
 
     const ownerDoc = targetElement.ownerDocument || this.doc;
     const targetTag = targetElement.tagName.toLowerCase();
 
     try {
+      if (isCssCodeInput(trimmed)) {
+        return this.applyStyleEdit(issueId, targetElement, trimmed, ownerDoc, fallbackSelector);
+      }
+
+      const prevEdit = this.edits.get(issueId);
+      if (prevEdit?.kind === 'style') {
+        this.restoreEdit(issueId);
+      }
+
       if (targetTag === 'html' || targetTag === 'head' || targetTag === 'body') {
-        return this.applyRootOrSpecialEdit(issueId, targetElement, targetTag, trimmed, ownerDoc);
+        const res = this.applyRootOrSpecialEdit(
+          issueId,
+          targetElement,
+          targetTag,
+          trimmed,
+          ownerDoc,
+        );
+        return res.ok ? { ...res, mode: 'html' } : res;
       }
 
       const parsed = parseSanitizedFragment(ownerDoc, trimmed);
@@ -380,7 +448,7 @@ export class LiveHtmlPreviewController {
         sharedRecord.primaryElement = primaryElement;
       }
 
-      return { ok: true, primaryElement };
+      return { ok: true, primaryElement, mode: 'html' };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       return { ok: false, error: `Não foi possível aplicar a alteração no DOM: ${msg}` };
@@ -391,6 +459,12 @@ export class LiveHtmlPreviewController {
     const record = this.edits.get(issueId);
     if (!record) {
       return false;
+    }
+
+    if (record.kind === 'style') {
+      record.styleElement?.parentNode?.removeChild(record.styleElement);
+      this.edits.delete(issueId);
+      return true;
     }
 
     if (record.kind === 'attributes') {

@@ -332,6 +332,12 @@ export {
 } from './ui/motor-cognitive-simulator';
 export { LiveRegionInspectorController } from './ui/live-region-inspector';
 export {
+  buildSuggestedLiveDraft,
+  isCssCodeInput,
+  normalizeCssForLivePreview,
+  type LiveFixDraft,
+} from './ui/live-fix-draft-builder';
+export {
   LiveHtmlPreviewController,
   resolveInitialHtmlDraft,
   type ActiveHtmlEditRecord,

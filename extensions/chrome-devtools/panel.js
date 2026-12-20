@@ -43,11 +43,34 @@ function buildApplyHtmlInPageScript(issueId, selector, html) {
   const htmlJson = JSON.stringify(html);
   return `(function(){try{${RESOLVE_ELEMENT_FN}
 var raw=(${htmlJson}||"").trim();
-if(!raw)return {ok:false,error:"Informe um trecho HTML válido antes de aplicar."};
+if(!raw)return {ok:false,error:"Informe um trecho HTML ou CSS válido antes de aplicar."};
 window.__wcagHtmlPreviewBackups=window.__wcagHtmlPreviewBackups||{};
 var map=window.__wcagHtmlPreviewBackups;
 var rec=map[${keyJson}];
-var target=rec?rec.orig:__wcagResolveEl(${selJson});
+var target=(rec&&rec.orig)||__wcagResolveEl(${selJson});
+var styleWrap=/^\\s*<style\\b[^>]*>([\\s\\S]*?)<\\/style>\\s*$/i.exec(raw);
+var cssInner=styleWrap?styleWrap[1]:raw;
+var cssStripped=cssInner.replace(/\\/\\*[\\s\\S]*?\\*\\//g,"").replace(/<!--[\\s\\S]*?-->/g,"").trim();
+var looksHtml=/<[a-z][\\s\\S]*?>/i.test(cssStripped);
+var looksCssBlock=/[^{}]+\\{[^{}]*\\}/.test(cssStripped);
+var cssLines=cssStripped.split(/\\r?\\n|;/).map(function(l){return l.trim();}).filter(Boolean);
+var looksBareCss=!looksHtml&&cssLines.length>0&&cssLines.every(function(l){return /^[a-zA-Z-]+\\s*:\\s*[^;{}]+;?$/.test(l);});
+var isCss=Boolean(styleWrap)||(!looksHtml&&(looksCssBlock||looksBareCss));
+if(isCss){
+  var baseCss=looksCssBlock?cssStripped:(${selJson}+" {\\n  "+cssLines.map(function(l){return l.endsWith(";")?l:l+";";}).join("\\n  ")+"\\n}");
+  var boosted=baseCss.replace(/\\{([^{}]*)\\}/g,function(_,body){var out=body.split(";").map(function(d){var t=d.trim();if(!t)return "";var c=t.indexOf(":");if(c===-1)return t;var p=t.slice(0,c).trim();var v=t.slice(c+1).trim();if(!p||!v||p.indexOf("--")===0||/!important\\s*$/i.test(v))return p+": "+v;return p+": "+v+" !important";}).filter(Boolean).join("; ");return out?"{ "+out+"; }":"{}";});
+  if(rec&&rec.kind!=="style"){if(rec.kind==="attributes"){if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(k){if(rec.prevAttrs[k]===null)rec.orig.removeAttribute(k);else rec.orig.setAttribute(k,rec.prevAttrs[k]);});}if(rec.prevTitle&&rec.prevTitle.el)rec.prevTitle.el.textContent=rec.prevTitle.text;if(rec.added)rec.added.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}else if(rec.nodes){var f0=rec.nodes.find(function(n){return n.parentNode;});if(f0&&f0.parentNode)f0.parentNode.insertBefore(rec.orig,f0);rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[${keyJson}];rec=null;}
+  var docC=(target&&target.ownerDocument)||document;
+  var styleEl=(rec&&rec.styleEl&&rec.styleEl.parentNode)?rec.styleEl:docC.createElement("style");
+  styleEl.setAttribute("data-wcag-live-css",${keyJson});
+  styleEl.textContent=boosted;
+  if(!styleEl.parentNode){var root=target?target.getRootNode():docC;var mount=(root&&root.host)?root:(docC.head||docC.documentElement);mount.appendChild(styleEl);}
+  if(target&&typeof target.scrollIntoView==="function"){try{target.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}}
+  if(target&&/:focus/i.test(raw)&&typeof target.focus==="function"){try{target.focus({preventScroll:true});}catch(e){}}
+  map[${keyJson}]={kind:"style",orig:target,styleEl:styleEl,nodes:[]};
+  return {ok:true,mode:"css"};
+}
+if(rec&&rec.kind==="style"){rec.styleEl&&rec.styleEl.parentNode&&rec.styleEl.parentNode.removeChild(rec.styleEl);delete map[${keyJson}];rec=null;}
 if(!target){return {ok:false,error:"Elemento não encontrado no DOM atual."};}
 var doc=target.ownerDocument||document;
 function isSafeAttr(n,v){var ln=n.toLowerCase();if(ln.indexOf("on")===0)return false;if((ln==="href"||ln==="src")&&/^\\s*javascript:/i.test(v))return false;return true;}
@@ -62,7 +85,7 @@ if(tag==="html"){
   var savedH=(rec&&rec.prevAttrs)||{};
   syncAttrs(target,ph,savedH);
   map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedH,nodes:[]};
-  return {ok:true,mode:"attributes"};
+  return {ok:true,mode:"html"};
 }
 if(tag==="head"){
   var hd=new DOMParser().parseFromString("<!DOCTYPE html><head>"+raw+"</head>","text/html").head;
@@ -73,7 +96,7 @@ if(tag==="head"){
   if(newTitle){var curTitle=target.querySelector("title");if(curTitle){if(!prevTitle)prevTitle={el:curTitle,text:curTitle.textContent||""};curTitle.textContent=newTitle.textContent||"";}else{var impT=doc.importNode(newTitle,true);target.appendChild(impT);added.push(impT);}}
   Array.from(hd.children).forEach(function(ch){if(ch.tagName.toLowerCase()==="title")return;var imp=doc.importNode(ch,true);target.appendChild(imp);added.push(imp);});
   map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:{},prevTitle:prevTitle,added:added,nodes:[]};
-  return {ok:true,mode:"head"};
+  return {ok:true,mode:"html"};
 }
 if(tag==="body"){
   var savedB=(rec&&rec.prevAttrs)||{};
@@ -82,7 +105,7 @@ if(tag==="body"){
     var pb=new DOMParser().parseFromString(raw,"text/html").body;
     syncAttrs(target,pb,savedB);
     map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedB,added:addedB,nodes:[]};
-    return {ok:true,mode:"attributes"};
+    return {ok:true,mode:"html"};
   }
   var fb=parseFrag(raw);if(!fb.ok)return fb;
   if(!fb.nodes.length)return {ok:false,error:"Nenhum elemento válido gerado."};
@@ -92,7 +115,7 @@ if(tag==="body"){
   var primB=newAdded.find(function(n){return n.nodeType===1;});
   if(primB)pulseEl(primB);
   map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedB,added:newAdded,nodes:[]};
-  return {ok:true,mode:"prepend"};
+  return {ok:true,mode:"html"};
 }
 var frag=parseFrag(raw);if(!frag.ok)return frag;
 if(!frag.nodes.length)return {ok:false,error:"Nenhum elemento válido gerado."};
@@ -106,13 +129,26 @@ if(oldNodes.length){oldNodes.forEach(function(o){o.parentNode&&o.parentNode.remo
 var prim=frag.nodes.find(function(n){return n.nodeType===1;});
 if(prim)pulseEl(prim);
 map[${keyJson}]={kind:"replace",orig:rec?rec.orig:target,nodes:frag.nodes};
-return {ok:true,mode:"replace"};
+return {ok:true,mode:"html"};
 }catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
 }
 
 function buildRestoreHtmlInPageScript(issueId) {
   const keyJson = JSON.stringify(issueId);
-  return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];if(!rec)return {ok:false,error:"Nenhuma edição ativa para restaurar."};if(rec.kind==="attributes"){if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(k){if(rec.prevAttrs[k]===null)rec.orig.removeAttribute(k);else rec.orig.setAttribute(k,rec.prevAttrs[k]);});}if(rec.prevTitle&&rec.prevTitle.el){rec.prevTitle.el.textContent=rec.prevTitle.text;}if(rec.added){rec.added.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[${keyJson}];return {ok:true};}var first=rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});delete map[${keyJson}];return {ok:true};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+  return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];if(!rec)return {ok:false,error:"Nenhuma edição ativa para restaurar."};if(rec.kind==="style"){rec.styleEl&&rec.styleEl.parentNode&&rec.styleEl.parentNode.removeChild(rec.styleEl);delete map[${keyJson}];return {ok:true};}if(rec.kind==="attributes"){if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(k){if(rec.prevAttrs[k]===null)rec.orig.removeAttribute(k);else rec.orig.setAttribute(k,rec.prevAttrs[k]);});}if(rec.prevTitle&&rec.prevTitle.el){rec.prevTitle.el.textContent=rec.prevTitle.text;}if(rec.added){rec.added.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[${keyJson}];return {ok:true};}var first=rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});delete map[${keyJson}];return {ok:true};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+function buildReadSuggestedDraftInPageScript(issue) {
+  const keyJson = JSON.stringify(issue.id);
+  const selJson = JSON.stringify(issue.selector);
+  const issueJson = JSON.stringify({
+    ruleId: issue.ruleId,
+    selector: issue.selector,
+    snippet: issue.snippet,
+    suggestedColorHex: issue.suggestedColorHex,
+    fixExample: issue.fixExample,
+  });
+  return `(function(){try{${RESOLVE_ELEMENT_FN}var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];var el=(rec&&rec.orig)||__wcagResolveEl(${selJson});if(window.WcagAuditorCore&&window.WcagAuditorCore.buildSuggestedLiveDraft){return {ok:true,info:window.WcagAuditorCore.buildSuggestedLiveDraft(el,${issueJson})};}return {ok:false,error:"Helper buildSuggestedLiveDraft indisponível."};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
 }
 
 function buildReadOuterHtmlInPageScript(issueId, selector) {
@@ -627,7 +663,12 @@ function renderReport() {
               buildApplyHtmlInPageScript(issue.id, issue.selector, html),
             );
             if (res && res.ok) {
-              onStatus('Alteração aplicada temporariamente na página!', true);
+              onStatus(
+                res.mode === 'css'
+                  ? 'CSS aplicado temporariamente na página (pode afetar outros elementos correspondentes)!'
+                  : 'Alteração aplicada temporariamente na página!',
+                true,
+              );
             } else {
               onStatus(
                 `Erro: ${(res && res.error) || 'Não foi possível aplicar a alteração.'}`,
@@ -658,6 +699,12 @@ function renderReport() {
           const res = await evalInPage(buildReadOuterHtmlInPageScript(issue.id, issue.selector));
           if (res && res.ok) return res.html;
           throw new Error((res && res.error) || 'Elemento não encontrado.');
+        },
+        async () => {
+          await ensureCoreLibInjected();
+          const res = await evalInPage(buildReadSuggestedDraftInPageScript(issue));
+          if (res && res.ok && res.info) return res.info;
+          return null;
         },
       );
       card.appendChild(openHtmlEditor);

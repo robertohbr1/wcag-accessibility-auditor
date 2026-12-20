@@ -697,7 +697,9 @@ export class AuditorPanelRenderer {
             this.htmlStatusByIssueId.set(id, {
               ok: result.ok,
               message: result.ok
-                ? 'Alteração aplicada temporariamente na página.'
+                ? result.mode === 'css'
+                  ? 'CSS aplicado temporariamente na página (pode afetar outros elementos correspondentes).'
+                  : 'Alteração aplicada temporariamente na página.'
                 : `Erro: ${result.error}`,
             });
             // Re-renderiza após salvar o status para que o feedback sobreviva mesmo se o callback já tiver re-renderizado.

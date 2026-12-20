@@ -11,3 +11,8 @@ export { runDynamicStateAudit } from '../analyzers/dynamic-state-auditor';
 export { buildMatrixDrivenManualChecklist } from '../analyzers/manual-checklist';
 export { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 export { serializeReportToJson } from '../exporters/report-basic-exporters';
+export {
+  buildSuggestedLiveDraft,
+  isCssCodeInput,
+  normalizeCssForLivePreview,
+} from '../ui/live-fix-draft-builder';

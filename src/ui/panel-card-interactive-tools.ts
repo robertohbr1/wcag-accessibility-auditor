@@ -4,7 +4,7 @@ import {
   decodeEvidenceDataUrl,
   isSafeEvidenceImageDataUrl,
 } from './evidence-capture';
-import { resolveInitialHtmlDraft } from './live-html-preview';
+import { buildSuggestedLiveDraft } from './live-fix-draft-builder';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 import type { IssueCardActionCallbacks } from './panel-issue-card';
@@ -69,9 +69,17 @@ export function appendCardLiveHtmlEditorControls(
     return;
   }
 
+  const draftInfo = buildSuggestedLiveDraft(issue.elementRef, issue);
   const editor = createUiElement(doc, 'div', 'html-preview-editor');
   const head = createUiElement(doc, 'div', 'html-editor-header');
-  head.appendChild(createUiElement(doc, 'strong', '', 'Testar HTML ao vivo na página'));
+  head.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      draftInfo.kind === 'css' ? 'Testar CSS ao vivo na página' : 'Testar HTML ao vivo na página',
+    ),
+  );
 
   const presetRow = createUiElement(doc, 'div', 'card-footer-actions');
   const useSuggestedBtn = createUiElement(doc, 'button', 'copy-btn', 'Usar sugestão');
@@ -81,20 +89,28 @@ export function appendCardLiveHtmlEditorControls(
   presetRow.append(useSuggestedBtn, useCurrentBtn);
   head.appendChild(presetRow);
 
+  const helperNote =
+    draftInfo.kind === 'css'
+      ? createUiElement(
+          doc,
+          'div',
+          'card-desc',
+          'Alteração CSS: será injetada como <style> temporário e pode atualizar outros elementos correspondentes na tela.',
+        )
+      : null;
+
   const textarea = createUiElement(doc, 'textarea', 'html-editor-textarea');
   textarea.rows = 4;
-  textarea.setAttribute('aria-label', `Editor HTML ao vivo para ${issue.ruleId}`);
+  textarea.setAttribute('aria-label', `Editor HTML/CSS ao vivo para ${issue.ruleId}`);
   textarea.setAttribute('data-focus-key', `html-editor-input-${issue.id}`);
-  const initialDraft =
-    callbacks.getHtmlEditDraft?.(issue.id) ??
-    resolveInitialHtmlDraft(issue.elementRef, issue.fixExample?.after);
+  const initialDraft = callbacks.getHtmlEditDraft?.(issue.id) ?? draftInfo.draft;
   textarea.value = initialDraft;
   textarea.addEventListener('input', () =>
     callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value),
   );
 
   useSuggestedBtn.addEventListener('click', () => {
-    const draft = resolveInitialHtmlDraft(issue.elementRef!, issue.fixExample?.after);
+    const draft = buildSuggestedLiveDraft(issue.elementRef!, issue).draft;
     textarea.value = draft;
     callbacks.onSetHtmlEditDraft?.(issue.id, draft);
   });
@@ -125,7 +141,10 @@ export function appendCardLiveHtmlEditorControls(
       statusEl.style.fontWeight = '600';
       return;
     }
-    statusEl.textContent = 'Alteração aplicada temporariamente na página.';
+    statusEl.textContent =
+      result?.mode === 'css'
+        ? 'CSS aplicado temporariamente na página (pode afetar outros elementos correspondentes).'
+        : 'Alteração aplicada temporariamente na página.';
     statusEl.style.color = '#166534';
     statusEl.style.fontWeight = '600';
   });
@@ -163,7 +182,11 @@ export function appendCardLiveHtmlEditorControls(
   );
 
   btnRow.append(applyBtn, btnSpeakModified, restoreBtn, copyBtn);
-  editor.append(head, textarea, btnRow, statusEl);
+  if (helperNote) {
+    editor.append(head, helperNote, textarea, btnRow, statusEl);
+  } else {
+    editor.append(head, textarea, btnRow, statusEl);
+  }
   card.appendChild(editor);
 }
 

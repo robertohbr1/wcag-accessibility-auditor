@@ -9,6 +9,11 @@ import {
   decodeEvidenceDataUrl,
   isSafeEvidenceImageDataUrl,
 } from '../src/ui/evidence-capture';
+import {
+  buildSuggestedLiveDraft,
+  isCssCodeInput,
+  normalizeCssForLivePreview,
+} from '../src/ui/live-fix-draft-builder';
 import { LiveHtmlPreviewController, resolveInitialHtmlDraft } from '../src/ui/live-html-preview';
 import {
   focusElementForScreenReader,
@@ -520,5 +525,147 @@ describe('v8.1 Narrator, Windows Native Host, Structure Tree, Text Zoom 200%, Ev
     ).click();
     expect(shadow.textContent).toContain('Alteração aplicada temporariamente na página.');
     expect(document.querySelector('main button')?.getAttribute('aria-label')).toBe('Abrir menu');
+  });
+
+  it('builds smart real-element HTML patches and applies/restores live CSS <style> overrides', () => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = `
+      <main>
+        <img id="hero" class="banner-img" src="/brasao.png">
+        <a id="ext" class="gov-link" href="/manual" target="_blank">Manual</a>
+        <p id="muted" style="color: #94a3b8;">Texto baixo contraste</p>
+        <a id="inline-link" href="/normas" style="text-decoration: none;">Ver normas</a>
+        <button id="icon-only" class="br-button circle"><svg width="16" height="16"></svg></button>
+      </main>
+    `;
+
+    const hero = document.getElementById('hero')!;
+    const imgDraft = buildSuggestedLiveDraft(hero, {
+      ruleId: 'img-alt-missing',
+      selector: '#hero',
+      snippet: '<img id="hero" src="/brasao.png">',
+      fixExample: { before: '<img>', after: '<img src="foto.png" alt="Brasão oficial">' },
+    });
+    expect(imgDraft.kind).toBe('html');
+    expect(imgDraft.draft).toContain('src="/brasao.png"');
+    expect(imgDraft.draft).toContain('class="banner-img"');
+    expect(imgDraft.draft).toContain('alt="Brasão oficial"');
+
+    const ext = document.getElementById('ext')!;
+    const extDraft = buildSuggestedLiveDraft(ext, {
+      ruleId: 'link-new-window-without-warning',
+      selector: '#ext',
+      snippet: ext.outerHTML,
+    });
+    expect(extDraft.kind).toBe('html');
+    expect(extDraft.draft).toContain('href="/manual"');
+    expect(extDraft.draft).toContain('class="gov-link"');
+    expect(extDraft.draft).toContain('abre em nova aba');
+
+    const iconBtn = document.getElementById('icon-only')!;
+    const btnDraft = buildSuggestedLiveDraft(iconBtn, {
+      ruleId: 'button-name-missing',
+      selector: '#icon-only',
+      snippet: iconBtn.outerHTML,
+      fixExample: {
+        before: '<button></button>',
+        after: '<button aria-label="Abrir busca"></button>',
+      },
+    });
+    expect(btnDraft.kind).toBe('html');
+    expect(btnDraft.draft).toContain('class="br-button circle"');
+    expect(btnDraft.draft).toContain('aria-label="Abrir busca"');
+    expect(btnDraft.draft).toContain('aria-hidden="true"');
+
+    // Bare CSS declaration detection & wrapping
+    expect(isCssCodeInput('<p style="color: red;">Texto</p>')).toBe(false);
+    expect(isCssCodeInput('/* ajuste */\ncolor: #334155;')).toBe(true);
+    expect(isCssCodeInput('a { text-decoration: underline; }')).toBe(true);
+    expect(normalizeCssForLivePreview('/* ajuste */\ncolor: #334155;', '#muted', false)).toContain(
+      '#muted {',
+    );
+
+    const muted = document.getElementById('muted')!;
+    const cssDraft = buildSuggestedLiveDraft(muted, {
+      ruleId: 'color-contrast-minimum',
+      selector: '#muted',
+      snippet: muted.outerHTML,
+      suggestedColorHex: '#334155',
+      fixExample: { before: 'color: #94a3b8;', after: '/* Ajuste: */\ncolor: #334155;' },
+    });
+    expect(cssDraft.kind).toBe('css');
+    expect(cssDraft.draft).toContain('#muted');
+    expect(cssDraft.draft).toContain('color: #334155;');
+
+    const preview = new LiveHtmlPreviewController(document);
+    const cssRes = preview.applyHtmlEdit(
+      'css-1',
+      document.getElementById('inline-link')!,
+      'a { text-decoration: underline; }',
+    );
+    expect(cssRes.ok).toBe(true);
+    if (cssRes.ok) {
+      expect(cssRes.mode).toBe('css');
+    }
+    const styleTag = document.head.querySelector('style[data-wcag-live-css="css-1"]');
+    expect(styleTag?.textContent).toContain('text-decoration: underline !important');
+
+    // Switch same issueId from CSS to HTML cleanly
+    const htmlRes = preview.applyHtmlEdit(
+      'css-1',
+      document.getElementById('inline-link')!,
+      '<a id="inline-link" href="/normas">Ver normas (atualizado)</a>',
+    );
+    expect(htmlRes.ok).toBe(true);
+    if (htmlRes.ok) {
+      expect(htmlRes.mode).toBe('html');
+    }
+    expect(document.head.querySelector('style[data-wcag-live-css="css-1"]')).toBeNull();
+    expect(document.getElementById('inline-link')?.textContent).toContain('atualizado');
+
+    // Apply CSS again and restore cleanly
+    preview.applyHtmlEdit('css-2', muted, cssDraft.draft);
+    expect(document.head.querySelector('style[data-wcag-live-css="css-2"]')).not.toBeNull();
+    expect(preview.restoreEdit('css-2')).toBe(true);
+    expect(document.head.querySelector('style[data-wcag-live-css="css-2"]')).toBeNull();
+
+    // AuditorPanelRenderer displays CSS header & confirmation
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+    const report = createSampleReport(muted);
+    report.issues[0] = {
+      ...report.issues[0],
+      id: 'css-issue-1',
+      ruleId: 'color-contrast-minimum',
+      selector: '#muted',
+      suggestedColorHex: '#334155',
+      fixExample: { before: 'color: #94a3b8;', after: 'color: #334155;' },
+    };
+    const panelPreview = new LiveHtmlPreviewController(document);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      new VisualOverlayRenderer(document, window, shadow),
+      DEFAULT_OVERLAY_VISIBILITY,
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+        onApplyHtmlEdit: (id, el, code) => panelPreview.applyHtmlEdit(id, el, code),
+        onRestoreHtmlEdit: (id) => panelPreview.restoreEdit(id),
+        isHtmlEditActive: (id) => panelPreview.isEditActive(id),
+      },
+    );
+    panel.render(report);
+    (
+      shadow.querySelector('[data-focus-key="html-editor-toggle-css-issue-1"]') as HTMLButtonElement
+    ).click();
+    expect(shadow.textContent).toContain('Testar CSS ao vivo na página');
+    (
+      shadow.querySelector('[data-focus-key="html-editor-apply-css-issue-1"]') as HTMLButtonElement
+    ).click();
+    expect(shadow.textContent).toContain('CSS aplicado temporariamente na página');
   });
 });

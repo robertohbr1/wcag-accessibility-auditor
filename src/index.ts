@@ -411,8 +411,19 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         if (result.ok && latestReport) {
           if (result.primaryElement) {
             overlay.focusElement(result.primaryElement);
+            if (
+              result.mode === 'css' &&
+              /:focus/i.test(html) &&
+              typeof (result.primaryElement as HTMLElement).focus === 'function'
+            ) {
+              (result.primaryElement as HTMLElement).focus({ preventScroll: true });
+            }
           }
-          panel.announce('HTML editado aplicado temporariamente na página.');
+          panel.announce(
+            result.mode === 'css'
+              ? 'CSS aplicado temporariamente na página.'
+              : 'HTML editado aplicado temporariamente na página.',
+          );
         }
         return result;
       } finally {

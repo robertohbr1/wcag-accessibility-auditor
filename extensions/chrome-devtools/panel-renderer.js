@@ -261,12 +261,22 @@
     }
   }
 
-  function buildHtmlPreviewEditor(issue, onApply, onRestore, onResetStatus, onFetchCurrentHtml) {
+  function buildHtmlPreviewEditor(
+    issue,
+    onApply,
+    onRestore,
+    onResetStatus,
+    onFetchCurrentHtml,
+    onFetchSuggestedDraft,
+  ) {
     const box = document.createElement('div');
     box.className = 'html-preview-editor';
 
+    const titleEl = document.createElement('strong');
+    titleEl.textContent = 'Testar HTML / CSS ao vivo na página';
+
     const afterText = issue.fixExample && issue.fixExample.after ? issue.fixExample.after : '';
-    const hasTag = /<[a-z][\s\S]*>/i.test(afterText.replace(/<!--[\s\S]*?-->/g, ''));
+    const hasTag = /<[a-z][\s\S]*?>/i.test(afterText.replace(/<!--[\s\S]*?-->/g, ''));
 
     const presetRow = document.createElement('div');
     presetRow.className = 'card-actions';
@@ -280,10 +290,14 @@
     useCurrentBtn.textContent = 'Usar HTML atual';
     presetRow.append(useSuggestedBtn, useCurrentBtn);
 
+    const helperNote = document.createElement('div');
+    helperNote.className = 'card-desc';
+    helperNote.hidden = true;
+
     const ta = document.createElement('textarea');
     ta.className = 'html-preview-textarea';
-    ta.setAttribute('aria-label', `Editor HTML ao vivo para ${issue.ruleId}`);
-    ta.value = hasTag ? afterText : issue.snippet || '';
+    ta.setAttribute('aria-label', `Editor HTML/CSS ao vivo para ${issue.ruleId}`);
+    ta.value = afterText || issue.snippet || (hasTag ? afterText : '');
 
     const status = document.createElement('div');
     status.className = 'card-desc';
@@ -293,8 +307,34 @@
       status.style.fontWeight = '600';
     };
 
+    const loadSuggested = async () => {
+      if (onFetchSuggestedDraft) {
+        try {
+          const info = await onFetchSuggestedDraft();
+          if (info && typeof info.draft === 'string' && info.draft.trim()) {
+            ta.value = info.draft;
+            if (info.kind === 'css') {
+              titleEl.textContent = 'Testar CSS ao vivo na página';
+              helperNote.textContent =
+                'Alteração CSS: será injetada como <style> temporário e pode atualizar outros elementos correspondentes na tela.';
+              helperNote.hidden = false;
+            } else {
+              titleEl.textContent = 'Testar HTML ao vivo na página';
+              helperNote.hidden = true;
+            }
+            return;
+          }
+        } catch {
+          // Mantém fallback local abaixo
+        }
+      }
+      ta.value = hasTag ? afterText : afterText || issue.snippet || '';
+    };
+
+    void loadSuggested();
+
     useSuggestedBtn.addEventListener('click', () => {
-      ta.value = hasTag ? afterText : issue.snippet || '';
+      void loadSuggested();
     });
     useCurrentBtn.addEventListener('click', () => {
       void (async () => {
@@ -356,7 +396,7 @@
     });
 
     btnRow.append(applyBtn, restoreBtn);
-    box.append(presetRow, ta, btnRow, status);
+    box.append(titleEl, presetRow, helperNote, ta, btnRow, status);
     return box;
   }
 
