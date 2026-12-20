@@ -34,17 +34,104 @@ function syncWinNarratorButton() {
   btn.textContent = winNarratorRunning ? '🔇 Parar Narrador Win' : '🔊 Narrador Windows';
 }
 
+const RESOLVE_ELEMENT_FN =
+  'function __wcagResolveEl(sel){if(!sel)return null;var parts=sel.split(/\\s+(>>>|>>)\\s+/);var ctx=document;var el=null;for(var i=0;i<parts.length;i+=2){var seg=parts[i].trim();if(!seg)continue;try{el=ctx.querySelector(seg);}catch(e){return null;}if(!el)return null;var op=parts[i+1];if(op===">>>"){if(!el.shadowRoot)return null;ctx=el.shadowRoot;}else if(op===">>"){try{if(!el.contentDocument)return null;ctx=el.contentDocument;}catch(e){return null;}}}return el;}';
+
+function buildApplyHtmlInPageScript(issueId, selector, html) {
+  const keyJson = JSON.stringify(issueId);
+  const selJson = JSON.stringify(selector);
+  const htmlJson = JSON.stringify(html);
+  return `(function(){try{${RESOLVE_ELEMENT_FN}
+var raw=(${htmlJson}||"").trim();
+if(!raw)return {ok:false,error:"Informe um trecho HTML válido antes de aplicar."};
+window.__wcagHtmlPreviewBackups=window.__wcagHtmlPreviewBackups||{};
+var map=window.__wcagHtmlPreviewBackups;
+var rec=map[${keyJson}];
+var target=rec?rec.orig:__wcagResolveEl(${selJson});
+if(!target){return {ok:false,error:"Elemento não encontrado no DOM atual."};}
+var doc=target.ownerDocument||document;
+function isSafeAttr(n,v){var ln=n.toLowerCase();if(ln.indexOf("on")===0)return false;if((ln==="href"||ln==="src")&&/^\\s*javascript:/i.test(v))return false;return true;}
+function sanitize(root){root.querySelectorAll("script").forEach(function(s){s.remove();});Array.from(root.querySelectorAll("*")).forEach(function(el){Array.from(el.attributes).forEach(function(a){if(!isSafeAttr(a.name,a.value))el.removeAttribute(a.name);});});}
+function parseFrag(h){try{var t=doc.createElement("template");t.innerHTML=h;sanitize(t.content);return {ok:true,nodes:Array.from(t.content.childNodes)};}catch(te){try{var p=new DOMParser().parseFromString("<!DOCTYPE html><body>"+h+"</body>","text/html");sanitize(p.body);return {ok:true,nodes:Array.from(p.body.childNodes).map(function(n){return doc.importNode(n,true);})};}catch(pe){return {ok:false,error:"Falha ao interpretar HTML: "+(te&&te.message||String(te))};}}}
+function syncAttrs(dst,src,saved){Array.from(src.attributes).forEach(function(a){if(!isSafeAttr(a.name,a.value))return;if(!Object.prototype.hasOwnProperty.call(saved,a.name))saved[a.name]=dst.getAttribute(a.name);dst.setAttribute(a.name,a.value);});}
+function pulseEl(el){if(!el||!el.style)return;try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}var prev=el.style.outline;el.style.outline="3px solid #16a34a";setTimeout(function(){try{el.style.outline=prev;}catch(e){}},1600);}
+var tag=target.tagName.toLowerCase();
+if(tag==="html"){
+  if(!/^<html\\b/i.test(raw))return {ok:false,error:"Para <html>, informe a tag de abertura (ex.: <html lang=\\"pt-BR\\">)."};
+  var ph=new DOMParser().parseFromString(raw,"text/html").documentElement;
+  var savedH=(rec&&rec.prevAttrs)||{};
+  syncAttrs(target,ph,savedH);
+  map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedH,nodes:[]};
+  return {ok:true,mode:"attributes"};
+}
+if(tag==="head"){
+  var hd=new DOMParser().parseFromString("<!DOCTYPE html><head>"+raw+"</head>","text/html").head;
+  sanitize(hd);
+  var prevTitle=rec&&rec.prevTitle;
+  var added=(rec&&rec.added)||[];
+  var newTitle=hd.querySelector("title");
+  if(newTitle){var curTitle=target.querySelector("title");if(curTitle){if(!prevTitle)prevTitle={el:curTitle,text:curTitle.textContent||""};curTitle.textContent=newTitle.textContent||"";}else{var impT=doc.importNode(newTitle,true);target.appendChild(impT);added.push(impT);}}
+  Array.from(hd.children).forEach(function(ch){if(ch.tagName.toLowerCase()==="title")return;var imp=doc.importNode(ch,true);target.appendChild(imp);added.push(imp);});
+  map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:{},prevTitle:prevTitle,added:added,nodes:[]};
+  return {ok:true,mode:"head"};
+}
+if(tag==="body"){
+  var savedB=(rec&&rec.prevAttrs)||{};
+  var addedB=(rec&&rec.added)||[];
+  if(/^<body\\b/i.test(raw)){
+    var pb=new DOMParser().parseFromString(raw,"text/html").body;
+    syncAttrs(target,pb,savedB);
+    map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedB,added:addedB,nodes:[]};
+    return {ok:true,mode:"attributes"};
+  }
+  var fb=parseFrag(raw);if(!fb.ok)return fb;
+  if(!fb.nodes.length)return {ok:false,error:"Nenhum elemento válido gerado."};
+  addedB.forEach(function(o){o.parentNode&&o.parentNode.removeChild(o);});
+  var firstChild=target.firstChild;var newAdded=[];
+  fb.nodes.forEach(function(n){target.insertBefore(n,firstChild);newAdded.push(n);});
+  var primB=newAdded.find(function(n){return n.nodeType===1;});
+  if(primB)pulseEl(primB);
+  map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedB,added:newAdded,nodes:[]};
+  return {ok:true,mode:"prepend"};
+}
+var frag=parseFrag(raw);if(!frag.ok)return frag;
+if(!frag.nodes.length)return {ok:false,error:"Nenhum elemento válido gerado."};
+var anchor=null;var oldNodes=[];
+if(rec&&rec.nodes){anchor=rec.nodes.find(function(n){return n.parentNode;});oldNodes=rec.nodes;}
+else{var shared=Object.values(map).find(function(r){return r.orig===target&&r.nodes&&r.nodes.some(function(n){return n.parentNode;});});if(shared){anchor=shared.nodes.find(function(n){return n.parentNode;});oldNodes=shared.nodes;}else{anchor=target;}}
+if(!anchor||!anchor.parentNode)return {ok:false,error:"Elemento original não está mais conectado ao DOM."};
+var parent=anchor.parentNode;
+frag.nodes.forEach(function(n){parent.insertBefore(n,anchor);});
+if(oldNodes.length){oldNodes.forEach(function(o){o.parentNode&&o.parentNode.removeChild(o);});}else{parent.removeChild(target);}
+var prim=frag.nodes.find(function(n){return n.nodeType===1;});
+if(prim)pulseEl(prim);
+map[${keyJson}]={kind:"replace",orig:rec?rec.orig:target,nodes:frag.nodes};
+return {ok:true,mode:"replace"};
+}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+function buildRestoreHtmlInPageScript(issueId) {
+  const keyJson = JSON.stringify(issueId);
+  return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];if(!rec)return {ok:false,error:"Nenhuma edição ativa para restaurar."};if(rec.kind==="attributes"){if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(k){if(rec.prevAttrs[k]===null)rec.orig.removeAttribute(k);else rec.orig.setAttribute(k,rec.prevAttrs[k]);});}if(rec.prevTitle&&rec.prevTitle.el){rec.prevTitle.el.textContent=rec.prevTitle.text;}if(rec.added){rec.added.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[${keyJson}];return {ok:true};}var first=rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});delete map[${keyJson}];return {ok:true};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+function buildReadOuterHtmlInPageScript(issueId, selector) {
+  const keyJson = JSON.stringify(issueId);
+  const selJson = JSON.stringify(selector);
+  return `(function(){try{${RESOLVE_ELEMENT_FN}var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];var el=(rec&&rec.nodes&&rec.nodes.find(function(n){return n.nodeType===1;}))||__wcagResolveEl(${selJson});return el?{ok:true,html:el.outerHTML}:{ok:false,error:"Elemento não encontrado."};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
 async function focusSelectorInInspectedTab(selector) {
   const selJson = JSON.stringify(selector);
   await evalInPage(
-    `(function(){var el=document.querySelector(${selJson});if(!el)return false;el.scrollIntoView({behavior:'smooth',block:'center'});if(!el.hasAttribute('tabindex')&&!['A','BUTTON','INPUT','SELECT','TEXTAREA','SUMMARY'].includes(el.tagName)){el.setAttribute('tabindex','-1');el.addEventListener('blur',function(){el.removeAttribute('tabindex');},{once:true});}el.focus({preventScroll:true});return true;})()`,
+    `(function(){${RESOLVE_ELEMENT_FN}var el=__wcagResolveEl(${selJson});if(!el)return false;el.scrollIntoView({behavior:'smooth',block:'center'});if(!el.hasAttribute('tabindex')&&!['A','BUTTON','INPUT','SELECT','TEXTAREA','SUMMARY'].includes(el.tagName)){el.setAttribute('tabindex','-1');el.addEventListener('blur',function(){el.removeAttribute('tabindex');},{once:true});}el.focus({preventScroll:true});return true;})()`,
   );
 }
 
 async function captureIssueEvidencePng(selector) {
   const selJson = JSON.stringify(selector);
   await evalInPage(
-    `(function(){var el=document.querySelector(${selJson});if(!el)return;el.scrollIntoView({block:'center'});window.__wcagPrevOutline=el.style.outline;window.__wcagPrevOutlineEl=el;el.style.outline='4px solid #dc2626';})()`,
+    `(function(){${RESOLVE_ELEMENT_FN}var el=__wcagResolveEl(${selJson});if(!el)return;el.scrollIntoView({block:'center'});window.__wcagPrevOutline=el.style.outline;window.__wcagPrevOutlineEl=el;el.style.outline='4px solid #dc2626';})()`,
   );
   await new Promise((r) => setTimeout(r, 120));
   const dataUrl = await new Promise((resolve, reject) => {
@@ -481,7 +568,9 @@ function renderReport() {
     inspectBtn.className = 'btn-sec';
     inspectBtn.textContent = 'Inspecionar nó';
     inspectBtn.addEventListener('click', () => {
-      void evalInPage(`inspect(document.querySelector(${JSON.stringify(issue.selector)}))`);
+      void evalInPage(
+        `(function(){${RESOLVE_ELEMENT_FN}var el=__wcagResolveEl(${JSON.stringify(issue.selector)});if(el)inspect(el);})()`,
+      );
     });
 
     const narrateBtn = document.createElement('button');
@@ -530,22 +619,45 @@ function renderReport() {
         openHtmlEditor = null;
         return;
       }
-      const keyJson = JSON.stringify(issue.id);
-      const selJson = JSON.stringify(issue.selector);
       openHtmlEditor = window.DevtoolsRendererHelper.buildHtmlPreviewEditor(
         issue,
         async (html, onStatus) => {
-          const htmlJson = JSON.stringify(html);
-          const ok = await evalInPage(
-            `(function(){window.__wcagHtmlPreviewBackups=window.__wcagHtmlPreviewBackups||{};var rec=window.__wcagHtmlPreviewBackups[${keyJson}];var target=rec?rec.nodes[0]:document.querySelector(${selJson});if(!target||!target.parentNode)return false;var tpl=document.createElement('template');tpl.innerHTML=${htmlJson};tpl.content.querySelectorAll('script').forEach(function(s){s.remove();});var nodes=Array.from(tpl.content.childNodes);if(!nodes.length)return false;var orig=rec?rec.orig:target;var parent=target.parentNode;nodes.forEach(function(n){parent.insertBefore(n,target);});if(rec){rec.nodes.forEach(function(o){o.parentNode&&o.parentNode.removeChild(o);});}else{parent.removeChild(target);}window.__wcagHtmlPreviewBackups[${keyJson}]={orig:orig,nodes:nodes};return true;})()`,
-          );
-          onStatus(ok ? 'HTML aplicado na página!' : 'Elemento não encontrado no DOM atual.');
+          try {
+            const res = await evalInPage(
+              buildApplyHtmlInPageScript(issue.id, issue.selector, html),
+            );
+            if (res && res.ok) {
+              onStatus('Alteração aplicada temporariamente na página!', true);
+            } else {
+              onStatus(
+                `Erro: ${(res && res.error) || 'Não foi possível aplicar a alteração.'}`,
+                false,
+              );
+            }
+          } catch (err) {
+            onStatus(`Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`, false);
+          }
         },
         async (onStatus) => {
-          const ok = await evalInPage(
-            `(function(){var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];if(!rec)return false;var first=rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});delete map[${keyJson}];return true;})()`,
-          );
-          onStatus(ok ? 'Elemento original restaurado.' : 'Nenhuma edição ativa.');
+          try {
+            const res = await evalInPage(buildRestoreHtmlInPageScript(issue.id));
+            if (res && res.ok) {
+              onStatus('Elemento original restaurado.', true);
+            } else {
+              onStatus((res && res.error) || 'Nenhuma edição ativa.', false);
+            }
+          } catch (err) {
+            onStatus(
+              `Erro ao restaurar: ${err instanceof Error ? err.message : String(err)}`,
+              false,
+            );
+          }
+        },
+        undefined,
+        async () => {
+          const res = await evalInPage(buildReadOuterHtmlInPageScript(issue.id, issue.selector));
+          if (res && res.ok) return res.html;
+          throw new Error((res && res.error) || 'Elemento não encontrado.');
         },
       );
       card.appendChild(openHtmlEditor);

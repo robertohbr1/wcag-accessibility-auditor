@@ -406,4 +406,119 @@ describe('v8.1 Narrator, Windows Native Host, Structure Tree, Text Zoom 200%, Ev
     expect(shadow.textContent).toContain('Salto H1 → H4');
     expect(shadow.textContent).toContain('Sem <main>');
   });
+
+  it('handles <html>, <head>, <body>, shared targets, Trusted Types fallback, and persistent status after re-render', () => {
+    document.documentElement.removeAttribute('lang');
+    document.head.innerHTML = '<title>Original</title>';
+    document.body.innerHTML = '<div id="shared-wrap"><button id="shared-btn">X</button></div>';
+
+    const preview = new LiveHtmlPreviewController(document);
+
+    // <html>
+    expect(
+      preview.applyHtmlEdit('html-lang', document.documentElement, '<html lang="pt-BR">').ok,
+    ).toBe(true);
+    expect(document.documentElement.getAttribute('lang')).toBe('pt-BR');
+    expect(preview.restoreEdit('html-lang')).toBe(true);
+    expect(document.documentElement.getAttribute('lang')).toBeNull();
+
+    // <head>
+    expect(
+      preview.applyHtmlEdit('head-title', document.head, '<title>Novo Título</title>').ok,
+    ).toBe(true);
+    expect(document.title).toBe('Novo Título');
+    expect(preview.restoreEdit('head-title')).toBe(true);
+    expect(document.title).toBe('Original');
+
+    // <body> prepend skip-link
+    const bodyRes = preview.applyHtmlEdit(
+      'body-skip',
+      document.body,
+      '<a class="skip-link" href="#main">Pular</a>',
+    );
+    expect(bodyRes.ok).toBe(true);
+    expect(document.body.firstElementChild?.className).toBe('skip-link');
+    expect(preview.restoreEdit('body-skip')).toBe(true);
+    expect(document.body.querySelector('.skip-link')).toBeNull();
+
+    // Shared target across two issues
+    const sharedBtn = document.getElementById('shared-btn')!;
+    expect(
+      preview.applyHtmlEdit('shared-a', sharedBtn, '<button id="step-1">Step 1</button>').ok,
+    ).toBe(true);
+    expect(
+      preview.applyHtmlEdit('shared-b', sharedBtn, '<button id="step-2">Step 2</button>').ok,
+    ).toBe(true);
+    expect(document.getElementById('step-2')?.textContent).toBe('Step 2');
+
+    // Trusted Types fallback when template.innerHTML throws
+    const origCreate = document.createElement.bind(document);
+    const spy = vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
+      const el = origCreate(tagName);
+      if (tagName.toLowerCase() === 'template') {
+        Object.defineProperty(el, 'innerHTML', {
+          set() {
+            throw new TypeError('This document requires TrustedHTML assignment.');
+          },
+          get() {
+            return '';
+          },
+        });
+      }
+      return el;
+    });
+    try {
+      const ttRes = preview.applyHtmlEdit(
+        'shared-b',
+        sharedBtn,
+        '<button id="step-tt" aria-label="OK">OK</button>',
+      );
+      expect(ttRes.ok).toBe(true);
+      expect(document.getElementById('step-tt')?.getAttribute('aria-label')).toBe('OK');
+    } finally {
+      spy.mockRestore();
+    }
+
+    // Persistent status in AuditorPanelRenderer after synchronous re-render
+    document.body.innerHTML = '<main><button id="live-btn"></button></main>';
+    const liveBtn = document.getElementById('live-btn')!;
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+    const report = createSampleReport(liveBtn);
+    const panelPreview = new LiveHtmlPreviewController(document);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      new VisualOverlayRenderer(document, window, shadow),
+      DEFAULT_OVERLAY_VISIBILITY,
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+        onApplyHtmlEdit: (id, el, html) => {
+          const r = panelPreview.applyHtmlEdit(id, el, html);
+          if (r.ok) {
+            panel.render(report);
+          }
+          return r;
+        },
+        onRestoreHtmlEdit: (id) => {
+          panelPreview.restoreEdit(id);
+          panel.render(report);
+        },
+        isHtmlEditActive: (id) => panelPreview.isEditActive(id),
+      },
+    );
+    panel.render(report);
+    (
+      shadow.querySelector('[data-focus-key="html-editor-toggle-err-btn-1"]') as HTMLButtonElement
+    ).click();
+    (
+      shadow.querySelector('[data-focus-key="html-editor-apply-err-btn-1"]') as HTMLButtonElement
+    ).click();
+    expect(shadow.textContent).toContain('Alteração aplicada temporariamente na página.');
+    expect(document.querySelector('main button')?.getAttribute('aria-label')).toBe('Abrir menu');
+  });
 });

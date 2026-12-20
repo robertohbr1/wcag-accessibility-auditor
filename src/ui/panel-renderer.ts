@@ -164,6 +164,7 @@ export class AuditorPanelRenderer {
   private structureFilter: StructureViewFilter = 'outline';
   private openHtmlEditorIssueId: string | null = null;
   private readonly htmlDraftByIssueId = new Map<string, string>();
+  private readonly htmlStatusByIssueId = new Map<string, { ok: boolean; message: string }>();
   private readonly screenshotsByIssueId = new Map<string, string>();
   private plainLanguageFilter: PlainLanguageFilter = 'all';
   private coverageFilter: CoverageFilterMode = 'all';
@@ -528,7 +529,10 @@ export class AuditorPanelRenderer {
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       activeHtmlEditsCount: this.callbacks.getActiveHtmlEditsCount?.() ?? 0,
-      onRestoreAllHtmlEdits: this.callbacks.onRestoreAllHtmlEdits,
+      onRestoreAllHtmlEdits: () => {
+        this.htmlStatusByIssueId.clear();
+        this.callbacks.onRestoreAllHtmlEdits?.();
+      },
       onClearComparison: () => {
         this.baselineReport = null;
         this.comparisonResult = null;
@@ -686,13 +690,35 @@ export class AuditorPanelRenderer {
       isColorPreviewActive: this.callbacks.isColorPreviewActive,
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
-      onApplyHtmlEdit: this.callbacks.onApplyHtmlEdit,
-      onRestoreHtmlEdit: this.callbacks.onRestoreHtmlEdit,
+      onApplyHtmlEdit: this.callbacks.onApplyHtmlEdit
+        ? (id, element, html) => {
+            this.htmlDraftByIssueId.set(id, html);
+            const result = this.callbacks.onApplyHtmlEdit!(id, element, html);
+            this.htmlStatusByIssueId.set(id, {
+              ok: result.ok,
+              message: result.ok
+                ? 'Alteração aplicada temporariamente na página.'
+                : `Erro: ${result.error}`,
+            });
+            // Re-renderiza após salvar o status para que o feedback sobreviva mesmo se o callback já tiver re-renderizado.
+            if (this.currentReport) {
+              this.render(this.currentReport);
+            }
+            return result;
+          }
+        : undefined,
+      onRestoreHtmlEdit: this.callbacks.onRestoreHtmlEdit
+        ? (id) => {
+            this.htmlStatusByIssueId.delete(id);
+            this.callbacks.onRestoreHtmlEdit!(id);
+          }
+        : undefined,
       isHtmlEditActive: this.callbacks.isHtmlEditActive,
       getHtmlEditDraft: (id) => this.htmlDraftByIssueId.get(id),
       onSetHtmlEditDraft: (id, draft) => {
         this.htmlDraftByIssueId.set(id, draft);
       },
+      getHtmlEditStatus: (id) => this.htmlStatusByIssueId.get(id),
       openHtmlEditorIssueId: this.openHtmlEditorIssueId,
       onToggleHtmlEditor: (id) => {
         this.openHtmlEditorIssueId = this.openHtmlEditorIssueId === id ? null : id;

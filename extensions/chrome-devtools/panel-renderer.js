@@ -261,18 +261,59 @@
     }
   }
 
-  function buildHtmlPreviewEditor(issue, onApply, onRestore, onResetStatus) {
+  function buildHtmlPreviewEditor(issue, onApply, onRestore, onResetStatus, onFetchCurrentHtml) {
     const box = document.createElement('div');
     box.className = 'html-preview-editor';
+
+    const afterText = issue.fixExample && issue.fixExample.after ? issue.fixExample.after : '';
+    const hasTag = /<[a-z][\s\S]*>/i.test(afterText.replace(/<!--[\s\S]*?-->/g, ''));
+
+    const presetRow = document.createElement('div');
+    presetRow.className = 'card-actions';
+    const useSuggestedBtn = document.createElement('button');
+    useSuggestedBtn.type = 'button';
+    useSuggestedBtn.className = 'btn-sec';
+    useSuggestedBtn.textContent = 'Usar sugestão';
+    const useCurrentBtn = document.createElement('button');
+    useCurrentBtn.type = 'button';
+    useCurrentBtn.className = 'btn-sec';
+    useCurrentBtn.textContent = 'Usar HTML atual';
+    presetRow.append(useSuggestedBtn, useCurrentBtn);
+
     const ta = document.createElement('textarea');
     ta.className = 'html-preview-textarea';
     ta.setAttribute('aria-label', `Editor HTML ao vivo para ${issue.ruleId}`);
-    const afterText = issue.fixExample && issue.fixExample.after ? issue.fixExample.after : '';
-    const hasTag = /<[a-z][\s\S]*>/i.test(afterText.replace(/<!--[\s\S]*?-->/g, ''));
     ta.value = hasTag ? afterText : issue.snippet || '';
 
     const status = document.createElement('div');
     status.className = 'card-desc';
+    const setStatus = (msg, ok = true) => {
+      status.textContent = msg;
+      status.style.color = ok ? '#166534' : '#b91c1c';
+      status.style.fontWeight = '600';
+    };
+
+    useSuggestedBtn.addEventListener('click', () => {
+      ta.value = hasTag ? afterText : issue.snippet || '';
+    });
+    useCurrentBtn.addEventListener('click', () => {
+      void (async () => {
+        if (!onFetchCurrentHtml) {
+          ta.value = issue.snippet || '';
+          return;
+        }
+        try {
+          ta.value = await onFetchCurrentHtml();
+          setStatus('HTML atual carregado da página.', true);
+        } catch (err) {
+          setStatus(
+            `Erro ao ler HTML atual: ${err instanceof Error ? err.message : String(err)}`,
+            false,
+          );
+        }
+      })();
+    });
+
     const btnRow = document.createElement('div');
     btnRow.className = 'card-actions';
 
@@ -281,9 +322,16 @@
     applyBtn.className = 'btn-primary';
     applyBtn.textContent = 'Aplicar na página';
     applyBtn.addEventListener('click', () => {
-      void onApply(ta.value, (msg) => {
-        status.textContent = msg;
-      });
+      void (async () => {
+        applyBtn.disabled = true;
+        try {
+          await onApply(ta.value, setStatus);
+        } catch (err) {
+          setStatus(`Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`, false);
+        } finally {
+          applyBtn.disabled = false;
+        }
+      })();
     });
 
     const restoreBtn = document.createElement('button');
@@ -291,14 +339,24 @@
     restoreBtn.className = 'btn-sec';
     restoreBtn.textContent = 'Restaurar original';
     restoreBtn.addEventListener('click', () => {
-      void onRestore((msg) => {
-        status.textContent = msg;
-        if (onResetStatus) onResetStatus();
-      });
+      void (async () => {
+        restoreBtn.disabled = true;
+        try {
+          await onRestore(setStatus);
+          if (onResetStatus) onResetStatus();
+        } catch (err) {
+          setStatus(
+            `Erro ao restaurar: ${err instanceof Error ? err.message : String(err)}`,
+            false,
+          );
+        } finally {
+          restoreBtn.disabled = false;
+        }
+      })();
     });
 
     btnRow.append(applyBtn, restoreBtn);
-    box.append(ta, btnRow, status);
+    box.append(presetRow, ta, btnRow, status);
     return box;
   }
 

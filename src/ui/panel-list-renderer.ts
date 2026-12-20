@@ -340,6 +340,7 @@ export interface PanelTabBodyParams {
   isHtmlEditActive?: (issueId: string) => boolean;
   getHtmlEditDraft?: (issueId: string) => string | undefined;
   onSetHtmlEditDraft?: (issueId: string, draft: string) => void;
+  getHtmlEditStatus?: (issueId: string) => { ok: boolean; message: string } | undefined;
   openHtmlEditorIssueId?: string | null;
   onToggleHtmlEditor?: (issueId: string) => void;
   onSetIssueScreenshot?: (issueId: string, dataUrl: string | null) => void;
@@ -387,6 +388,7 @@ export function renderActivePanelTabContent(
         isHtmlEditActive: params.isHtmlEditActive,
         getHtmlEditDraft: params.getHtmlEditDraft,
         onSetHtmlEditDraft: params.onSetHtmlEditDraft,
+        getHtmlEditStatus: params.getHtmlEditStatus,
         openHtmlEditorIssueId: params.openHtmlEditorIssueId,
         onToggleHtmlEditor: params.onToggleHtmlEditor,
         onSetIssueScreenshot: params.onSetIssueScreenshot,

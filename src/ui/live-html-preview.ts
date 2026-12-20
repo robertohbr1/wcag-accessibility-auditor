@@ -1,10 +1,14 @@
 export interface ActiveHtmlEditRecord {
   issueId: string;
+  kind: 'replace' | 'attributes';
   originalElement: Element;
   originalHtml: string;
   appliedHtml: string;
   replacementNodes: Node[];
   primaryElement: Element | null;
+  previousAttributes?: Map<string, string | null>;
+  previousHeadTitle?: { element: HTMLTitleElement; text: string };
+  insertedChildNodes?: Node[];
 }
 
 export type ApplyHtmlEditResult =
@@ -26,25 +30,113 @@ export function resolveInitialHtmlDraft(element: Element, suggestedAfter?: strin
   return element.outerHTML;
 }
 
-function sanitizePreviewFragment(fragment: DocumentFragment): void {
-  fragment.querySelectorAll('script').forEach((node) => node.remove());
-  for (const el of Array.from(fragment.querySelectorAll('*'))) {
-    for (const attr of Array.from(el.attributes)) {
-      const name = attr.name.toLowerCase();
-      if (name.startsWith('on')) {
-        el.removeAttribute(attr.name);
-        continue;
-      }
-      if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attr.value)) {
-        el.removeAttribute(attr.name);
-      }
+function sanitizePreviewElement(el: Element): void {
+  for (const attr of Array.from(el.attributes)) {
+    const name = attr.name.toLowerCase();
+    if (name.startsWith('on')) {
+      el.removeAttribute(attr.name);
+      continue;
     }
+    if ((name === 'href' || name === 'src') && /^\s*javascript:/i.test(attr.value)) {
+      el.removeAttribute(attr.name);
+    }
+  }
+}
+
+function sanitizePreviewFragment(root: ParentNode): void {
+  root.querySelectorAll('script').forEach((node) => node.remove());
+  for (const el of Array.from(root.querySelectorAll('*'))) {
+    sanitizePreviewElement(el);
+  }
+}
+
+function isSafeAttribute(name: string, value: string): boolean {
+  const lower = name.toLowerCase();
+  if (lower.startsWith('on')) {
+    return false;
+  }
+  if ((lower === 'href' || lower === 'src') && /^\s*javascript:/i.test(value)) {
+    return false;
+  }
+  return true;
+}
+
+function parseSanitizedFragment(
+  ownerDoc: Document,
+  html: string,
+): { ok: true; nodes: Node[] } | { ok: false; error: string } {
+  try {
+    const template = ownerDoc.createElement('template');
+    template.innerHTML = html;
+    sanitizePreviewFragment(template.content);
+    const nodes = Array.from(template.content.childNodes);
+    if (nodes.length === 0) {
+      return {
+        ok: false,
+        error: 'O trecho HTML informado não gerou elementos válidos após sanitização.',
+      };
+    }
+    return { ok: true, nodes };
+  } catch (templateErr) {
+    // Fallback para páginas com CSP Trusted Types estrita onde template.innerHTML lança TypeError.
+    try {
+      const parser = new DOMParser();
+      const parsed = parser.parseFromString(`<!DOCTYPE html><body>${html}</body>`, 'text/html');
+      sanitizePreviewFragment(parsed.body);
+      const nodes = Array.from(parsed.body.childNodes).map((node) =>
+        ownerDoc.importNode(node, true),
+      );
+      if (nodes.length === 0) {
+        return {
+          ok: false,
+          error: 'O trecho HTML informado não gerou elementos válidos após sanitização.',
+        };
+      }
+      return { ok: true, nodes };
+    } catch {
+      const msg = templateErr instanceof Error ? templateErr.message : String(templateErr);
+      return { ok: false, error: `Falha ao interpretar HTML (CSP/sintaxe): ${msg}` };
+    }
+  }
+}
+
+function parseOpeningTagElement(
+  ownerDoc: Document,
+  html: string,
+  expectedTag: string,
+): Element | null {
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    if (expectedTag === 'html') return doc.documentElement;
+    if (expectedTag === 'body') return doc.body;
+    if (expectedTag === 'head') return doc.head;
+    return ownerDoc.body.firstElementChild;
+  } catch {
+    return null;
+  }
+}
+
+function syncElementAttributes(
+  target: Element,
+  source: Element,
+  savedMap: Map<string, string | null>,
+): void {
+  for (const attr of Array.from(source.attributes)) {
+    if (!isSafeAttribute(attr.name, attr.value)) {
+      continue;
+    }
+    if (!savedMap.has(attr.name)) {
+      savedMap.set(attr.name, target.getAttribute(attr.name));
+    }
+    target.setAttribute(attr.name, attr.value);
   }
 }
 
 /**
  * Controla edições temporárias de HTML sugerido diretamente no DOM da página auditada,
  * preservando a referência ao nó original para restauração com ouvintes intactos.
+ * Suporta elementos comuns, `<html>`, `<head>`, `<body>`, Shadow DOM, iframes e Trusted Types.
  */
 export class LiveHtmlPreviewController {
   private readonly doc: Document;
@@ -52,6 +144,146 @@ export class LiveHtmlPreviewController {
 
   constructor(doc: Document) {
     this.doc = doc;
+  }
+
+  private findLiveRecordForElement(targetElement: Element): ActiveHtmlEditRecord | undefined {
+    for (const record of this.edits.values()) {
+      if (record.originalElement === targetElement) {
+        return record;
+      }
+    }
+    return undefined;
+  }
+
+  private applyRootOrSpecialEdit(
+    issueId: string,
+    targetElement: Element,
+    targetTag: 'html' | 'head' | 'body',
+    trimmed: string,
+    ownerDoc: Document,
+  ): ApplyHtmlEditResult {
+    const existing = this.edits.get(issueId);
+    const previousAttributes = existing?.previousAttributes ?? new Map<string, string | null>();
+    const insertedChildNodes: Node[] = [];
+    let previousHeadTitle = existing?.previousHeadTitle;
+
+    if (targetTag === 'html') {
+      const parsedHtml = parseOpeningTagElement(ownerDoc, trimmed, 'html');
+      if (!parsedHtml || !/^<html\b/i.test(trimmed)) {
+        return {
+          ok: false,
+          error: 'Para o elemento <html>, informe a tag de abertura (ex.: <html lang="pt-BR">).',
+        };
+      }
+      syncElementAttributes(targetElement, parsedHtml, previousAttributes);
+      this.edits.set(issueId, {
+        issueId,
+        kind: 'attributes',
+        originalElement: targetElement,
+        originalHtml: existing?.originalHtml ?? targetElement.outerHTML,
+        appliedHtml: trimmed,
+        replacementNodes: [],
+        primaryElement: targetElement,
+        previousAttributes,
+      });
+      return { ok: true, primaryElement: targetElement };
+    }
+
+    if (targetTag === 'head') {
+      const parser = new DOMParser();
+      const parsed = parser.parseFromString(`<!DOCTYPE html><head>${trimmed}</head>`, 'text/html');
+      sanitizePreviewFragment(parsed.head);
+      const newTitle = parsed.head.querySelector('title');
+      if (newTitle) {
+        const existingTitle = targetElement.querySelector('title');
+        if (existingTitle) {
+          if (!previousHeadTitle) {
+            previousHeadTitle = {
+              element: existingTitle,
+              text: existingTitle.textContent ?? '',
+            };
+          }
+          existingTitle.textContent = newTitle.textContent ?? '';
+        } else {
+          const importedTitle = ownerDoc.importNode(newTitle, true);
+          targetElement.appendChild(importedTitle);
+          insertedChildNodes.push(importedTitle);
+        }
+      }
+      for (const child of Array.from(parsed.head.children)) {
+        if (child.tagName.toLowerCase() === 'title') {
+          continue;
+        }
+        const imported = ownerDoc.importNode(child, true);
+        targetElement.appendChild(imported);
+        insertedChildNodes.push(imported);
+      }
+      this.edits.set(issueId, {
+        issueId,
+        kind: 'attributes',
+        originalElement: targetElement,
+        originalHtml: existing?.originalHtml ?? targetElement.outerHTML,
+        appliedHtml: trimmed,
+        replacementNodes: [],
+        primaryElement: targetElement,
+        previousAttributes,
+        ...(previousHeadTitle ? { previousHeadTitle } : {}),
+        insertedChildNodes: [...(existing?.insertedChildNodes ?? []), ...insertedChildNodes],
+      });
+      return { ok: true, primaryElement: targetElement };
+    }
+
+    // targetTag === 'body'
+    if (/^<body\b/i.test(trimmed)) {
+      const parsedBody = parseOpeningTagElement(ownerDoc, trimmed, 'body');
+      if (parsedBody) {
+        syncElementAttributes(targetElement, parsedBody, previousAttributes);
+      }
+      this.edits.set(issueId, {
+        issueId,
+        kind: 'attributes',
+        originalElement: targetElement,
+        originalHtml: existing?.originalHtml ?? targetElement.outerHTML,
+        appliedHtml: trimmed,
+        replacementNodes: [],
+        primaryElement: targetElement,
+        previousAttributes,
+        ...(existing?.insertedChildNodes
+          ? { insertedChildNodes: existing.insertedChildNodes }
+          : {}),
+      });
+      return { ok: true, primaryElement: targetElement };
+    }
+
+    // Snippet comum apontando para <body> (ex.: skip-link): insere no topo sem substituir o <body>.
+    const parsedFrag = parseSanitizedFragment(ownerDoc, trimmed);
+    if (!parsedFrag.ok) {
+      return parsedFrag;
+    }
+    if (existing?.insertedChildNodes) {
+      for (const oldNode of existing.insertedChildNodes) {
+        oldNode.parentNode?.removeChild(oldNode);
+      }
+    }
+    const firstChild = targetElement.firstChild;
+    for (const node of parsedFrag.nodes) {
+      targetElement.insertBefore(node, firstChild);
+      insertedChildNodes.push(node);
+    }
+    const primaryElement =
+      (insertedChildNodes.find((n) => n.nodeType === 1) as Element | undefined) ?? targetElement;
+    this.edits.set(issueId, {
+      issueId,
+      kind: 'attributes',
+      originalElement: targetElement,
+      originalHtml: existing?.originalHtml ?? targetElement.outerHTML,
+      appliedHtml: trimmed,
+      replacementNodes: [],
+      primaryElement,
+      previousAttributes,
+      insertedChildNodes,
+    });
+    return { ok: true, primaryElement };
   }
 
   /**
@@ -67,61 +299,92 @@ export class LiveHtmlPreviewController {
       return { ok: false, error: 'Informe um trecho HTML válido antes de aplicar.' };
     }
 
-    const template = this.doc.createElement('template');
-    template.innerHTML = trimmed;
-    sanitizePreviewFragment(template.content);
-    const replacementNodes = Array.from(template.content.childNodes);
-    if (replacementNodes.length === 0) {
-      return {
-        ok: false,
-        error: 'O trecho HTML informado não gerou elementos válidos após sanitização.',
+    const ownerDoc = targetElement.ownerDocument || this.doc;
+    const targetTag = targetElement.tagName.toLowerCase();
+
+    try {
+      if (targetTag === 'html' || targetTag === 'head' || targetTag === 'body') {
+        return this.applyRootOrSpecialEdit(issueId, targetElement, targetTag, trimmed, ownerDoc);
+      }
+
+      const parsed = parseSanitizedFragment(ownerDoc, trimmed);
+      if (!parsed.ok) {
+        return parsed;
+      }
+      const replacementNodes = parsed.nodes;
+
+      const existing = this.edits.get(issueId);
+      const sharedRecord =
+        !existing && !targetElement.parentNode
+          ? this.findLiveRecordForElement(targetElement)
+          : undefined;
+
+      let anchorParent: Node | null = null;
+      let anchorBefore: Node | null = null;
+      let previousNodesToRemove: Node[] = [];
+
+      if (existing) {
+        const firstLive = existing.replacementNodes.find((n) => n.parentNode);
+        if (firstLive && firstLive.parentNode) {
+          anchorParent = firstLive.parentNode;
+          anchorBefore = firstLive;
+          previousNodesToRemove = existing.replacementNodes;
+        }
+      } else if (sharedRecord) {
+        const firstLive = sharedRecord.replacementNodes.find((n) => n.parentNode);
+        if (firstLive && firstLive.parentNode) {
+          anchorParent = firstLive.parentNode;
+          anchorBefore = firstLive;
+          previousNodesToRemove = sharedRecord.replacementNodes;
+        }
+      } else if (targetElement.parentNode) {
+        anchorParent = targetElement.parentNode;
+        anchorBefore = targetElement;
+      }
+
+      if (!anchorParent || !anchorBefore) {
+        return { ok: false, error: 'Elemento original não está mais conectado ao documento.' };
+      }
+
+      for (const node of replacementNodes) {
+        anchorParent.insertBefore(node, anchorBefore);
+      }
+
+      if (previousNodesToRemove.length > 0) {
+        for (const oldNode of previousNodesToRemove) {
+          oldNode.parentNode?.removeChild(oldNode);
+        }
+      } else {
+        anchorParent.removeChild(targetElement);
+      }
+
+      const primaryElement =
+        (replacementNodes.find((n) => n.nodeType === 1) as Element | undefined) ?? null;
+
+      const updatedRecord: ActiveHtmlEditRecord = {
+        issueId,
+        kind: 'replace',
+        originalElement: existing
+          ? existing.originalElement
+          : (sharedRecord?.originalElement ?? targetElement),
+        originalHtml: existing
+          ? existing.originalHtml
+          : (sharedRecord?.originalHtml ?? targetElement.outerHTML),
+        appliedHtml: trimmed,
+        replacementNodes,
+        primaryElement,
       };
-    }
-
-    const existing = this.edits.get(issueId);
-    let anchorParent: Node | null = null;
-    let anchorBefore: Node | null = null;
-
-    if (existing) {
-      const firstLive = existing.replacementNodes.find((n) => n.parentNode);
-      if (firstLive && firstLive.parentNode) {
-        anchorParent = firstLive.parentNode;
-        anchorBefore = firstLive;
+      this.edits.set(issueId, updatedRecord);
+      if (sharedRecord) {
+        sharedRecord.replacementNodes = replacementNodes;
+        sharedRecord.primaryElement = primaryElement;
       }
-    } else if (targetElement.parentNode) {
-      anchorParent = targetElement.parentNode;
-      anchorBefore = targetElement;
+
+      return { ok: true, primaryElement };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Não foi possível aplicar a alteração no DOM: ${msg}` };
     }
-
-    if (!anchorParent || !anchorBefore) {
-      return { ok: false, error: 'Elemento original não está mais conectado ao documento.' };
-    }
-
-    for (const node of replacementNodes) {
-      anchorParent.insertBefore(node, anchorBefore);
-    }
-
-    if (existing) {
-      for (const oldNode of existing.replacementNodes) {
-        oldNode.parentNode?.removeChild(oldNode);
-      }
-    } else {
-      anchorParent.removeChild(targetElement);
-    }
-
-    const primaryElement =
-      (replacementNodes.find((n) => n.nodeType === 1) as Element | undefined) ?? null;
-
-    this.edits.set(issueId, {
-      issueId,
-      originalElement: existing ? existing.originalElement : targetElement,
-      originalHtml: existing ? existing.originalHtml : targetElement.outerHTML,
-      appliedHtml: trimmed,
-      replacementNodes,
-      primaryElement,
-    });
-
-    return { ok: true, primaryElement };
   }
 
   public restoreEdit(issueId: string): boolean {
@@ -129,6 +392,29 @@ export class LiveHtmlPreviewController {
     if (!record) {
       return false;
     }
+
+    if (record.kind === 'attributes') {
+      if (record.previousAttributes) {
+        for (const [name, prevVal] of record.previousAttributes.entries()) {
+          if (prevVal === null) {
+            record.originalElement.removeAttribute(name);
+          } else {
+            record.originalElement.setAttribute(name, prevVal);
+          }
+        }
+      }
+      if (record.previousHeadTitle) {
+        record.previousHeadTitle.element.textContent = record.previousHeadTitle.text;
+      }
+      if (record.insertedChildNodes) {
+        for (const node of record.insertedChildNodes) {
+          node.parentNode?.removeChild(node);
+        }
+      }
+      this.edits.delete(issueId);
+      return true;
+    }
+
     const firstLive = record.replacementNodes.find((n) => n.parentNode);
     if (firstLive && firstLive.parentNode) {
       firstLive.parentNode.insertBefore(record.originalElement, firstLive);

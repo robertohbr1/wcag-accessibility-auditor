@@ -105,28 +105,42 @@ export function appendCardLiveHtmlEditorControls(
   });
 
   const statusEl = createUiElement(doc, 'div', 'card-desc');
+  const persistedStatus = callbacks.getHtmlEditStatus?.(issue.id);
+  if (persistedStatus) {
+    statusEl.textContent = persistedStatus.message;
+    statusEl.style.color = persistedStatus.ok ? '#166534' : '#b91c1c';
+    statusEl.style.fontWeight = '600';
+  }
   const btnRow = createUiElement(doc, 'div', 'card-footer-actions');
 
   const applyBtn = createUiElement(doc, 'button', 'action-btn', 'Aplicar na página');
   applyBtn.type = 'button';
   applyBtn.setAttribute('data-focus-key', `html-editor-apply-${issue.id}`);
   applyBtn.addEventListener('click', () => {
+    callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
     const result = callbacks.onApplyHtmlEdit?.(issue.id, issue.elementRef!, textarea.value);
     if (result && !result.ok) {
       statusEl.textContent = `Erro: ${result.error}`;
+      statusEl.style.color = '#b91c1c';
+      statusEl.style.fontWeight = '600';
       return;
     }
     statusEl.textContent = 'Alteração aplicada temporariamente na página.';
+    statusEl.style.color = '#166534';
+    statusEl.style.fontWeight = '600';
   });
 
   const btnSpeakModified = createUiElement(doc, 'button', 'copy-btn', '🔊 Ouvir alterado');
   btnSpeakModified.type = 'button';
   btnSpeakModified.addEventListener('click', () => {
+    callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
     const result = callbacks.onApplyHtmlEdit?.(issue.id, issue.elementRef!, textarea.value);
     if (result && result.ok && result.primaryElement) {
       callbacks.onSpeakElement?.(result.primaryElement);
     } else if (result && !result.ok) {
       statusEl.textContent = `Erro: ${result.error}`;
+      statusEl.style.color = '#b91c1c';
+      statusEl.style.fontWeight = '600';
     }
   });
 

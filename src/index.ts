@@ -404,28 +404,45 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       );
     },
     onApplyHtmlEdit: (issueId, element, html) => {
-      const result = htmlPreview.applyHtmlEdit(issueId, element, html);
-      if (result.ok && latestReport) {
-        if (result.primaryElement) {
-          overlay.focusElement(result.primaryElement);
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      try {
+        const result = htmlPreview.applyHtmlEdit(issueId, element, html);
+        if (result.ok && latestReport) {
+          if (result.primaryElement) {
+            overlay.focusElement(result.primaryElement);
+          }
+          panel.announce('HTML editado aplicado temporariamente na página.');
         }
-        panel.render(latestReport);
-        panel.announce('HTML editado aplicado temporariamente na página.');
+        return result;
+      } finally {
+        if (wasWatching) spaWatcher.setEnabled(true);
       }
-      return result;
     },
     onRestoreHtmlEdit: (issueId) => {
-      if (htmlPreview.restoreEdit(issueId) && latestReport) {
-        panel.render(latestReport);
-        panel.announce('Elemento HTML original restaurado.');
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      try {
+        if (htmlPreview.restoreEdit(issueId) && latestReport) {
+          panel.render(latestReport);
+          panel.announce('Elemento HTML original restaurado.');
+        }
+      } finally {
+        if (wasWatching) spaWatcher.setEnabled(true);
       }
     },
     onRestoreAllHtmlEdits: () => {
-      htmlPreview.restoreAll();
-      if (latestReport) {
-        panel.render(latestReport);
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      try {
+        htmlPreview.restoreAll();
+        if (latestReport) {
+          panel.render(latestReport);
+        }
+        panel.announce('Todas as prévias HTML foram restauradas ao original.');
+      } finally {
+        if (wasWatching) spaWatcher.setEnabled(true);
       }
-      panel.announce('Todas as prévias HTML foram restauradas ao original.');
     },
     isHtmlEditActive: (issueId) => htmlPreview.isEditActive(issueId),
     getActiveHtmlEditsCount: () => htmlPreview.getActiveCount(),
