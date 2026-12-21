@@ -1,10 +1,18 @@
 import { getElementBoundingBox } from '../dom/element-inspector';
 import {
+  AuditIssue,
   AuditReport,
   BoundingBox,
   OverlayVisibilityState,
   TextSpacingClipEntry,
 } from '../types/audit';
+
+export interface IssueOverlayCallbacks {
+  onSelectIssue?: (issueId: string) => void;
+  onQuickFixIssue?: (issue: AuditIssue) => void;
+  canQuickFixIssue?: (issue: AuditIssue) => boolean;
+  isIssueFixed?: (issueId: string) => boolean;
+}
 
 function createOverlayElement(
   doc: Document,
@@ -121,7 +129,12 @@ function renderKeyboardTrack(doc: Document, canvas: HTMLElement, report: AuditRe
   }
 }
 
-function renderIssueBoxes(doc: Document, canvas: HTMLElement, report: AuditReport): void {
+function renderIssueBoxes(
+  doc: Document,
+  canvas: HTMLElement,
+  report: AuditReport,
+  onTagClick: (issue: AuditIssue, box: BoundingBox) => void,
+): void {
   for (const issue of report.issues) {
     const box = issue.box;
     if (!box || (box.width === 0 && box.height === 0)) {
@@ -135,7 +148,15 @@ function renderIssueBoxes(doc: Document, canvas: HTMLElement, report: AuditRepor
     wrapper.style.height = `${Math.max(box.height, 16)}px`;
 
     const tagText = `${issue.wcagCriterion.split(' ')[0]} (${issue.wcagLevel})`;
-    const tag = createOverlayElement(doc, 'span', 'issue-tag', tagText);
+    const tag = createOverlayElement(doc, 'button', 'issue-tag', tagText) as HTMLButtonElement;
+    tag.type = 'button';
+    tag.setAttribute('data-issue-tag-id', issue.id);
+    tag.setAttribute('aria-label', `Ver falha: ${issue.title} (${issue.wcagCriterion})`);
+    tag.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      onTagClick(issue, box);
+    });
     wrapper.appendChild(tag);
     canvas.appendChild(wrapper);
   }
@@ -226,6 +247,8 @@ export class VisualOverlayRenderer {
   private readonly clippedLayer: HTMLElement;
   private readonly liveFocusLayer: HTMLElement;
   private readonly hoverLayer: HTMLElement;
+  private readonly popoverLayer: HTMLElement;
+  private issueOverlayCallbacks: IssueOverlayCallbacks = {};
   private spotlightElement: Element | null = null;
 
   constructor(doc: Document, win: Window, shadowRoot: ShadowRoot) {
@@ -237,10 +260,106 @@ export class VisualOverlayRenderer {
     this.clippedLayer = createOverlayElement(doc, 'div', 'overlay-layer');
     this.liveFocusLayer = createOverlayElement(doc, 'div', 'overlay-layer');
     this.hoverLayer = createOverlayElement(doc, 'div', 'overlay-layer');
-    this.canvas.append(this.auditLayer, this.clippedLayer, this.liveFocusLayer, this.hoverLayer);
+    this.popoverLayer = createOverlayElement(doc, 'div', 'overlay-layer');
+    this.canvas.append(
+      this.auditLayer,
+      this.clippedLayer,
+      this.liveFocusLayer,
+      this.hoverLayer,
+      this.popoverLayer,
+    );
     this.viewport.appendChild(this.canvas);
     shadowRoot.appendChild(this.viewport);
     this.syncScrollOffset();
+  }
+
+  /**
+   * Configura callbacks para interação bidirecional entre marcadores de erro na página e o painel.
+   */
+  public setIssueOverlayCallbacks(callbacks: IssueOverlayCallbacks): void {
+    this.issueOverlayCallbacks = callbacks;
+  }
+
+  /**
+   * Fecha o mini-popover aberto a partir de um marcador de erro na página.
+   */
+  public closePopover(): void {
+    this.popoverLayer.innerHTML = '';
+  }
+
+  private openIssuePopover(issue: AuditIssue, box: BoundingBox): void {
+    this.closePopover();
+    const popover = createOverlayElement(this.doc, 'div', 'overlay-popover');
+    popover.setAttribute('role', 'dialog');
+    popover.setAttribute('aria-label', `Detalhes do erro: ${issue.title}`);
+    popover.setAttribute('data-popover-issue-id', issue.id);
+    popover.style.left = `${Math.max(8, box.left)}px`;
+    popover.style.top = `${Math.max(8, box.top + Math.max(box.height, 16) + 6)}px`;
+
+    const header = createOverlayElement(this.doc, 'div', 'overlay-popover-header');
+    header.appendChild(
+      createOverlayElement(
+        this.doc,
+        'span',
+        `pill pill-${issue.severity}`,
+        `${issue.wcagCriterion.split(' ')[0]} (${issue.wcagLevel})`,
+      ),
+    );
+    const closeBtn = createOverlayElement(this.doc, 'button', 'copy-btn', '×') as HTMLButtonElement;
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Fechar resumo do erro');
+    closeBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.closePopover();
+    });
+    header.appendChild(closeBtn);
+
+    popover.appendChild(header);
+    popover.appendChild(createOverlayElement(this.doc, 'div', 'card-title', issue.title));
+    popover.appendChild(
+      createOverlayElement(this.doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`),
+    );
+
+    const actions = createOverlayElement(this.doc, 'div', 'overlay-popover-actions');
+    const isFixed = Boolean(this.issueOverlayCallbacks.isIssueFixed?.(issue.id));
+    const canFix = Boolean(
+      this.issueOverlayCallbacks.onQuickFixIssue &&
+      (isFixed || this.issueOverlayCallbacks.canQuickFixIssue?.(issue)),
+    );
+    if (canFix && this.issueOverlayCallbacks.onQuickFixIssue) {
+      const fixBtn = createOverlayElement(
+        this.doc,
+        'button',
+        `copy-btn ${isFixed ? 'active-preview-btn' : ''}`,
+        isFixed ? '↩ Desfazer' : '⚡ Corrigir',
+      ) as HTMLButtonElement;
+      fixBtn.type = 'button';
+      fixBtn.setAttribute('data-overlay-action', 'quick-fix');
+      fixBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.issueOverlayCallbacks.onQuickFixIssue?.(issue);
+        this.closePopover();
+      });
+      actions.appendChild(fixBtn);
+    }
+
+    const openPanelBtn = createOverlayElement(
+      this.doc,
+      'button',
+      'action-btn',
+      'Ver no painel',
+    ) as HTMLButtonElement;
+    openPanelBtn.type = 'button';
+    openPanelBtn.setAttribute('data-overlay-action', 'open-panel');
+    openPanelBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.issueOverlayCallbacks.onSelectIssue?.(issue.id);
+      this.closePopover();
+    });
+    actions.appendChild(openPanelBtn);
+
+    popover.appendChild(actions);
+    this.popoverLayer.appendChild(popover);
   }
 
   /**
@@ -257,9 +376,12 @@ export class VisualOverlayRenderer {
    */
   public render(report: AuditReport, visibility: OverlayVisibilityState): void {
     this.auditLayer.innerHTML = '';
+    this.closePopover();
 
     if (visibility.showIssueHighlights) {
-      renderIssueBoxes(this.doc, this.auditLayer, report);
+      renderIssueBoxes(this.doc, this.auditLayer, report, (issue, box) =>
+        this.openIssuePopover(issue, box),
+      );
     }
     if (visibility.showKeyboardOrder) {
       renderKeyboardTrack(this.doc, this.auditLayer, report);
@@ -292,6 +414,19 @@ export class VisualOverlayRenderer {
     hoverEl.style.width = `${Math.max(box.width, 16)}px`;
     hoverEl.style.height = `${Math.max(box.height, 16)}px`;
     this.hoverLayer.appendChild(hoverEl);
+  }
+
+  /**
+   * Destaca temporariamente um elemento a partir de hover/foco no card do painel (sem rolar a página).
+   */
+  public highlightHoverElement(element: Element | undefined, fallbackBox?: BoundingBox): void {
+    if (!element && !fallbackBox) {
+      this.highlightHoverBox(null);
+      return;
+    }
+    const box = element ? getElementBoundingBox(element, this.win) : fallbackBox;
+    const valid = box && (box.width > 0 || box.height > 0) ? box : fallbackBox ? fallbackBox : null;
+    this.highlightHoverBox(valid);
   }
 
   /**

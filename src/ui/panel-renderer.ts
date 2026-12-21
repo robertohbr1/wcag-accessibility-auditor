@@ -74,9 +74,26 @@ import {
 import {
   applyOverlayShortcutKey,
   buildPanelToolbar,
+  DEFAULT_OVERLAY_VISIBILITY,
   ToolbarCallbacks,
   ToolbarState,
 } from './panel-toolbar-builder';
+import {
+  attachPanelResizeHandle,
+  clampPanelWidth,
+  DEFAULT_PANEL_WIDTH_PX,
+  loadPanelLayoutPreferences,
+  type PanelUiMode,
+  savePanelLayoutPreferences,
+  type ValidationPresetId,
+  WIDE_PANEL_WIDTH_PX,
+} from './panel-layout-preferences';
+import {
+  buildCommandPaletteModal,
+  buildShortcutsHelpModal,
+  type CommandPaletteItem,
+} from './panel-command-palette';
+import { buildActiveSimulatorsBar, buildQuickActionBar } from './panel-quick-bar';
 import { buildTriageSummaryStrip } from './panel-triage-renderer';
 
 type PanelTab =
@@ -129,6 +146,8 @@ export interface PanelCallbacks {
   onAuditAttachments?: () => void;
   onToggleIncludeAaa?: (includeAAA: boolean) => void;
   onProfileChange?: (profile: ComplianceProfileId) => void;
+  onResetAllSimulators?: () => void;
+  onApplyValidationPreset?: (presetId: ValidationPresetId) => void;
 }
 
 const DOCK_CYCLE: PanelDockPosition[] = ['right', 'left', 'bottom'];
@@ -148,6 +167,7 @@ function createDefaultIssueFilters(): IssueFilterState {
     priorityFocus: 'all',
     onlyNew: false,
     showSuppressed: false,
+    hidePassedFixes: false,
     contentEditorOnly: false,
     sortBy: 'priority',
     viewMode: 'detailed',
@@ -175,6 +195,8 @@ export class AuditorPanelRenderer {
   private readonly hintController: PanelHintTooltipController;
   private minimizeBtn!: HTMLButtonElement;
   private dockBtn!: HTMLButtonElement;
+  private uiModeBtn!: HTMLButtonElement;
+  private widthBtn!: HTMLButtonElement;
   private activeTab: PanelTab = 'issues';
   private linearFlowFilter: LinearFlowFilter = 'components';
   private structureFilter: StructureViewFilter = 'outline';
@@ -198,6 +220,13 @@ export class AuditorPanelRenderer {
   private isFilterBarCollapsed = false;
   private isTriageCollapsed = false;
   private dockPosition: PanelDockPosition = 'right';
+  private uiMode: PanelUiMode = 'simple';
+  private panelWidthPx = DEFAULT_PANEL_WIDTH_PX;
+  private activeIssueStepIndex = 0;
+  private activeIssueId: string | null = null;
+  private commandPaletteOpen = false;
+  private shortcutsHelpOpen = false;
+  private activeModalEl: HTMLElement | null = null;
   private currentReport: AuditReport | null = null;
   private baselineReport: AuditReport | null = null;
   private comparisonResult: AuditComparisonResult | null = null;
@@ -227,7 +256,27 @@ export class AuditorPanelRenderer {
     this.storage = storage;
     this.sessionStore = new PanelSessionStore(this.getPageUrl(), storage);
 
-    const initialHintMode = loadPersistedHintMode(this.resolveStorage());
+    const resolvedStorage = this.resolveStorage();
+    const initialHintMode = loadPersistedHintMode(resolvedStorage);
+    const savedLayout = loadPanelLayoutPreferences(resolvedStorage);
+    if (savedLayout.dockPosition) this.dockPosition = savedLayout.dockPosition;
+    if (savedLayout.uiMode) this.uiMode = savedLayout.uiMode;
+    if (savedLayout.isToolbarCollapsed !== undefined) {
+      this.isToolbarCollapsed = savedLayout.isToolbarCollapsed;
+    }
+    if (savedLayout.isFilterBarCollapsed !== undefined) {
+      this.isFilterBarCollapsed = savedLayout.isFilterBarCollapsed;
+    }
+    if (savedLayout.isTriageCollapsed !== undefined) {
+      this.isTriageCollapsed = savedLayout.isTriageCollapsed;
+    }
+    if (savedLayout.hidePassedFixes !== undefined) {
+      this.issueFilters.hidePassedFixes = savedLayout.hidePassedFixes;
+    }
+    if (savedLayout.widthPx !== undefined) {
+      this.panelWidthPx = clampPanelWidth(savedLayout.widthPx, doc.defaultView?.innerWidth ?? 1280);
+    }
+
     this.toolbarState = {
       visibilityState: { ...initialVisibility },
       visionMode: 'none',
@@ -271,13 +320,38 @@ export class AuditorPanelRenderer {
       },
       () => this.setMinimized(!this.isMinimized),
       () => this.callbacks.onClose(),
+      {
+        uiMode: this.uiMode,
+        isWide: this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20,
+        onToggleUiMode: () => this.setUiMode(this.uiMode === 'simple' ? 'advanced' : 'simple'),
+        onToggleWidth: () =>
+          this.setPanelWidth(
+            this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20
+              ? DEFAULT_PANEL_WIDTH_PX
+              : WIDE_PANEL_WIDTH_PX,
+          ),
+        onToggleShortcuts: () => this.toggleShortcutsHelp(),
+      },
     );
     this.dockBtn = header.dockBtn;
     this.minimizeBtn = header.minimizeBtn;
+    this.uiModeBtn = header.uiModeBtn;
+    this.widthBtn = header.widthBtn;
     this.updateDockButtonLabel();
+    this.panelEl.classList.toggle('dock-left', this.dockPosition === 'left');
+    this.panelEl.classList.toggle('dock-bottom', this.dockPosition === 'bottom');
+    if (this.dockPosition !== 'bottom' && this.panelWidthPx !== DEFAULT_PANEL_WIDTH_PX) {
+      this.panelEl.style.width = `${this.panelWidthPx}px`;
+    }
 
     this.bodyEl = createUiElement(doc, 'div', 'panel-body');
     this.panelEl.append(header.headerEl, this.bodyEl, this.liveRegionEl);
+    attachPanelResizeHandle(
+      doc,
+      this.panelEl,
+      () => this.dockPosition,
+      (widthPx) => this.setPanelWidth(widthPx),
+    );
     this.hintController = new PanelHintTooltipController(doc, this.panelEl, initialHintMode);
     this.panelEl.addEventListener('keydown', (e) => this.handlePanelKeyDown(e));
     shadowRoot.appendChild(this.panelEl);
@@ -306,11 +380,65 @@ export class AuditorPanelRenderer {
     this.liveRegionEl.textContent = message;
   }
 
+  private persistLayoutPrefs(): void {
+    savePanelLayoutPreferences(
+      {
+        dockPosition: this.dockPosition,
+        widthPx: this.panelWidthPx,
+        uiMode: this.uiMode,
+        isToolbarCollapsed: this.isToolbarCollapsed,
+        isFilterBarCollapsed: this.isFilterBarCollapsed,
+        isTriageCollapsed: this.isTriageCollapsed,
+        hidePassedFixes: Boolean(this.issueFilters.hidePassedFixes),
+      },
+      this.resolveStorage(),
+    );
+  }
+
+  private syncHeaderModeButtons(): void {
+    const isAdvanced = this.uiMode === 'advanced';
+    this.uiModeBtn.textContent = isAdvanced ? 'Avançado' : 'Simples';
+    this.uiModeBtn.classList.toggle('active', isAdvanced);
+    this.uiModeBtn.setAttribute('aria-pressed', String(isAdvanced));
+    this.uiModeBtn.setAttribute(
+      'aria-label',
+      `Modo da interface: ${isAdvanced ? 'Avançado' : 'Simples'}`,
+    );
+    const isWide = this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20;
+    this.widthBtn.setAttribute('aria-pressed', String(isWide));
+    this.widthBtn.setAttribute(
+      'aria-label',
+      isWide ? 'Restaurar largura compacta do painel' : 'Expandir largura do painel',
+    );
+  }
+
+  public setUiMode(mode: PanelUiMode): void {
+    this.uiMode = mode;
+    this.syncHeaderModeButtons();
+    this.persistLayoutPrefs();
+    this.announce(
+      `Modo da interface alterado para ${mode === 'advanced' ? 'Avançado' : 'Simples'}.`,
+    );
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public setPanelWidth(widthPx: number): void {
+    this.panelWidthPx = clampPanelWidth(widthPx, this.doc.defaultView?.innerWidth ?? 1280);
+    if (this.dockPosition !== 'bottom') {
+      this.panelEl.style.width = `${this.panelWidthPx}px`;
+    }
+    this.syncHeaderModeButtons();
+    this.persistLayoutPrefs();
+    this.announce(`Largura do painel ajustada para ${this.panelWidthPx}px.`);
+  }
+
   public setDockPosition(position: PanelDockPosition): void {
     this.dockPosition = position;
     this.panelEl.classList.toggle('dock-left', position === 'left');
     this.panelEl.classList.toggle('dock-bottom', position === 'bottom');
+    this.panelEl.style.width = position === 'bottom' ? '' : `${this.panelWidthPx}px`;
     this.updateDockButtonLabel();
+    this.persistLayoutPrefs();
     this.announce(`Painel posicionado na ${DOCK_LABELS[position]}.`);
   }
 
@@ -325,6 +453,7 @@ export class AuditorPanelRenderer {
 
   public setToolbarCollapsed(collapsed: boolean): void {
     this.isToolbarCollapsed = collapsed;
+    this.persistLayoutPrefs();
     this.announce(
       collapsed
         ? 'Barra de ferramentas e simuladores ocultada.'
@@ -335,12 +464,14 @@ export class AuditorPanelRenderer {
 
   public setFilterBarCollapsed(collapsed: boolean): void {
     this.isFilterBarCollapsed = collapsed;
+    this.persistLayoutPrefs();
     this.announce(collapsed ? 'Barra de filtros ocultada.' : 'Barra de filtros exibida.');
     if (this.currentReport) this.render(this.currentReport);
   }
 
   public setTriageCollapsed(collapsed: boolean): void {
     this.isTriageCollapsed = collapsed;
+    this.persistLayoutPrefs();
     this.announce(
       collapsed ? 'Quadro "Por onde começar" ocultado.' : 'Quadro "Por onde começar" exibido.',
     );
@@ -363,11 +494,446 @@ export class AuditorPanelRenderer {
     this.isToolbarCollapsed = next;
     this.isFilterBarCollapsed = next;
     this.isTriageCollapsed = next;
+    this.persistLayoutPrefs();
     this.announce(
       next
         ? 'Regiões de filtros e triagem ocultadas para ampliar a lista de erros.'
         : 'Regiões de filtros e triagem restauradas.',
     );
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public closeActiveModal(): boolean {
+    if (!this.activeModalEl && !this.commandPaletteOpen && !this.shortcutsHelpOpen) {
+      return false;
+    }
+    this.activeModalEl?.remove();
+    this.activeModalEl = null;
+    this.commandPaletteOpen = false;
+    this.shortcutsHelpOpen = false;
+    return true;
+  }
+
+  public openCommandPalette(): void {
+    if (this.commandPaletteOpen) {
+      this.closeActiveModal();
+      return;
+    }
+    this.closeActiveModal();
+    this.commandPaletteOpen = true;
+    const modal = buildCommandPaletteModal(
+      this.doc,
+      this.buildCommandPaletteItems(),
+      () => this.closeActiveModal(),
+      (msg) => this.announce(msg),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    const input = modal.querySelector(
+      '[data-focus-key="command-palette-input"]',
+    ) as HTMLElement | null;
+    input?.focus();
+  }
+
+  public toggleShortcutsHelp(): void {
+    if (this.shortcutsHelpOpen) {
+      this.closeActiveModal();
+      return;
+    }
+    this.closeActiveModal();
+    this.shortcutsHelpOpen = true;
+    const modal = buildShortcutsHelpModal(this.doc, () => this.closeActiveModal());
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    const closeBtn = modal.querySelector(
+      '[data-focus-key="shortcuts-help-close"]',
+    ) as HTMLElement | null;
+    closeBtn?.focus();
+  }
+
+  private getPassedLiveFixIds(): Set<string> {
+    const passed = new Set<string>();
+    for (const [id, result] of this.liveRuleVerificationById.entries()) {
+      if (result.passed) {
+        passed.add(id);
+      }
+    }
+    return passed;
+  }
+
+  private getCurrentFilteredIssues(
+    report: AuditReport,
+    actionPlan?: AccessibilityActionPlan,
+  ): AuditIssue[] {
+    const newIssueIds = this.sessionDiff?.hasBaseline
+      ? new Set(this.sessionDiff.newIssueIds)
+      : undefined;
+    const localSuppressions = this.sessionStore.getLocalSuppressions();
+    const passedLiveFixIds = this.getPassedLiveFixIds();
+    const filtered = filterAuditIssues(report.issues, this.issueFilters, actionPlan, {
+      localSuppressions,
+      newIssueIds,
+      passedLiveFixIds,
+    });
+    const sortBy = this.issueFilters.sortBy ?? 'priority';
+    if (sortBy === 'dom') return filtered;
+    if (sortBy === 'severity') {
+      return [...filtered].sort((a, b) =>
+        a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1,
+      );
+    }
+    if (!actionPlan) return filtered;
+    return [...filtered].sort((a, b) => {
+      const scoreA = actionPlan.issueMetaById[a.id]?.impactScore ?? 0;
+      const scoreB = actionPlan.issueMetaById[b.id]?.impactScore ?? 0;
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1;
+    });
+  }
+
+  public focusIssueInPanel(issueId: string): void {
+    if (!this.currentReport) return;
+    if (this.isMinimized) {
+      this.setMinimized(false);
+    }
+    this.activeTab = 'issues';
+    this.issueFilters.groupByRule = false;
+    this.issueFilters.viewMode = 'detailed';
+    let filtered = this.getCurrentFilteredIssues(
+      this.currentReport,
+      buildActionPlan(this.currentReport),
+    );
+    let idx = filtered.findIndex((i) => i.id === issueId);
+    if (idx === -1) {
+      this.issueFilters = createDefaultIssueFilters();
+      filtered = this.getCurrentFilteredIssues(
+        this.currentReport,
+        buildActionPlan(this.currentReport),
+      );
+      idx = filtered.findIndex((i) => i.id === issueId);
+    }
+    if (idx !== -1) {
+      this.activeIssueStepIndex = idx;
+      this.activeIssueId = issueId;
+    }
+    this.render(this.currentReport);
+    const card = this.bodyEl.querySelector(`[data-issue-id="${issueId}"]`) as HTMLElement | null;
+    if (card && typeof card.scrollIntoView === 'function') {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    if (idx !== -1) {
+      this.announce(`Erro ${idx + 1} de ${filtered.length}: ${filtered[idx].title}.`);
+    }
+  }
+
+  public stepIssue(delta: number): void {
+    if (!this.currentReport || this.activeTab !== 'issues') return;
+    const filtered = this.getCurrentFilteredIssues(
+      this.currentReport,
+      buildActionPlan(this.currentReport),
+    );
+    if (filtered.length === 0) return;
+    const nextIdx = Math.min(Math.max(0, this.activeIssueStepIndex + delta), filtered.length - 1);
+    const target = filtered[nextIdx];
+    this.activeIssueStepIndex = nextIdx;
+    this.activeIssueId = target.id;
+    this.overlay.focusElement(target.elementRef, target.box);
+    this.render(this.currentReport);
+    const card = this.bodyEl.querySelector(`[data-issue-id="${target.id}"]`) as HTMLElement | null;
+    if (card && typeof card.scrollIntoView === 'function') {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    this.announce(`Erro ${nextIdx + 1} de ${filtered.length}: ${target.title}.`);
+  }
+
+  private handleApplyPreset(presetId: ValidationPresetId): void {
+    if (this.callbacks.onApplyValidationPreset) {
+      this.callbacks.onApplyValidationPreset(presetId);
+    }
+    if (presetId === 'content') {
+      this.activeTab = 'issues';
+      this.issueFilters.contentEditorOnly = true;
+      if (this.currentReport) this.render(this.currentReport);
+      this.announce('Filtro de Revisão de Conteúdo aplicado.');
+      return;
+    }
+    if (!this.callbacks.onApplyValidationPreset) {
+      const nextVis = { ...this.toolbarState.visibilityState };
+      if (presetId === 'keyboard') {
+        nextVis.showKeyboardOrder = true;
+        nextVis.showTargetAreas = true;
+        this.toolbarState.focusTrackerEnabled = true;
+        this.toolbarState.keyboardOnlyEnabled = true;
+      } else if (presetId === 'low-vision') {
+        this.toolbarState.textSpacingEnabled = true;
+        this.toolbarState.textZoomEnabled = true;
+        this.toolbarState.viewportMode = 'mobile-320';
+      } else if (presetId === 'screen-reader') {
+        nextVis.showLandmarksAndHeadings = true;
+        this.toolbarState.liveRegionInspectorEnabled = true;
+        this.toolbarState.narratorEnabled = true;
+      }
+      this.toolbarState.visibilityState = nextVis;
+      this.callbacks.onVisibilityChange(nextVis);
+      if (this.currentReport) this.render(this.currentReport);
+    }
+  }
+
+  private handleResetAllSimulators(): void {
+    if (this.callbacks.onResetAllSimulators) {
+      this.callbacks.onResetAllSimulators();
+      return;
+    }
+    this.toolbarState = {
+      ...this.toolbarState,
+      visibilityState: { ...DEFAULT_OVERLAY_VISIBILITY },
+      visionMode: 'none',
+      viewportMode: 'none',
+      keyboardOnlyEnabled: false,
+      reducedMotionEnabled: false,
+      focusTrackerEnabled: false,
+      textSpacingEnabled: false,
+      clippedCount: 0,
+      textZoomEnabled: false,
+      textZoomClippedCount: 0,
+      forcedColorsEnabled: false,
+      spaWatchEnabled: false,
+      magnifierEnabled: false,
+      voiceControlEnabled: false,
+      screenCurtainEnabled: false,
+      motorTremorEnabled: false,
+      liveRegionInspectorEnabled: false,
+      narratorEnabled: false,
+      keyboardRecorderEnabled: false,
+    };
+    this.callbacks.onVisibilityChange({ ...DEFAULT_OVERLAY_VISIBILITY });
+    this.callbacks.onVisionModeChange('none');
+    this.announce('Todos os simuladores e camadas visuais foram desativados.');
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  private handleQuickFixIssue(issue: AuditIssue): void {
+    if (!this.callbacks.onApplyHtmlEdit || !this.callbacks.onRestoreHtmlEdit) return;
+    if (this.callbacks.isHtmlEditActive?.(issue.id)) {
+      this.htmlStatusByIssueId.delete(issue.id);
+      this.liveRuleVerificationById.delete(issue.id);
+      this.callbacks.onRestoreHtmlEdit(issue.id);
+      if (this.currentReport) this.render(this.currentReport);
+      return;
+    }
+    if (!issue.elementRef) return;
+    const code =
+      this.htmlDraftByIssueId.get(issue.id) ??
+      buildSuggestedLiveDraft(issue.elementRef, issue).draft;
+    const res = this.callbacks.onApplyHtmlEdit(issue.id, issue.elementRef, code);
+    if (res.ok) {
+      const verifyTarget = res.primaryElement ?? issue.elementRef;
+      const verification = this.callbacks.onVerifyRuleOnElement
+        ? this.callbacks.onVerifyRuleOnElement(issue.ruleId, verifyTarget)
+        : verifySingleRuleOnElement(
+            this.doc,
+            this.doc.defaultView ?? window,
+            issue.ruleId,
+            verifyTarget,
+            { profile: this.toolbarState.complianceProfile },
+          );
+      this.liveRuleVerificationById.set(issue.id, verification);
+    }
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  private buildCommandPaletteItems(): CommandPaletteItem[] {
+    const report = this.currentReport;
+    const items: CommandPaletteItem[] = [
+      {
+        id: 'act-revalidate',
+        label: 'Revalidar página',
+        group: 'Auditoria',
+        keywords: 'revalidar atualizar rodar auditoria',
+        run: () => this.callbacks.onRevalidate(),
+      },
+      {
+        id: 'act-picker',
+        label: this.toolbarState.pickerActive ? 'Cancelar inspetor' : 'Inspecionar elemento',
+        group: 'Auditoria',
+        keywords: 'picker conta gotas inspecionar elemento',
+        isActive: this.toolbarState.pickerActive,
+        run: () => this.callbacks.onTogglePicker?.(),
+      },
+      {
+        id: 'act-ui-mode',
+        label: `Mudar para modo ${this.uiMode === 'simple' ? 'Avançado' : 'Simples'}`,
+        group: 'Interface',
+        keywords: 'simples avancado compacto detalhes modo',
+        run: () => this.setUiMode(this.uiMode === 'simple' ? 'advanced' : 'simple'),
+      },
+      {
+        id: 'act-width',
+        label: this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20 ? 'Painel compacto' : 'Painel largo',
+        group: 'Interface',
+        keywords: 'largura redimensionar expandir',
+        run: () =>
+          this.setPanelWidth(
+            this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20
+              ? DEFAULT_PANEL_WIDTH_PX
+              : WIDE_PANEL_WIDTH_PX,
+          ),
+      },
+      {
+        id: 'act-shortcuts',
+        label: 'Ver atalhos de teclado',
+        group: 'Ajuda',
+        keywords: 'atalhos teclado ajuda',
+        shortcut: '?',
+        run: () => this.toggleShortcutsHelp(),
+      },
+      {
+        id: 'preset-kb',
+        label: 'Pacote: Teste de Teclado',
+        group: 'Pacotes',
+        keywords: 'preset teclado tab foco alvos',
+        run: () => this.handleApplyPreset('keyboard'),
+      },
+      {
+        id: 'preset-lv',
+        label: 'Pacote: Teste de Baixa Visão',
+        group: 'Pacotes',
+        keywords: 'preset baixa visao zoom 200 320px espacamento',
+        run: () => this.handleApplyPreset('low-vision'),
+      },
+      {
+        id: 'preset-sr',
+        label: 'Pacote: Teste de Leitor de Tela',
+        group: 'Pacotes',
+        keywords: 'preset leitor tela narrador landmarks live',
+        run: () => this.handleApplyPreset('screen-reader'),
+      },
+      {
+        id: 'preset-content',
+        label: 'Pacote: Revisão de Conteúdo',
+        group: 'Pacotes',
+        keywords: 'preset editor conteudo cms alt',
+        run: () => this.handleApplyPreset('content'),
+      },
+      {
+        id: 'preset-reset',
+        label: 'Desligar todos os simuladores',
+        group: 'Simuladores',
+        keywords: 'reset limpar desligar tudo simuladores camadas',
+        run: () => this.handleResetAllSimulators(),
+      },
+      {
+        id: 'ov-tab',
+        label: 'Alternar camada Ordem Tab',
+        group: 'Camadas',
+        keywords: 'overlay tab ordem foco',
+        shortcut: 'Alt+1',
+        isActive: this.toolbarState.visibilityState.showKeyboardOrder,
+        run: () => this.toggleOverlayFlag('showKeyboardOrder'),
+      },
+      {
+        id: 'ov-issues',
+        label: 'Alternar camada Destaques Erro',
+        group: 'Camadas',
+        keywords: 'overlay destaques erros caixas',
+        shortcut: 'Alt+2',
+        isActive: this.toolbarState.visibilityState.showIssueHighlights,
+        run: () => this.toggleOverlayFlag('showIssueHighlights'),
+      },
+      {
+        id: 'ov-sr',
+        label: 'Alternar camada Leitor de Tela',
+        group: 'Camadas',
+        keywords: 'overlay leitor tela badges',
+        shortcut: 'Alt+3',
+        isActive: this.toolbarState.visibilityState.showScreenReaderBadges,
+        run: () => this.toggleOverlayFlag('showScreenReaderBadges'),
+      },
+      {
+        id: 'ov-landmarks',
+        label: 'Alternar camada Landmarks/H1-H6',
+        group: 'Camadas',
+        keywords: 'overlay landmarks titulos headings',
+        shortcut: 'Alt+4',
+        isActive: Boolean(this.toolbarState.visibilityState.showLandmarksAndHeadings),
+        run: () => this.toggleOverlayFlag('showLandmarksAndHeadings'),
+      },
+      {
+        id: 'ov-targets',
+        label: 'Alternar camada Áreas Alvo',
+        group: 'Camadas',
+        keywords: 'overlay alvos clique 24px',
+        shortcut: 'Alt+5',
+        isActive: Boolean(this.toolbarState.visibilityState.showTargetAreas),
+        run: () => this.toggleOverlayFlag('showTargetAreas'),
+      },
+    ];
+
+    const tabs: Array<{ id: PanelTab; label: string }> = [
+      { id: 'issues', label: 'Aba: Problemas' },
+      { id: 'keyboard', label: 'Aba: Teclado' },
+      { id: 'contrast', label: 'Aba: Contraste' },
+      { id: 'screen-reader', label: 'Aba: Leitor de Tela' },
+      { id: 'structure', label: 'Aba: Estrutura' },
+      { id: 'language', label: 'Aba: Linguagem' },
+      { id: 'coverage', label: 'Aba: Cobertura' },
+      { id: 'manual', label: 'Aba: Checklist Manual' },
+    ];
+    for (const tab of tabs) {
+      items.push({
+        id: `tab-${tab.id}`,
+        label: tab.label,
+        group: 'Navegação',
+        keywords: `aba ir para ${tab.label}`,
+        isActive: this.activeTab === tab.id,
+        run: () => {
+          this.activeTab = tab.id;
+          if (this.currentReport) this.render(this.currentReport);
+        },
+      });
+    }
+
+    if (report) {
+      const exportsList: Array<{ format: ReportExportFormat; label: string }> = [
+        { format: 'html', label: 'Exportar HTML' },
+        { format: 'evidence-zip', label: 'Exportar ZIP Evidências' },
+        { format: 'csv', label: 'Exportar CSV' },
+        { format: 'json', label: 'Exportar JSON' },
+        { format: 'sarif', label: 'Exportar SARIF' },
+        { format: 'vpat', label: 'Exportar VPAT' },
+        { format: 'earl', label: 'Exportar EARL' },
+        { format: 'statement', label: 'Exportar Declaração' },
+        { format: 'jira-csv', label: 'Exportar Jira CSV' },
+        { format: 'azure-csv', label: 'Exportar Azure CSV' },
+      ];
+      for (const exp of exportsList) {
+        items.push({
+          id: `exp-${exp.format}`,
+          label: exp.label,
+          group: 'Exportar',
+          keywords: `exportar baixar relatorio ${exp.format} ${exp.label}`,
+          run: () => this.triggerExport(report, exp.format),
+        });
+      }
+    }
+    return items;
+  }
+
+  private toggleOverlayFlag(
+    key:
+      | 'showKeyboardOrder'
+      | 'showIssueHighlights'
+      | 'showScreenReaderBadges'
+      | 'showLandmarksAndHeadings'
+      | 'showTargetAreas',
+    forceValue?: boolean,
+  ): void {
+    const nextState: OverlayVisibilityState = {
+      ...this.toolbarState.visibilityState,
+      [key]: forceValue !== undefined ? forceValue : !this.toolbarState.visibilityState[key],
+    };
+    this.toolbarState.visibilityState = nextState;
+    this.callbacks.onVisibilityChange(nextState);
     if (this.currentReport) this.render(this.currentReport);
   }
 
@@ -556,8 +1122,150 @@ export class AuditorPanelRenderer {
         )
       : [];
 
+    const passedLiveFixIds = this.getPassedLiveFixIds();
     this.bodyEl.innerHTML = '';
-    this.bodyEl.appendChild(buildPanelStatusStrip(this.doc, report));
+    this.bodyEl.appendChild(buildPanelStatusStrip(this.doc, report, passedLiveFixIds.size));
+    this.bodyEl.appendChild(
+      buildQuickActionBar(this.doc, {
+        pickerActive: this.toolbarState.pickerActive,
+        onRevalidate: () => this.callbacks.onRevalidate(),
+        onTogglePicker: () => this.callbacks.onTogglePicker?.(),
+        onExport: (format) => this.triggerExport(report, format),
+        onApplyPreset: (presetId) => this.handleApplyPreset(presetId),
+        onResetSimulators: () => this.handleResetAllSimulators(),
+        onOpenCommandPalette: () => this.openCommandPalette(),
+      }),
+    );
+    const activeSimsBar = buildActiveSimulatorsBar(this.doc, this.toolbarState, {
+      onClearVision: () => {
+        this.toolbarState.visionMode = 'none';
+        this.callbacks.onVisionModeChange('none');
+        this.render(report);
+      },
+      onClearViewport: () => {
+        this.toolbarState.viewportMode = 'none';
+        this.callbacks.onViewportModeChange?.('none');
+        this.render(report);
+      },
+      onToggleKeyboardOnly: () => {
+        if (this.callbacks.onToggleKeyboardOnly) {
+          this.callbacks.onToggleKeyboardOnly();
+        } else {
+          this.toolbarState.keyboardOnlyEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleFocusTracker: () => {
+        if (this.callbacks.onToggleFocusTracker) {
+          this.callbacks.onToggleFocusTracker();
+        } else {
+          this.toolbarState.focusTrackerEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleTextSpacing: () => {
+        if (this.callbacks.onToggleTextSpacing) {
+          this.callbacks.onToggleTextSpacing();
+        } else {
+          this.toolbarState.textSpacingEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleTextZoom: () => {
+        if (this.callbacks.onToggleTextZoom) {
+          this.callbacks.onToggleTextZoom();
+        } else {
+          this.toolbarState.textZoomEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleReducedMotion: () => {
+        if (this.callbacks.onToggleReducedMotion) {
+          this.callbacks.onToggleReducedMotion();
+        } else {
+          this.toolbarState.reducedMotionEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleSpaWatch: () => {
+        if (this.callbacks.onToggleSpaWatch) {
+          this.callbacks.onToggleSpaWatch();
+        } else {
+          this.toolbarState.spaWatchEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleMagnifier: () => {
+        if (this.callbacks.onToggleMagnifier) {
+          this.callbacks.onToggleMagnifier();
+        } else {
+          this.toolbarState.magnifierEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleVoiceControl: () => {
+        if (this.callbacks.onToggleVoiceControl) {
+          this.callbacks.onToggleVoiceControl();
+        } else {
+          this.toolbarState.voiceControlEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleScreenCurtain: () => {
+        if (this.callbacks.onToggleScreenCurtain) {
+          this.callbacks.onToggleScreenCurtain();
+        } else {
+          this.toolbarState.screenCurtainEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleMotorTremor: () => {
+        if (this.callbacks.onToggleMotorTremor) {
+          this.callbacks.onToggleMotorTremor();
+        } else {
+          this.toolbarState.motorTremorEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleLiveRegionInspector: () => {
+        if (this.callbacks.onToggleLiveRegionInspector) {
+          this.callbacks.onToggleLiveRegionInspector();
+        } else {
+          this.toolbarState.liveRegionInspectorEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleNarrator: () => {
+        if (this.callbacks.onToggleNarrator) {
+          this.callbacks.onToggleNarrator();
+        } else {
+          this.toolbarState.narratorEnabled = false;
+          this.render(report);
+        }
+      },
+      onToggleForcedColors: () => {
+        if (this.callbacks.onToggleForcedColors) {
+          this.callbacks.onToggleForcedColors();
+        } else {
+          this.toolbarState.forcedColorsEnabled = false;
+          this.toolbarState.visionMode = 'none';
+          this.render(report);
+        }
+      },
+      onToggleKeyboardRecorder: () => {
+        if (this.callbacks.onToggleKeyboardRecorder) {
+          this.callbacks.onToggleKeyboardRecorder();
+        } else {
+          this.toolbarState.keyboardRecorderEnabled = false;
+          this.render(report);
+        }
+      },
+      onClearOverlay: (key) => this.toggleOverlayFlag(key, false),
+      onResetAll: () => this.handleResetAllSimulators(),
+    });
+    if (activeSimsBar) {
+      this.bodyEl.appendChild(activeSimsBar);
+    }
     appendPanelTopBanners(this.doc, this.bodyEl, {
       report,
       inspectedSummary: this.inspectedSummary,
@@ -576,6 +1284,14 @@ export class AuditorPanelRenderer {
         ? {
             activeCount: activeHtmlEditsCount,
             pendingAutoFixCount: pendingAutoFixIssues.length,
+            passedCount: passedLiveFixIds.size,
+            totalIssuesCount: report.issues.length,
+            hidePassedFixes: Boolean(this.issueFilters.hidePassedFixes),
+            onToggleHidePassedFixes: () => {
+              this.issueFilters.hidePassedFixes = !Boolean(this.issueFilters.hidePassedFixes);
+              this.persistLayoutPrefs();
+              if (this.currentReport) this.render(this.currentReport);
+            },
             onApplyAll: () => this.applyAllAutoFixes(pendingAutoFixIssues),
             onRestoreAll: () => {
               this.htmlStatusByIssueId.clear();
@@ -742,7 +1458,21 @@ export class AuditorPanelRenderer {
       guidedReviewStepIndex: this.guidedReviewStepIndex,
       newIssueIds,
       localSuppressions,
+      passedLiveFixIds,
+      uiMode: this.uiMode,
+      activeIssueId: this.activeIssueId,
+      activeIssueStepIndex: this.activeIssueStepIndex,
+      onStepIssueChange: (nextIndex, issue) => {
+        this.activeIssueStepIndex = nextIndex;
+        this.activeIssueId = issue.id;
+        this.overlay.focusElement(issue.elementRef, issue.box);
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onQuickFixIssue: (issue) => this.handleQuickFixIssue(issue),
+      canQuickFixIssue: (issue) => hasAutoFixCandidate(issue),
+      onApplyBatchFixes: (issues) => this.applyAllAutoFixes(issues),
       onFocusTarget: (el, box) => this.overlay.focusElement(el, box),
+      onHoverTarget: (el, box) => this.overlay.highlightHoverElement(el, box),
       onMuteRule: (ruleId) => {
         this.issueFilters.mutedRuleIds.add(ruleId);
         this.announce(`Regra ${ruleId} silenciada na sessão.`);
@@ -888,6 +1618,7 @@ export class AuditorPanelRenderer {
       const shownCount = filterAuditIssues(report.issues, this.issueFilters, actionPlan, {
         localSuppressions,
         newIssueIds,
+        passedLiveFixIds: this.getPassedLiveFixIds(),
       }).length;
       const activeCount = countActiveIssueFilters(this.issueFilters);
       summaryText =
@@ -952,7 +1683,7 @@ export class AuditorPanelRenderer {
             this.announce('Flag --ignore-rules copiada para a área de transferência.'),
           onAnnounce: (msg) => this.announce(msg),
         },
-        { sessionDiff: this.sessionDiff, localSuppressions },
+        { sessionDiff: this.sessionDiff, localSuppressions, uiMode: this.uiMode },
       );
     } else if (this.activeTab === 'screen-reader') {
       summaryText =
@@ -1081,10 +1812,28 @@ export class AuditorPanelRenderer {
   }
 
   private handlePanelKeyDown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.openCommandPalette();
+      return;
+    }
+
+    const activeTag = (this.shadowRoot.activeElement as HTMLElement | null)?.tagName?.toLowerCase();
+    const isTypingField =
+      activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+    if (event.key === '?' && !isTypingField && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      this.toggleShortcutsHelp();
+      return;
+    }
+
     if (event.key === 'Escape') {
       event.preventDefault();
       if (event.shiftKey) {
         this.callbacks.onClose();
+        return;
+      }
+      if (this.closeActiveModal()) {
         return;
       }
       if (this.toolbarState.pickerActive) {
@@ -1104,6 +1853,16 @@ export class AuditorPanelRenderer {
     }
 
     if (!event.altKey) return;
+    if (event.key === 'ArrowRight' && this.activeTab === 'issues') {
+      event.preventDefault();
+      this.stepIssue(1);
+      return;
+    }
+    if (event.key === 'ArrowLeft' && this.activeTab === 'issues') {
+      event.preventDefault();
+      this.stepIssue(-1);
+      return;
+    }
     const outcome = applyOverlayShortcutKey(event.key, this.toolbarState.visibilityState);
     if (!outcome) return;
     event.preventDefault();

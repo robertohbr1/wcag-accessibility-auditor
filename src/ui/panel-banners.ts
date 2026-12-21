@@ -218,6 +218,10 @@ export interface LiveFixesBannerContext {
   activeCount: number;
   /** Ocorrências com correção confiável ainda não aplicada. */
   pendingAutoFixCount: number;
+  passedCount?: number;
+  totalIssuesCount?: number;
+  hidePassedFixes?: boolean;
+  onToggleHidePassedFixes?: () => void;
   onApplyAll?: () => void;
   onRestoreAll?: () => void;
   getExportMarkdown?: () => string;
@@ -245,7 +249,8 @@ export function buildLiveFixesBanner(
   ctx: LiveFixesBannerContext,
 ): HTMLElement | null {
   const canApplyAll = ctx.pendingAutoFixCount > 0 && Boolean(ctx.onApplyAll);
-  if (ctx.activeCount === 0 && !canApplyAll) {
+  const passedCount = ctx.passedCount ?? 0;
+  if (ctx.activeCount === 0 && !canApplyAll && passedCount === 0) {
     return null;
   }
   const banner = createUiElement(doc, 'div', 'html-edits-banner');
@@ -259,6 +264,32 @@ export function buildLiveFixesBanner(
         : `${ctx.pendingAutoFixCount} correção(ões) automática(s) disponível(is)`,
     ),
   );
+
+  if (passedCount > 0) {
+    const totalLabel = ctx.totalIssuesCount ?? passedCount;
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'pill pill-live-progress',
+        `✓ ${passedCount}/${totalLabel} validado(s) ao vivo`,
+      ),
+    );
+    if (ctx.onToggleHidePassedFixes) {
+      const hideBtn = createUiElement(
+        doc,
+        'button',
+        `copy-btn ${ctx.hidePassedFixes ? 'active-preview-btn' : ''}`,
+        ctx.hidePassedFixes ? 'Mostrar já corrigidos' : 'Ocultar já corrigidos',
+      );
+      hideBtn.type = 'button';
+      hideBtn.setAttribute('aria-pressed', String(Boolean(ctx.hidePassedFixes)));
+      hideBtn.setAttribute('data-focus-key', 'toggle-hide-passed-fixes');
+      applyControlHint(hideBtn, 'toggle-hide-passed-fixes');
+      hideBtn.addEventListener('click', () => ctx.onToggleHidePassedFixes?.());
+      banner.appendChild(hideBtn);
+    }
+  }
 
   if (canApplyAll) {
     const applyAllBtn = createUiElement(

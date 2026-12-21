@@ -23,6 +23,8 @@ import {
   renderGroupedIssuesList,
   SuppressIssueFormInput,
 } from './panel-issue-card';
+import { buildIssueStepperBar } from './panel-issue-stepper';
+import type { PanelUiMode } from './panel-layout-preferences';
 import type { ApplyHtmlEditHandler } from './live-html-preview';
 import type { LiveRuleVerificationResult } from './live-rule-verifier';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
@@ -68,6 +70,14 @@ function sortFilteredIssues(
   });
 }
 
+export interface IssuesTabExtraOptions {
+  passedLiveFixIds?: ReadonlySet<string>;
+  stepIndex?: number;
+  onStepChange?: (nextIndex: number, issue: AuditIssue) => void;
+  onQuickFixIssue?: (issue: AuditIssue) => void;
+  canQuickFixIssue?: (issue: AuditIssue) => boolean;
+}
+
 /**
  * Renderiza a lista filtrável (detalhada, agrupada por regra ou Plano de Ação) de problemas encontrados.
  */
@@ -78,11 +88,13 @@ export function renderIssuesTabContent(
   filterState: IssueFilterState,
   callbacks: IssueCardActionCallbacks,
   actionPlan?: AccessibilityActionPlan,
+  extras?: IssuesTabExtraOptions,
 ): void {
   const filtered = sortFilteredIssues(
     filterAuditIssues(report.issues, filterState, actionPlan, {
       localSuppressions: callbacks.localSuppressions,
       newIssueIds: callbacks.newIssueIds,
+      passedLiveFixIds: extras?.passedLiveFixIds,
     }),
     filterState,
     actionPlan,
@@ -103,6 +115,18 @@ export function renderIssuesTabContent(
   if (viewMode === 'grouped' || filterState.groupByRule) {
     renderGroupedIssuesList(doc, container, filtered, callbacks);
     return;
+  }
+  if (extras?.onStepChange) {
+    const stepperEl = buildIssueStepperBar(doc, filtered, extras.stepIndex ?? 0, {
+      onStepChange: extras.onStepChange,
+      onFocusTarget: callbacks.onFocusTarget,
+      onQuickFix: extras.onQuickFixIssue,
+      canQuickFix: extras.canQuickFixIssue,
+      isFixed: callbacks.isHtmlEditActive,
+    });
+    if (stepperEl) {
+      container.appendChild(stepperEl);
+    }
   }
   renderDetailedIssuesList(doc, container, filtered, callbacks, actionPlan?.issueMetaById);
 }
@@ -322,7 +346,16 @@ export interface PanelTabBodyParams {
   guidedReviewStepIndex?: number;
   newIssueIds?: ReadonlySet<string>;
   localSuppressions?: LocalSuppressionEntry[];
+  passedLiveFixIds?: ReadonlySet<string>;
+  uiMode?: PanelUiMode;
+  activeIssueId?: string | null;
+  activeIssueStepIndex?: number;
+  onStepIssueChange?: (nextIndex: number, issue: AuditIssue) => void;
+  onQuickFixIssue?: (issue: AuditIssue) => void;
+  canQuickFixIssue?: (issue: AuditIssue) => boolean;
+  onApplyBatchFixes?: (issues: AuditIssue[]) => void;
   onFocusTarget: FocusTargetHandler;
+  onHoverTarget?: FocusTargetHandler;
   onMuteRule: (ruleId: string) => void;
   onSuppressIssue?: (input: SuppressIssueFormInput) => void;
   onRemoveSuppression?: (id: string) => void;
@@ -376,6 +409,10 @@ export function renderActivePanelTabContent(
       params.issueFilters,
       {
         onFocusTarget: params.onFocusTarget,
+        onHoverTarget: params.onHoverTarget,
+        onApplyBatchFixes: params.onApplyBatchFixes,
+        uiMode: params.uiMode,
+        activeIssueId: params.activeIssueId,
         onMuteRule: params.onMuteRule,
         onSuppressIssue: params.onSuppressIssue,
         onRemoveSuppression: params.onRemoveSuppression,
@@ -404,6 +441,13 @@ export function renderActivePanelTabContent(
         onAnnounce: params.onAnnounce,
       },
       params.actionPlan,
+      {
+        passedLiveFixIds: params.passedLiveFixIds,
+        stepIndex: params.activeIssueStepIndex,
+        onStepChange: params.onStepIssueChange,
+        onQuickFixIssue: params.onQuickFixIssue,
+        canQuickFixIssue: params.canQuickFixIssue,
+      },
     );
     return;
   }

@@ -19,6 +19,7 @@ import {
   LocalSuppressionEntry,
   ManualCheckItem,
 } from '../types/audit';
+import { hasAutoFixCandidate } from './live-fix-draft-builder';
 import type { ApplyHtmlEditHandler } from './live-html-preview';
 import type { LiveRuleVerificationResult } from './live-rule-verifier';
 import {
@@ -36,6 +37,7 @@ import {
 } from './panel-chrome';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint, applyRawHint } from './panel-hints';
+import type { PanelUiMode } from './panel-layout-preferences';
 
 export {
   appendPanelTopBanners,
@@ -57,6 +59,10 @@ export interface SuppressIssueFormInput {
 
 export interface IssueCardActionCallbacks {
   onFocusTarget: (element: Element | undefined, box?: BoundingBox) => void;
+  onHoverTarget?: (element: Element | undefined, box?: BoundingBox) => void;
+  onApplyBatchFixes?: (issues: AuditIssue[]) => void;
+  uiMode?: PanelUiMode;
+  activeIssueId?: string | null;
   onMuteRule: (ruleId: string) => void;
   onSuppressIssue?: (input: SuppressIssueFormInput) => void;
   onRemoveSuppression?: (id: string) => void;
@@ -294,7 +300,29 @@ export function renderDetailedIssuesList(
   const checklist = callbacks.manualChecklist ?? [];
 
   for (const issue of filtered) {
-    const card = createUiElement(doc, 'article', `item-card severity-${issue.severity}`);
+    const isActiveStep = Boolean(callbacks.activeIssueId && callbacks.activeIssueId === issue.id);
+    const card = createUiElement(
+      doc,
+      'article',
+      `item-card severity-${issue.severity}${isActiveStep ? ' item-card-active' : ''}`,
+    );
+    card.setAttribute('data-issue-id', issue.id);
+    if (callbacks.onHoverTarget) {
+      card.addEventListener('mouseenter', () =>
+        callbacks.onHoverTarget?.(issue.elementRef, issue.box),
+      );
+      card.addEventListener('mouseleave', () => callbacks.onHoverTarget?.(undefined));
+      card.addEventListener('focusin', () =>
+        callbacks.onHoverTarget?.(issue.elementRef, issue.box),
+      );
+      card.addEventListener('focusout', (event) => {
+        const nextTarget = (event as FocusEvent).relatedTarget as Node | null;
+        if (nextTarget && card.contains(nextTarget)) {
+          return;
+        }
+        callbacks.onHoverTarget?.(undefined);
+      });
+    }
     const priorityMeta = issueMetaById?.[issue.id];
     const matchedSuppression =
       localSuppressions.length > 0
@@ -364,7 +392,6 @@ export function renderDetailedIssuesList(
 
     focusBtn.appendChild(meta);
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
-    focusBtn.appendChild(createUiElement(doc, 'div', 'card-desc', issue.description));
     card.appendChild(focusBtn);
 
     if (matchedSuppression) {
@@ -378,9 +405,22 @@ export function renderDetailedIssuesList(
       );
     }
 
+    card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`));
+
+    if (issue.suggestedColorHex) {
+      appendColorSuggestion(doc, card, 'Cor sugerida:', issue.suggestedColorHex);
+    }
+
+    const detailsDisclosure = createUiElement(doc, 'details', 'card-details-disclosure');
+    detailsDisclosure.open = callbacks.uiMode === 'advanced';
+    detailsDisclosure.appendChild(
+      createUiElement(doc, 'summary', 'card-details-summary', 'Detalhes, impacto e exemplo'),
+    );
+    const detailsBody = createUiElement(doc, 'div', 'card-details-body');
+    detailsBody.appendChild(createUiElement(doc, 'div', 'card-desc', issue.description));
     appendUserImpactSection(
       doc,
-      card,
+      detailsBody,
       issue.ruleId,
       issue.wcagCriterion,
       issue.category,
@@ -388,17 +428,12 @@ export function renderDetailedIssuesList(
       issue.assistiveTechnologies,
       issue.userImpactSummary,
     );
-
     if (issue.snippet) {
-      card.appendChild(createUiElement(doc, 'code', 'card-snippet', issue.snippet));
+      detailsBody.appendChild(createUiElement(doc, 'code', 'card-snippet', issue.snippet));
     }
-
-    card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`));
-
-    if (issue.suggestedColorHex) {
-      appendColorSuggestion(doc, card, 'Cor sugerida:', issue.suggestedColorHex);
-    }
-    appendFixPreview(doc, card, issue);
+    appendFixPreview(doc, detailsBody, issue);
+    detailsDisclosure.appendChild(detailsBody);
+    card.appendChild(detailsDisclosure);
 
     const footer = createUiElement(doc, 'div', 'card-footer');
     footer.appendChild(createUiElement(doc, 'code', 'card-code', issue.selector));
@@ -427,6 +462,15 @@ export function renderDetailedIssuesList(
       actions.appendChild(speakBtn);
     }
 
+    appendCardLiveHtmlEditorControls(doc, card, actions, issue, callbacks);
+
+    const moreDetails = createUiElement(doc, 'details', 'card-more-menu');
+    moreDetails.open = callbacks.uiMode === 'advanced';
+    const moreSummary = createUiElement(doc, 'summary', 'copy-btn card-more-summary', '⋯ Mais');
+    moreSummary.setAttribute('data-focus-key', `card-more-${issue.id}`);
+    applyControlHint(moreSummary, 'card-more-menu');
+    const secondaryActions = createUiElement(doc, 'div', 'card-more-actions');
+
     if (issue.elementRef && callbacks.onPrepareWindowsNarrator) {
       const winBtn = createUiElement(doc, 'button', 'copy-btn', '🎯 Narrador Win');
       winBtn.type = 'button';
@@ -435,11 +479,17 @@ export function renderDetailedIssuesList(
       winBtn.addEventListener('click', () =>
         callbacks.onPrepareWindowsNarrator?.(issue.elementRef!),
       );
-      actions.appendChild(winBtn);
+      secondaryActions.appendChild(winBtn);
     }
 
-    appendCardLiveHtmlEditorControls(doc, card, actions, issue, callbacks);
-    appendCardEvidenceControls(doc, card, actions, issue, callbacks.pageUrl ?? '', callbacks);
+    appendCardEvidenceControls(
+      doc,
+      card,
+      secondaryActions,
+      issue,
+      callbacks.pageUrl ?? '',
+      callbacks,
+    );
 
     let activeForm: HTMLFormElement | null = null;
     if (matchedSuppression && callbacks.onRemoveSuppression) {
@@ -448,7 +498,7 @@ export function renderDetailedIssuesList(
       unSuppressBtn.addEventListener('click', () =>
         callbacks.onRemoveSuppression?.(matchedSuppression.id),
       );
-      actions.appendChild(unSuppressBtn);
+      secondaryActions.appendChild(unSuppressBtn);
     } else if (callbacks.onSuppressIssue) {
       const suppressBtn = createUiElement(doc, 'button', 'copy-btn', 'Falso positivo');
       suppressBtn.type = 'button';
@@ -476,7 +526,7 @@ export function renderDetailedIssuesList(
         const firstInput = activeForm.querySelector('input');
         firstInput?.focus();
       });
-      actions.appendChild(suppressBtn);
+      secondaryActions.appendChild(suppressBtn);
     }
 
     const matchingManual = findManualItemsForIssue(issue, checklist);
@@ -491,7 +541,7 @@ export function renderDetailedIssuesList(
       manualBtn.addEventListener('click', () =>
         callbacks.onOpenManualChecklistItem?.(matchingManual[0]?.id),
       );
-      actions.appendChild(manualBtn);
+      secondaryActions.appendChild(manualBtn);
     }
 
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
@@ -499,7 +549,7 @@ export function renderDetailedIssuesList(
     muteBtn.setAttribute('aria-label', `Silenciar regra ${issue.ruleId}`);
     applyControlHint(muteBtn, 'card-mute-rule');
     muteBtn.addEventListener('click', () => callbacks.onMuteRule(issue.ruleId));
-    actions.appendChild(muteBtn);
+    secondaryActions.appendChild(muteBtn);
 
     const copyTicketBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar tarefa');
     copyTicketBtn.type = 'button';
@@ -515,7 +565,7 @@ export function renderDetailedIssuesList(
         callbacks.onAnnounce,
       ),
     );
-    actions.appendChild(copyTicketBtn);
+    secondaryActions.appendChild(copyTicketBtn);
 
     const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
     copyBtn.type = 'button';
@@ -530,12 +580,14 @@ export function renderDetailedIssuesList(
         callbacks.onAnnounce,
       ),
     );
-    actions.appendChild(copyBtn);
+    secondaryActions.appendChild(copyBtn);
 
     if (isSafeHttpsUrl(issue.wcagUrl)) {
-      actions.appendChild(createWcagAnchor(doc, issue.wcagUrl));
+      secondaryActions.appendChild(createWcagAnchor(doc, issue.wcagUrl));
     }
 
+    moreDetails.append(moreSummary, secondaryActions);
+    actions.appendChild(moreDetails);
     footer.appendChild(actions);
     card.appendChild(footer);
     container.appendChild(card);
@@ -585,6 +637,23 @@ export function renderGroupedIssuesList(
       );
     }
 
+    const fixableInBucket = bucket.issues.filter(
+      (item) => hasAutoFixCandidate(item) && !callbacks.isHtmlEditActive?.(item.id),
+    );
+    if (fixableInBucket.length > 0 && callbacks.onApplyBatchFixes) {
+      const batchBtn = createUiElement(
+        doc,
+        'button',
+        'copy-btn',
+        `⚡ Corrigir todas (${fixableInBucket.length}×)`,
+      );
+      batchBtn.type = 'button';
+      batchBtn.setAttribute('data-focus-key', `group-fix-${bucket.ruleId}`);
+      applyControlHint(batchBtn, 'group-fix-rule');
+      batchBtn.addEventListener('click', () => callbacks.onApplyBatchFixes?.(fixableInBucket));
+      rightGroup.appendChild(batchBtn);
+    }
+
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
     muteBtn.type = 'button';
     muteBtn.setAttribute('aria-label', `Silenciar regra ${bucket.ruleId}`);
@@ -622,6 +691,12 @@ export function renderGroupedIssuesList(
       chip.type = 'button';
       applyControlHint(chip, 'card-focus-element');
       chip.addEventListener('click', () => callbacks.onFocusTarget(item.elementRef, item.box));
+      if (callbacks.onHoverTarget) {
+        chip.addEventListener('mouseenter', () =>
+          callbacks.onHoverTarget?.(item.elementRef, item.box),
+        );
+        chip.addEventListener('mouseleave', () => callbacks.onHoverTarget?.(undefined));
+      }
       chips.appendChild(chip);
     }
 

@@ -15,6 +15,7 @@ import {
   KeyboardJourneyRecorderController,
 } from './ui/keyboard-journey-recorder';
 import { LiveColorPreviewController } from './ui/live-color-preview';
+import { buildSuggestedLiveDraft, hasAutoFixCandidate } from './ui/live-fix-draft-builder';
 import { LiveHtmlPreviewController } from './ui/live-html-preview';
 import { verifySingleRuleOnElement } from './ui/live-rule-verifier';
 import {
@@ -517,6 +518,141 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         panel.setToolbarState({ includeAAA: true });
       }
       void revalidate();
+    },
+    onResetAllSimulators: () => {
+      visionSimulator.apply('none');
+      visionSimulator.setKeyboardOnlyMode(false);
+      visionSimulator.setReducedMotionPreview(false);
+      viewportSimulator.apply('none');
+      focusTracker.setEnabled(false);
+      textSpacing.reset();
+      textZoom.reset();
+      overlay.highlightClippedElements([]);
+      magnifier.setEnabled(false);
+      voiceControl.setEnabled(false);
+      screenCurtain.setEnabled(false);
+      motorTremor.setEnabled(false);
+      liveRegionInspector.setEnabled(false);
+      if (narrator.isEnabled()) {
+        narrator.toggle();
+      }
+      spaWatcher.setEnabled(false);
+      spaRouteMonitor.setEnabled(false);
+      if (keyboardRecorder.isRecording()) {
+        keyboardRecorder.stop();
+      }
+      keyboardOnlyEnabled = false;
+      reducedMotionEnabled = false;
+      forcedColorsEnabled = false;
+      visibilityState = { ...DEFAULT_OVERLAY_VISIBILITY };
+      if (latestReport) {
+        overlay.render(latestReport, visibilityState);
+      }
+      panel.setToolbarState({
+        visibilityState: { ...DEFAULT_OVERLAY_VISIBILITY },
+        visionMode: 'none',
+        viewportMode: 'none',
+        keyboardOnlyEnabled: false,
+        reducedMotionEnabled: false,
+        focusTrackerEnabled: false,
+        textSpacingEnabled: false,
+        clippedCount: 0,
+        textZoomEnabled: false,
+        textZoomClippedCount: 0,
+        forcedColorsEnabled: false,
+        spaWatchEnabled: false,
+        magnifierEnabled: false,
+        voiceControlEnabled: false,
+        screenCurtainEnabled: false,
+        motorTremorEnabled: false,
+        liveRegionInspectorEnabled: false,
+        narratorEnabled: false,
+        keyboardRecorderEnabled: false,
+      });
+      panel.announce('Todos os simuladores e camadas visuais foram desativados.');
+    },
+    onApplyValidationPreset: (presetId) => {
+      if (presetId === 'keyboard') {
+        visibilityState = {
+          ...visibilityState,
+          showKeyboardOrder: true,
+          showTargetAreas: true,
+        };
+        focusTracker.setEnabled(true);
+        keyboardOnlyEnabled = true;
+        visionSimulator.setKeyboardOnlyMode(true);
+        if (latestReport) {
+          overlay.render(latestReport, visibilityState);
+        }
+        panel.setToolbarState({
+          visibilityState: { ...visibilityState },
+          focusTrackerEnabled: true,
+          keyboardOnlyEnabled: true,
+        });
+        panel.announce('Pacote de Teste de Teclado ativado.');
+        return;
+      }
+      if (presetId === 'low-vision') {
+        const spacingClips = textSpacing.isActive() ? [] : textSpacing.apply();
+        const zoomClips = textZoom.isActive() ? [] : textZoom.apply();
+        overlay.highlightClippedElements([...spacingClips, ...zoomClips]);
+        viewportSimulator.apply('mobile-320');
+        panel.setToolbarState({
+          textSpacingEnabled: true,
+          clippedCount: spacingClips.length,
+          textZoomEnabled: true,
+          textZoomClippedCount: zoomClips.length,
+          viewportMode: 'mobile-320',
+        });
+        panel.announce('Pacote de Baixa Visão (Texto 200%, 1.4.12 e 320px) ativado.');
+        return;
+      }
+      if (presetId === 'screen-reader') {
+        visibilityState = {
+          ...visibilityState,
+          showLandmarksAndHeadings: true,
+        };
+        liveRegionInspector.setEnabled(true);
+        if (!narrator.isEnabled()) {
+          narrator.toggle();
+        }
+        if (latestReport) {
+          overlay.render(latestReport, visibilityState);
+        }
+        panel.setToolbarState({
+          visibilityState: { ...visibilityState },
+          liveRegionInspectorEnabled: true,
+          narratorEnabled: true,
+        });
+        panel.announce('Pacote de Leitor de Tela ativado.');
+        return;
+      }
+      panel.announce('Pacote de Revisão de Conteúdo ativado.');
+    },
+  });
+
+  overlay.setIssueOverlayCallbacks({
+    onSelectIssue: (issueId) => panel.focusIssueInPanel(issueId),
+    canQuickFixIssue: (issue) => hasAutoFixCandidate(issue),
+    isIssueFixed: (issueId) => htmlPreview.isEditActive(issueId),
+    onQuickFixIssue: (issue) => {
+      if (htmlPreview.isEditActive(issue.id)) {
+        htmlPreview.restoreEdit(issue.id);
+        if (latestReport) {
+          panel.render(latestReport);
+        }
+        panel.announce('Alteração desfeita.');
+        return;
+      }
+      if (!issue.elementRef) {
+        return;
+      }
+      const draft = buildSuggestedLiveDraft(issue.elementRef, issue);
+      const result = htmlPreview.applyHtmlEdit(issue.id, issue.elementRef, draft.draft);
+      if (result.ok && latestReport) {
+        panel.render(latestReport);
+        panel.announce(`Correção aplicada para ${issue.title}.`);
+      }
     },
   });
 

@@ -2,6 +2,30 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.3.0] - 2026-12-21
+
+### Adicionado
+
+- **Preferências de layout, modo `Simples` / `Avançado` e painel redimensionável (`src/ui/panel-layout-preferences.ts`)**:
+  - Alternância `Simples` / `Avançado` no cabeçalho controlando o estado inicial dos disclosures nos cards e nos filtros avançados.
+  - Alça de redimensionamento horizontal na borda lateral (com duplo clique para restaurar `470px`), botão `↔` (`470px` ↔ `660px`) e persistência local de dock, largura, modo, seções recolhidas e filtro `Ocultar já corrigidos`.
+- **Mini-barra fixa de ações essenciais & faixa de `Simuladores Ativos` (`src/ui/panel-quick-bar.ts`)**:
+  - `↻ Revalidar`, `⌖ Inspecionar`, dropdown `⬇ Exportar ▾` (10 formatos), menu `⚡ Pacotes ▾` (Teclado, Baixa Visão, Leitor de Tela, Revisão de Conteúdo e Limpar simulações) e botão `⌘K` sempre visíveis logo abaixo do status.
+  - Faixa dinâmica exibindo chips removíveis para cada simulador ou camada ativa e botão `Desligar tudo`.
+- **Paleta Rápida de Comandos (`Ctrl+K`) e modal de Atalhos (`?`) (`src/ui/panel-command-palette.ts`)**: busca sem acentos com navegação por setas/Enter para acionar abas, camadas, simuladores, presets e exportações pelo teclado.
+- **Navegador passo a passo de erros (`src/ui/panel-issue-stepper.ts`)**: barra `Erro X de Y` com `←`, `→` (`Alt+←`/`Alt+→`), `🎯 Focar` e `⚡ Corrigir` / `↩ Desfazer` para percorrer a lista filtrada destacando cada alvo na página.
+- **Interação bidirecional Página ↔ Painel (`src/ui/overlay-renderer.ts`)**:
+  - Hover/foco no card ou chip de seletor destaca o elemento correspondente na página (`.hover-box`).
+  - Marcadores `.issue-tag` clicáveis na página abrem mini-popover com resumo, `⚡ Corrigir` e `Ver no painel` (desfoca/expande e rola até o card correspondente).
+- **Progresso ao vivo e correção em lote por regra**: badge `✓ X corrigido(s) ao vivo` no status, pill `✓ X/Y validado(s) ao vivo` + filtro `Ocultar já corrigidos` no banner de correções e botão `⚡ Corrigir todas (N×)` na visão agrupada por regra.
+
+### Melhorado
+
+- **Cards em 2 níveis (`src/ui/panel-issue-card.ts`)**: mantém o fluxo essencial visível e recolhe detalhes/impacto/snippet/Antes-Depois (`Detalhes, impacto e exemplo`) e ações secundárias (`⋯ Mais`) em `<details>`.
+- **Filtros progressivos (`src/ui/panel-filter-bar.ts`) e abas horizontais roláveis (`src/ui/styles.ts`)**: evita aperto nas 8 abas e recolhe filtros avançados em `Filtros avançados (N)`.
+- **Portal de demonstração v9.3 (`scripts/portal-template.ts`)**: onboarding em 3 passos, opções técnicas (Loader e Snippet IIFE) recolhidas em `<details>` e filtros por cenário na intranet simulada.
+- **Versões sincronizadas**: `package.json`, `extensions/chrome-devtools/manifest.json`, `extensions/chrome-devtools/panel.html`, `src/ui/panel-chrome.ts` e `src/index-lite.ts` atualizados para `9.3.0` / `v9.3`.
+
 ## [9.2.0] - 2026-12-21
 
 ### Adicionado

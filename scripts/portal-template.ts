@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.1 — Portais Públicos, Intranets, EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG + RGAA</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.3 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -40,9 +40,18 @@ export function buildPortalHtml(
     header { background: #0f172a; color: #ffffff; padding: 28px 20px; }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
     h1 { margin: 0 0 8px; font-size: 26px; }
+    .lead { margin: 0 0 18px; color: #e2e8f0; max-width: 780px; }
+    .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .step-card { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 12px 14px; }
+    .step-num { display: inline-block; background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; }
+    .step-card h2 { margin: 0 0 4px; font-size: 15px; color: #fff; }
+    .step-card p { margin: 0; font-size: 13px; color: #cbd5e1; }
     main { padding: 28px 0 60px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; margin-bottom: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; margin-bottom: 18px; }
     .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05); }
+    .tech-option { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
+    .tech-option summary { cursor: pointer; font-weight: 700; font-size: 15px; color: #0f172a; }
+    .tech-option-body { padding-top: 12px; }
     .bookmarklet-btn { display: inline-block; background: #1d4ed8; color: #ffffff; text-decoration: none; font-weight: 800; padding: 10px 16px; border-radius: 8px; border: 2px dashed #93c5fd; margin-top: 8px; margin-right: 8px; cursor: grab; }
     .bookmarklet-btn:hover { background: #1e40af; }
     .bookmarklet-lite { background: #0f766e; border-color: #99f6e4; }
@@ -54,7 +63,11 @@ export function buildPortalHtml(
     .btn-disabled-demo { background: #f1f5f9; color: #94a3b8; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
     .tiny-btn { width: 18px; height: 18px; padding: 0; font-size: 11px; line-height: 18px; border: 1px solid #334155; background: #ffffff; color: #0f172a; border-radius: 3px; cursor: pointer; }
     textarea { width: 100%; height: 100px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 10px; border: 1px solid #94a3b8; border-radius: 6px; margin-top: 8px; background: #f8fafc; color: #0f172a; }
-    .demo-zone { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 10px; padding: 22px; }
+    .demo-zone { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 10px; padding: 22px; margin-top: 24px; }
+    .demo-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 8px; }
+    .demo-filter-btn { background: #f1f5f9; color: #0f172a; border: 1px solid #94a3b8; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .demo-filter-btn[aria-pressed="true"] { background: #1d4ed8; color: #ffffff; border-color: #1e40af; }
+    .demo-section[hidden] { display: none; }
     .demo-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 12px; }
     .tiny-pair { display: inline-flex; gap: 4px; align-items: center; }
     .reverse-row { display: flex; flex-direction: row-reverse; gap: 12px; justify-content: flex-end; margin-top: 12px; }
@@ -74,36 +87,62 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade e Usabilidade v9.1 — Portais Públicos &amp; Intranets (EN 301 549 4.2 + WCAG 2.2 / APCA + eMAG 3.1 + RGAA)</h1>
-      <p>Ferramenta 100% local (sem envio de dados externos) para validar <strong>WCAG 2.1/2.2 A, AA e AAA seletivo</strong> com <strong>triagem inteligente ("Por onde começar", Plano de Ação, Ganhos Rápidos e Template Global)</strong>, <strong>mapeamento explícito por deficiência (EN 301 549 Cláusula 4.2)</strong>, <strong>212 regras incluindo Heurísticas de Usabilidade (Nielsen/ISO), Custo de Interação, Barra eMAG 3.1, Carrosséis, LGPD/Cookies, Upload/Dropzones, Editores Rich Text, Loaders, Busca, DataGrids, Shadow DOM/Popovers e Daltonismo em Gráficos</strong>, além de <strong>eMAG 3.1 / RGAA 4.1</strong>, <strong>PDF/UA, Office e E-mail HTML</strong>, <strong>Portfólio com Cache e Tendência</strong>, <strong>Pacote ZIP de Evidências</strong> e <strong>Extensão Chrome DevTools</strong>.</p>
+      <h1>Validador de Acessibilidade e Usabilidade v9.3</h1>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
+      <div class="steps-grid" aria-label="Como usar em 3 passos">
+        <div class="step-card">
+          <span class="step-num">Passo 1</span>
+          <h2>Instale em segundos</h2>
+          <p>Arraste o bookmarklet Completo ou Lite para os favoritos, ou carregue a extensão Chrome/Edge DevTools.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">Passo 2</span>
+          <h2>Audite em 1 clique</h2>
+          <p>Abra qualquer tela e use os pacotes prontos (Teclado, Baixa Visão, Leitor de Tela ou Conteúdo).</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">Passo 3</span>
+          <h2>Corrija e valide ao vivo</h2>
+          <p>Aplique correções inline ou em lote, navegue erro a erro (Alt+←/→) e exporte HTML, ZIP, VPAT ou .diff.</p>
+        </div>
+      </div>
     </div>
   </header>
 
   <main id="conteudo-principal" class="wrap">
     <div class="grid">
       <section class="card">
-        <h2>Opção 1: Bookmarklets (Completo e Lite)</h2>
-        <p>Arraste um dos botões abaixo para a <strong>Barra de Favoritos</strong> (Ctrl+Shift+B). Em intranets com <abbr title="Content Security Policy">CSP</abbr> restritiva ou limite de tamanho em favoritos, prefira a <strong>Extensão Chrome/Edge DevTools</strong> ou o <strong>Loader por URL Interna (~140 bytes)</strong>:</p>
+        <h2>Bookmarklets (Recomendado para teste rápido)</h2>
+        <p>Arraste um dos botões abaixo para a <strong>Barra de Favoritos</strong> (Ctrl+Shift+B). Em intranets com <abbr title="Content Security Policy">CSP</abbr> restritiva, use a <strong>Extensão Chrome/Edge DevTools</strong> ou o Loader interno abaixo.</p>
         <div>
           <a class="bookmarklet-btn" href="${safeBookmarkletAttr}">Auditar Completo (~${fullKb} KB)</a>
           <a class="bookmarklet-btn bookmarklet-lite" href="${safeLiteBookmarkletAttr}">Auditar Lite (~${liteKb} KB)</a>
         </div>
         <p style="font-size: 13px; color: #475569; margin-top: 10px;">O <strong>Lite</strong> foca nas regras técnicas WCAG 2.2 + eMAG com tamanho reduzido para sincronização de favoritos.</p>
       </section>
-
       <section class="card">
-        <h2>Opção 2: Gerador de Loader por URL Interna</h2>
-        <p>Se sua equipe hospedar <code>dist/a11y-auditor.bundle.js</code> em uma intranet, gere um bookmarklet minúsculo (~140 bytes) que carrega a versão completa sempre atualizada:</p>
+        <h2>Testar agora nesta página</h2>
+        <p>Execute o painel interativo v9.3 no ambiente de demonstração logo abaixo para experimentar cards compactos, paleta <code>Ctrl+K</code>, pacotes de teste e correção ao vivo.</p>
+        <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
+      </section>
+    </div>
+
+    <details class="tech-option">
+      <summary>Opção técnica: Gerador de Loader por URL Interna (~140 bytes)</summary>
+      <div class="tech-option-body">
+        <p>Se sua equipe hospedar <code>dist/a11y-auditor.bundle.js</code> em uma intranet, gere um bookmarklet minúsculo que carrega a versão completa sempre atualizada:</p>
         <label for="loader-url-input">URL interna do bundle JS:</label>
         <input id="loader-url-input" type="url" style="width: 100%; box-sizing: border-box;" value="https://intranet.empresa.local/a11y/a11y-auditor.bundle.js">
         <div style="margin-top: 10px;">
           <a id="loader-bookmarklet-link" class="bookmarklet-btn" href="#">Auditar (Loader URL)</a>
           <button id="copy-loader-btn" type="button" class="btn" style="margin-top: 8px;">Copiar Loader</button>
         </div>
-      </section>
+      </div>
+    </details>
 
-      <section class="card">
-        <h2>Opção 3: Chrome / Edge Snippets (Recomendado)</h2>
+    <details class="tech-option">
+      <summary>Opção técnica: Chrome / Edge Snippets e Console (IIFE completo)</summary>
+      <div class="tech-option-body">
         <p>No <strong>Chrome ou Edge</strong>, pressione <strong>F12 &rarr; Sources (Origens) &rarr; Snippets (Trechos)</strong>, crie um snippet <code>wcag-audit</code>, cole o script abaixo e execute com <strong>Ctrl + Enter</strong>.</p>
         <div>
           <button id="copy-script-btn" type="button" class="btn">Copiar Script Completo (Console / Snippet)</button>
@@ -111,14 +150,22 @@ export function buildPortalHtml(
         </div>
         <label for="console-script-box" style="margin-top: 10px;">Código autocontido completo (IIFE):</label>
         <textarea id="console-script-box" readonly>${safeConsoleText}</textarea>
-      </section>
-    </div>
+      </div>
+    </details>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v8.0)</h2>
-      <p>Clique no botão abaixo para executar o validador ao vivo nesta própria página e inspecionar falhas propositais e exemplos aprovados em todas as categorias.</p>
-      <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
+      <h2>Ambiente de Demonstração (Intranet Simulada v9.3)</h2>
+      <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
+      <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
+        <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="keyboard" aria-pressed="false">Teclado</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="contrast" aria-pressed="false">Contraste</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="aria" aria-pressed="false">Leitor / ARIA</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="language" aria-pressed="false">Linguagem</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="widgets" aria-pressed="false">Widgets</button>
+      </div>
 
+      <div class="demo-section" data-demo-category="keyboard">
       <h3>1. Teclado, Foco, Alvos e Interação WCAG 2.2</h3>
       <div class="demo-row">
         <a href="#sec-ok">Manual de Benefícios (Link OK)</a>
@@ -136,6 +183,7 @@ export function buildPortalHtml(
         <button type="button" class="btn">Botão A (DOM 2º, visual à esquerda)</button>
       </div>
 
+      <div class="demo-section" data-demo-category="contrast">
       <h3>2. Contraste (Texto, Placeholder, Controles Inativos e 1.4.11)</h3>
       <p class="low-contrast-text">Este parágrafo de 14px usa cinza #94a3b8 sobre branco #ffffff (falha 1.4.3 com sugestão #HEX).</p>
       <p class="large-ok-text">Este título de 24px negrito usa #767676 sobre branco (4.54:1 — aprovado para texto grande &ge; 3.0:1).</p>
@@ -148,6 +196,7 @@ export function buildPortalHtml(
         </div>
       </div>
 
+      <div class="demo-section" data-demo-category="aria">
       <h3>3. Leitor de Tela, WAI-ARIA, Semântica e Autenticação 3.3.8</h3>
       <div class="demo-row">
         <div>
@@ -188,7 +237,9 @@ export function buildPortalHtml(
         <span aria-hidden="true">/</span>
         <a href="#ferias">Férias</a>
       </nav>
+      </div>
 
+      <div class="demo-section" data-demo-category="widgets">
       <h3>4. Web Component (Shadow DOM aberto) e Regras WCAG 2.1/2.2</h3>
       <div class="demo-row">
         <div>
@@ -206,6 +257,7 @@ export function buildPortalHtml(
         <a href="/arquivos/manual-2026.pdf">Baixar Manual (PDF, 1,2 MB)</a>
       </div>
 
+      <div class="demo-section" data-demo-category="language">
       <h3>5. Linguagem Simples, Sem Gênero, Textos Dúbios e Sensoriais (1.3.3)</h3>
       <div class="demo-row" style="display: grid; gap: 8px;">
         <p>Outrossim, faz-se mister efetuar o pagamento da solicitação doravante.</p>
@@ -216,7 +268,8 @@ export function buildPortalHtml(
         <p>Clique em Salvar para guardar seu pedido.</p>
       </div>
 
-      <h3>6. Widgets de Portais Web e Intranets v8.0 (Carrossel, Dropzone, Editor Rico, Loader)</h3>
+      <div class="demo-section" data-demo-category="widgets">
+      <h3>6. Widgets de Portais Web e Intranets v9.3 (Carrossel, Dropzone, Editor Rico, Loader)</h3>
       <div class="demo-row" style="display: grid; gap: 10px;">
         <div class="carousel" data-autoplay="true" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
           <div class="carousel-item">Slide 1: Portal de Transparência</div>
@@ -232,11 +285,26 @@ export function buildPortalHtml(
         </div>
         <div class="spinner" style="padding: 6px; background: #f1f5f9; border-radius: 4px;">Carregando registros (sem role="status" / aria-live)...</div>
       </div>
+      </div>
     </section>
   </main>
 
   <script>
     const bundleCode = ${safeJsonBundle};
+    const demoFilterBtns = Array.from(document.querySelectorAll('[data-demo-filter]'));
+    const demoSections = Array.from(document.querySelectorAll('[data-demo-category]'));
+    for (const btn of demoFilterBtns) {
+      btn.addEventListener('click', () => {
+        const active = btn.getAttribute('data-demo-filter') || 'all';
+        for (const item of demoFilterBtns) {
+          item.setAttribute('aria-pressed', String(item === btn));
+        }
+        for (const sec of demoSections) {
+          const cat = sec.getAttribute('data-demo-category');
+          sec.hidden = active !== 'all' && cat !== active;
+        }
+      });
+    }
     function buildLoaderHref(rawUrl) {
       const safe = JSON.stringify(String(rawUrl || '').trim());
       return 'javascript:(function(){var s=document.createElement("script");s.src=' + safe + ';document.head.appendChild(s);})();';

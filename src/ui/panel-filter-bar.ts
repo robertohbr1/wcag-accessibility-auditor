@@ -11,6 +11,7 @@ import {
   SessionBaselineDiff,
 } from '../types/audit';
 import { LinearFlowFilter } from './panel-checklist-renderer';
+import type { PanelUiMode } from './panel-layout-preferences';
 import {
   ConfidenceFilter,
   copyTextWithFeedback,
@@ -68,6 +69,7 @@ export interface IssueFilterBarCallbacks {
 export interface IssueFilterBarExtras {
   sessionDiff?: SessionBaselineDiff | null;
   localSuppressions?: LocalSuppressionEntry[];
+  uiMode?: PanelUiMode;
 }
 
 function appendFilterPill(
@@ -169,6 +171,25 @@ export function buildIssueFilterBar(
     );
   }
 
+  let advancedActiveCount = 0;
+  if (state.wcagLevel !== 'all') advancedActiveCount += 1;
+  if (state.contentEditorOnly) advancedActiveCount += 1;
+  if (state.groupByRule) advancedActiveCount += 1;
+  if (state.onlyNew) advancedActiveCount += 1;
+  if ((state.disability ?? 'all') !== 'all') advancedActiveCount += 1;
+  if ((state.confidence ?? 'all') !== 'all') advancedActiveCount += 1;
+
+  const advancedDetails = createUiElement(doc, 'details', 'advanced-filters-details');
+  advancedDetails.open = extras?.uiMode === 'advanced' || advancedActiveCount > 0;
+  const advancedSummary = createUiElement(
+    doc,
+    'summary',
+    'advanced-filters-summary',
+    advancedActiveCount > 0 ? `Filtros avançados (${advancedActiveCount})` : 'Filtros avançados',
+  );
+  advancedSummary.setAttribute('data-focus-key', 'toggle-advanced-filters');
+  const advBody = createUiElement(doc, 'div', 'advanced-filters-body');
+
   const levels: Array<{ id: WcagLevelFilter; label: string; hintKey: PanelHintKey }> = [
     { id: 'all', label: 'A + AA + AAA', hintKey: 'filter-lvl-all' },
     { id: 'A', label: 'Nível A', hintKey: 'filter-lvl-A' },
@@ -178,7 +199,7 @@ export function buildIssueFilterBar(
   for (const item of levels) {
     appendFilterPill(
       doc,
-      bar,
+      advBody,
       item.label,
       state.wcagLevel === item.id,
       `filter-lvl-${item.id}`,
@@ -190,7 +211,7 @@ export function buildIssueFilterBar(
   if (callbacks.onToggleContentEditorOnly) {
     appendFilterPill(
       doc,
-      bar,
+      advBody,
       '✍️ Editor de Conteúdo',
       Boolean(state.contentEditorOnly),
       'filter-content-editor',
@@ -201,7 +222,7 @@ export function buildIssueFilterBar(
 
   appendFilterPill(
     doc,
-    bar,
+    advBody,
     'Agrupar por regra',
     state.groupByRule,
     'filter-group-rule',
@@ -212,7 +233,7 @@ export function buildIssueFilterBar(
   if (extras?.sessionDiff?.hasBaseline && callbacks.onToggleOnlyNew) {
     appendFilterPill(
       doc,
-      bar,
+      advBody,
       `🆕 Só novos (${extras.sessionDiff.newIssueIds.length})`,
       Boolean(state.onlyNew),
       'filter-only-new',
@@ -227,7 +248,7 @@ export function buildIssueFilterBar(
     pinBtn.setAttribute('data-focus-key', 'pin-session-baseline');
     applyControlHint(pinBtn, 'pin-session-baseline');
     pinBtn.addEventListener('click', callbacks.onPinSessionBaseline);
-    bar.appendChild(pinBtn);
+    advBody.appendChild(pinBtn);
   }
 
   if (callbacks.onDisabilityChange) {
@@ -266,7 +287,7 @@ export function buildIssueFilterBar(
     disabilitySelect.addEventListener('change', () =>
       callbacks.onDisabilityChange?.(disabilitySelect.value as DisabilityFilter),
     );
-    bar.appendChild(disabilitySelect);
+    advBody.appendChild(disabilitySelect);
   }
 
   if (callbacks.onConfidenceChange) {
@@ -288,8 +309,10 @@ export function buildIssueFilterBar(
     confSelect.addEventListener('change', () =>
       callbacks.onConfidenceChange?.(confSelect.value as ConfidenceFilter),
     );
-    bar.appendChild(confSelect);
+    advBody.appendChild(confSelect);
   }
+
+  advancedDetails.append(advancedSummary, advBody);
 
   if (callbacks.onResetFilters && countActiveIssueFilters(state) > 0) {
     const resetBtn = createUiElement(doc, 'button', 'copy-btn', '✕ Limpar filtros');
@@ -299,6 +322,8 @@ export function buildIssueFilterBar(
     resetBtn.addEventListener('click', callbacks.onResetFilters);
     bar.appendChild(resetBtn);
   }
+
+  bar.appendChild(advancedDetails);
 
   const suppressions = extras?.localSuppressions ?? [];
   if (suppressions.length > 0) {

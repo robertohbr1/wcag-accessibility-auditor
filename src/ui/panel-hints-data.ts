@@ -132,7 +132,23 @@ export type PanelHintKey =
   | 'banner-copy-live-diff'
   | 'banner-download-live-json'
   | 'toolbar-audit-attachments'
-  | 'sim-keyboard-recorder';
+  | 'sim-keyboard-recorder'
+  | 'panel-ui-mode'
+  | 'panel-width-toggle'
+  | 'panel-shortcuts-help'
+  | 'quick-revalidate'
+  | 'quick-picker'
+  | 'quick-export-toggle'
+  | 'quick-presets-toggle'
+  | 'quick-command-palette'
+  | 'reset-all-simulators'
+  | 'stepper-prev'
+  | 'stepper-next'
+  | 'stepper-focus'
+  | 'stepper-fix'
+  | 'toggle-hide-passed-fixes'
+  | 'group-fix-rule'
+  | 'card-more-menu';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -761,5 +777,85 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Exportar CSV para Azure DevOps',
     description:
       'Baixa Work Items prontos para importação no Azure Boards com prioridade, tags e seletores CSS.',
+  },
+  'panel-ui-mode': {
+    title: 'Modo da interface (Simples / Avançado)',
+    description:
+      'Alterna entre visualização compacta (foco em validar e corrigir) e visualização completa com detalhes técnicos e ações abertas.',
+  },
+  'panel-width-toggle': {
+    title: 'Largura do painel',
+    description:
+      'Alterna entre largura compacta (470px) e larga (660px). Você também pode arrastar a borda lateral do painel.',
+  },
+  'panel-shortcuts-help': {
+    title: 'Atalhos de teclado (?)',
+    description:
+      'Mostra a lista de atalhos rápidos do painel: Ctrl+K, ?, Esc, Shift+Esc, Alt+1–5, Alt+←/→ e Ctrl+Enter.',
+  },
+  'quick-revalidate': {
+    title: 'Revalidar página agora',
+    description:
+      'Reexecuta a auditoria WCAG/eMAG no DOM atual sem precisar abrir a barra de ferramentas completa.',
+  },
+  'quick-picker': {
+    title: 'Inspecionar elemento na página',
+    description:
+      'Ativa o modo conta-gotas para clicar em qualquer item da página e ver role, nome acessível, contraste e ARIA.',
+  },
+  'quick-export-toggle': {
+    title: 'Menu de exportação',
+    description:
+      'Reúne todos os formatos de relatório (HTML, ZIP, CSV, JSON, SARIF, VPAT, EARL, Declaração, Jira e Azure) em um só lugar.',
+  },
+  'quick-presets-toggle': {
+    title: 'Pacotes rápidos de teste',
+    description:
+      'Ativa combinações prontas de camadas e simuladores para testar Teclado, Baixa Visão, Leitor de Tela ou Conteúdo em 1 clique.',
+  },
+  'quick-command-palette': {
+    title: 'Paleta rápida de comandos (Ctrl+K)',
+    description:
+      'Abre uma busca rápida para acionar qualquer aba, simulador, pacote de teste ou exportação pelo teclado.',
+  },
+  'reset-all-simulators': {
+    title: 'Desligar todos os simuladores',
+    description:
+      'Remove todas as simulações visuais, leitores, filtros de tela e camadas sobrepostas ativas na página de uma só vez.',
+  },
+  'stepper-prev': {
+    title: 'Erro anterior (Alt+←)',
+    description:
+      'Volta para a ocorrência anterior da lista filtrada e destaca automaticamente o elemento correspondente na página.',
+  },
+  'stepper-next': {
+    title: 'Próximo erro (Alt+→)',
+    description:
+      'Avança para a próxima ocorrência da lista filtrada e destaca automaticamente o elemento correspondente na página.',
+  },
+  'stepper-focus': {
+    title: 'Focar elemento atual',
+    description:
+      'Rola a página até o elemento do erro selecionado e aplica um anel de destaque visível ao redor dele.',
+  },
+  'stepper-fix': {
+    title: 'Corrigir ou desfazer erro atual',
+    description:
+      'Aplica a correção sugerida em 1 clique para o item selecionado no navegador passo a passo ou desfaz a alteração.',
+  },
+  'toggle-hide-passed-fixes': {
+    title: 'Ocultar já corrigidos ao vivo',
+    description:
+      'Esconde temporariamente os cards cuja revalidação instantânea já exibiu aprovação para focar apenas no que ainda falha.',
+  },
+  'group-fix-rule': {
+    title: 'Corrigir todas as ocorrências desta regra',
+    description:
+      'Aplica automaticamente a correção sugerida em lote para todas as ocorrências pendentes agrupadas sob este mesmo ruleId.',
+  },
+  'card-more-menu': {
+    title: 'Mais ações para esta ocorrência',
+    description:
+      'Abre ações secundárias como Narrador do Windows, evidência visual, falso positivo, checklist manual, silenciar regra e copiar tarefa/seletor.',
   },
 };

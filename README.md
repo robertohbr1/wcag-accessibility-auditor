@@ -1,6 +1,19 @@
-# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.2)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.3)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v9.3 (Interface Simplificada, Validação Bidirecional, Pacotes de Teste & Paleta `Ctrl+K`)
+
+- **Cards em 2 níveis (`Simples` / `Avançado`) e menu `⋯ Mais` (`src/ui/panel-issue-card.ts`)**: no modo `Simples` (padrão), cada card exibe apenas severidade/critério, título, ação recomendada, campo rápido/contraste e ações primárias; detalhes técnicos, impacto EN 301 549, snippet e Antes/Depois ficam em `Detalhes, impacto e exemplo`, e ações secundárias em `⋯ Mais`. O modo `Avançado` abre tudo por padrão.
+- **Mini-barra fixa de ações essenciais (`src/ui/panel-quick-bar.ts`)**: mesmo com a barra de ferramentas recolhida, mantém `↻ Revalidar`, `⌖ Inspecionar`, `⬇ Exportar ▾` (dropdown único para todos os 10 formatos), `⚡ Pacotes ▾` e `⌘K` acessíveis em 1 clique.
+- **Filtros progressivos (`src/ui/panel-filter-bar.ts`)**: mantém busca, categorias e severidade sempre visíveis, agrupando filtros secundários (níveis A/AA/AAA, Editor de Conteúdo, agrupar, só novos, fixar base, deficiência e confiança) em `Filtros avançados (N)`.
+- **Abas roláveis, painel redimensionável e preferências persistidas (`src/ui/panel-layout-preferences.ts`)**: abas horizontais sem aperto, alça de redimensionamento na borda lateral, botão `↔` (`470px` ↔ `660px`) e persistência de dock, largura, modo e seções recolhidas no `localStorage`.
+- **Interação bidirecional Página ↔ Painel (`src/ui/overlay-renderer.ts`)**: hover/foco no card destaca o elemento na página (`.hover-box`); clicar no marcador `.issue-tag` na página abre um popover com resumo, `⚡ Corrigir` / `↩ Desfazer` e `Ver no painel`.
+- **Navegação passo a passo nos erros (`src/ui/panel-issue-stepper.ts`)**: barra `Erro X de Y` com `←`, `→` (`Alt+←` / `Alt+→`), `🎯 Focar` e `⚡ Corrigir` para validar toda a lista filtrada sem perder o contexto.
+- **Pacotes de teste em 1 clique & faixa de `Simuladores Ativos`**: presets prontos para **Teclado**, **Baixa Visão**, **Leitor de Tela** e **Revisão de Conteúdo**, além de faixa com chips removíveis e botão `Desligar tudo` quando houver simulações/camadas ativas.
+- **Progresso ao vivo, `Ocultar já corrigidos` e correção em lote por regra**: faixa superior mostra `✓ X/Y validado(s) ao vivo` com filtro para esconder cards aprovados; visão **Agrupar por regra** ganha `⚡ Corrigir todas (N×)`.
+- **Paleta Rápida (`Ctrl+K`) e Guia de Atalhos (`?`) (`src/ui/panel-command-palette.ts`)**: busca sem acentos para acionar qualquer aba, simulador, pacote ou exportação pelo teclado e modal de atalhos rápidos.
+- **Portal de demonstração v9.3 (`scripts/portal-template.ts`)**: onboarding visual em 3 passos, opções técnicas (Loader e Snippet IIFE) recolhidas em `<details>` e filtros por cenário na intranet simulada.
 
 ## O que há de novo na v9.2 (Correção em 1 Clique, Revalidação Instantânea, Contraste, Playwright, Patches `.diff` & Anexos)
 

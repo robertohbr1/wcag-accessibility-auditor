@@ -41,6 +41,7 @@ import {
 import type { PageAttachmentsAuditSummary } from './page-attachments-auditor';
 import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
+import type { PanelUiMode } from './panel-layout-preferences';
 
 export type ReportExportFormat =
   | 'html'
@@ -128,21 +129,33 @@ export interface PanelHeaderElements {
   headerEl: HTMLElement;
   dockBtn: HTMLButtonElement;
   minimizeBtn: HTMLButtonElement;
+  uiModeBtn: HTMLButtonElement;
+  widthBtn: HTMLButtonElement;
+  shortcutsBtn: HTMLButtonElement;
+}
+
+export interface PanelHeaderOptions {
+  uiMode: PanelUiMode;
+  isWide: boolean;
+  onToggleUiMode: () => void;
+  onToggleWidth: () => void;
+  onToggleShortcuts: () => void;
 }
 
 /**
- * Constrói o cabeçalho do painel com botões de posição, minimizar e fechar.
+ * Constrói o cabeçalho do painel com controles de modo, largura, atalhos, posição, minimizar e fechar.
  */
 export function buildPanelHeader(
   doc: Document,
   onToggleDock: () => void,
   onToggleMinimize: () => void,
   onClose: () => void,
+  options?: PanelHeaderOptions,
 ): PanelHeaderElements {
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.2'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.3'),
   );
   titleGroup.appendChild(
     createUiElement(
@@ -154,6 +167,39 @@ export function buildPanelHeader(
   );
 
   const actions = createUiElement(doc, 'div', 'header-actions');
+
+  const isAdvanced = options?.uiMode === 'advanced';
+  const uiModeBtn = createUiElement(
+    doc,
+    'button',
+    `icon-btn mode-toggle-btn ${isAdvanced ? 'active' : ''}`,
+    isAdvanced ? 'Avançado' : 'Simples',
+  );
+  uiModeBtn.type = 'button';
+  uiModeBtn.setAttribute('aria-pressed', String(isAdvanced));
+  uiModeBtn.setAttribute('aria-label', `Modo da interface: ${isAdvanced ? 'Avançado' : 'Simples'}`);
+  uiModeBtn.setAttribute('data-focus-key', 'panel-ui-mode');
+  applyControlHint(uiModeBtn, 'panel-ui-mode');
+  uiModeBtn.addEventListener('click', () => options?.onToggleUiMode());
+
+  const widthBtn = createUiElement(doc, 'button', 'icon-btn', '↔');
+  widthBtn.type = 'button';
+  widthBtn.setAttribute('aria-pressed', String(Boolean(options?.isWide)));
+  widthBtn.setAttribute(
+    'aria-label',
+    options?.isWide ? 'Restaurar largura compacta do painel' : 'Expandir largura do painel',
+  );
+  widthBtn.setAttribute('data-focus-key', 'panel-width-toggle');
+  applyControlHint(widthBtn, 'panel-width-toggle');
+  widthBtn.addEventListener('click', () => options?.onToggleWidth());
+
+  const shortcutsBtn = createUiElement(doc, 'button', 'icon-btn', '?');
+  shortcutsBtn.type = 'button';
+  shortcutsBtn.setAttribute('aria-label', 'Mostrar atalhos de teclado');
+  shortcutsBtn.setAttribute('data-focus-key', 'panel-shortcuts-help');
+  applyControlHint(shortcutsBtn, 'panel-shortcuts-help');
+  shortcutsBtn.addEventListener('click', () => options?.onToggleShortcuts());
+
   const dockBtn = createUiElement(doc, 'button', 'icon-btn', '⇄');
   dockBtn.type = 'button';
   dockBtn.setAttribute('data-focus-key', 'panel-dock');
@@ -174,15 +220,19 @@ export function buildPanelHeader(
   applyControlHint(closeBtn, 'panel-close');
   closeBtn.addEventListener('click', onClose);
 
-  actions.append(dockBtn, minimizeBtn, closeBtn);
+  actions.append(uiModeBtn, widthBtn, shortcutsBtn, dockBtn, minimizeBtn, closeBtn);
   headerEl.append(titleGroup, actions);
-  return { headerEl, dockBtn, minimizeBtn };
+  return { headerEl, dockBtn, minimizeBtn, uiModeBtn, widthBtn, shortcutsBtn };
 }
 
 /**
  * Constrói a barra de resumo superior de aprovação ou reprovação no painel.
  */
-export function buildPanelStatusStrip(doc: Document, report: AuditReport): HTMLElement {
+export function buildPanelStatusStrip(
+  doc: Document,
+  report: AuditReport,
+  passedLiveFixCount: number = 0,
+): HTMLElement {
   const { summary } = report;
   const passed = summary.meetsMinimumWcagAPlusContrast;
   const strip = createUiElement(doc, 'div', `status-strip ${passed ? 'pass' : 'fail'}`);
@@ -207,6 +257,16 @@ export function buildPanelStatusStrip(doc: Document, report: AuditReport): HTMLE
         'span',
         'score-badge usability-score-badge',
         `UX ${summary.usabilityScore.score}/100 (${summary.usabilityScore.grade})`,
+      ),
+    );
+  }
+  if (passedLiveFixCount > 0) {
+    strip.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'score-badge live-passed-strip-badge',
+        `✓ ${passedLiveFixCount} corrigido(s) ao vivo`,
       ),
     );
   }

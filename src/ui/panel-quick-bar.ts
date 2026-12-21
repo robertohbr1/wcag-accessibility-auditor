@@ -1,0 +1,323 @@
+import type { ReportExportFormat } from './panel-chrome';
+import { createUiElement } from './panel-filter-bar';
+import { applyControlHint } from './panel-hints';
+import type { ValidationPresetId } from './panel-layout-preferences';
+import type { ToolbarState } from './panel-toolbar-builder';
+import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
+import { VISION_SIMULATION_LABELS } from './vision-simulator';
+
+export interface QuickActionBarOptions {
+  pickerActive: boolean;
+  onRevalidate: () => void;
+  onTogglePicker: () => void;
+  onExport: (format: ReportExportFormat) => void;
+  onApplyPreset: (presetId: ValidationPresetId) => void;
+  onResetSimulators: () => void;
+  onOpenCommandPalette: () => void;
+}
+
+const PRIMARY_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string }> = [
+  { format: 'html', label: 'Relatório HTML' },
+  { format: 'evidence-zip', label: 'ZIP Evidências' },
+  { format: 'csv', label: 'Planilha CSV' },
+  { format: 'json', label: 'Dados JSON' },
+];
+
+const ADVANCED_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string }> = [
+  { format: 'sarif', label: 'SARIF (CI/CD)' },
+  { format: 'vpat', label: 'VPAT / ACR (MD)' },
+  { format: 'earl', label: 'W3C EARL (JSON-LD)' },
+  { format: 'statement', label: 'Declaração (MD)' },
+  { format: 'jira-csv', label: 'Jira CSV' },
+  { format: 'azure-csv', label: 'Azure DevOps CSV' },
+];
+
+const PRESET_ENTRIES: ReadonlyArray<{
+  id: ValidationPresetId;
+  label: string;
+  focusKey: string;
+}> = [
+  { id: 'keyboard', label: '⌨️ Teste de Teclado', focusKey: 'preset-keyboard' },
+  { id: 'low-vision', label: '🔍 Teste de Baixa Visão', focusKey: 'preset-low-vision' },
+  { id: 'screen-reader', label: '🔊 Teste de Leitor de Tela', focusKey: 'preset-screen-reader' },
+  { id: 'content', label: '✍️ Revisão de Conteúdo', focusKey: 'preset-content' },
+];
+
+/**
+ * Mini-barra fixa logo abaixo da faixa de status mantendo as ações mais usadas acessíveis em 1 clique
+ * mesmo com a barra de ferramentas recolhida.
+ */
+export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions): HTMLElement {
+  const bar = createUiElement(doc, 'div', 'quick-action-bar');
+
+  const revalBtn = createUiElement(doc, 'button', 'action-btn quick-action-btn', '↻ Revalidar');
+  revalBtn.type = 'button';
+  revalBtn.setAttribute('data-focus-key', 'quick-revalidate');
+  applyControlHint(revalBtn, 'quick-revalidate');
+  revalBtn.addEventListener('click', opts.onRevalidate);
+
+  const pickerBtn = createUiElement(
+    doc,
+    'button',
+    `secondary-btn quick-action-btn ${opts.pickerActive ? 'active-preview-btn' : ''}`,
+    opts.pickerActive ? 'Cancelar insp.' : '⌖ Inspecionar',
+  );
+  pickerBtn.type = 'button';
+  pickerBtn.setAttribute('aria-pressed', String(opts.pickerActive));
+  pickerBtn.setAttribute('data-focus-key', 'quick-picker');
+  applyControlHint(pickerBtn, 'quick-picker');
+  pickerBtn.addEventListener('click', opts.onTogglePicker);
+
+  const exportDetails = createUiElement(doc, 'details', 'quick-dropdown quick-export-menu');
+  const exportSummary = createUiElement(
+    doc,
+    'summary',
+    'secondary-btn quick-action-btn',
+    '⬇ Exportar ▾',
+  );
+  exportSummary.setAttribute('data-focus-key', 'quick-export-toggle');
+  applyControlHint(exportSummary, 'quick-export-toggle');
+  const exportMenu = createUiElement(doc, 'div', 'quick-dropdown-menu');
+
+  for (const item of PRIMARY_EXPORTS) {
+    const btn = createUiElement(doc, 'button', 'quick-dropdown-item', item.label);
+    btn.type = 'button';
+    btn.setAttribute('data-export-format', item.format);
+    btn.addEventListener('click', () => {
+      exportDetails.open = false;
+      opts.onExport(item.format);
+    });
+    exportMenu.appendChild(btn);
+  }
+  exportMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+  for (const item of ADVANCED_EXPORTS) {
+    const btn = createUiElement(doc, 'button', 'quick-dropdown-item', item.label);
+    btn.type = 'button';
+    btn.setAttribute('data-export-format', item.format);
+    btn.addEventListener('click', () => {
+      exportDetails.open = false;
+      opts.onExport(item.format);
+    });
+    exportMenu.appendChild(btn);
+  }
+  exportDetails.append(exportSummary, exportMenu);
+
+  const presetDetails = createUiElement(doc, 'details', 'quick-dropdown quick-presets-menu');
+  const presetSummary = createUiElement(
+    doc,
+    'summary',
+    'secondary-btn quick-action-btn',
+    '⚡ Pacotes ▾',
+  );
+  presetSummary.setAttribute('data-focus-key', 'quick-presets-toggle');
+  applyControlHint(presetSummary, 'quick-presets-toggle');
+  const presetMenu = createUiElement(doc, 'div', 'quick-dropdown-menu');
+
+  for (const preset of PRESET_ENTRIES) {
+    const btn = createUiElement(doc, 'button', 'quick-dropdown-item', preset.label);
+    btn.type = 'button';
+    btn.setAttribute('data-focus-key', preset.focusKey);
+    btn.addEventListener('click', () => {
+      presetDetails.open = false;
+      opts.onApplyPreset(preset.id);
+    });
+    presetMenu.appendChild(btn);
+  }
+  presetMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+  const resetBtn = createUiElement(doc, 'button', 'quick-dropdown-item', '✕ Limpar simulações');
+  resetBtn.type = 'button';
+  resetBtn.setAttribute('data-focus-key', 'preset-reset');
+  resetBtn.addEventListener('click', () => {
+    presetDetails.open = false;
+    opts.onResetSimulators();
+  });
+  presetMenu.appendChild(resetBtn);
+  presetDetails.append(presetSummary, presetMenu);
+
+  const paletteBtn = createUiElement(doc, 'button', 'secondary-btn quick-action-btn', '⌘K');
+  paletteBtn.type = 'button';
+  paletteBtn.setAttribute('aria-label', 'Abrir paleta rápida de comandos (Ctrl+K)');
+  paletteBtn.setAttribute('data-focus-key', 'quick-command-palette');
+  applyControlHint(paletteBtn, 'quick-command-palette');
+  paletteBtn.addEventListener('click', opts.onOpenCommandPalette);
+
+  bar.append(revalBtn, pickerBtn, exportDetails, presetDetails, paletteBtn);
+  return bar;
+}
+
+export interface ActiveSimulatorsResetCallbacks {
+  onClearVision: () => void;
+  onClearViewport: () => void;
+  onToggleKeyboardOnly: () => void;
+  onToggleFocusTracker: () => void;
+  onToggleTextSpacing: () => void;
+  onToggleTextZoom: () => void;
+  onToggleReducedMotion: () => void;
+  onToggleSpaWatch: () => void;
+  onToggleMagnifier: () => void;
+  onToggleVoiceControl: () => void;
+  onToggleScreenCurtain: () => void;
+  onToggleMotorTremor: () => void;
+  onToggleLiveRegionInspector: () => void;
+  onToggleNarrator: () => void;
+  onToggleForcedColors: () => void;
+  onToggleKeyboardRecorder: () => void;
+  onClearOverlay: (
+    key:
+      | 'showKeyboardOrder'
+      | 'showIssueHighlights'
+      | 'showScreenReaderBadges'
+      | 'showLandmarksAndHeadings'
+      | 'showTargetAreas',
+  ) => void;
+  onResetAll: () => void;
+}
+
+/**
+ * Faixa exibida apenas quando há simuladores ou camadas ativas, permitindo removê-los individualmente
+ * ou desligar tudo em 1 clique.
+ */
+export function buildActiveSimulatorsBar(
+  doc: Document,
+  state: ToolbarState,
+  callbacks: ActiveSimulatorsResetCallbacks,
+): HTMLElement | null {
+  const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+
+  if (state.visionMode !== 'none' && !state.forcedColorsEnabled) {
+    chips.push({
+      key: 'vision',
+      label: VISION_SIMULATION_LABELS[state.visionMode] ?? state.visionMode,
+      onRemove: callbacks.onClearVision,
+    });
+  }
+  if (state.forcedColorsEnabled) {
+    chips.push({
+      key: 'forced-colors',
+      label: 'Alto Contraste',
+      onRemove: callbacks.onToggleForcedColors,
+    });
+  }
+  if (state.viewportMode !== 'none') {
+    chips.push({
+      key: 'viewport',
+      label: VIEWPORT_SIMULATION_LABELS[state.viewportMode] ?? state.viewportMode,
+      onRemove: callbacks.onClearViewport,
+    });
+  }
+  if (state.keyboardOnlyEnabled) {
+    chips.push({ key: 'kb-only', label: 'Só Teclado', onRemove: callbacks.onToggleKeyboardOnly });
+  }
+  if (state.focusTrackerEnabled) {
+    chips.push({
+      key: 'focus-tracker',
+      label: 'Rastrear Foco',
+      onRemove: callbacks.onToggleFocusTracker,
+    });
+  }
+  if (state.textSpacingEnabled) {
+    chips.push({
+      key: 'text-spacing',
+      label: 'Espaçamento 1.4.12',
+      onRemove: callbacks.onToggleTextSpacing,
+    });
+  }
+  if (state.textZoomEnabled) {
+    chips.push({ key: 'text-zoom', label: 'Texto 200%', onRemove: callbacks.onToggleTextZoom });
+  }
+  if (state.reducedMotionEnabled) {
+    chips.push({
+      key: 'reduced-motion',
+      label: 'Reduzir Mov.',
+      onRemove: callbacks.onToggleReducedMotion,
+    });
+  }
+  if (state.spaWatchEnabled) {
+    chips.push({ key: 'spa-watch', label: 'Auto SPA', onRemove: callbacks.onToggleSpaWatch });
+  }
+  if (state.magnifierEnabled) {
+    chips.push({ key: 'magnifier', label: 'Lupa 2×', onRemove: callbacks.onToggleMagnifier });
+  }
+  if (state.voiceControlEnabled) {
+    chips.push({ key: 'voice', label: 'Voz', onRemove: callbacks.onToggleVoiceControl });
+  }
+  if (state.screenCurtainEnabled) {
+    chips.push({
+      key: 'curtain',
+      label: 'Cortina Tela',
+      onRemove: callbacks.onToggleScreenCurtain,
+    });
+  }
+  if (state.motorTremorEnabled) {
+    chips.push({ key: 'tremor', label: 'Tremor Motor', onRemove: callbacks.onToggleMotorTremor });
+  }
+  if (state.liveRegionInspectorEnabled) {
+    chips.push({
+      key: 'live-region',
+      label: 'Monitor Live',
+      onRemove: callbacks.onToggleLiveRegionInspector,
+    });
+  }
+  if (state.narratorEnabled) {
+    chips.push({ key: 'narrator', label: 'Narrador', onRemove: callbacks.onToggleNarrator });
+  }
+  if (state.keyboardRecorderEnabled) {
+    chips.push({
+      key: 'kb-recorder',
+      label: 'Gravando Teclado',
+      onRemove: callbacks.onToggleKeyboardRecorder,
+    });
+  }
+
+  const overlayEntries: Array<{
+    key:
+      | 'showKeyboardOrder'
+      | 'showIssueHighlights'
+      | 'showScreenReaderBadges'
+      | 'showLandmarksAndHeadings'
+      | 'showTargetAreas';
+    label: string;
+  }> = [
+    { key: 'showKeyboardOrder', label: 'Ordem Tab' },
+    { key: 'showIssueHighlights', label: 'Destaques Erro' },
+    { key: 'showScreenReaderBadges', label: 'Leitor de Tela' },
+    { key: 'showLandmarksAndHeadings', label: 'Landmarks/H1-H6' },
+    { key: 'showTargetAreas', label: 'Áreas Alvo' },
+  ];
+  for (const overlay of overlayEntries) {
+    if (state.visibilityState[overlay.key]) {
+      chips.push({
+        key: overlay.key,
+        label: overlay.label,
+        onRemove: () => callbacks.onClearOverlay(overlay.key),
+      });
+    }
+  }
+
+  if (chips.length === 0) {
+    return null;
+  }
+
+  const bar = createUiElement(doc, 'div', 'active-sims-bar');
+  bar.setAttribute('aria-label', 'Simuladores e camadas ativos');
+  bar.appendChild(createUiElement(doc, 'span', 'active-sims-label', 'Ativos:'));
+
+  const list = createUiElement(doc, 'div', 'active-sims-chips');
+  for (const chip of chips) {
+    const btn = createUiElement(doc, 'button', 'active-sim-chip', `${chip.label} ×`);
+    btn.type = 'button';
+    btn.setAttribute('aria-label', `Desativar ${chip.label}`);
+    btn.setAttribute('data-active-sim', chip.key);
+    btn.addEventListener('click', chip.onRemove);
+    list.appendChild(btn);
+  }
+
+  const clearAllBtn = createUiElement(doc, 'button', 'copy-btn active-sims-clear', 'Desligar tudo');
+  clearAllBtn.type = 'button';
+  clearAllBtn.setAttribute('data-focus-key', 'reset-all-simulators');
+  applyControlHint(clearAllBtn, 'reset-all-simulators');
+  clearAllBtn.addEventListener('click', callbacks.onResetAll);
+
+  bar.append(list, clearAllBtn);
+  return bar;
+}

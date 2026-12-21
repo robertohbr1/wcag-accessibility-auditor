@@ -1,6 +1,6 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "9.2.0",
+  "version": "9.3.0",
   "description": "Validador completo de acessibilidade web e usabilidade para Portais Públicos e Intranets (212 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Barra eMAG 3.1, Declaração de Acessibilidade, WCAG-EM + Sitemap, Portfólio, Jira/Azure/GitLab CSV, Modo Editor de Conteúdo, SUS/SEQ, Custo de Interação, Web Vitals, EN 301 549 4.2, RGAA 4.1 e Extensão Chrome DevTools)",
   "private": true,
   "type": "module",
