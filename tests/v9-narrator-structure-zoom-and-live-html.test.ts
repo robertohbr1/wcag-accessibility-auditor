@@ -11,9 +11,12 @@ import {
 } from '../src/ui/evidence-capture';
 import {
   buildSuggestedLiveDraft,
+  hasAutoFixCandidate,
   isCssCodeInput,
   normalizeCssForLivePreview,
 } from '../src/ui/live-fix-draft-builder';
+import { formatLiveFixesAsMarkdown } from '../src/ui/live-fix-export';
+import { LIVE_EDIT_DEBOUNCE_MS } from '../src/ui/panel-card-interactive-tools';
 import { LiveHtmlPreviewController, resolveInitialHtmlDraft } from '../src/ui/live-html-preview';
 import {
   focusElementForScreenReader,
@@ -390,6 +393,12 @@ describe('v8.1 Narrator, Windows Native Host, Structure Tree, Text Zoom 200%, Ev
     ).click();
     expect(onPrepareWindowsNarrator).toHaveBeenCalledWith(targetBtn);
 
+    // 1-click quick fix without opening the editor
+    (
+      shadow.querySelector('[data-focus-key="live-fix-quick-err-btn-1"]') as HTMLButtonElement
+    ).click();
+    expect(onApplyHtmlEdit).toHaveBeenCalledTimes(1);
+
     (
       shadow.querySelector('[data-focus-key="html-editor-toggle-err-btn-1"]') as HTMLButtonElement
     ).click();
@@ -397,10 +406,15 @@ describe('v8.1 Narrator, Windows Native Host, Structure Tree, Text Zoom 200%, Ev
       '[data-focus-key="html-editor-input-err-btn-1"]',
     ) as HTMLTextAreaElement;
     expect(input.value).toContain('aria-label="Abrir menu"');
-    (
-      shadow.querySelector('[data-focus-key="html-editor-apply-err-btn-1"]') as HTMLButtonElement
-    ).click();
-    expect(onApplyHtmlEdit).toHaveBeenCalled();
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(onApplyHtmlEdit).toHaveBeenCalledTimes(2);
 
     (
       shadow.querySelector('[data-focus-key="evidence-btn-err-btn-1"]') as HTMLButtonElement
@@ -518,13 +532,23 @@ describe('v8.1 Narrator, Windows Native Host, Structure Tree, Text Zoom 200%, Ev
     );
     panel.render(report);
     (
+      shadow.querySelector('[data-focus-key="live-fix-quick-err-btn-1"]') as HTMLButtonElement
+    ).click();
+    expect(
+      (shadow.querySelector('[data-focus-key="live-fix-quick-err-btn-1"]') as HTMLButtonElement)
+        .textContent,
+    ).toContain('Desfazer');
+    expect(document.querySelector('main button')?.getAttribute('aria-label')).toBe('Abrir menu');
+    // Persisted status survives the synchronous re-render triggered by onApplyHtmlEdit
+    (
       shadow.querySelector('[data-focus-key="html-editor-toggle-err-btn-1"]') as HTMLButtonElement
     ).click();
+    expect(shadow.textContent).toContain('Alteração aplicada na página.');
+    // Second click restores original
     (
-      shadow.querySelector('[data-focus-key="html-editor-apply-err-btn-1"]') as HTMLButtonElement
+      shadow.querySelector('[data-focus-key="live-fix-quick-err-btn-1"]') as HTMLButtonElement
     ).click();
-    expect(shadow.textContent).toContain('Alteração aplicada temporariamente na página.');
-    expect(document.querySelector('main button')?.getAttribute('aria-label')).toBe('Abrir menu');
+    expect(document.querySelector('main button')?.getAttribute('aria-label')).toBeNull();
   });
 
   it('builds smart real-element HTML patches and applies/restores live CSS <style> overrides', () => {
@@ -662,10 +686,192 @@ describe('v8.1 Narrator, Windows Native Host, Structure Tree, Text Zoom 200%, Ev
     (
       shadow.querySelector('[data-focus-key="html-editor-toggle-css-issue-1"]') as HTMLButtonElement
     ).click();
-    expect(shadow.textContent).toContain('Testar CSS ao vivo na página');
+    expect(shadow.textContent).toContain('Ajustar CSS ao vivo');
     (
-      shadow.querySelector('[data-focus-key="html-editor-apply-css-issue-1"]') as HTMLButtonElement
+      shadow.querySelector('[data-focus-key="live-fix-quick-css-issue-1"]') as HTMLButtonElement
     ).click();
-    expect(shadow.textContent).toContain('CSS aplicado temporariamente na página');
+    expect(shadow.textContent).toContain('CSS aplicado na página');
+  });
+
+  it('supports auto-apply debounce, manual-only rules, batch apply composition, and markdown export', () => {
+    vi.useFakeTimers();
+    try {
+      document.head.innerHTML = '';
+      document.body.innerHTML = `
+        <main>
+          <a id="ext-doc" href="/manual.pdf" target="_blank">Manual</a>
+          <img id="hero" src="/banner.png">
+          <div id="custom-box">Conteúdo</div>
+        </main>
+      `;
+      const extDoc = document.getElementById('ext-doc')!;
+      const hero = document.getElementById('hero')!;
+      const customBox = document.getElementById('custom-box')!;
+
+      expect(
+        hasAutoFixCandidate({
+          ruleId: 'img-alt-missing',
+          selector: '#hero',
+          snippet: hero.outerHTML,
+          elementRef: hero,
+        }),
+      ).toBe(true);
+      expect(
+        hasAutoFixCandidate({
+          ruleId: 'img-alt-missing',
+          selector: '#hero',
+          snippet: hero.outerHTML,
+          elementRef: null,
+        }),
+      ).toBe(false);
+      expect(
+        hasAutoFixCandidate({
+          ruleId: 'custom-manual-rule',
+          selector: '#custom-box',
+          snippet: customBox.outerHTML,
+          elementRef: customBox,
+        }),
+      ).toBe(false);
+      expect(
+        buildSuggestedLiveDraft(customBox, {
+          ruleId: 'custom-manual-rule',
+          selector: '#custom-box',
+          snippet: customBox.outerHTML,
+          fixExample: { before: '<div></div>', after: '<div role="region">Exemplo</div>' },
+        }).confidence,
+      ).toBe('manual');
+
+      const host = document.createElement('div');
+      const shadow = host.attachShadow({ mode: 'open' });
+      document.body.appendChild(host);
+
+      const preview = new LiveHtmlPreviewController(document);
+      const report = createSampleReport(extDoc);
+      report.issues = [
+        {
+          ...report.issues[0],
+          id: 'doc-new-win',
+          ruleId: 'link-new-window-without-warning',
+          title: 'Link abre em nova aba sem aviso',
+          selector: '#ext-doc',
+          snippet: extDoc.outerHTML,
+          elementRef: extDoc,
+        },
+        {
+          ...report.issues[0],
+          id: 'doc-pdf',
+          ruleId: 'linked-document-missing-format-notice',
+          title: 'Documento sem aviso de formato',
+          selector: '#ext-doc',
+          snippet: extDoc.outerHTML,
+          elementRef: extDoc,
+        },
+        {
+          ...report.issues[0],
+          id: 'img-1',
+          ruleId: 'img-alt-missing',
+          title: 'Imagem sem alt',
+          selector: '#hero',
+          snippet: hero.outerHTML,
+          elementRef: hero,
+        },
+        {
+          ...report.issues[0],
+          id: 'manual-1',
+          ruleId: 'custom-manual-rule',
+          title: 'Ajuste manual',
+          selector: '#custom-box',
+          snippet: customBox.outerHTML,
+          elementRef: customBox,
+          fixExample: { before: '<div></div>', after: '<div role="region">Revisado</div>' },
+        },
+      ];
+      report.summary.totalIssues = 4;
+      report.summary.errorCount = 4;
+
+      const panel = new AuditorPanelRenderer(
+        document,
+        shadow,
+        new VisualOverlayRenderer(document, window, shadow),
+        DEFAULT_OVERLAY_VISIBILITY,
+        {
+          onRevalidate: vi.fn(),
+          onClose: vi.fn(),
+          onVisibilityChange: vi.fn(),
+          onVisionModeChange: vi.fn(),
+          onApplyHtmlEdit: (id, el, code) => preview.applyHtmlEdit(id, el, code),
+          onRestoreHtmlEdit: (id) => {
+            preview.restoreEdit(id);
+            panel.render(report);
+          },
+          onRestoreAllHtmlEdits: () => {
+            preview.restoreAll();
+            panel.render(report);
+          },
+          isHtmlEditActive: (id) => preview.isEditActive(id),
+          getActiveHtmlEditsCount: () => preview.getActiveCount(),
+          getActiveHtmlEdits: () => preview.listActiveEdits(),
+        },
+      );
+      panel.render(report);
+
+      // Manual-only rule hides quick-fix button until applied manually
+      const manualQuickBtn = shadow.querySelector(
+        '[data-focus-key="live-fix-quick-manual-1"]',
+      ) as HTMLButtonElement;
+      expect(manualQuickBtn.hidden).toBe(true);
+
+      // Batch apply applies the 3 auto-fixable issues and composes the 2 edits on #ext-doc
+      const applyAllBtn = shadow.querySelector(
+        '[data-focus-key="apply-all-live-fixes"]',
+      ) as HTMLButtonElement;
+      expect(applyAllBtn.textContent).toContain('3 automática(s)');
+      applyAllBtn.click();
+
+      const updatedLink = document.getElementById('ext-doc')!;
+      expect(updatedLink.getAttribute('rel')).toContain('noopener');
+      expect(updatedLink.textContent).toContain('abre em nova aba');
+      expect(updatedLink.textContent).toContain('(PDF)');
+      expect(document.getElementById('hero')?.getAttribute('alt')).toBeTruthy();
+      expect(preview.getActiveCount()).toBe(3);
+
+      // Debounced auto-apply while typing on the manual-only issue
+      (
+        shadow.querySelector('[data-focus-key="html-editor-toggle-manual-1"]') as HTMLButtonElement
+      ).click();
+      const manualInput = shadow.querySelector(
+        '[data-focus-key="html-editor-input-manual-1"]',
+      ) as HTMLTextAreaElement;
+      manualInput.value = '<div id="custom-box" role="status">Editado ao vivo</div>';
+      manualInput.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(document.getElementById('custom-box')?.getAttribute('role')).toBeNull();
+      vi.advanceTimersByTime(LIVE_EDIT_DEBOUNCE_MS);
+      expect(document.getElementById('custom-box')?.getAttribute('role')).toBe('status');
+      expect(preview.listActiveEdits().length).toBe(4);
+
+      // Export markdown contains before/after entries
+      const md = formatLiveFixesAsMarkdown(
+        preview.listActiveEdits().map((rec) => ({
+          ruleId: rec.issueId,
+          title: rec.issueId,
+          selector: '#alvo',
+          kind: rec.kind,
+          beforeHtml: rec.originalHtml,
+          appliedCode: rec.appliedCss ?? rec.appliedHtml,
+        })),
+      );
+      expect(md).toContain('## Correções de acessibilidade testadas na página (4)');
+      expect(md).toContain('role="status"');
+      expect(shadow.querySelector('[data-focus-key="copy-live-fixes"]')).not.toBeNull();
+
+      // Restore all clears active edits cleanly
+      (
+        shadow.querySelector('[data-focus-key="restore-all-html-edits"]') as HTMLButtonElement
+      ).click();
+      expect(preview.getActiveCount()).toBe(0);
+      expect(document.getElementById('custom-box')?.getAttribute('role')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

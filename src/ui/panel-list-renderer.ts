@@ -24,6 +24,7 @@ import {
   SuppressIssueFormInput,
 } from './panel-issue-card';
 import type { ApplyHtmlEditHandler } from './live-html-preview';
+import type { LiveRuleVerificationResult } from './live-rule-verifier';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
 import { renderStructureTabContent, StructureViewFilter } from './panel-structure-renderer';
 import { renderActionPlanView } from './panel-triage-renderer';
@@ -343,6 +344,9 @@ export interface PanelTabBodyParams {
   getHtmlEditStatus?: (issueId: string) => { ok: boolean; message: string } | undefined;
   openHtmlEditorIssueId?: string | null;
   onToggleHtmlEditor?: (issueId: string) => void;
+  openContrastTunerIssueId?: string | null;
+  onToggleContrastTuner?: (issueId: string) => void;
+  getLiveRuleVerification?: (issueId: string) => LiveRuleVerificationResult | undefined;
   onSetIssueScreenshot?: (issueId: string, dataUrl: string | null) => void;
   getIssueScreenshot?: (issueId: string) => string | undefined;
   pageUrl?: string;
@@ -391,6 +395,9 @@ export function renderActivePanelTabContent(
         getHtmlEditStatus: params.getHtmlEditStatus,
         openHtmlEditorIssueId: params.openHtmlEditorIssueId,
         onToggleHtmlEditor: params.onToggleHtmlEditor,
+        openContrastTunerIssueId: params.openContrastTunerIssueId,
+        onToggleContrastTuner: params.onToggleContrastTuner,
+        getLiveRuleVerification: params.getLiveRuleVerification,
         onSetIssueScreenshot: params.onSetIssueScreenshot,
         getIssueScreenshot: params.getIssueScreenshot,
         pageUrl: params.pageUrl,

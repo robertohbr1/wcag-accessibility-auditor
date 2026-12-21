@@ -221,4 +221,17 @@ export const AUDITOR_SHADOW_STYLES =
   '.html-editor-header{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px}' +
   '.html-editor-textarea{width:100%;min-height:74px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;padding:6px;border:1px solid #94a3b8;border-radius:5px;color:#0f172a;background:#fff;resize:vertical}' +
   '.evidence-preview-box{margin-top:6px;padding:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:flex;flex-direction:column;gap:5px}' +
-  '.evidence-thumb{display:block;max-width:100%;max-height:150px;object-fit:contain;border:1px solid #e2e8f0;border-radius:4px;background:#fff}';
+  '.evidence-thumb{display:block;max-width:100%;max-height:150px;object-fit:contain;border:1px solid #e2e8f0;border-radius:4px;background:#fff}' +
+  '.pill-live-pass{background:#dcfce7;color:#166534;border:1px solid #86efac}' +
+  '.pill-live-fail{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}' +
+  '.quick-field-row{margin-top:6px;padding:6px 8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:flex;flex-direction:column;gap:4px}' +
+  '.quick-field-label{font-size:10px;font-weight:700;color:#0f172a}' +
+  '.quick-field-controls{display:flex;align-items:center;gap:6px}' +
+  '.quick-field-input{flex:1;min-width:0;padding:4px 6px;border:1px solid #94a3b8;border-radius:4px;font-size:11px;background:#fff;color:#0f172a}' +
+  '.quick-field-status{font-size:10px;font-weight:600;color:#166534;white-space:nowrap}' +
+  '.quick-field-chips{display:flex;flex-wrap:wrap;gap:4px}' +
+  '.contrast-tuner-box{margin-top:6px;padding:8px;background:#f8fafc;border:1px solid #94a3b8;border-radius:6px;display:flex;flex-direction:column;gap:6px}' +
+  '.contrast-tuner-metrics{font-size:11px;font-weight:700;color:#0f172a;background:#fff;border:1px solid #e2e8f0;border-radius:4px;padding:4px 6px}' +
+  '.contrast-tuner-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
+  '.recorder-banner{padding:7px 14px;background:#eff6ff;border-bottom:1px solid #93c5fd;color:#1e3a8a;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0}' +
+  '.attachments-banner{padding:7px 14px;background:#f0fdf4;border-bottom:1px solid #86efac;color:#14532d;font-size:11px;display:flex;flex-direction:column;gap:4px;flex-shrink:0}';

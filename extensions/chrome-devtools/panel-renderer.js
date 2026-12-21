@@ -264,40 +264,48 @@
   function buildHtmlPreviewEditor(
     issue,
     onApply,
-    onRestore,
-    onResetStatus,
     onFetchCurrentHtml,
     onFetchSuggestedDraft,
+    onAfterApply,
   ) {
+    const LIVE_EDIT_DEBOUNCE_MS = 400;
     const box = document.createElement('div');
     box.className = 'html-preview-editor';
 
     const titleEl = document.createElement('strong');
-    titleEl.textContent = 'Testar HTML / CSS ao vivo na página';
+    titleEl.textContent = 'Ajustar HTML ao vivo';
 
     const afterText = issue.fixExample && issue.fixExample.after ? issue.fixExample.after : '';
     const hasTag = /<[a-z][\s\S]*?>/i.test(afterText.replace(/<!--[\s\S]*?-->/g, ''));
 
-    const presetRow = document.createElement('div');
-    presetRow.className = 'card-actions';
-    const useSuggestedBtn = document.createElement('button');
-    useSuggestedBtn.type = 'button';
-    useSuggestedBtn.className = 'btn-sec';
-    useSuggestedBtn.textContent = 'Usar sugestão';
-    const useCurrentBtn = document.createElement('button');
-    useCurrentBtn.type = 'button';
-    useCurrentBtn.className = 'btn-sec';
-    useCurrentBtn.textContent = 'Usar HTML atual';
-    presetRow.append(useSuggestedBtn, useCurrentBtn);
-
+    const helpId = `html-editor-help-${issue.id}`;
     const helperNote = document.createElement('div');
+    helperNote.id = helpId;
     helperNote.className = 'card-desc';
-    helperNote.hidden = true;
+    const updateHelperNote = (kind, confidence) => {
+      const parts = [
+        'Aplica sozinho na página ao parar de digitar (Ctrl+Enter aplica na hora). Use ↩ Desfazer para voltar ao original.',
+      ];
+      if (kind === 'css') {
+        titleEl.textContent = 'Ajustar CSS ao vivo';
+        parts.push('O CSS entra como <style> temporário e pode afetar outros elementos iguais.');
+      } else {
+        titleEl.textContent = 'Ajustar HTML ao vivo';
+      }
+      if (confidence === 'manual') {
+        parts.push(
+          'Sugestão genérica: revise o trecho — ele só é aplicado depois que você editar.',
+        );
+      }
+      helperNote.textContent = parts.join(' ');
+    };
+    updateHelperNote('html', 'auto');
 
     const ta = document.createElement('textarea');
     ta.className = 'html-preview-textarea';
     ta.setAttribute('aria-label', `Editor HTML/CSS ao vivo para ${issue.ruleId}`);
-    ta.value = afterText || issue.snippet || (hasTag ? afterText : '');
+    ta.setAttribute('aria-describedby', helpId);
+    ta.value = hasTag ? afterText : afterText || issue.snippet || '';
 
     const status = document.createElement('div');
     status.className = 'card-desc';
@@ -313,91 +321,346 @@
           const info = await onFetchSuggestedDraft();
           if (info && typeof info.draft === 'string' && info.draft.trim()) {
             ta.value = info.draft;
-            if (info.kind === 'css') {
-              titleEl.textContent = 'Testar CSS ao vivo na página';
-              helperNote.textContent =
-                'Alteração CSS: será injetada como <style> temporário e pode atualizar outros elementos correspondentes na tela.';
-              helperNote.hidden = false;
-            } else {
-              titleEl.textContent = 'Testar HTML ao vivo na página';
-              helperNote.hidden = true;
-            }
-            return;
+            updateHelperNote(info.kind, info.confidence);
+            return info;
           }
         } catch {
           // Mantém fallback local abaixo
         }
       }
       ta.value = hasTag ? afterText : afterText || issue.snippet || '';
+      updateHelperNote('html', hasTag ? 'manual' : 'manual');
+      return null;
     };
 
     void loadSuggested();
 
-    useSuggestedBtn.addEventListener('click', () => {
-      void loadSuggested();
+    let pendingTimer = null;
+    const cancelPendingApply = () => {
+      if (pendingTimer !== null) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+    };
+
+    const applyFromEditor = async (silent) => {
+      cancelPendingApply();
+      if (!ta.isConnected) {
+        return;
+      }
+      const code = ta.value;
+      if (!code.trim()) {
+        setStatus('Editor vazio: nada foi aplicado.', false);
+        return;
+      }
+      try {
+        const res = await onApply(code, setStatus, { silent });
+        if (res && res.ok && onAfterApply) {
+          onAfterApply(true);
+        }
+      } catch (err) {
+        setStatus(`Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`, false);
+      }
+    };
+
+    ta.addEventListener('input', () => {
+      cancelPendingApply();
+      if (ta.value.trim()) {
+        setStatus('Aplicando...', true);
+      }
+      pendingTimer = setTimeout(() => {
+        void applyFromEditor(true);
+      }, LIVE_EDIT_DEBOUNCE_MS);
     });
-    useCurrentBtn.addEventListener('click', () => {
-      void (async () => {
-        if (!onFetchCurrentHtml) {
-          ta.value = issue.snippet || '';
-          return;
-        }
-        try {
-          ta.value = await onFetchCurrentHtml();
-          setStatus('HTML atual carregado da página.', true);
-        } catch (err) {
-          setStatus(
-            `Erro ao ler HTML atual: ${err instanceof Error ? err.message : String(err)}`,
-            false,
-          );
-        }
-      })();
+    ta.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        void applyFromEditor(false);
+      }
     });
 
     const btnRow = document.createElement('div');
     btnRow.className = 'card-actions';
 
-    const applyBtn = document.createElement('button');
-    applyBtn.type = 'button';
-    applyBtn.className = 'btn-primary';
-    applyBtn.textContent = 'Aplicar na página';
-    applyBtn.addEventListener('click', () => {
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn-sec';
+    resetBtn.textContent = 'Voltar à sugestão';
+    resetBtn.addEventListener('click', () => {
       void (async () => {
-        applyBtn.disabled = true;
-        try {
-          await onApply(ta.value, setStatus);
-        } catch (err) {
-          setStatus(`Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`, false);
-        } finally {
-          applyBtn.disabled = false;
+        const info = await loadSuggested();
+        if (info && info.confidence === 'auto') {
+          await applyFromEditor(true);
         }
       })();
     });
 
-    const restoreBtn = document.createElement('button');
-    restoreBtn.type = 'button';
-    restoreBtn.className = 'btn-sec';
-    restoreBtn.textContent = 'Restaurar original';
-    restoreBtn.addEventListener('click', () => {
+    const originalBtn = document.createElement('button');
+    originalBtn.type = 'button';
+    originalBtn.className = 'btn-sec';
+    originalBtn.textContent = 'Partir do original';
+    originalBtn.addEventListener('click', () => {
       void (async () => {
-        restoreBtn.disabled = true;
+        if (!onFetchCurrentHtml) {
+          ta.value = issue.snippet || '';
+          ta.focus();
+          return;
+        }
         try {
-          await onRestore(setStatus);
-          if (onResetStatus) onResetStatus();
+          ta.value = await onFetchCurrentHtml();
+          setStatus('HTML original carregado da página.', true);
+          ta.focus();
         } catch (err) {
           setStatus(
-            `Erro ao restaurar: ${err instanceof Error ? err.message : String(err)}`,
+            `Erro ao ler HTML original: ${err instanceof Error ? err.message : String(err)}`,
             false,
           );
-        } finally {
-          restoreBtn.disabled = false;
         }
       })();
     });
 
-    btnRow.append(applyBtn, restoreBtn);
-    box.append(titleEl, presetRow, helperNote, ta, btnRow, status);
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-sec';
+    copyBtn.textContent = 'Copiar';
+    copyBtn.addEventListener('click', () => {
+      copyTextToClipboard(ta.value, copyBtn, 'Copiar');
+    });
+
+    btnRow.append(resetBtn, originalBtn, copyBtn);
+    box.append(titleEl, helperNote, ta, btnRow, status);
     return box;
+  }
+
+  function buildQuickFieldControl(issue, spec, initialValue, onApplyValue) {
+    const row = document.createElement('div');
+    row.className = 'quick-field-row';
+    const inputId = `dt-qf-${issue.id}`;
+    const label = document.createElement('label');
+    label.className = 'quick-field-label';
+    label.htmlFor = inputId;
+    label.textContent = spec.label;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'quick-field-controls';
+    const input = document.createElement('input');
+    input.id = inputId;
+    input.type = 'text';
+    input.className = 'quick-field-input';
+    input.placeholder = spec.placeholder || '';
+    input.value = initialValue || '';
+    const status = document.createElement('span');
+    status.className = 'quick-field-status';
+
+    let timer = null;
+    const triggerApply = (val, silent) => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (!input.isConnected) return;
+      const trimmed = val.trim();
+      if (!trimmed && !spec.allowEmpty) {
+        status.textContent = 'Preencha';
+        return;
+      }
+      void onApplyValue(spec.allowEmpty ? val : trimmed, status, silent);
+    };
+
+    input.addEventListener('input', () => {
+      if (timer !== null) clearTimeout(timer);
+      status.textContent = 'Aplicando...';
+      timer = setTimeout(() => triggerApply(input.value, true), 350);
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        triggerApply(input.value, false);
+      }
+    });
+
+    wrap.append(input, status);
+    row.append(label, wrap);
+
+    if (Array.isArray(spec.suggestions) && spec.suggestions.length > 0) {
+      const chips = document.createElement('div');
+      chips.className = 'card-actions';
+      for (const s of spec.suggestions) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'selector-chip';
+        chip.textContent = s === '' ? 'Decorativa (alt="")' : s;
+        chip.addEventListener('click', () => {
+          input.value = s;
+          triggerApply(s, true);
+        });
+        chips.appendChild(chip);
+      }
+      row.appendChild(chips);
+    }
+    return row;
+  }
+
+  function buildContrastTunerControl(issue, initial, onEvaluateAndApply, onSuggestLevel) {
+    const box = document.createElement('div');
+    box.className = 'contrast-tuner-box';
+    const title = document.createElement('strong');
+    title.textContent = 'Ajuste interativo de contraste';
+    const metricsEl = document.createElement('div');
+    metricsEl.className = 'contrast-tuner-metrics';
+
+    let fgHex = initial.fgHex || '#334155';
+    let bgHex = initial.bgHex || '#FFFFFF';
+
+    const fgInput = document.createElement('input');
+    fgInput.type = 'color';
+    fgInput.value = fgHex.toLowerCase();
+    fgInput.setAttribute('aria-label', `Cor de primeiro plano para ${issue.selector}`);
+
+    const bgInput = document.createElement('input');
+    bgInput.type = 'color';
+    bgInput.value = bgHex.toLowerCase();
+    bgInput.setAttribute('aria-label', `Cor de fundo para ${issue.selector}`);
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.value = String(initial.lightnessPercent ?? 40);
+    slider.setAttribute('aria-label', `Luminosidade para ${issue.selector}`);
+
+    const refresh = async (apply, lightnessOverride) => {
+      const m = await onEvaluateAndApply({
+        fgHex,
+        bgHex,
+        fontSizePx: initial.fontSizePx,
+        fontWeight: initial.fontWeight,
+        lightnessOverride,
+        apply,
+      });
+      if (m) {
+        fgHex = m.fgHex || fgHex;
+        bgHex = m.bgHex || bgHex;
+        fgInput.value = fgHex.toLowerCase();
+        metricsEl.textContent = `Contraste: ${m.ratio.toFixed(2)}:1 · AA (${m.requiredAa}:1) ${m.passesAa ? '✓' : '✗'} · AAA (${m.requiredAaa}:1) ${m.passesAaa ? '✓' : '✗'} · APCA Lc ${m.apcaLc}`;
+      }
+    };
+
+    fgInput.addEventListener('input', () => {
+      fgHex = fgInput.value.toUpperCase();
+      void refresh(true);
+    });
+    bgInput.addEventListener('input', () => {
+      bgHex = bgInput.value.toUpperCase();
+      void refresh(true);
+    });
+    slider.addEventListener('input', () => {
+      void refresh(true, Number(slider.value));
+    });
+
+    const pickers = document.createElement('div');
+    pickers.className = 'card-actions';
+    const fgLabel = document.createElement('label');
+    fgLabel.append('Texto/cor ', fgInput);
+    const bgLabel = document.createElement('label');
+    bgLabel.append('Fundo ', bgInput);
+    pickers.append(fgLabel, bgLabel);
+
+    const sliderLabel = document.createElement('label');
+    sliderLabel.append('Luminosidade: ', slider);
+
+    const autoRow = document.createElement('div');
+    autoRow.className = 'card-actions';
+    const aaBtn = document.createElement('button');
+    aaBtn.type = 'button';
+    aaBtn.className = 'btn-sec';
+    aaBtn.textContent = 'Auto AA';
+    aaBtn.addEventListener('click', () => {
+      void (async () => {
+        const nextHex = await onSuggestLevel(fgHex, bgHex, initial.requiredAa || 4.5);
+        if (nextHex) {
+          fgHex = nextHex;
+          await refresh(true);
+        }
+      })();
+    });
+    const aaaBtn = document.createElement('button');
+    aaaBtn.type = 'button';
+    aaaBtn.className = 'btn-sec';
+    aaaBtn.textContent = 'Auto AAA';
+    aaaBtn.addEventListener('click', () => {
+      void (async () => {
+        const nextHex = await onSuggestLevel(fgHex, bgHex, initial.requiredAaa || 7.0);
+        if (nextHex) {
+          fgHex = nextHex;
+          await refresh(true);
+        }
+      })();
+    });
+    autoRow.append(aaBtn, aaaBtn);
+
+    void refresh(false);
+    box.append(title, metricsEl, pickers, sliderLabel, autoRow);
+    return box;
+  }
+
+  function renderAttachmentsView(resultsEl, summary) {
+    resultsEl.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'card';
+    head.textContent = `Anexos: ${summary.items.length} · Erros: ${summary.totalErrors} · Bloqueados: ${summary.blockedCount} · Vídeos sem legenda: ${summary.mediaMissingCaptionsCount}`;
+    resultsEl.appendChild(head);
+
+    if (summary.items.length === 0 && summary.mediaElements.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'card';
+      empty.textContent =
+        'Nenhum anexo (.pdf/.docx/.xlsx/.pptx/.vtt/.srt) ou mídia (<video>/<audio>) encontrado nesta página.';
+      resultsEl.appendChild(empty);
+      return;
+    }
+
+    for (const item of summary.items) {
+      const card = document.createElement('article');
+      card.className = `card ${item.status === 'blocked' || (item.result && item.result.errorCount > 0) ? 'warning' : ''}`;
+      const title = document.createElement('div');
+      title.className = 'card-title';
+      title.textContent = `[${item.kind.toUpperCase()}] ${item.fileName}`;
+      const desc = document.createElement('div');
+      desc.className = 'card-desc';
+      if (item.status === 'audited' && item.result) {
+        desc.textContent = `Nota ${item.result.score}/100 (${item.result.grade}) · ${item.result.errorCount} erro(s), ${item.result.warningCount} aviso(s)`;
+        card.append(title, desc);
+      } else {
+        desc.textContent = item.error || 'Bloqueado';
+        const copyCliBtn = document.createElement('button');
+        copyCliBtn.type = 'button';
+        copyCliBtn.className = 'btn-sec';
+        copyCliBtn.textContent = 'Copiar comando CLI';
+        copyCliBtn.addEventListener('click', () =>
+          copyTextToClipboard(item.cliCommand, copyCliBtn, 'Copiar comando CLI'),
+        );
+        card.append(title, desc, copyCliBtn);
+      }
+      resultsEl.appendChild(card);
+    }
+
+    for (const media of summary.mediaElements) {
+      const card = document.createElement('article');
+      card.className = `card ${media.tagName === 'video' && !media.hasCaptionTrack ? 'warning' : ''}`;
+      const title = document.createElement('div');
+      title.className = 'card-title';
+      title.textContent =
+        media.tagName === 'video'
+          ? media.hasCaptionTrack
+            ? '🎬 <video> com faixa de legenda'
+            : '⚠ <video> sem <track kind="captions">'
+          : `🔊 <audio> ${media.hasControls ? 'com controles' : 'sem controles'}`;
+      const code = document.createElement('code');
+      code.textContent = media.src;
+      card.append(title, code);
+      resultsEl.appendChild(card);
+    }
   }
 
   window.DevtoolsRendererHelper = {
@@ -409,7 +672,10 @@
     appendFixPreviewAndColor,
     renderCoverageView,
     renderStructureView,
+    renderAttachmentsView,
     buildHtmlPreviewEditor,
+    buildQuickFieldControl,
+    buildContrastTunerControl,
     buildInlineSuppressForm,
   };
 })();

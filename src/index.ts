@@ -10,8 +10,17 @@ import {
 import { runDynamicFocusTrapTest } from './ui/dynamic-focus-tester';
 import { ElementPickerController } from './ui/element-picker';
 import { FocusLiveTrackerController } from './ui/focus-live-tracker';
+import {
+  generatePlaywrightJourneySpec,
+  KeyboardJourneyRecorderController,
+} from './ui/keyboard-journey-recorder';
 import { LiveColorPreviewController } from './ui/live-color-preview';
 import { LiveHtmlPreviewController } from './ui/live-html-preview';
+import { verifySingleRuleOnElement } from './ui/live-rule-verifier';
+import {
+  auditDiscoveredAttachmentsInBrowser,
+  discoverPageAttachmentsAndMedia,
+} from './ui/page-attachments-auditor';
 import { LiveRegionInspectorController } from './ui/live-region-inspector';
 import { MotorTremorSimulatorController } from './ui/motor-cognitive-simulator';
 import { NarratorVoiceController } from './ui/narrator-controller';
@@ -82,6 +91,9 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   );
   const colorPreview = new LiveColorPreviewController(doc);
   const htmlPreview = new LiveHtmlPreviewController(doc);
+  const keyboardRecorder = new KeyboardJourneyRecorderController(doc, win, (steps) => {
+    panel.setKeyboardRecorderState(keyboardRecorder.isRecording(), steps.length);
+  });
   const magnifier = new ScreenMagnifierController(doc, win, shadowRoot);
   const voiceControl = new VoiceControlSimulatorController(doc, win, shadowRoot);
   const screenCurtain = new ScreenCurtainController(doc, win, shadowRoot);
@@ -173,6 +185,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     elementPicker.dispose();
     colorPreview.dispose();
     htmlPreview.dispose();
+    keyboardRecorder.dispose();
     magnifier.dispose();
     voiceControl.dispose();
     screenCurtain.dispose();
@@ -403,12 +416,12 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         () => panel.setMinimized(false),
       );
     },
-    onApplyHtmlEdit: (issueId, element, html) => {
+    onApplyHtmlEdit: (issueId, element, html, options) => {
       const wasWatching = spaWatcher.isEnabled();
       if (wasWatching) spaWatcher.setEnabled(false);
       try {
         const result = htmlPreview.applyHtmlEdit(issueId, element, html);
-        if (result.ok && latestReport) {
+        if (!options?.silent && result.ok && latestReport) {
           if (result.primaryElement) {
             overlay.focusElement(result.primaryElement);
             if (
@@ -457,6 +470,41 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     },
     isHtmlEditActive: (issueId) => htmlPreview.isEditActive(issueId),
     getActiveHtmlEditsCount: () => htmlPreview.getActiveCount(),
+    getActiveHtmlEdits: () => htmlPreview.listActiveEdits(),
+    onVerifyRuleOnElement: (ruleId, element) =>
+      verifySingleRuleOnElement(doc, win, ruleId, element, { profile: activeProfile }),
+    onToggleKeyboardRecorder: () => {
+      if (keyboardRecorder.isRecording()) {
+        keyboardRecorder.stop();
+        panel.announce(
+          `Gravação de teclado parada com ${keyboardRecorder.getSteps().length} passo(s).`,
+        );
+      } else {
+        keyboardRecorder.start();
+        panel.announce('Gravação de teclado iniciada. Navegue na página com Tab/Enter/Escape.');
+      }
+    },
+    onClearKeyboardRecording: () => {
+      keyboardRecorder.clear();
+      panel.announce('Jornada de teclado gravada limpa.');
+    },
+    getKeyboardRecordingSpec: () =>
+      generatePlaywrightJourneySpec(keyboardRecorder.getSteps(), {
+        url: win.location?.href || 'about:blank',
+        includeA11yCheck: true,
+      }),
+    onAuditAttachments: () => {
+      const discovered = discoverPageAttachmentsAndMedia(doc, win.location?.href || 'about:blank');
+      panel.announce(
+        `Verificando ${discovered.attachments.length} anexo(s) e ${discovered.mediaElements.length} elemento(s) de mídia...`,
+      );
+      void auditDiscoveredAttachmentsInBrowser(discovered).then((summary) => {
+        panel.setAttachmentsAuditSummary(summary);
+        panel.announce(
+          `Anexos verificados: ${summary.items.length} anexo(s), ${summary.totalErrors} erro(s), ${summary.blockedCount} bloqueado(s).`,
+        );
+      });
+    },
     onToggleIncludeAaa: (nextAaa) => {
       includeAAA = nextAaa;
       panel.setToolbarState({ includeAAA: nextAaa });

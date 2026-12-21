@@ -1,6 +1,20 @@
-# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.1)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.2)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v9.2 (Correção em 1 Clique, Revalidação Instantânea, Contraste, Playwright, Patches `.diff` & Anexos)
+
+- **Correção ao vivo simplificada (`⚡ Corrigir` / `↩ Desfazer` / `✏️ HTML` / lote)**: aplica correções confiáveis direto na página em 1 clique sem abrir editor, permite ajuste manual com aplicação automática ao digitar (`400 ms` ou `Ctrl+Enter`) e oferece faixa superior com `⚡ Aplicar N automática(s)`, `Copiar alterações` (Markdown), `Copiar .diff`, `Baixar .json` e `Restaurar tudo`.
+- **Revalidação instantânea por elemento (`src/ui/live-rule-verifier.ts`)**: logo após corrigir ou editar um item, reexecuta apenas a regra daquele card e exibe `✓ Passou na regra` ou `✗ Ainda falha` em tempo real sem reauditar a página inteira.
+- **Campos rápidos por atributo (`src/ui/live-quick-fields.ts`)**: para regras simples (`alt`, `aria-label`, `title`, `lang`, `<title>`, texto de link/título, `autocomplete` e `<label>`), exibe um input inline direto no card (com chips como `Decorativa (alt="")`, `pt-BR`, `en`, `es`) que aplica automaticamente ao digitar.
+- **Seletor/slider interativo de contraste ao vivo (`src/ui/live-contrast-tuner.ts`)**: nos cards de contraste, botão `🎨 Contraste` com color pickers de texto/fundo, slider de luminosidade, atalhos `Auto AA` / `Auto AAA` e leitura imediata de razão WCAG (`AA`/`AAA`) e `APCA Lc`.
+- **Gravador de jornada de teclado para Playwright (`src/ui/keyboard-journey-recorder.ts`)**: botão `⏺ Gravar Teclado` que registra `Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, setas e `Home`/`End` e exporta um teste `*.spec.ts` com asserções de foco e estados ARIA.
+- **Patch `.diff` unificado e CLI `audit:patch` (`src/exporters/source-patch-exporter.ts`, `scripts/cli/patch-handler.ts`)**:
+  ```bash
+  npm run audit:patch -- --fixes correcoes-acessibilidade.json --root ./src --out-diff correcoes.diff
+  npm run audit:patch -- --fixes correcoes-acessibilidade.json --root ./src --apply
+  ```
+- **Auditoria de anexos e mídia em 1 clique (`src/ui/page-attachments-auditor.ts`)**: botão `📎 Anexos` no painel e na extensão Chrome DevTools descobrindo links `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.vtt`, `.srt` e `<video>`/`<audio>`, exibindo nota/erros e comando CLI copiável quando bloqueados.
 
 ## O que há de novo na v9.1 (Calibração Real `gov.br`, Bundle Lite 68% Menor & Governança Avançada)
 
@@ -51,7 +65,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
   - **Aba `Estrutura` (estilo `Insert+F7`)**: árvore navegável de landmarks, cabeçalhos `H1–H6` (com alertas de salto de nível), links e botões com foco e leitura em voz.
   - **Texto 200% (WCAG 1.4.4) e Alto Contraste (`forced-colors`)**: detecção de recortes em overflow ao dobrar o tamanho da fonte sem efeito cascata e destaque de ícones SVG e anéis de foco.
   - **Evidência Visual (`📷 Evidência` / `Anexar print`)**: gera cartão SVG anotado no painel ou captura print PNG real da aba no Chrome DevTools, embutindo automaticamente no relatório HTML e no ZIP de evidências (`screenshots/`).
-  - **Editor ao vivo de HTML sugerido (`✏️ Testar HTML`)**: permite alterar o HTML sugerido diretamente no card, aplicar temporariamente na página, ouvir o resultado alterado no Narrador e restaurar o nó original intacto.
+  - **Correção ao vivo em 1 clique + Ajuste manual (`⚡ Corrigir` / `↩ Desfazer` / `✏️ HTML`)**: aplica correções confiáveis diretamente na página sem abrir editor (ou todas de uma vez com `⚡ Aplicar automáticas`), permite ajuste manual com aplicação automática ao digitar (`Ctrl+Enter` aplica na hora) e copia o antes/depois em Markdown (`Copiar alterações`), `.diff` ou `.json`.
   - **Cards enriquecidos na Extensão Chrome DevTools**: exibe prioridade, esforço, região de template, cor `#HEX` sugerida, prévia `Antes / Depois`, agrupamento por regra e botão `Copiar tarefa`.
 
 ## O que há de novo na v7.0 (Enterprise, Governança e Produtividade)

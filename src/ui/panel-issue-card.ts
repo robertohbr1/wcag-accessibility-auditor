@@ -20,6 +20,7 @@ import {
   ManualCheckItem,
 } from '../types/audit';
 import type { ApplyHtmlEditHandler } from './live-html-preview';
+import type { LiveRuleVerificationResult } from './live-rule-verifier';
 import {
   appendCardEvidenceControls,
   appendCardLiveHtmlEditorControls,
@@ -75,6 +76,9 @@ export interface IssueCardActionCallbacks {
   getHtmlEditStatus?: (issueId: string) => { ok: boolean; message: string } | undefined;
   openHtmlEditorIssueId?: string | null;
   onToggleHtmlEditor?: (issueId: string) => void;
+  openContrastTunerIssueId?: string | null;
+  onToggleContrastTuner?: (issueId: string) => void;
+  getLiveRuleVerification?: (issueId: string) => LiveRuleVerificationResult | undefined;
   onSetIssueScreenshot?: (issueId: string, dataUrl: string | null) => void;
   getIssueScreenshot?: (issueId: string) => string | undefined;
   pageUrl?: string;

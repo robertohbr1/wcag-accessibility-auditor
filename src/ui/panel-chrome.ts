@@ -26,14 +26,19 @@ import {
   ReportExportOptions,
 } from '../types/audit';
 import {
-  buildLiveFixesBanner,
+  buildAttachmentsAuditBanner,
   buildComparisonBanner,
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
   buildInspectorBanner,
+  buildKeyboardRecorderBanner,
+  buildLiveFixesBanner,
   buildScopeBanner,
   buildSkippedIframesBanner,
+  type KeyboardRecorderBannerContext,
+  type LiveFixesBannerContext,
 } from './panel-banners';
+import type { PageAttachmentsAuditSummary } from './page-attachments-auditor';
 import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 
@@ -137,7 +142,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.1'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.2'),
   );
   titleGroup.appendChild(
     createUiElement(
@@ -224,6 +229,9 @@ export interface TopBannersContext {
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
+  keyboardRecorder?: KeyboardRecorderBannerContext;
+  attachmentsAuditSummary?: PageAttachmentsAuditSummary | null;
+  onClearAttachmentsAudit?: () => void;
   onAnnounce: (msg: string) => void;
 }
 
@@ -250,6 +258,22 @@ export function appendPanelTopBanners(
     if (liveFixesBanner) {
       bodyEl.appendChild(liveFixesBanner);
     }
+  }
+  if (ctx.keyboardRecorder) {
+    const recorderBanner = buildKeyboardRecorderBanner(doc, ctx.keyboardRecorder);
+    if (recorderBanner) {
+      bodyEl.appendChild(recorderBanner);
+    }
+  }
+  if (ctx.attachmentsAuditSummary && ctx.onClearAttachmentsAudit) {
+    bodyEl.appendChild(
+      buildAttachmentsAuditBanner(
+        doc,
+        ctx.attachmentsAuditSummary,
+        ctx.onClearAttachmentsAudit,
+        ctx.onAnnounce,
+      ),
+    );
   }
   if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
     bodyEl.appendChild(

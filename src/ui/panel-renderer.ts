@@ -4,6 +4,7 @@ import { compareAuditReports, parseAuditReportJson } from '../exporters/report-c
 import {
   AccessibilityActionPlan,
   AuditComparisonResult,
+  AuditIssue,
   AuditReport,
   ComplianceProfileId,
   DynamicFocusAuditResult,
@@ -52,7 +53,16 @@ import {
   ReportExportFormat,
   SuppressIssueFormInput,
 } from './panel-issue-card';
-import { ApplyHtmlEditResult } from './live-html-preview';
+import type { ActiveHtmlEditRecord, ApplyHtmlEditHandler } from './live-html-preview';
+import { buildSuggestedLiveDraft, hasAutoFixCandidate } from './live-fix-draft-builder';
+import { formatLiveFixesAsMarkdown, type LiveFixExportEntry } from './live-fix-export';
+import { verifySingleRuleOnElement, type LiveRuleVerificationResult } from './live-rule-verifier';
+import {
+  formatLiveFixesAsUnifiedDiffPreview,
+  serializeLiveFixesToJson,
+} from '../exporters/source-patch-exporter';
+import { triggerReportDownload } from '../exporters/report-basic-exporters';
+import type { PageAttachmentsAuditSummary } from './page-attachments-auditor';
 import { buildPlainLanguageFilterBar, PlainLanguageFilter } from './panel-language-renderer';
 import { renderActivePanelTabContent } from './panel-list-renderer';
 import { PanelSessionStore } from './panel-session-store';
@@ -106,11 +116,17 @@ export interface PanelCallbacks {
   onToggleForcedColors?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
-  onApplyHtmlEdit?: (issueId: string, element: Element, html: string) => ApplyHtmlEditResult;
+  onApplyHtmlEdit?: ApplyHtmlEditHandler;
   onRestoreHtmlEdit?: (issueId: string) => void;
   onRestoreAllHtmlEdits?: () => void;
   isHtmlEditActive?: (issueId: string) => boolean;
   getActiveHtmlEditsCount?: () => number;
+  getActiveHtmlEdits?: () => ActiveHtmlEditRecord[];
+  onVerifyRuleOnElement?: (ruleId: string, element: Element) => LiveRuleVerificationResult;
+  onToggleKeyboardRecorder?: () => void;
+  onClearKeyboardRecording?: () => void;
+  getKeyboardRecordingSpec?: () => string;
+  onAuditAttachments?: () => void;
   onToggleIncludeAaa?: (includeAAA: boolean) => void;
   onProfileChange?: (profile: ComplianceProfileId) => void;
 }
@@ -163,8 +179,16 @@ export class AuditorPanelRenderer {
   private linearFlowFilter: LinearFlowFilter = 'components';
   private structureFilter: StructureViewFilter = 'outline';
   private openHtmlEditorIssueId: string | null = null;
+  private openContrastTunerIssueId: string | null = null;
   private readonly htmlDraftByIssueId = new Map<string, string>();
   private readonly htmlStatusByIssueId = new Map<string, { ok: boolean; message: string }>();
+  private readonly liveRuleVerificationById = new Map<string, LiveRuleVerificationResult>();
+  private recordedKeyboardStepCount = 0;
+  private attachmentsAuditSummary: PageAttachmentsAuditSummary | null = null;
+  private readonly liveFixIssueMetaById = new Map<
+    string,
+    { ruleId: string; title: string; selector: string }
+  >();
   private readonly screenshotsByIssueId = new Map<string, string>();
   private plainLanguageFilter: PlainLanguageFilter = 'all';
   private coverageFilter: CoverageFilterMode = 'all';
@@ -440,6 +464,12 @@ export class AuditorPanelRenderer {
         this.callbacks.onViewportModeChange?.(mode);
       },
       onToggleKeyboardOnly: () => this.callbacks.onToggleKeyboardOnly?.(),
+      ...(this.callbacks.onToggleKeyboardRecorder
+        ? { onToggleKeyboardRecorder: () => this.callbacks.onToggleKeyboardRecorder?.() }
+        : {}),
+      ...(this.callbacks.onAuditAttachments
+        ? { onAuditAttachments: () => this.callbacks.onAuditAttachments?.() }
+        : {}),
       onRunDynamicFocusTest: () => this.callbacks.onRunDynamicFocusTest?.(),
       ...(this.callbacks.onRunDynamicStateAudit
         ? { onRunDynamicStateAudit: () => this.callbacks.onRunDynamicStateAudit?.() }
@@ -512,6 +542,20 @@ export class AuditorPanelRenderer {
       : undefined;
     const localSuppressions = this.sessionStore.getLocalSuppressions();
 
+    for (const issue of report.issues) {
+      this.liveFixIssueMetaById.set(issue.id, {
+        ruleId: issue.ruleId,
+        title: issue.title,
+        selector: issue.selector,
+      });
+    }
+    const activeHtmlEditsCount = this.callbacks.getActiveHtmlEditsCount?.() ?? 0;
+    const pendingAutoFixIssues = this.callbacks.onApplyHtmlEdit
+      ? report.issues.filter(
+          (issue) => hasAutoFixCandidate(issue) && !this.callbacks.isHtmlEditActive?.(issue.id),
+        )
+      : [];
+
     this.bodyEl.innerHTML = '';
     this.bodyEl.appendChild(buildPanelStatusStrip(this.doc, report));
     appendPanelTopBanners(this.doc, this.bodyEl, {
@@ -528,10 +572,64 @@ export class AuditorPanelRenderer {
       onClearDynamicState: () => this.setDynamicStateResult(null),
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
-      activeHtmlEditsCount: this.callbacks.getActiveHtmlEditsCount?.() ?? 0,
-      onRestoreAllHtmlEdits: () => {
-        this.htmlStatusByIssueId.clear();
-        this.callbacks.onRestoreAllHtmlEdits?.();
+      liveFixes: this.callbacks.onApplyHtmlEdit
+        ? {
+            activeCount: activeHtmlEditsCount,
+            pendingAutoFixCount: pendingAutoFixIssues.length,
+            onApplyAll: () => this.applyAllAutoFixes(pendingAutoFixIssues),
+            onRestoreAll: () => {
+              this.htmlStatusByIssueId.clear();
+              this.liveRuleVerificationById.clear();
+              this.callbacks.onRestoreAllHtmlEdits?.();
+            },
+            getExportMarkdown: this.callbacks.getActiveHtmlEdits
+              ? () => this.buildActiveLiveFixesMarkdown()
+              : undefined,
+            getExportDiff: this.callbacks.getActiveHtmlEdits
+              ? () => formatLiveFixesAsUnifiedDiffPreview(this.buildActiveLiveFixEntries())
+              : undefined,
+            onDownloadJson: this.callbacks.getActiveHtmlEdits
+              ? () => {
+                  const json = serializeLiveFixesToJson(
+                    this.getPageUrl(),
+                    this.buildActiveLiveFixEntries(),
+                  );
+                  triggerReportDownload(
+                    'correcoes-acessibilidade.json',
+                    json,
+                    'application/json',
+                    this.doc,
+                  );
+                  this.announce('Bundle JSON de correções baixado.');
+                }
+              : undefined,
+            onAnnounce: (msg) => this.announce(msg),
+          }
+        : undefined,
+      keyboardRecorder: this.callbacks.onToggleKeyboardRecorder
+        ? {
+            recording: Boolean(this.toolbarState.keyboardRecorderEnabled),
+            stepCount: this.recordedKeyboardStepCount,
+            onToggleRecording: () => this.callbacks.onToggleKeyboardRecorder?.(),
+            getPlaywrightSpec: () => this.callbacks.getKeyboardRecordingSpec?.() ?? '',
+            onDownloadSpec: () => {
+              const spec = this.callbacks.getKeyboardRecordingSpec?.() ?? '';
+              if (!spec) return;
+              triggerReportDownload('a11y-keyboard-journey.spec.ts', spec, 'text/plain', this.doc);
+              this.announce('Spec Playwright baixado.');
+            },
+            onClear: () => {
+              this.callbacks.onClearKeyboardRecording?.();
+              this.recordedKeyboardStepCount = 0;
+              if (this.currentReport) this.render(this.currentReport);
+            },
+            onAnnounce: (msg) => this.announce(msg),
+          }
+        : undefined,
+      attachmentsAuditSummary: this.attachmentsAuditSummary,
+      onClearAttachmentsAudit: () => {
+        this.attachmentsAuditSummary = null;
+        if (this.currentReport) this.render(this.currentReport);
       },
       onClearComparison: () => {
         this.baselineReport = null;
@@ -691,19 +789,35 @@ export class AuditorPanelRenderer {
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       onApplyHtmlEdit: this.callbacks.onApplyHtmlEdit
-        ? (id, element, html) => {
+        ? (id, element, html, options) => {
             this.htmlDraftByIssueId.set(id, html);
-            const result = this.callbacks.onApplyHtmlEdit!(id, element, html);
+            const result = this.callbacks.onApplyHtmlEdit!(id, element, html, options);
             this.htmlStatusByIssueId.set(id, {
               ok: result.ok,
               message: result.ok
                 ? result.mode === 'css'
-                  ? 'CSS aplicado temporariamente na página (pode afetar outros elementos correspondentes).'
-                  : 'Alteração aplicada temporariamente na página.'
+                  ? 'CSS aplicado na página (pode afetar outros elementos correspondentes).'
+                  : 'Alteração aplicada na página.'
                 : `Erro: ${result.error}`,
             });
-            // Re-renderiza após salvar o status para que o feedback sobreviva mesmo se o callback já tiver re-renderizado.
-            if (this.currentReport) {
+            if (result.ok) {
+              const meta = this.liveFixIssueMetaById.get(id);
+              const verifyTarget = result.primaryElement ?? element;
+              if (meta && verifyTarget) {
+                const verification = this.callbacks.onVerifyRuleOnElement
+                  ? this.callbacks.onVerifyRuleOnElement(meta.ruleId, verifyTarget)
+                  : verifySingleRuleOnElement(
+                      this.doc,
+                      this.doc.defaultView ?? window,
+                      meta.ruleId,
+                      verifyTarget,
+                      { profile: this.toolbarState.complianceProfile },
+                    );
+                this.liveRuleVerificationById.set(id, verification);
+              }
+            }
+            // Em modo silencioso (digitação ao vivo/lote), evita re-render para não perder o cursor.
+            if (!options?.silent && this.currentReport) {
               this.render(this.currentReport);
             }
             return result;
@@ -712,6 +826,7 @@ export class AuditorPanelRenderer {
       onRestoreHtmlEdit: this.callbacks.onRestoreHtmlEdit
         ? (id) => {
             this.htmlStatusByIssueId.delete(id);
+            this.liveRuleVerificationById.delete(id);
             this.callbacks.onRestoreHtmlEdit!(id);
           }
         : undefined,
@@ -726,6 +841,12 @@ export class AuditorPanelRenderer {
         this.openHtmlEditorIssueId = this.openHtmlEditorIssueId === id ? null : id;
         if (this.currentReport) this.render(this.currentReport);
       },
+      openContrastTunerIssueId: this.openContrastTunerIssueId,
+      onToggleContrastTuner: (id) => {
+        this.openContrastTunerIssueId = this.openContrastTunerIssueId === id ? null : id;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      getLiveRuleVerification: (id) => this.liveRuleVerificationById.get(id),
       onSetIssueScreenshot: (id, dataUrl) => {
         if (dataUrl) {
           this.screenshotsByIssueId.set(id, dataUrl);
@@ -990,6 +1111,82 @@ export class AuditorPanelRenderer {
     this.callbacks.onVisibilityChange(outcome.nextState);
     if (this.currentReport) this.render(this.currentReport);
     this.announce(outcome.announcement);
+  }
+
+  private applyAllAutoFixes(issues: AuditIssue[]): void {
+    if (!this.callbacks.onApplyHtmlEdit) {
+      return;
+    }
+    // Compõe múltiplas correções HTML no mesmo elemento em vez de sobrescrevê-las.
+    const liveElByOriginal = new Map<Element, Element>();
+    let applied = 0;
+    for (const issue of issues) {
+      if (!issue.elementRef) {
+        continue;
+      }
+      const sourceEl = liveElByOriginal.get(issue.elementRef) ?? issue.elementRef;
+      const draft = buildSuggestedLiveDraft(sourceEl, issue);
+      this.htmlDraftByIssueId.set(issue.id, draft.draft);
+      const res = this.callbacks.onApplyHtmlEdit(issue.id, issue.elementRef, draft.draft, {
+        silent: true,
+      });
+      this.htmlStatusByIssueId.set(issue.id, {
+        ok: res.ok,
+        message: res.ok
+          ? res.mode === 'css'
+            ? 'CSS aplicado na página (pode afetar outros elementos correspondentes).'
+            : 'Alteração aplicada na página.'
+          : `Erro: ${res.error}`,
+      });
+      if (res.ok) {
+        applied += 1;
+        if (res.mode === 'html' && res.primaryElement) {
+          liveElByOriginal.set(issue.elementRef, res.primaryElement);
+        }
+      }
+    }
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+    this.announce(`${applied} correção(ões) automática(s) aplicada(s) na página.`);
+  }
+
+  public setKeyboardRecorderState(recording: boolean, stepCount: number): void {
+    this.toolbarState.keyboardRecorderEnabled = recording;
+    this.recordedKeyboardStepCount = stepCount;
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+  }
+
+  public setAttachmentsAuditSummary(summary: PageAttachmentsAuditSummary | null): void {
+    this.attachmentsAuditSummary = summary;
+    if (this.currentReport) {
+      this.render(this.currentReport);
+    }
+  }
+
+  private buildActiveLiveFixEntries(): LiveFixExportEntry[] {
+    const records = this.callbacks.getActiveHtmlEdits?.() ?? [];
+    return records.map((rec) => {
+      const meta = this.liveFixIssueMetaById.get(rec.issueId) ?? {
+        ruleId: rec.issueId,
+        title: rec.issueId,
+        selector: '',
+      };
+      return {
+        ruleId: meta.ruleId,
+        title: meta.title,
+        selector: meta.selector,
+        kind: rec.kind,
+        beforeHtml: rec.originalHtml,
+        appliedCode: rec.kind === 'style' ? (rec.appliedCss ?? rec.appliedHtml) : rec.appliedHtml,
+      };
+    });
+  }
+
+  private buildActiveLiveFixesMarkdown(): string {
+    return formatLiveFixesAsMarkdown(this.buildActiveLiveFixEntries());
   }
 
   private updateManualItem(

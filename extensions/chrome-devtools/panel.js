@@ -4,6 +4,17 @@ let latestPlanMarkdown = '';
 let latestSessionDiff = { hasBaseline: false, newIds: new Set() };
 let localSuppressions = [];
 let contentEditorRuleIds = new Set();
+let autoFixableIssueIds = new Set();
+const activeLiveFixIds = new Set();
+const liveFixMetaById = new Map();
+const liveRuleVerificationById = new Map();
+let quickFieldMetaById = {};
+let contrastTunerRuleIds = new Set();
+let discoveredAttachmentsData = null;
+let attachmentsAuditSummary = null;
+let showAttachmentsView = false;
+let isRecordingKeyboard = false;
+let recordedKeyboardStepCount = 0;
 let showCoverageView = false;
 let showStructureView = false;
 let isTriageCollapsed = false;
@@ -37,17 +48,20 @@ function syncWinNarratorButton() {
 const RESOLVE_ELEMENT_FN =
   'function __wcagResolveEl(sel){if(!sel)return null;var parts=sel.split(/\\s+(>>>|>>)\\s+/);var ctx=document;var el=null;for(var i=0;i<parts.length;i+=2){var seg=parts[i].trim();if(!seg)continue;try{el=ctx.querySelector(seg);}catch(e){return null;}if(!el)return null;var op=parts[i+1];if(op===">>>"){if(!el.shadowRoot)return null;ctx=el.shadowRoot;}else if(op===">>"){try{if(!el.contentDocument)return null;ctx=el.contentDocument;}catch(e){return null;}}}return el;}';
 
-function buildApplyHtmlInPageScript(issueId, selector, html) {
+function buildApplyHtmlInPageScript(issueId, selector, html, silent) {
   const keyJson = JSON.stringify(issueId);
   const selJson = JSON.stringify(selector);
   const htmlJson = JSON.stringify(html);
+  const silentFlag = silent ? 'true' : 'false';
   return `(function(){try{${RESOLVE_ELEMENT_FN}
 var raw=(${htmlJson}||"").trim();
+var isSilent=${silentFlag};
 if(!raw)return {ok:false,error:"Informe um trecho HTML ou CSS válido antes de aplicar."};
 window.__wcagHtmlPreviewBackups=window.__wcagHtmlPreviewBackups||{};
 var map=window.__wcagHtmlPreviewBackups;
 var rec=map[${keyJson}];
 var target=(rec&&rec.orig)||__wcagResolveEl(${selJson});
+var origHtml=(rec&&rec.origHtml)||(target?target.outerHTML:"");
 var styleWrap=/^\\s*<style\\b[^>]*>([\\s\\S]*?)<\\/style>\\s*$/i.exec(raw);
 var cssInner=styleWrap?styleWrap[1]:raw;
 var cssStripped=cssInner.replace(/\\/\\*[\\s\\S]*?\\*\\//g,"").replace(/<!--[\\s\\S]*?-->/g,"").trim();
@@ -65,9 +79,9 @@ if(isCss){
   styleEl.setAttribute("data-wcag-live-css",${keyJson});
   styleEl.textContent=boosted;
   if(!styleEl.parentNode){var root=target?target.getRootNode():docC;var mount=(root&&root.host)?root:(docC.head||docC.documentElement);mount.appendChild(styleEl);}
-  if(target&&typeof target.scrollIntoView==="function"){try{target.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}}
-  if(target&&/:focus/i.test(raw)&&typeof target.focus==="function"){try{target.focus({preventScroll:true});}catch(e){}}
-  map[${keyJson}]={kind:"style",orig:target,styleEl:styleEl,nodes:[]};
+  if(!isSilent&&target&&typeof target.scrollIntoView==="function"){try{target.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}}
+  if(!isSilent&&target&&/:focus/i.test(raw)&&typeof target.focus==="function"){try{target.focus({preventScroll:true});}catch(e){}}
+  map[${keyJson}]={kind:"style",orig:target,origHtml:origHtml,appliedCode:boosted,styleEl:styleEl,nodes:[]};
   return {ok:true,mode:"css"};
 }
 if(rec&&rec.kind==="style"){rec.styleEl&&rec.styleEl.parentNode&&rec.styleEl.parentNode.removeChild(rec.styleEl);delete map[${keyJson}];rec=null;}
@@ -77,14 +91,14 @@ function isSafeAttr(n,v){var ln=n.toLowerCase();if(ln.indexOf("on")===0)return f
 function sanitize(root){root.querySelectorAll("script").forEach(function(s){s.remove();});Array.from(root.querySelectorAll("*")).forEach(function(el){Array.from(el.attributes).forEach(function(a){if(!isSafeAttr(a.name,a.value))el.removeAttribute(a.name);});});}
 function parseFrag(h){try{var t=doc.createElement("template");t.innerHTML=h;sanitize(t.content);return {ok:true,nodes:Array.from(t.content.childNodes)};}catch(te){try{var p=new DOMParser().parseFromString("<!DOCTYPE html><body>"+h+"</body>","text/html");sanitize(p.body);return {ok:true,nodes:Array.from(p.body.childNodes).map(function(n){return doc.importNode(n,true);})};}catch(pe){return {ok:false,error:"Falha ao interpretar HTML: "+(te&&te.message||String(te))};}}}
 function syncAttrs(dst,src,saved){Array.from(src.attributes).forEach(function(a){if(!isSafeAttr(a.name,a.value))return;if(!Object.prototype.hasOwnProperty.call(saved,a.name))saved[a.name]=dst.getAttribute(a.name);dst.setAttribute(a.name,a.value);});}
-function pulseEl(el){if(!el||!el.style)return;try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}var prev=el.style.outline;el.style.outline="3px solid #16a34a";setTimeout(function(){try{el.style.outline=prev;}catch(e){}},1600);}
+function pulseEl(el){if(isSilent||!el||!el.style)return;try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}var prev=el.style.outline;el.style.outline="3px solid #16a34a";setTimeout(function(){try{el.style.outline=prev;}catch(e){}},1600);}
 var tag=target.tagName.toLowerCase();
 if(tag==="html"){
   if(!/^<html\\b/i.test(raw))return {ok:false,error:"Para <html>, informe a tag de abertura (ex.: <html lang=\\"pt-BR\\">)."};
   var ph=new DOMParser().parseFromString(raw,"text/html").documentElement;
   var savedH=(rec&&rec.prevAttrs)||{};
   syncAttrs(target,ph,savedH);
-  map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedH,nodes:[]};
+  map[${keyJson}]={kind:"attributes",orig:target,origHtml:origHtml,appliedCode:raw,prevAttrs:savedH,nodes:[]};
   return {ok:true,mode:"html"};
 }
 if(tag==="head"){
@@ -95,7 +109,7 @@ if(tag==="head"){
   var newTitle=hd.querySelector("title");
   if(newTitle){var curTitle=target.querySelector("title");if(curTitle){if(!prevTitle)prevTitle={el:curTitle,text:curTitle.textContent||""};curTitle.textContent=newTitle.textContent||"";}else{var impT=doc.importNode(newTitle,true);target.appendChild(impT);added.push(impT);}}
   Array.from(hd.children).forEach(function(ch){if(ch.tagName.toLowerCase()==="title")return;var imp=doc.importNode(ch,true);target.appendChild(imp);added.push(imp);});
-  map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:{},prevTitle:prevTitle,added:added,nodes:[]};
+  map[${keyJson}]={kind:"attributes",orig:target,origHtml:origHtml,appliedCode:raw,prevAttrs:{},prevTitle:prevTitle,added:added,nodes:[]};
   return {ok:true,mode:"html"};
 }
 if(tag==="body"){
@@ -104,7 +118,7 @@ if(tag==="body"){
   if(/^<body\\b/i.test(raw)){
     var pb=new DOMParser().parseFromString(raw,"text/html").body;
     syncAttrs(target,pb,savedB);
-    map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedB,added:addedB,nodes:[]};
+    map[${keyJson}]={kind:"attributes",orig:target,origHtml:origHtml,appliedCode:raw,prevAttrs:savedB,added:addedB,nodes:[]};
     return {ok:true,mode:"html"};
   }
   var fb=parseFrag(raw);if(!fb.ok)return fb;
@@ -114,7 +128,7 @@ if(tag==="body"){
   fb.nodes.forEach(function(n){target.insertBefore(n,firstChild);newAdded.push(n);});
   var primB=newAdded.find(function(n){return n.nodeType===1;});
   if(primB)pulseEl(primB);
-  map[${keyJson}]={kind:"attributes",orig:target,prevAttrs:savedB,added:newAdded,nodes:[]};
+  map[${keyJson}]={kind:"attributes",orig:target,origHtml:origHtml,appliedCode:raw,prevAttrs:savedB,added:newAdded,nodes:[]};
   return {ok:true,mode:"html"};
 }
 var frag=parseFrag(raw);if(!frag.ok)return frag;
@@ -128,7 +142,7 @@ frag.nodes.forEach(function(n){parent.insertBefore(n,anchor);});
 if(oldNodes.length){oldNodes.forEach(function(o){o.parentNode&&o.parentNode.removeChild(o);});}else{parent.removeChild(target);}
 var prim=frag.nodes.find(function(n){return n.nodeType===1;});
 if(prim)pulseEl(prim);
-map[${keyJson}]={kind:"replace",orig:rec?rec.orig:target,nodes:frag.nodes};
+map[${keyJson}]={kind:"replace",orig:rec?rec.orig:target,origHtml:origHtml,appliedCode:raw,nodes:frag.nodes};
 return {ok:true,mode:"html"};
 }catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
 }
@@ -136,6 +150,14 @@ return {ok:true,mode:"html"};
 function buildRestoreHtmlInPageScript(issueId) {
   const keyJson = JSON.stringify(issueId);
   return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];if(!rec)return {ok:false,error:"Nenhuma edição ativa para restaurar."};if(rec.kind==="style"){rec.styleEl&&rec.styleEl.parentNode&&rec.styleEl.parentNode.removeChild(rec.styleEl);delete map[${keyJson}];return {ok:true};}if(rec.kind==="attributes"){if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(k){if(rec.prevAttrs[k]===null)rec.orig.removeAttribute(k);else rec.orig.setAttribute(k,rec.prevAttrs[k]);});}if(rec.prevTitle&&rec.prevTitle.el){rec.prevTitle.el.textContent=rec.prevTitle.text;}if(rec.added){rec.added.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[${keyJson}];return {ok:true};}var first=rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});delete map[${keyJson}];return {ok:true};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+function buildRestoreAllHtmlInPageScript() {
+  return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};var keys=Object.keys(map);keys.forEach(function(k){var rec=map[k];if(!rec)return;if(rec.kind==="style"){rec.styleEl&&rec.styleEl.parentNode&&rec.styleEl.parentNode.removeChild(rec.styleEl);delete map[k];return;}if(rec.kind==="attributes"){if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(a){if(rec.prevAttrs[a]===null)rec.orig.removeAttribute(a);else rec.orig.setAttribute(a,rec.prevAttrs[a]);});}if(rec.prevTitle&&rec.prevTitle.el){rec.prevTitle.el.textContent=rec.prevTitle.text;}if(rec.added){rec.added.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[k];return;}var first=rec.nodes&&rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){first.parentNode.insertBefore(rec.orig,first);}if(rec.nodes){rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});}delete map[k];});return {ok:true,restored:keys.length};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+function buildReadActiveEditsInPageScript() {
+  return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};return {ok:true,edits:Object.keys(map).map(function(k){var r=map[k];return {issueId:k,kind:r.kind||"replace",beforeHtml:r.origHtml||"",appliedCode:r.appliedCode||""};})};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
 }
 
 function buildReadSuggestedDraftInPageScript(issue) {
@@ -246,17 +268,46 @@ async function runDevtoolsAudit() {
     await ensureCoreLibInjected();
     const optsJson = JSON.stringify({ includeAAA, profile });
     const rawPayload = await evalInPage(
-      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds }); })()`,
+      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; qfMeta[i.id] = { spec: s, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
     );
     const parsed = JSON.parse(rawPayload);
     latestReport = parsed.report;
     latestActionPlan = parsed.plan;
     latestPlanMarkdown = parsed.planMarkdown || '';
     contentEditorRuleIds = new Set(Array.isArray(parsed.editorRuleIds) ? parsed.editorRuleIds : []);
+    autoFixableIssueIds = new Set(
+      Array.isArray(parsed.autoFixableIds) ? parsed.autoFixableIds : [],
+    );
+    quickFieldMetaById = parsed.qfMeta || {};
+    contrastTunerRuleIds = new Set(Array.isArray(parsed.tunerIds) ? parsed.tunerIds : []);
+    discoveredAttachmentsData = parsed.discoveredAttachments || null;
+    attachmentsAuditSummary = null;
+    showAttachmentsView = false;
+    activeLiveFixIds.clear();
+    for (const id of Array.isArray(parsed.activeFixIds) ? parsed.activeFixIds : []) {
+      activeLiveFixIds.add(id);
+    }
+    for (const issue of latestReport.issues) {
+      liveFixMetaById.set(issue.id, {
+        ruleId: issue.ruleId,
+        title: issue.title,
+        selector: issue.selector,
+      });
+    }
+    const attachBtn = document.getElementById('btn-toggle-attachments');
+    if (attachBtn) {
+      attachBtn.disabled = false;
+      const totalFound = discoveredAttachmentsData
+        ? discoveredAttachmentsData.attachments.length +
+          discoveredAttachmentsData.mediaElements.length
+        : 0;
+      attachBtn.textContent = totalFound > 0 ? `📎 Anexos (${totalFound})` : '📎 Anexos';
+    }
     localSuppressions = window.DevtoolsStorageHelper.loadSuppressions(latestReport.url);
     latestSessionDiff = window.DevtoolsStorageHelper.evaluateSessionBaseline(latestReport);
     showCoverageView = false;
     showStructureView = false;
+    renderLiveFixesBar();
     renderTriageBar();
     renderReport();
   } catch (err) {
@@ -269,6 +320,169 @@ async function injectPageOverlay() {
   const resp = await fetch(chrome.runtime.getURL('lib/a11y-auditor.bundle.js'));
   const code = await resp.text();
   await evalInPage(code);
+}
+
+function getPendingAutoFixIssues() {
+  if (!latestReport) return [];
+  return latestReport.issues.filter(
+    (issue) => autoFixableIssueIds.has(issue.id) && !activeLiveFixIds.has(issue.id),
+  );
+}
+
+function renderLiveFixesBar() {
+  const bar = document.getElementById('live-fixes-bar');
+  const summary = document.getElementById('live-fixes-summary');
+  const applyAllBtn = document.getElementById('btn-apply-all-fixes');
+  const copyBtn = document.getElementById('btn-copy-live-fixes');
+  const diffBtn = document.getElementById('btn-copy-live-diff');
+  const jsonBtn = document.getElementById('btn-download-live-json');
+  const restoreBtn = document.getElementById('btn-restore-all-fixes');
+  if (!bar || !summary || !applyAllBtn || !copyBtn || !restoreBtn) return;
+
+  const activeCount = activeLiveFixIds.size;
+  const pendingCount = getPendingAutoFixIssues().length;
+  if (activeCount === 0 && pendingCount === 0) {
+    bar.hidden = true;
+    return;
+  }
+
+  bar.hidden = false;
+  summary.textContent =
+    activeCount > 0
+      ? `${activeCount} correção(ões) aplicada(s) temporariamente na página`
+      : `${pendingCount} correção(ões) automática(s) disponível(is)`;
+
+  applyAllBtn.hidden = pendingCount === 0;
+  applyAllBtn.textContent = `⚡ Aplicar ${pendingCount} automática(s)`;
+  copyBtn.hidden = activeCount === 0;
+  if (diffBtn) diffBtn.hidden = activeCount === 0;
+  if (jsonBtn) jsonBtn.hidden = activeCount === 0;
+  restoreBtn.hidden = activeCount === 0;
+}
+
+function renderRecorderBar() {
+  const bar = document.getElementById('recorder-bar');
+  const summary = document.getElementById('recorder-summary');
+  const stopBtn = document.getElementById('btn-recorder-stop');
+  const copyBtn = document.getElementById('btn-recorder-copy-spec');
+  const dlBtn = document.getElementById('btn-recorder-dl-spec');
+  const clearBtn = document.getElementById('btn-recorder-clear');
+  const hdrBtn = document.getElementById('btn-record-keyboard');
+  if (hdrBtn) {
+    hdrBtn.setAttribute('aria-pressed', String(isRecordingKeyboard));
+    hdrBtn.textContent = isRecordingKeyboard ? '⏹ Parar Gravação' : '⏺ Gravar Teclado';
+    hdrBtn.classList.toggle('btn-active', isRecordingKeyboard);
+  }
+  if (!bar || !summary) return;
+  if (!isRecordingKeyboard && recordedKeyboardStepCount === 0) {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  summary.textContent = isRecordingKeyboard
+    ? `⏺ Gravando teclado… (${recordedKeyboardStepCount} passo(s))`
+    : `Jornada de teclado gravada: ${recordedKeyboardStepCount} passo(s)`;
+  if (stopBtn) stopBtn.textContent = isRecordingKeyboard ? '⏹ Parar' : '▶ Gravar';
+  if (copyBtn) copyBtn.hidden = recordedKeyboardStepCount === 0;
+  if (dlBtn) dlBtn.hidden = recordedKeyboardStepCount === 0;
+  if (clearBtn) clearBtn.hidden = recordedKeyboardStepCount === 0;
+}
+
+async function verifyRuleInPage(issueId, ruleId, selector) {
+  try {
+    const profile = document.getElementById('opt-profile')?.value || 'emag-3.1';
+    const keyJson = JSON.stringify(issueId);
+    const ruleJson = JSON.stringify(ruleId);
+    const selJson = JSON.stringify(selector);
+    const profJson = JSON.stringify({ profile });
+    const res = await evalInPage(
+      `(function(){${RESOLVE_ELEMENT_FN}var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];var el=(rec&&rec.nodes&&rec.nodes.find(function(n){return n.nodeType===1;}))||(rec&&rec.orig)||__wcagResolveEl(${selJson});if(window.WcagAuditorCore&&window.WcagAuditorCore.verifySingleRuleOnElement){return window.WcagAuditorCore.verifySingleRuleOnElement(document,window,${ruleJson},el,${profJson});}return null;})()`,
+    );
+    if (res) {
+      liveRuleVerificationById.set(issueId, res);
+    }
+    return res;
+  } catch {
+    return null;
+  }
+}
+
+function updateCardVerificationBadge(card, issueId, result) {
+  const existing = card.querySelector(`[data-verification-badge="${issueId}"]`);
+  if (!result) {
+    existing?.remove();
+    return;
+  }
+  const badge = existing || document.createElement('span');
+  badge.setAttribute('data-verification-badge', issueId);
+  badge.setAttribute('role', 'status');
+  badge.className = `pill ${result.passed ? 'pill-live-pass' : 'pill-live-fail'}`;
+  badge.textContent = result.passed ? '✓ Passou na regra' : '✗ Ainda falha';
+  badge.title = result.message || '';
+  if (!existing) {
+    const metaEl = card.querySelector('.card-meta');
+    if (metaEl) metaEl.appendChild(badge);
+  }
+}
+
+async function readActiveLiveFixEntries() {
+  const res = await evalInPage(buildReadActiveEditsInPageScript());
+  if (!res || !res.ok || !Array.isArray(res.edits)) {
+    return null;
+  }
+  return res.edits.map((rec) => {
+    const meta = liveFixMetaById.get(rec.issueId) || {
+      ruleId: rec.issueId,
+      title: rec.issueId,
+      selector: '',
+    };
+    return {
+      ruleId: meta.ruleId,
+      title: meta.title,
+      selector: meta.selector,
+      kind: rec.kind,
+      beforeHtml: rec.beforeHtml,
+      appliedCode: rec.appliedCode,
+    };
+  });
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function formatLiveFixesMarkdownLocal(entries) {
+  if (!entries.length) return '';
+  const sections = entries.map((entry, idx) => {
+    const lang = entry.kind === 'style' ? 'css' : 'html';
+    const before =
+      entry.beforeHtml.length > 1200
+        ? `${entry.beforeHtml.slice(0, 1200)}\n<!-- … trecho truncado -->`
+        : entry.beforeHtml;
+    return [
+      `### ${idx + 1}. ${entry.title} (\`${entry.ruleId}\`)`,
+      `Seletor: \`${entry.selector}\``,
+      '',
+      'Antes:',
+      '```html',
+      before,
+      '```',
+      entry.kind === 'style' ? 'CSS a adicionar:' : 'Depois:',
+      `\`\`\`${lang}`,
+      entry.appliedCode,
+      '```',
+    ].join('\n');
+  });
+  return [
+    `## Correções de acessibilidade testadas na página (${entries.length})`,
+    '',
+    sections.join('\n\n'),
+  ].join('\n');
 }
 
 function renderTriageBar() {
@@ -367,6 +581,10 @@ function renderReport() {
 
   if (showCoverageView) {
     window.DevtoolsRendererHelper.renderCoverageView(resultsEl, latestReport);
+    return;
+  }
+  if (showAttachmentsView && attachmentsAuditSummary) {
+    window.DevtoolsRendererHelper.renderAttachmentsView(resultsEl, attachmentsAuditSummary);
     return;
   }
   if (showStructureView) {
@@ -547,6 +765,46 @@ function renderReport() {
     }
     card.append(desc);
     appendFixPreviewAndColor(card, issue);
+    if (liveRuleVerificationById.has(issue.id)) {
+      updateCardVerificationBadge(card, issue.id, liveRuleVerificationById.get(issue.id));
+    }
+
+    const qfInfo = quickFieldMetaById[issue.id];
+    if (qfInfo && qfInfo.spec && window.DevtoolsRendererHelper.buildQuickFieldControl) {
+      const qfEl = window.DevtoolsRendererHelper.buildQuickFieldControl(
+        issue,
+        qfInfo.spec,
+        qfInfo.value,
+        async (val, statusEl, silent) => {
+          try {
+            await ensureCoreLibInjected();
+            const htmlRes = await evalInPage(
+              `(function(){${RESOLVE_ELEMENT_FN}var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${JSON.stringify(issue.id)}];var el=(rec&&rec.orig)||__wcagResolveEl(${JSON.stringify(issue.selector)});if(!el||!window.WcagAuditorCore.buildHtmlFromQuickFieldValue)return {ok:false,error:"Elemento não encontrado."};return {ok:true,html:window.WcagAuditorCore.buildHtmlFromQuickFieldValue(el,${JSON.stringify(qfInfo.spec)},${JSON.stringify(val)},${JSON.stringify(issue.ruleId)})};})()`,
+            );
+            if (!htmlRes || !htmlRes.ok) {
+              statusEl.textContent = 'Erro';
+              return;
+            }
+            const applyRes = await evalInPage(
+              buildApplyHtmlInPageScript(issue.id, issue.selector, htmlRes.html, silent),
+            );
+            if (applyRes && applyRes.ok) {
+              qfInfo.value = val;
+              activeLiveFixIds.add(issue.id);
+              renderLiveFixesBar();
+              const ver = await verifyRuleInPage(issue.id, issue.ruleId, issue.selector);
+              updateCardVerificationBadge(card, issue.id, ver);
+              statusEl.textContent = 'Aplicado';
+            } else {
+              statusEl.textContent = 'Erro';
+            }
+          } catch {
+            statusEl.textContent = 'Erro';
+          }
+        },
+      );
+      card.appendChild(qfEl);
+    }
 
     const footer = document.createElement('div');
     footer.className = 'card-footer';
@@ -644,57 +902,110 @@ function renderReport() {
       })();
     });
 
+    const quickFixBtn = document.createElement('button');
+    quickFixBtn.type = 'button';
+    quickFixBtn.className = 'btn-sec';
+    const syncQuickFixButton = () => {
+      const isActive = activeLiveFixIds.has(issue.id);
+      quickFixBtn.textContent = isActive ? '↩ Desfazer' : '⚡ Corrigir';
+      quickFixBtn.classList.toggle('btn-active', isActive);
+      quickFixBtn.hidden = !isActive && !autoFixableIssueIds.has(issue.id);
+    };
+    syncQuickFixButton();
+    quickFixBtn.addEventListener('click', () => {
+      void (async () => {
+        quickFixBtn.disabled = true;
+        try {
+          if (activeLiveFixIds.has(issue.id)) {
+            const res = await evalInPage(buildRestoreHtmlInPageScript(issue.id));
+            if (res && res.ok) {
+              activeLiveFixIds.delete(issue.id);
+              liveRuleVerificationById.delete(issue.id);
+              updateCardVerificationBadge(card, issue.id, null);
+              syncQuickFixButton();
+              renderLiveFixesBar();
+              summaryBar.textContent = `Elemento original restaurado (${issue.selector}).`;
+            } else {
+              summaryBar.textContent =
+                (res && res.error) || 'Não foi possível restaurar o elemento.';
+            }
+            return;
+          }
+          await ensureCoreLibInjected();
+          const draftRes = await evalInPage(buildReadSuggestedDraftInPageScript(issue));
+          const draftCode =
+            draftRes && draftRes.ok && draftRes.info && draftRes.info.draft
+              ? draftRes.info.draft
+              : issue.fixExample && issue.fixExample.after;
+          if (!draftCode) {
+            summaryBar.textContent =
+              'Sem rascunho automático para esta ocorrência. Use ✏️ Ajustar.';
+            return;
+          }
+          const applyRes = await evalInPage(
+            buildApplyHtmlInPageScript(issue.id, issue.selector, draftCode, false),
+          );
+          if (applyRes && applyRes.ok) {
+            activeLiveFixIds.add(issue.id);
+            const ver = await verifyRuleInPage(issue.id, issue.ruleId, issue.selector);
+            updateCardVerificationBadge(card, issue.id, ver);
+            syncQuickFixButton();
+            renderLiveFixesBar();
+            summaryBar.textContent =
+              applyRes.mode === 'css'
+                ? `CSS aplicado temporariamente (${issue.selector}).`
+                : `Correção aplicada temporariamente (${issue.selector}).`;
+          } else {
+            summaryBar.textContent = `Erro: ${(applyRes && applyRes.error) || 'Falha ao aplicar.'}`;
+          }
+        } catch (err) {
+          summaryBar.textContent = `Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`;
+        } finally {
+          quickFixBtn.disabled = false;
+        }
+      })();
+    });
+
     let openHtmlEditor = null;
-    const testHtmlBtn = document.createElement('button');
-    testHtmlBtn.type = 'button';
-    testHtmlBtn.className = 'btn-sec';
-    testHtmlBtn.textContent = '✏️ Testar HTML';
-    testHtmlBtn.addEventListener('click', () => {
+    const adjustBtn = document.createElement('button');
+    adjustBtn.type = 'button';
+    adjustBtn.className = 'btn-sec';
+    adjustBtn.textContent = '✏️ HTML';
+    adjustBtn.setAttribute('aria-expanded', 'false');
+    adjustBtn.addEventListener('click', () => {
       if (openHtmlEditor) {
         openHtmlEditor.remove();
         openHtmlEditor = null;
+        adjustBtn.setAttribute('aria-expanded', 'false');
+        adjustBtn.classList.remove('btn-active');
         return;
       }
       openHtmlEditor = window.DevtoolsRendererHelper.buildHtmlPreviewEditor(
         issue,
-        async (html, onStatus) => {
+        async (html, onStatus, options) => {
           try {
             const res = await evalInPage(
-              buildApplyHtmlInPageScript(issue.id, issue.selector, html),
+              buildApplyHtmlInPageScript(issue.id, issue.selector, html, Boolean(options?.silent)),
             );
             if (res && res.ok) {
               onStatus(
                 res.mode === 'css'
-                  ? 'CSS aplicado temporariamente na página (pode afetar outros elementos correspondentes)!'
-                  : 'Alteração aplicada temporariamente na página!',
+                  ? 'CSS aplicado na página (pode afetar outros elementos correspondentes).'
+                  : 'Alteração aplicada na página.',
                 true,
               );
-            } else {
-              onStatus(
-                `Erro: ${(res && res.error) || 'Não foi possível aplicar a alteração.'}`,
-                false,
-              );
+              return res;
             }
-          } catch (err) {
-            onStatus(`Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`, false);
-          }
-        },
-        async (onStatus) => {
-          try {
-            const res = await evalInPage(buildRestoreHtmlInPageScript(issue.id));
-            if (res && res.ok) {
-              onStatus('Elemento original restaurado.', true);
-            } else {
-              onStatus((res && res.error) || 'Nenhuma edição ativa.', false);
-            }
-          } catch (err) {
             onStatus(
-              `Erro ao restaurar: ${err instanceof Error ? err.message : String(err)}`,
+              `Erro: ${(res && res.error) || 'Não foi possível aplicar a alteração.'}`,
               false,
             );
+            return res || { ok: false };
+          } catch (err) {
+            onStatus(`Erro ao aplicar: ${err instanceof Error ? err.message : String(err)}`, false);
+            return { ok: false };
           }
         },
-        undefined,
         async () => {
           const res = await evalInPage(buildReadOuterHtmlInPageScript(issue.id, issue.selector));
           if (res && res.ok) return res.html;
@@ -706,11 +1017,75 @@ function renderReport() {
           if (res && res.ok && res.info) return res.info;
           return null;
         },
+        () => {
+          activeLiveFixIds.add(issue.id);
+          void verifyRuleInPage(issue.id, issue.ruleId, issue.selector).then((ver) =>
+            updateCardVerificationBadge(card, issue.id, ver),
+          );
+          syncQuickFixButton();
+          renderLiveFixesBar();
+        },
       );
+      adjustBtn.setAttribute('aria-expanded', 'true');
+      adjustBtn.classList.add('btn-active');
       card.appendChild(openHtmlEditor);
     });
 
-    actions.append(fpBtn, ticketBtn, inspectBtn, narrateBtn, evidenceBtn, testHtmlBtn);
+    actions.append(fpBtn, ticketBtn, inspectBtn, narrateBtn, evidenceBtn, quickFixBtn, adjustBtn);
+    if (
+      contrastTunerRuleIds.has(issue.ruleId) &&
+      window.DevtoolsRendererHelper.buildContrastTunerControl
+    ) {
+      let openTuner = null;
+      const tunerBtn = document.createElement('button');
+      tunerBtn.type = 'button';
+      tunerBtn.className = 'btn-sec';
+      tunerBtn.textContent = '🎨 Contraste';
+      tunerBtn.addEventListener('click', () => {
+        if (openTuner) {
+          openTuner.remove();
+          openTuner = null;
+          tunerBtn.classList.remove('btn-active');
+          return;
+        }
+        void (async () => {
+          await ensureCoreLibInjected();
+          const initRes = await evalInPage(
+            `(function(){${RESOLVE_ELEMENT_FN}var el=__wcagResolveEl(${JSON.stringify(issue.selector)});if(!el||!window.WcagAuditorCore.readElementInitialContrastState)return null;var s=window.WcagAuditorCore.readElementInitialContrastState(el,window,${JSON.stringify(issue.ruleId)},${JSON.stringify(issue.suggestedColorHex || '')});var m=window.WcagAuditorCore.evaluateLiveContrastPair(s.fgHex,s.bgHex,s.fontSizePx,s.fontWeight,${JSON.stringify(issue.ruleId)});return Object.assign({},s,{requiredAa:m.requiredAa,requiredAaa:m.requiredAaa});})()`,
+          );
+          if (!initRes) return;
+          openTuner = window.DevtoolsRendererHelper.buildContrastTunerControl(
+            issue,
+            initRes,
+            async (payload) => {
+              const step = await evalInPage(
+                `(function(){var fg=${JSON.stringify(payload.fgHex)};var bg=${JSON.stringify(payload.bgHex)};var lo=${payload.lightnessOverride === undefined ? 'null' : Number(payload.lightnessOverride)};if(lo!==null&&window.WcagAuditorCore.adjustHexLightness){fg=window.WcagAuditorCore.adjustHexLightness(fg,lo);}var m=window.WcagAuditorCore.evaluateLiveContrastPair(fg,bg,${Number(payload.fontSizePx || 14)},${Number(payload.fontWeight || 400)},${JSON.stringify(issue.ruleId)});var css=window.WcagAuditorCore.buildContrastCssRule(${JSON.stringify(issue.selector)},${JSON.stringify(issue.ruleId)},fg,bg);return {metrics:m,css:css};})()`,
+              );
+              if (payload.apply && step && step.css) {
+                const applyRes = await evalInPage(
+                  buildApplyHtmlInPageScript(issue.id, issue.selector, step.css, true),
+                );
+                if (applyRes && applyRes.ok) {
+                  activeLiveFixIds.add(issue.id);
+                  syncQuickFixButton();
+                  renderLiveFixesBar();
+                  const ver = await verifyRuleInPage(issue.id, issue.ruleId, issue.selector);
+                  updateCardVerificationBadge(card, issue.id, ver);
+                }
+              }
+              return step ? step.metrics : null;
+            },
+            async (fg, bg, reqRatio) =>
+              evalInPage(
+                `(function(){return window.WcagAuditorCore.suggestTunedColorForLevel(${JSON.stringify(fg)},${JSON.stringify(bg)},${Number(reqRatio)});})()`,
+              ),
+          );
+          tunerBtn.classList.add('btn-active');
+          card.appendChild(openTuner);
+        })();
+      });
+      actions.appendChild(tunerBtn);
+    }
     footer.append(code, actions);
     card.append(footer);
     if (issue.screenshotDataUrl) {
@@ -978,6 +1353,278 @@ document
 document
   .getElementById('exp-jira')
   ?.addEventListener('click', () => void downloadExport('jira-csv'));
+document.getElementById('btn-apply-all-fixes')?.addEventListener('click', () => {
+  void (async () => {
+    const pending = getPendingAutoFixIssues();
+    if (!pending.length) return;
+    const summaryBar = document.getElementById('summary-bar');
+    const applyAllBtn = document.getElementById('btn-apply-all-fixes');
+    if (applyAllBtn) applyAllBtn.disabled = true;
+    let applied = 0;
+    try {
+      await ensureCoreLibInjected();
+      for (const issue of pending) {
+        const draftRes = await evalInPage(buildReadSuggestedDraftInPageScript(issue));
+        const draftCode =
+          draftRes && draftRes.ok && draftRes.info && draftRes.info.draft
+            ? draftRes.info.draft
+            : '';
+        if (!draftCode) continue;
+        const applyRes = await evalInPage(
+          buildApplyHtmlInPageScript(issue.id, issue.selector, draftCode, true),
+        );
+        if (applyRes && applyRes.ok) {
+          activeLiveFixIds.add(issue.id);
+          applied += 1;
+        }
+      }
+      renderLiveFixesBar();
+      renderReport();
+      if (summaryBar) {
+        summaryBar.textContent = `${applied} correção(ões) automática(s) aplicada(s) na página.`;
+      }
+    } catch (err) {
+      if (summaryBar) {
+        summaryBar.textContent = `Erro ao aplicar correções em lote: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    } finally {
+      if (applyAllBtn) applyAllBtn.disabled = false;
+    }
+  })();
+});
+document.getElementById('btn-copy-live-fixes')?.addEventListener('click', () => {
+  void (async () => {
+    const btn = document.getElementById('btn-copy-live-fixes');
+    const summaryBar = document.getElementById('summary-bar');
+    try {
+      const entries = await readActiveLiveFixEntries();
+      if (!entries) {
+        if (summaryBar) summaryBar.textContent = 'Não foi possível ler as alterações ativas.';
+        return;
+      }
+      await ensureCoreLibInjected();
+      const md = await evalInPage(
+        `(function(){var e=${JSON.stringify(entries)};return window.WcagAuditorCore&&window.WcagAuditorCore.formatLiveFixesAsMarkdown?window.WcagAuditorCore.formatLiveFixesAsMarkdown(e):null;})()`,
+      );
+      window.DevtoolsRendererHelper.copyTextToClipboard(
+        md || formatLiveFixesMarkdownLocal(entries),
+        btn,
+        'Copiar alterações',
+      );
+    } catch (err) {
+      if (summaryBar) {
+        summaryBar.textContent = `Erro ao copiar alterações: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+  })();
+});
+document.getElementById('btn-copy-live-diff')?.addEventListener('click', () => {
+  void (async () => {
+    const btn = document.getElementById('btn-copy-live-diff');
+    const summaryBar = document.getElementById('summary-bar');
+    try {
+      const entries = await readActiveLiveFixEntries();
+      if (!entries) return;
+      await ensureCoreLibInjected();
+      const diff = await evalInPage(
+        `(function(){return window.WcagAuditorCore.formatLiveFixesAsUnifiedDiffPreview?window.WcagAuditorCore.formatLiveFixesAsUnifiedDiffPreview(${JSON.stringify(entries)}):"";})()`,
+      );
+      window.DevtoolsRendererHelper.copyTextToClipboard(diff || '', btn, 'Copiar .diff');
+    } catch (err) {
+      if (summaryBar) {
+        summaryBar.textContent = `Erro ao copiar .diff: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+  })();
+});
+document.getElementById('btn-download-live-json')?.addEventListener('click', () => {
+  void (async () => {
+    const summaryBar = document.getElementById('summary-bar');
+    try {
+      const entries = await readActiveLiveFixEntries();
+      if (!entries) return;
+      await ensureCoreLibInjected();
+      const url = (latestReport && latestReport.url) || '';
+      const json = await evalInPage(
+        `(function(){return window.WcagAuditorCore.serializeLiveFixesToJson(${JSON.stringify(url)},${JSON.stringify(entries)});})()`,
+      );
+      const blob = new Blob([json || '{}'], { type: 'application/json;charset=utf-8' });
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = 'correcoes-acessibilidade.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+    } catch (err) {
+      if (summaryBar) {
+        summaryBar.textContent = `Erro ao baixar .json: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+  })();
+});
+async function syncRecordedKeyboardCount() {
+  try {
+    const count = await evalInPage(
+      'window.__wcagKeyboardRecorder?window.__wcagKeyboardRecorder.getSteps().length:0',
+    );
+    recordedKeyboardStepCount = Number(count) || 0;
+    renderRecorderBar();
+  } catch {
+    // Ignora se aba navegou
+  }
+}
+let recorderPollTimer = null;
+async function toggleKeyboardRecorderInPage() {
+  await ensureCoreLibInjected();
+  if (isRecordingKeyboard) {
+    await evalInPage('window.__wcagKeyboardRecorder&&window.__wcagKeyboardRecorder.stop();true;');
+    isRecordingKeyboard = false;
+    if (recorderPollTimer) {
+      clearInterval(recorderPollTimer);
+      recorderPollTimer = null;
+    }
+    await syncRecordedKeyboardCount();
+    return;
+  }
+  await evalInPage(
+    'if(!window.__wcagKeyboardRecorder){window.__wcagKeyboardRecorder=new window.WcagAuditorCore.KeyboardJourneyRecorderController(document,window);}window.__wcagKeyboardRecorder.start();true;',
+  );
+  isRecordingKeyboard = true;
+  renderRecorderBar();
+  if (recorderPollTimer) clearInterval(recorderPollTimer);
+  recorderPollTimer = setInterval(() => void syncRecordedKeyboardCount(), 800);
+}
+async function readPlaywrightSpecFromPage() {
+  await ensureCoreLibInjected();
+  const url = (latestReport && latestReport.url) || '';
+  return evalInPage(
+    `(function(){var steps=window.__wcagKeyboardRecorder?window.__wcagKeyboardRecorder.getSteps():[];return window.WcagAuditorCore.generatePlaywrightJourneySpec(steps,{url:${JSON.stringify(url)},includeA11yCheck:true});})()`,
+  );
+}
+document
+  .getElementById('btn-record-keyboard')
+  ?.addEventListener('click', () => void toggleKeyboardRecorderInPage());
+document
+  .getElementById('btn-recorder-stop')
+  ?.addEventListener('click', () => void toggleKeyboardRecorderInPage());
+document.getElementById('btn-recorder-copy-spec')?.addEventListener('click', () => {
+  void (async () => {
+    const spec = await readPlaywrightSpecFromPage();
+    window.DevtoolsRendererHelper.copyTextToClipboard(
+      spec || '',
+      document.getElementById('btn-recorder-copy-spec'),
+      'Copiar .spec.ts',
+    );
+  })();
+});
+document.getElementById('btn-recorder-dl-spec')?.addEventListener('click', () => {
+  void (async () => {
+    const spec = await readPlaywrightSpecFromPage();
+    const blob = new Blob([spec || ''], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'a11y-keyboard-journey.spec.ts';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  })();
+});
+document.getElementById('btn-recorder-clear')?.addEventListener('click', () => {
+  void (async () => {
+    await evalInPage('window.__wcagKeyboardRecorder&&window.__wcagKeyboardRecorder.clear();true;');
+    recordedKeyboardStepCount = 0;
+    renderRecorderBar();
+  })();
+});
+document.getElementById('btn-toggle-attachments')?.addEventListener('click', () => {
+  void (async () => {
+    if (showAttachmentsView) {
+      showAttachmentsView = false;
+      renderReport();
+      return;
+    }
+    const summaryBar = document.getElementById('summary-bar');
+    if (summaryBar) summaryBar.textContent = 'Auditando anexos e mídia da página...';
+    await ensureCoreLibInjected();
+    if (!discoveredAttachmentsData) {
+      discoveredAttachmentsData = await evalInPage(
+        'window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document,location.href)',
+      );
+    }
+    const items = [];
+    let totalErrors = 0;
+    let totalWarnings = 0;
+    let blockedCount = 0;
+    for (const att of (discoveredAttachmentsData && discoveredAttachmentsData.attachments) || []) {
+      try {
+        const resp = await fetch(att.url);
+        if (!resp.ok) {
+          blockedCount += 1;
+          items.push({ ...att, status: 'blocked', error: `HTTP ${resp.status}` });
+          continue;
+        }
+        const buf = await resp.arrayBuffer();
+        const b64 = bytesToBase64(new Uint8Array(buf));
+        const ct = resp.headers.get('content-type') || '';
+        const auditRes = await evalInPage(
+          `(function(){var bin=atob(${JSON.stringify(b64)});var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++){bytes[i]=bin.charCodeAt(i);}return window.WcagAuditorCore.auditAttachmentBuffer(${JSON.stringify(att.url)},bytes,${JSON.stringify(att.kind)},${JSON.stringify(ct)});})()`,
+        );
+        totalErrors += auditRes.errorCount || 0;
+        totalWarnings += auditRes.warningCount || 0;
+        items.push({ ...att, status: 'audited', result: auditRes });
+      } catch (err) {
+        blockedCount += 1;
+        items.push({
+          ...att,
+          status: 'blocked',
+          error: `Bloqueado: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
+    }
+    const mediaElements =
+      (discoveredAttachmentsData && discoveredAttachmentsData.mediaElements) || [];
+    attachmentsAuditSummary = {
+      baseUrl: (discoveredAttachmentsData && discoveredAttachmentsData.baseUrl) || '',
+      items,
+      mediaElements,
+      totalErrors,
+      totalWarnings,
+      blockedCount,
+      mediaMissingCaptionsCount: mediaElements.filter(
+        (m) => m.tagName === 'video' && !m.hasCaptionTrack,
+      ).length,
+    };
+    showAttachmentsView = true;
+    showCoverageView = false;
+    showStructureView = false;
+    renderReport();
+    if (summaryBar) {
+      summaryBar.textContent = `Anexos auditados: ${items.length} anexo(s), ${totalErrors} erro(s), ${blockedCount} bloqueado(s).`;
+    }
+  })();
+});
+document.getElementById('btn-restore-all-fixes')?.addEventListener('click', () => {
+  void (async () => {
+    const summaryBar = document.getElementById('summary-bar');
+    try {
+      const res = await evalInPage(buildRestoreAllHtmlInPageScript());
+      activeLiveFixIds.clear();
+      liveRuleVerificationById.clear();
+      renderLiveFixesBar();
+      renderReport();
+      if (summaryBar) {
+        summaryBar.textContent =
+          res && res.ok
+            ? `${res.restored} correção(ões) restaurada(s) ao original.`
+            : 'Nenhuma alteração ativa para restaurar.';
+      }
+    } catch (err) {
+      if (summaryBar) {
+        summaryBar.textContent = `Erro ao restaurar tudo: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+  })();
+});
 document
   .getElementById('exp-azure')
   ?.addEventListener('click', () => void downloadExport('azure-csv'));

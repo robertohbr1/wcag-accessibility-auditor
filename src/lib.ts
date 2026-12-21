@@ -333,14 +333,66 @@ export {
 export { LiveRegionInspectorController } from './ui/live-region-inspector';
 export {
   buildSuggestedLiveDraft,
+  hasAutoFixCandidate,
   isCssCodeInput,
   normalizeCssForLivePreview,
   type LiveFixDraft,
 } from './ui/live-fix-draft-builder';
+export { formatLiveFixesAsMarkdown, type LiveFixExportEntry } from './ui/live-fix-export';
+export {
+  verifySingleRuleOnElement,
+  type LiveRuleVerificationResult,
+} from './ui/live-rule-verifier';
+export {
+  buildHtmlFromQuickFieldValue,
+  getQuickFieldSpecForRule,
+  readQuickFieldValue,
+  type QuickFieldSpec,
+} from './ui/live-quick-fields';
+export {
+  adjustHexLightness,
+  buildContrastCssRule,
+  CONTRAST_TUNER_RULE_IDS,
+  evaluateLiveContrastPair,
+  hexToHsl,
+  isContrastTunerRule,
+  readElementInitialContrastState,
+  suggestTunedColorForLevel,
+  type ElementContrastInitialState,
+  type LiveContrastMetrics,
+} from './ui/live-contrast-tuner';
+export {
+  generatePlaywrightJourneySpec,
+  KeyboardJourneyRecorderController,
+  type RecordedKeyboardStep,
+} from './ui/keyboard-journey-recorder';
+export {
+  applyLiveFixesToSourceFiles,
+  formatLiveFixesAsUnifiedDiffPreview,
+  generateUnifiedDiffForText,
+  parseLiveFixesJson,
+  serializeLiveFixesToJson,
+  type LiveFixPatchBundle,
+  type SourceFileEntry,
+  type SourcePatchMatchEntry,
+  type SourcePatchPlanResult,
+} from './exporters/source-patch-exporter';
+export {
+  auditDiscoveredAttachmentsInBrowser,
+  buildAttachmentCliHint,
+  discoverPageAttachmentsAndMedia,
+  type AttachmentBrowserAuditItem,
+  type DiscoveredAttachmentItem,
+  type DiscoveredMediaElement,
+  type DiscoveredPageAttachments,
+  type PageAttachmentsAuditSummary,
+} from './ui/page-attachments-auditor';
 export {
   LiveHtmlPreviewController,
   resolveInitialHtmlDraft,
   type ActiveHtmlEditRecord,
+  type ApplyHtmlEditHandler,
+  type ApplyHtmlEditOptions,
   type ApplyHtmlEditResult,
 } from './ui/live-html-preview';
 export {

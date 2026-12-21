@@ -47,6 +47,7 @@ export interface ToolbarState {
   visionMode: VisionSimulationMode;
   viewportMode: ViewportSimulationMode;
   keyboardOnlyEnabled: boolean;
+  keyboardRecorderEnabled?: boolean;
   reducedMotionEnabled: boolean;
   focusTrackerEnabled: boolean;
   textSpacingEnabled: boolean;
@@ -86,6 +87,8 @@ export interface ToolbarCallbacks {
   onVisionModeChange: (mode: VisionSimulationMode) => void;
   onViewportModeChange: (mode: ViewportSimulationMode) => void;
   onToggleKeyboardOnly: () => void;
+  onToggleKeyboardRecorder?: () => void;
+  onAuditAttachments?: () => void;
   onRunDynamicFocusTest: () => void;
   onRunDynamicStateAudit?: () => void;
   onToggleFocusTracker: () => void;
@@ -311,6 +314,18 @@ function buildSimulatorsToolbarGroup(
         'sim-forced-colors',
         'sim-forced-colors',
         callbacks.onToggleForcedColors,
+      ),
+    );
+  }
+  if (callbacks.onToggleKeyboardRecorder) {
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        state.keyboardRecorderEnabled ? '⏹ Parar Gravação' : '⏺ Gravar Teclado',
+        Boolean(state.keyboardRecorderEnabled),
+        'sim-keyboard-recorder',
+        'sim-keyboard-recorder',
+        callbacks.onToggleKeyboardRecorder,
       ),
     );
   }

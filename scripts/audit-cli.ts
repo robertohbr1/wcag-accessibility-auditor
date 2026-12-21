@@ -49,6 +49,7 @@ import {
   runPortfolioTrendSubcommand,
   runStatementSubcommand,
 } from './cli/governance-handlers';
+import { ParsedPatchCommand, parsePatchArgs, runPatchSubcommand } from './cli/patch-handler';
 import {
   parseCaptionsArgs,
   ParsedCaptionsCommand,
@@ -91,6 +92,7 @@ export {
   ParsedLintCommand,
   ParsedOfficeCommand,
   ParsedPdfCommand,
+  ParsedPatchCommand,
   ParsedPortfolioCommand,
   ParsedPortfolioTrendCommand,
   ParsedScreenReaderCommand,
@@ -125,7 +127,8 @@ export type ParsedCliCommand =
   | ParsedDiagnosticsCommand
   | ParsedStatementCommand
   | ParsedPortfolioCommand
-  | ParsedPortfolioTrendCommand;
+  | ParsedPortfolioTrendCommand
+  | ParsedPatchCommand;
 
 /**
  * Faz o parsing e valida os argumentos de linha de comando para todos os subcomandos da CLI.
@@ -192,9 +195,12 @@ export function parseCliArgs(argv: string[]): ParsedCliCommand {
   if (subcommand === 'portfolio-trend') {
     return parsePortfolioTrendArgs(argv.slice(1));
   }
+  if (subcommand === 'patch') {
+    return parsePatchArgs(argv.slice(1));
+  }
   if (subcommand !== 'audit') {
     throw new Error(
-      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", "diagnostics", "statement", "portfolio", or "portfolio-trend".`,
+      `Unknown subcommand "${String(subcommand)}". Expected "audit", "compare", "crawl", "trend", "catalog", "pdf", "browser", "visual-diff", "sr-test", "states", "office", "email", "lint", "usability-guide", "captions", "tokens", "journey", "diagnostics", "statement", "portfolio", "portfolio-trend", or "patch".`,
     );
   }
   return parseAuditArgs(argv.slice(1));
@@ -243,6 +249,8 @@ async function main(argv: string[]): Promise<void> {
     exitCode = await runPortfolioSubcommand(parsed);
   } else if (parsed.mode === 'portfolio-trend') {
     exitCode = await runPortfolioTrendSubcommand(parsed);
+  } else if (parsed.mode === 'patch') {
+    exitCode = await runPatchSubcommand(parsed);
   } else {
     exitCode = await runUsabilityGuideSubcommand(parsed);
   }

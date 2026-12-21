@@ -221,6 +221,18 @@ export interface LiveFixesBannerContext {
   onApplyAll?: () => void;
   onRestoreAll?: () => void;
   getExportMarkdown?: () => string;
+  getExportDiff?: () => string;
+  onDownloadJson?: () => void;
+  onAnnounce?: (message: string) => void;
+}
+
+export interface KeyboardRecorderBannerContext {
+  recording: boolean;
+  stepCount: number;
+  onToggleRecording: () => void;
+  getPlaywrightSpec: () => string;
+  onDownloadSpec: () => void;
+  onClear: () => void;
   onAnnounce?: (message: string) => void;
 }
 
@@ -280,6 +292,33 @@ export function buildLiveFixesBanner(
     banner.appendChild(copyBtn);
   }
 
+  if (ctx.activeCount > 0 && ctx.getExportDiff) {
+    const diffBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar .diff');
+    diffBtn.type = 'button';
+    diffBtn.setAttribute('data-focus-key', 'copy-live-fixes-diff');
+    applyControlHint(diffBtn, 'banner-copy-live-diff');
+    diffBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        diffBtn,
+        ctx.getExportDiff?.() ?? '',
+        'Copiar .diff',
+        'Prévia de patch unificado (.diff) copiada.',
+        ctx.onAnnounce,
+      ),
+    );
+    banner.appendChild(diffBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.onDownloadJson) {
+    const jsonBtn = createUiElement(doc, 'button', 'copy-btn', 'Baixar .json');
+    jsonBtn.type = 'button';
+    jsonBtn.setAttribute('data-focus-key', 'download-live-fixes-json');
+    applyControlHint(jsonBtn, 'banner-download-live-json');
+    jsonBtn.addEventListener('click', () => ctx.onDownloadJson?.());
+    banner.appendChild(jsonBtn);
+  }
+
   if (ctx.activeCount > 0 && ctx.onRestoreAll) {
     const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar tudo');
     restoreBtn.type = 'button';
@@ -288,6 +327,136 @@ export function buildLiveFixesBanner(
     restoreBtn.addEventListener('click', () => ctx.onRestoreAll?.());
     banner.appendChild(restoreBtn);
   }
+  return banner;
+}
+
+/**
+ * Banner do gravador de jornada de teclado com exportação direta para spec Playwright.
+ */
+export function buildKeyboardRecorderBanner(
+  doc: Document,
+  ctx: KeyboardRecorderBannerContext,
+): HTMLElement | null {
+  if (!ctx.recording && ctx.stepCount === 0) {
+    return null;
+  }
+  const banner = createUiElement(doc, 'div', 'recorder-banner');
+  banner.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      ctx.recording
+        ? `⏺ Gravando teclado… (${ctx.stepCount} passo(s))`
+        : `Jornada de teclado gravada: ${ctx.stepCount} passo(s)`,
+    ),
+  );
+
+  const actions = createUiElement(doc, 'div', 'card-footer-actions');
+  const toggleBtn = createUiElement(
+    doc,
+    'button',
+    'copy-btn',
+    ctx.recording ? '⏹ Parar' : '▶ Gravar',
+  );
+  toggleBtn.type = 'button';
+  toggleBtn.setAttribute('data-focus-key', 'recorder-toggle-btn');
+  toggleBtn.addEventListener('click', ctx.onToggleRecording);
+  actions.appendChild(toggleBtn);
+
+  if (ctx.stepCount > 0) {
+    const copySpecBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar .spec.ts');
+    copySpecBtn.type = 'button';
+    copySpecBtn.setAttribute('data-focus-key', 'recorder-copy-spec');
+    copySpecBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        copySpecBtn,
+        ctx.getPlaywrightSpec(),
+        'Copiar .spec.ts',
+        'Teste Playwright copiado para a área de transferência.',
+        ctx.onAnnounce,
+      ),
+    );
+
+    const dlBtn = createUiElement(doc, 'button', 'copy-btn', 'Baixar .spec.ts');
+    dlBtn.type = 'button';
+    dlBtn.setAttribute('data-focus-key', 'recorder-download-spec');
+    dlBtn.addEventListener('click', ctx.onDownloadSpec);
+
+    const clearBtn = createUiElement(doc, 'button', 'copy-btn', 'Limpar');
+    clearBtn.type = 'button';
+    clearBtn.setAttribute('data-focus-key', 'recorder-clear-btn');
+    clearBtn.addEventListener('click', ctx.onClear);
+
+    actions.append(copySpecBtn, dlBtn, clearBtn);
+  }
+
+  banner.appendChild(actions);
+  return banner;
+}
+
+/**
+ * Banner de resumo da auditoria em 1 clique de anexos (PDF/Office/legendas) e mídia.
+ */
+export function buildAttachmentsAuditBanner(
+  doc: Document,
+  summary: import('./page-attachments-auditor').PageAttachmentsAuditSummary,
+  onClear: () => void,
+  onAnnounce?: (message: string) => void,
+): HTMLElement {
+  const banner = createUiElement(doc, 'div', 'attachments-banner');
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `Anexos e mídia: ${summary.items.length} anexo(s) · ${summary.totalErrors} erro(s) · ${summary.blockedCount} bloqueado(s) · ${summary.mediaMissingCaptionsCount} vídeo(s) sem legenda`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resumo de anexos e mídia');
+  closeBtn.setAttribute('data-focus-key', 'close-attachments-banner');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  for (const item of summary.items) {
+    const row = createUiElement(doc, 'div', 'card-desc');
+    if (item.status === 'audited' && item.result) {
+      row.textContent = `✓ [${item.kind.toUpperCase()}] ${item.fileName} — Nota ${item.result.score}/100 (${item.result.grade}) · ${item.result.errorCount} erro(s), ${item.result.warningCount} aviso(s)`;
+    } else {
+      row.textContent = `⚠ [${item.kind.toUpperCase()}] ${item.fileName} — ${item.error || 'Bloqueado'} `;
+      const cmdBtn = createUiElement(doc, 'button', 'selector-chip', 'Copiar CLI');
+      cmdBtn.type = 'button';
+      cmdBtn.addEventListener('click', () =>
+        copyTextWithFeedback(
+          doc,
+          cmdBtn,
+          item.cliCommand,
+          'Copiar CLI',
+          `Comando CLI copiado: ${item.cliCommand}`,
+          onAnnounce,
+        ),
+      );
+      row.appendChild(cmdBtn);
+    }
+    banner.appendChild(row);
+  }
+
+  for (const media of summary.mediaElements) {
+    const row = createUiElement(doc, 'div', 'card-desc');
+    row.textContent =
+      media.tagName === 'video'
+        ? media.hasCaptionTrack
+          ? `🎬 <video> com legenda: ${media.src}`
+          : `⚠ <video> sem <track kind="captions">: ${media.src}`
+        : `🔊 <audio> ${media.hasControls ? 'com controles' : 'sem controles'}: ${media.src}`;
+    banner.appendChild(row);
+  }
+
   return banner;
 }
 

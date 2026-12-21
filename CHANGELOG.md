@@ -2,6 +2,21 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.2.0] - 2026-12-21
+
+### Adicionado
+
+- **Correção ao vivo simplificada em 1 clique (`src/ui/live-fix-draft-builder.ts`, `src/ui/live-fix-export.ts`, `src/ui/panel-card-interactive-tools.ts`, `extensions/chrome-devtools/panel.js`)**:
+  - Botão `⚡ Corrigir` / `↩ Desfazer` diretamente no card para regras com correção confiável (`RULE_PATCHERS` ou CSS sugerido), sem abrir editor.
+  - Editor manual `✏️ HTML` com aplicação automática ao parar de digitar (debounce `400 ms` e `Ctrl+Enter` imediato), sem botões redundantes `Aplicar na página` / `Restaurar original`.
+  - Faixa superior de lote com `⚡ Aplicar N automática(s)` (compondo múltiplas correções no mesmo elemento), `Copiar alterações` (Markdown) e `Restaurar tudo`.
+- **Revalidação instantânea por elemento (`src/ui/live-rule-verifier.ts`)**: reexecuta apenas a regra alterada no elemento modificado (ou pai imediato) exibindo `✓ Passou na regra` ou `✗ Ainda falha` no próprio card sem reauditar toda a página.
+- **Campos rápidos por atributo (`src/ui/live-quick-fields.ts`, `src/ui/panel-card-quick-tools.ts`)**: inputs inline diretos nos cards mais comuns (`alt`, `aria-label`, `title`, `lang`, `<title>`, texto de link/título, `autocomplete` e `<label>`) com chips de sugestão (incluindo `Decorativa (alt="")`, `pt-BR`, `en`, `es`) e aplicação automática ao digitar.
+- **Seletor/slider interativo de contraste ao vivo (`src/ui/live-contrast-tuner.ts`)**: botão `🎨 Contraste` com color pickers de texto/fundo, slider de luminosidade, atalhos `Auto AA` / `Auto AAA` e leitura em tempo real de WCAG (`4.5:1` / `7:1` / `3:1`) e `APCA Lc`.
+- **Gravador de jornada de teclado para Playwright (`src/ui/keyboard-journey-recorder.ts`)**: botão `⏺ Gravar Teclado` que registra `Tab`, `Shift+Tab`, `Enter`, `Space`, `Escape`, setas e `Home`/`End`, capturando seletor, `role`, nome acessível e estados `aria-expanded`/`aria-selected`/`aria-modal` e exportando `*.spec.ts` pronto.
+- **Patch `.diff` unificado e CLI `audit:patch` (`src/exporters/source-patch-exporter.ts`, `scripts/cli/patch-handler.ts`)**: botões `Copiar .diff` e `Baixar .json` no painel/extensão e novo comando `npm run audit:patch -- --fixes <arquivo.json> --root <dir> [--out-diff <arquivo.diff>] [--apply] [--json]`.
+- **Auditoria de anexos e mídia em 1 clique (`src/ui/page-attachments-auditor.ts`)**: botão `📎 Anexos` no painel e na extensão Chrome DevTools (aproveitando `host_permissions` para evitar CORS na extensão) inspecionando links `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.vtt`, `.srt` e `<video>`/`<audio>`, com fallback de comando CLI copiável quando bloqueados.
+
 ## [9.1.0] - 2026-12-19
 
 ### Adicionado

@@ -1,4 +1,4 @@
-# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.1
+# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.2
 
 Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 
@@ -11,7 +11,12 @@ Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 - **Controle do Narrador do Windows (`Narrator.exe`) em 1 clique** a partir do elemento focado (via Native Messaging Host opcional no Windows, com fallback `Win + Ctrl + Enter`).
 - **Árvore de Estrutura (`🌳 Estrutura`)**: lista navegável de landmarks, cabeçalhos `H1–H6` (com alertas de salto de nível), links e botões.
 - **Captura de evidência visual (`📷 Evidência`)**: destaca o elemento e captura print PNG da aba visível, embutido no relatório HTML e no ZIP de evidências.
-- **Editor ao vivo de HTML sugerido (`✏️ Testar HTML`)**: edite a sugestão e aplique/restaure diretamente na página sem recarregar.
+- **Correção ao vivo em 1 clique + Ajuste manual (`⚡ Corrigir` / `↩ Desfazer` / `✏️ HTML`)**: aplique correções confiáveis em 1 clique (individualmente ou em lote com `⚡ Aplicar automáticas`), faça ajuste manual com aplicação automática ao digitar (`Ctrl+Enter` aplica na hora) e exporte as alterações em Markdown (`Copiar alterações`), patch unificado (`Copiar .diff`) ou bundle JSON (`Baixar .json` para `npm run audit:patch`).
+- **Revalidação instantânea por elemento (`✓ Passou na regra`)**: reexecuta apenas a regra do card logo após aplicar uma correção, sem reauditar a página inteira.
+- **Campos rápidos por atributo**: inputs inline diretos nos cards para `alt`, `aria-label`, `title`, `lang`, `<title>`, texto de link/título, `autocomplete` e `<label>`, com chips como `Decorativa (alt="")`.
+- **Seletor/slider interativo de contraste (`🎨 Contraste`)**: color pickers, slider de luminosidade, atalhos `Auto AA` / `Auto AAA` e leitura WCAG + APCA Lc ao vivo.
+- **Gravador de jornada de teclado (`⏺ Gravar Teclado`)**: registra `Tab`/`Shift+Tab`/`Enter`/`Space`/`Escape`/setas na aba inspecionada e exporta teste `*.spec.ts` do Playwright.
+- **Auditoria de anexos e mídia em 1 clique (`📎 Anexos`)**: baixa e audita `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.vtt` e `.srt` direto pela extensão (superando CORS via `host_permissions`) e verifica legendas em `<video>`/`<audio>`.
 - Controles **Ocultar opções**, **Ocultar filtros** e **Ocultar/Mostrar Por onde começar**.
 - **Hints/tooltips acessíveis (WCAG 1.4.13)** (`Sem Hints` padrão, `Hints (3s)` ou `Hints Fixos`).
 

@@ -9,6 +9,11 @@ import type { ApplyHtmlEditResult } from './live-html-preview';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 import type { IssueCardActionCallbacks } from './panel-issue-card';
+import {
+  appendCardContrastTunerControl,
+  appendCardQuickFieldControl,
+  renderOrUpdateVerificationBadge,
+} from './panel-card-quick-tools';
 
 function downloadDataUrl(doc: Document, dataUrl: string, baseFilename: string): void {
   const decoded = decodeEvidenceDataUrl(dataUrl);
@@ -117,7 +122,7 @@ export function appendCardLiveHtmlEditorControls(
     doc,
     'button',
     `copy-btn ${isOpen ? 'active-preview-btn' : ''}`,
-    '✏️ Ajustar',
+    '✏️ HTML',
   );
   toggleBtn.type = 'button';
   toggleBtn.setAttribute('aria-expanded', String(isOpen));
@@ -125,6 +130,15 @@ export function appendCardLiveHtmlEditorControls(
   applyControlHint(toggleBtn, 'card-html-preview');
   toggleBtn.addEventListener('click', () => callbacks.onToggleHtmlEditor?.(issue.id));
   actions.append(quickBtn, toggleBtn);
+
+  appendCardContrastTunerControl(doc, card, actions, issue, callbacks);
+  appendCardQuickFieldControl(doc, card, issue, callbacks);
+  renderOrUpdateVerificationBadge(
+    doc,
+    card,
+    issue.id,
+    callbacks.getLiveRuleVerification?.(issue.id),
+  );
 
   if (!isOpen) {
     return;
@@ -149,7 +163,9 @@ export function appendCardLiveHtmlEditorControls(
     helpParts.push('O CSS entra como <style> temporário e pode afetar outros elementos iguais.');
   }
   if (draftInfo.confidence === 'manual') {
-    helpParts.push('Sugestão genérica: revise o trecho — ele só é aplicado depois que você editar.');
+    helpParts.push(
+      'Sugestão genérica: revise o trecho — ele só é aplicado depois que você editar.',
+    );
   }
   const help = createUiElement(doc, 'div', 'card-desc', helpParts.join(' '));
   help.id = helpId;
@@ -176,6 +192,9 @@ export function appendCardLiveHtmlEditorControls(
   };
   const applyFromEditor = (silent: boolean): ApplyHtmlEditResult | null => {
     cancelPendingApply();
+    if (!textarea.isConnected) {
+      return null;
+    }
     const code = textarea.value;
     callbacks.onSetHtmlEditDraft?.(issue.id, code);
     if (!code.trim()) {
@@ -192,6 +211,9 @@ export function appendCardLiveHtmlEditorControls(
   textarea.addEventListener('input', () => {
     callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
     cancelPendingApply();
+    if (textarea.value.trim()) {
+      paintStatus(statusEl, true, 'Aplicando alteração...');
+    }
     pendingTimer = setTimeout(() => applyFromEditor(true), LIVE_EDIT_DEBOUNCE_MS);
   });
   textarea.addEventListener('keydown', (event) => {

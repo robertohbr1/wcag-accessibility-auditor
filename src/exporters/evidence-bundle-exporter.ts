@@ -62,10 +62,10 @@ export function buildAuditEvidenceZip(
   }
 
   const manifest = {
-    schemaVersion: '9.1.0',
+    schemaVersion: '9.2.0',
     generatedAtIso: new Date().toISOString(),
     productName: options.productName || report.pageTitle,
-    auditorName: options.auditorName || 'WCAG Accessibility Auditor v9.1.0',
+    auditorName: options.auditorName || 'WCAG Accessibility Auditor v9.2.0',
     targetUrl: report.url,
     auditedAtIso: report.auditedAtIso,
     profile: exportOpts.profile,

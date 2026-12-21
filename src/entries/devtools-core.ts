@@ -13,6 +13,41 @@ export { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 export { serializeReportToJson } from '../exporters/report-basic-exporters';
 export {
   buildSuggestedLiveDraft,
+  hasAutoFixCandidate,
   isCssCodeInput,
   normalizeCssForLivePreview,
 } from '../ui/live-fix-draft-builder';
+export { formatLiveFixesAsMarkdown } from '../ui/live-fix-export';
+export { verifySingleRuleOnElement } from '../ui/live-rule-verifier';
+export {
+  buildHtmlFromQuickFieldValue,
+  getQuickFieldSpecForRule,
+  readQuickFieldValue,
+} from '../ui/live-quick-fields';
+export {
+  adjustHexLightness,
+  buildContrastCssRule,
+  CONTRAST_TUNER_RULE_IDS,
+  evaluateLiveContrastPair,
+  hexToHsl,
+  isContrastTunerRule,
+  readElementInitialContrastState,
+  suggestTunedColorForLevel,
+} from '../ui/live-contrast-tuner';
+export {
+  generatePlaywrightJourneySpec,
+  KeyboardJourneyRecorderController,
+} from '../ui/keyboard-journey-recorder';
+export {
+  applyLiveFixesToSourceFiles,
+  formatLiveFixesAsUnifiedDiffPreview,
+  generateUnifiedDiffForText,
+  parseLiveFixesJson,
+  serializeLiveFixesToJson,
+} from '../exporters/source-patch-exporter';
+export {
+  auditDiscoveredAttachmentsInBrowser,
+  buildAttachmentCliHint,
+  discoverPageAttachmentsAndMedia,
+} from '../ui/page-attachments-auditor';
+export { auditAttachmentBuffer } from '../analyzers/attachment-audit-orchestrator';

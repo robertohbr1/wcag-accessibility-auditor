@@ -107,6 +107,15 @@ export function buildAuditToolbarGroup(
   compareJsonBtn.addEventListener('click', () => compareFileInput.click());
   rowAudit.append(compareJsonBtn, compareFileInput);
 
+  if (callbacks.onAuditAttachments) {
+    const attachAuditBtn = createUiElement(doc, 'button', 'secondary-btn', '📎 Anexos');
+    attachAuditBtn.type = 'button';
+    attachAuditBtn.setAttribute('data-focus-key', 'toolbar-audit-attachments');
+    applyControlHint(attachAuditBtn, 'toolbar-audit-attachments');
+    attachAuditBtn.addEventListener('click', callbacks.onAuditAttachments);
+    rowAudit.appendChild(attachAuditBtn);
+  }
+
   if (callbacks.onToggleIncludeAaa) {
     rowAudit.appendChild(
       createToggleActionPill(

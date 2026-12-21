@@ -128,7 +128,11 @@ export type PanelHintKey =
   | 'banner-restore-html-edits'
   | 'card-live-fix-quick'
   | 'banner-apply-all-fixes'
-  | 'banner-copy-html-edits';
+  | 'banner-copy-html-edits'
+  | 'banner-copy-live-diff'
+  | 'banner-download-live-json'
+  | 'toolbar-audit-attachments'
+  | 'sim-keyboard-recorder';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -708,6 +712,25 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Copiar alterações em Markdown',
     description:
       'Copia o antes/depois de todas as correções aplicadas, pronto para colar em ticket ou pull request.',
+  },
+  'banner-copy-live-diff': {
+    title: 'Copiar patch unificado (.diff)',
+    description: 'Copia uma prévia em formato unified diff das alterações testadas na página.',
+  },
+  'banner-download-live-json': {
+    title: 'Baixar JSON para audit:patch',
+    description:
+      'Baixa o pacote JSON das correções testadas para gerar/aplicar um patch local com npm run audit:patch.',
+  },
+  'toolbar-audit-attachments': {
+    title: 'Auditar anexos e mídia da página',
+    description:
+      'Descobre links PDF/Office/legendas e elementos de vídeo/áudio e verifica acessibilidade em 1 clique.',
+  },
+  'sim-keyboard-recorder': {
+    title: 'Gravar jornada de teclado (Playwright)',
+    description:
+      'Registra Tab, Shift+Tab, Enter, Espaço, Escape e setas para exportar um teste *.spec.ts pronto.',
   },
   'toolbar-hints-select': {
     title: 'Exibição dos hints (dicas)',

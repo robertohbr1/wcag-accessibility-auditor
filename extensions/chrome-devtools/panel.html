@@ -9,7 +9,7 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v8.0</h1>
+        <h1>WCAG Accessibility Auditor v9.2</h1>
         <p class="subtitle">
           EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1 · Triagem Inteligente
         </p>
@@ -97,12 +97,75 @@
         >
           🔊 Narrador Windows
         </button>
+        <button
+          id="btn-record-keyboard"
+          class="btn-sec"
+          type="button"
+          aria-pressed="false"
+          data-hint-title="Gravar jornada de teclado (Playwright)"
+          data-hint="Registra Tab, Shift+Tab, Enter, Espaço, Escape e setas na aba inspecionada para exportar um arquivo *.spec.ts."
+        >
+          ⏺ Gravar Teclado
+        </button>
+        <button
+          id="btn-toggle-attachments"
+          class="btn-sec"
+          type="button"
+          disabled
+          data-hint-title="Auditar anexos e mídia da página"
+          data-hint="Verifica PDF, Office (.docx/.xlsx/.pptx), legendas (.vtt/.srt) e tags <video>/<audio> em 1 clique."
+        >
+          📎 Anexos
+        </button>
       </div>
     </header>
 
     <section id="summary-bar" class="summary" aria-live="polite">
       Clique em <strong>Auditar Página</strong> para inspecionar a aba atual sem enviar dados
       externos.
+    </section>
+
+    <section
+      id="live-fixes-bar"
+      class="live-fixes-bar"
+      hidden
+      aria-label="Correções aplicadas na página"
+    >
+      <strong id="live-fixes-summary"></strong>
+      <div class="card-actions">
+        <button id="btn-apply-all-fixes" class="btn-sec" type="button" hidden>
+          ⚡ Aplicar automáticas
+        </button>
+        <button id="btn-copy-live-fixes" class="btn-sec" type="button" hidden>
+          Copiar alterações
+        </button>
+        <button id="btn-copy-live-diff" class="btn-sec" type="button" hidden>Copiar .diff</button>
+        <button id="btn-download-live-json" class="btn-sec" type="button" hidden>
+          Baixar .json
+        </button>
+        <button id="btn-restore-all-fixes" class="btn-sec" type="button" hidden>
+          Restaurar tudo
+        </button>
+      </div>
+    </section>
+
+    <section
+      id="recorder-bar"
+      class="recorder-bar"
+      hidden
+      aria-label="Gravador de jornada de teclado"
+    >
+      <strong id="recorder-summary"></strong>
+      <div class="card-actions">
+        <button id="btn-recorder-stop" class="btn-sec" type="button">⏹ Parar</button>
+        <button id="btn-recorder-copy-spec" class="btn-sec" type="button" hidden>
+          Copiar .spec.ts
+        </button>
+        <button id="btn-recorder-dl-spec" class="btn-sec" type="button" hidden>
+          Baixar .spec.ts
+        </button>
+        <button id="btn-recorder-clear" class="btn-sec" type="button" hidden>Limpar</button>
+      </div>
     </section>
 
     <section
