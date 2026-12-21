@@ -4,7 +4,8 @@ import {
   decodeEvidenceDataUrl,
   isSafeEvidenceImageDataUrl,
 } from './evidence-capture';
-import { buildSuggestedLiveDraft } from './live-fix-draft-builder';
+import { buildSuggestedLiveDraft, hasAutoFixCandidate } from './live-fix-draft-builder';
+import type { ApplyHtmlEditResult } from './live-html-preview';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 import type { IssueCardActionCallbacks } from './panel-issue-card';
@@ -34,9 +35,37 @@ function downloadDataUrl(doc: Document, dataUrl: string, baseFilename: string): 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Pausa após a última tecla antes de aplicar o rascunho na página (evita reflow a cada tecla). */
+export const LIVE_EDIT_DEBOUNCE_MS = 400;
+
+const STATUS_OK_COLOR = '#166534';
+const STATUS_ERROR_COLOR = '#b91c1c';
+
+function paintStatus(statusEl: HTMLElement, ok: boolean, message: string): void {
+  statusEl.textContent = message;
+  statusEl.style.color = ok ? STATUS_OK_COLOR : STATUS_ERROR_COLOR;
+  statusEl.style.fontWeight = '600';
+}
+
+function describeApplyResult(result: ApplyHtmlEditResult): { ok: boolean; message: string } {
+  if (!result.ok) {
+    return { ok: false, message: `Erro: ${result.error}` };
+  }
+  return {
+    ok: true,
+    message:
+      result.mode === 'css'
+        ? 'CSS aplicado na página (pode afetar outros elementos correspondentes).'
+        : 'Alteração aplicada na página.',
+  };
+}
+
 /**
- * Renderiza o botão `✏️ Testar HTML` e o editor inline para alterar e testar a sugestão HTML
- * diretamente na página auditada, com restauração e leitura em voz do resultado.
+ * Renderiza o fluxo simplificado de correção ao vivo no card:
+ * - `⚡ Corrigir` aplica a correção sugerida em 1 clique e vira `↩ Desfazer`;
+ * - `✏️ Ajustar` abre o editor, que aplica automaticamente enquanto o usuário digita
+ *   (pausa de {@link LIVE_EDIT_DEBOUNCE_MS} ms ou Ctrl+Enter para aplicar na hora).
+ * Ocorrências sem correção confiável só exibem `✏️ Ajustar` e nada é aplicado antes da edição.
  */
 export function appendCardLiveHtmlEditorControls(
   doc: Document,
@@ -45,148 +74,185 @@ export function appendCardLiveHtmlEditorControls(
   issue: AuditIssue,
   callbacks: IssueCardActionCallbacks,
 ): void {
-  if (!issue.elementRef || !callbacks.onApplyHtmlEdit || !callbacks.onRestoreHtmlEdit) {
+  const element = issue.elementRef;
+  const applyEdit = callbacks.onApplyHtmlEdit;
+  const restoreEdit = callbacks.onRestoreHtmlEdit;
+  if (!element || !applyEdit || !restoreEdit) {
     return;
   }
 
-  const isActive = Boolean(callbacks.isHtmlEditActive?.(issue.id));
   const isOpen = callbacks.openHtmlEditorIssueId === issue.id;
+  const canAutoFix = hasAutoFixCandidate(issue);
+  const isActive = (): boolean => Boolean(callbacks.isHtmlEditActive?.(issue.id));
+
+  const quickBtn = createUiElement(doc, 'button', 'copy-btn');
+  quickBtn.type = 'button';
+  quickBtn.setAttribute('data-focus-key', `live-fix-quick-${issue.id}`);
+  applyControlHint(quickBtn, 'card-live-fix-quick');
+  const syncQuickButton = (): void => {
+    const active = isActive();
+    quickBtn.textContent = active ? '↩ Desfazer' : '⚡ Corrigir';
+    quickBtn.classList.toggle('active-preview-btn', active);
+    // Sem correção confiável, o botão só aparece para desfazer uma edição manual já aplicada.
+    quickBtn.hidden = !active && !canAutoFix;
+  };
+  syncQuickButton();
+  quickBtn.addEventListener('click', () => {
+    if (isActive()) {
+      restoreEdit(issue.id);
+      syncQuickButton();
+      return;
+    }
+    // Reaplica o último ajuste manual, se houver, permitindo alternar antes/depois rapidamente.
+    const code =
+      callbacks.getHtmlEditDraft?.(issue.id) ?? buildSuggestedLiveDraft(element, issue).draft;
+    const result = applyEdit(issue.id, element, code);
+    if (!result.ok) {
+      callbacks.onAnnounce?.(`Não foi possível aplicar a correção: ${result.error}`);
+    }
+    syncQuickButton();
+  });
 
   const toggleBtn = createUiElement(
     doc,
     'button',
-    `copy-btn ${isActive ? 'active-preview-btn' : ''}`,
-    isActive ? 'HTML aplicado' : 'Testar HTML',
+    `copy-btn ${isOpen ? 'active-preview-btn' : ''}`,
+    '✏️ Ajustar',
   );
   toggleBtn.type = 'button';
   toggleBtn.setAttribute('aria-expanded', String(isOpen));
   toggleBtn.setAttribute('data-focus-key', `html-editor-toggle-${issue.id}`);
   applyControlHint(toggleBtn, 'card-html-preview');
   toggleBtn.addEventListener('click', () => callbacks.onToggleHtmlEditor?.(issue.id));
-  actions.appendChild(toggleBtn);
+  actions.append(quickBtn, toggleBtn);
 
   if (!isOpen) {
     return;
   }
 
-  const draftInfo = buildSuggestedLiveDraft(issue.elementRef, issue);
+  const draftInfo = buildSuggestedLiveDraft(element, issue);
   const editor = createUiElement(doc, 'div', 'html-preview-editor');
-  const head = createUiElement(doc, 'div', 'html-editor-header');
-  head.appendChild(
+  editor.appendChild(
     createUiElement(
       doc,
       'strong',
-      '',
-      draftInfo.kind === 'css' ? 'Testar CSS ao vivo na página' : 'Testar HTML ao vivo na página',
+      'html-editor-header',
+      draftInfo.kind === 'css' ? 'Ajustar CSS ao vivo' : 'Ajustar HTML ao vivo',
     ),
   );
 
-  const presetRow = createUiElement(doc, 'div', 'card-footer-actions');
-  const useSuggestedBtn = createUiElement(doc, 'button', 'copy-btn', 'Usar sugestão');
-  useSuggestedBtn.type = 'button';
-  const useCurrentBtn = createUiElement(doc, 'button', 'copy-btn', 'Usar HTML atual');
-  useCurrentBtn.type = 'button';
-  presetRow.append(useSuggestedBtn, useCurrentBtn);
-  head.appendChild(presetRow);
-
-  const helperNote =
-    draftInfo.kind === 'css'
-      ? createUiElement(
-          doc,
-          'div',
-          'card-desc',
-          'Alteração CSS: será injetada como <style> temporário e pode atualizar outros elementos correspondentes na tela.',
-        )
-      : null;
+  const helpId = `html-editor-help-${issue.id}`;
+  const helpParts = [
+    'Aplica sozinho na página ao parar de digitar (Ctrl+Enter aplica na hora). Use ↩ Desfazer para voltar ao original.',
+  ];
+  if (draftInfo.kind === 'css') {
+    helpParts.push('O CSS entra como <style> temporário e pode afetar outros elementos iguais.');
+  }
+  if (draftInfo.confidence === 'manual') {
+    helpParts.push('Sugestão genérica: revise o trecho — ele só é aplicado depois que você editar.');
+  }
+  const help = createUiElement(doc, 'div', 'card-desc', helpParts.join(' '));
+  help.id = helpId;
 
   const textarea = createUiElement(doc, 'textarea', 'html-editor-textarea');
   textarea.rows = 4;
   textarea.setAttribute('aria-label', `Editor HTML/CSS ao vivo para ${issue.ruleId}`);
+  textarea.setAttribute('aria-describedby', helpId);
   textarea.setAttribute('data-focus-key', `html-editor-input-${issue.id}`);
-  const initialDraft = callbacks.getHtmlEditDraft?.(issue.id) ?? draftInfo.draft;
-  textarea.value = initialDraft;
-  textarea.addEventListener('input', () =>
-    callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value),
-  );
-
-  useSuggestedBtn.addEventListener('click', () => {
-    const draft = buildSuggestedLiveDraft(issue.elementRef!, issue).draft;
-    textarea.value = draft;
-    callbacks.onSetHtmlEditDraft?.(issue.id, draft);
-  });
-  useCurrentBtn.addEventListener('click', () => {
-    const draft = issue.elementRef!.outerHTML;
-    textarea.value = draft;
-    callbacks.onSetHtmlEditDraft?.(issue.id, draft);
-  });
+  textarea.value = callbacks.getHtmlEditDraft?.(issue.id) ?? draftInfo.draft;
 
   const statusEl = createUiElement(doc, 'div', 'card-desc');
   const persistedStatus = callbacks.getHtmlEditStatus?.(issue.id);
   if (persistedStatus) {
-    statusEl.textContent = persistedStatus.message;
-    statusEl.style.color = persistedStatus.ok ? '#166534' : '#b91c1c';
-    statusEl.style.fontWeight = '600';
+    paintStatus(statusEl, persistedStatus.ok, persistedStatus.message);
   }
+
+  let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+  const cancelPendingApply = (): void => {
+    if (pendingTimer !== undefined) {
+      clearTimeout(pendingTimer);
+      pendingTimer = undefined;
+    }
+  };
+  const applyFromEditor = (silent: boolean): ApplyHtmlEditResult | null => {
+    cancelPendingApply();
+    const code = textarea.value;
+    callbacks.onSetHtmlEditDraft?.(issue.id, code);
+    if (!code.trim()) {
+      paintStatus(statusEl, false, 'Editor vazio: nada foi aplicado.');
+      return null;
+    }
+    const result = applyEdit(issue.id, element, code, { silent });
+    const described = describeApplyResult(result);
+    paintStatus(statusEl, described.ok, described.message);
+    syncQuickButton();
+    return result;
+  };
+
+  textarea.addEventListener('input', () => {
+    callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
+    cancelPendingApply();
+    pendingTimer = setTimeout(() => applyFromEditor(true), LIVE_EDIT_DEBOUNCE_MS);
+  });
+  textarea.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      applyFromEditor(false);
+    }
+  });
+
   const btnRow = createUiElement(doc, 'div', 'card-footer-actions');
 
-  const applyBtn = createUiElement(doc, 'button', 'action-btn', 'Aplicar na página');
-  applyBtn.type = 'button';
-  applyBtn.setAttribute('data-focus-key', `html-editor-apply-${issue.id}`);
-  applyBtn.addEventListener('click', () => {
-    callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
-    const result = callbacks.onApplyHtmlEdit?.(issue.id, issue.elementRef!, textarea.value);
-    if (result && !result.ok) {
-      statusEl.textContent = `Erro: ${result.error}`;
-      statusEl.style.color = '#b91c1c';
-      statusEl.style.fontWeight = '600';
+  const resetBtn = createUiElement(doc, 'button', 'copy-btn', 'Voltar à sugestão');
+  resetBtn.type = 'button';
+  resetBtn.setAttribute('data-focus-key', `html-editor-reset-${issue.id}`);
+  resetBtn.addEventListener('click', () => {
+    const suggestion = buildSuggestedLiveDraft(element, issue);
+    textarea.value = suggestion.draft;
+    if (suggestion.confidence === 'auto') {
+      applyFromEditor(true);
       return;
     }
-    statusEl.textContent =
-      result?.mode === 'css'
-        ? 'CSS aplicado temporariamente na página (pode afetar outros elementos correspondentes).'
-        : 'Alteração aplicada temporariamente na página.';
-    statusEl.style.color = '#166534';
-    statusEl.style.fontWeight = '600';
+    callbacks.onSetHtmlEditDraft?.(issue.id, suggestion.draft);
   });
 
-  const btnSpeakModified = createUiElement(doc, 'button', 'copy-btn', '🔊 Ouvir alterado');
-  btnSpeakModified.type = 'button';
-  btnSpeakModified.addEventListener('click', () => {
+  const originalBtn = createUiElement(doc, 'button', 'copy-btn', 'Partir do original');
+  originalBtn.type = 'button';
+  originalBtn.addEventListener('click', () => {
+    // `elementRef` continua apontando para o nó original mesmo quando há prévia ativa.
+    textarea.value = element.outerHTML;
     callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
-    const result = callbacks.onApplyHtmlEdit?.(issue.id, issue.elementRef!, textarea.value);
-    if (result && result.ok && result.primaryElement) {
+    textarea.focus();
+  });
+
+  const speakBtn = createUiElement(doc, 'button', 'copy-btn', '🔊 Ouvir alterado');
+  speakBtn.type = 'button';
+  speakBtn.addEventListener('click', () => {
+    const result = applyFromEditor(true);
+    if (result?.ok && result.primaryElement) {
       callbacks.onSpeakElement?.(result.primaryElement);
-    } else if (result && !result.ok) {
-      statusEl.textContent = `Erro: ${result.error}`;
-      statusEl.style.color = '#b91c1c';
-      statusEl.style.fontWeight = '600';
     }
   });
 
-  const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar original');
-  restoreBtn.type = 'button';
-  restoreBtn.disabled = !isActive;
-  restoreBtn.addEventListener('click', () => callbacks.onRestoreHtmlEdit?.(issue.id));
-
-  const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar HTML');
+  const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar');
   copyBtn.type = 'button';
   copyBtn.addEventListener('click', () =>
     copyTextWithFeedback(
       doc,
       copyBtn,
       textarea.value,
-      'Copiar HTML',
-      'HTML editado copiado para a área de transferência.',
+      'Copiar',
+      'Trecho editado copiado para a área de transferência.',
       callbacks.onAnnounce,
     ),
   );
 
-  btnRow.append(applyBtn, btnSpeakModified, restoreBtn, copyBtn);
-  if (helperNote) {
-    editor.append(head, helperNote, textarea, btnRow, statusEl);
-  } else {
-    editor.append(head, textarea, btnRow, statusEl);
+  btnRow.append(resetBtn, originalBtn);
+  if (callbacks.onSpeakElement) {
+    btnRow.appendChild(speakBtn);
   }
+  btnRow.appendChild(copyBtn);
+  editor.append(help, textarea, btnRow, statusEl);
   card.appendChild(editor);
 }
 

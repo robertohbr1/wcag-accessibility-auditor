@@ -23,7 +23,7 @@ import {
   renderGroupedIssuesList,
   SuppressIssueFormInput,
 } from './panel-issue-card';
-import { ApplyHtmlEditResult } from './live-html-preview';
+import type { ApplyHtmlEditHandler } from './live-html-preview';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
 import { renderStructureTabContent, StructureViewFilter } from './panel-structure-renderer';
 import { renderActionPlanView } from './panel-triage-renderer';
@@ -335,7 +335,7 @@ export interface PanelTabBodyParams {
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
-  onApplyHtmlEdit?: (issueId: string, element: Element, html: string) => ApplyHtmlEditResult;
+  onApplyHtmlEdit?: ApplyHtmlEditHandler;
   onRestoreHtmlEdit?: (issueId: string) => void;
   isHtmlEditActive?: (issueId: string) => boolean;
   getHtmlEditDraft?: (issueId: string) => string | undefined;

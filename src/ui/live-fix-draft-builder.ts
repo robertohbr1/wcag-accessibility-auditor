@@ -3,6 +3,8 @@ import { AuditIssue } from '../types/audit';
 export interface LiveFixDraft {
   kind: 'html' | 'css';
   draft: string;
+  /** `auto`: correção confiável aplicável em 1 clique; `manual`: exige revisão no editor. */
+  confidence: 'auto' | 'manual';
 }
 
 export type LiveFixIssueInput = Pick<
@@ -163,190 +165,245 @@ function ensureControlId(el: Element, ruleId: string): string {
   return generated;
 }
 
-function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): string | null {
-  const after = issue.fixExample?.after;
-  const tag = element.tagName.toLowerCase();
-  const clone = element.cloneNode(true) as Element;
-  const ownerDoc = element.ownerDocument;
+interface RulePatchContext {
+  element: Element;
+  clone: Element;
+  tag: string;
+  ownerDoc: Document;
+  after: string | undefined;
+  ruleId: string;
+}
 
-  switch (issue.ruleId) {
-    case 'img-alt-missing':
-    case 'img-alt-quality-suspect': {
-      clone.setAttribute(
-        'alt',
-        extractAttrFromExample(after, 'alt') ?? 'Descrição objetiva da imagem',
-      );
-      return clone.outerHTML;
+/** Retorna o HTML corrigido a partir do clone do elemento real, ou `null` se não se aplica. */
+type RulePatcher = (ctx: RulePatchContext) => string | null;
+
+function setAttrAndSerialize(ctx: RulePatchContext, name: string, value: string): string {
+  ctx.clone.setAttribute(name, value);
+  return ctx.clone.outerHTML;
+}
+
+function removeAttrAndSerialize(ctx: RulePatchContext, name: string): string {
+  ctx.clone.removeAttribute(name);
+  return ctx.clone.outerHTML;
+}
+
+const ACCESSIBLE_NAME_FALLBACKS: Readonly<Record<string, string>> = {
+  'button-name-missing': 'Ação do botão',
+  'link-name-missing': 'Abrir link',
+  'dialog-missing-label': 'Janela de diálogo',
+};
+
+const patchImgAlt: RulePatcher = (ctx) =>
+  setAttrAndSerialize(
+    ctx,
+    'alt',
+    extractAttrFromExample(ctx.after, 'alt') ?? 'Descrição objetiva da imagem',
+  );
+
+const patchAccessibleName: RulePatcher = (ctx) => {
+  const label =
+    extractAttrFromExample(ctx.after, 'aria-label') ??
+    ACCESSIBLE_NAME_FALLBACKS[ctx.ruleId] ??
+    'Descrição';
+  ctx.clone.setAttribute('aria-label', label);
+  // Ícones internos devem ser ocultados para não competir com o nome acessível.
+  for (const icon of Array.from(ctx.clone.querySelectorAll('svg, i'))) {
+    if (!icon.hasAttribute('aria-hidden')) {
+      icon.setAttribute('aria-hidden', 'true');
     }
-    case 'button-name-missing':
-    case 'link-name-missing':
-    case 'role-img-name-missing':
-    case 'dialog-missing-label':
-    case 'duplicate-landmark-missing-label': {
-      const label =
-        extractAttrFromExample(after, 'aria-label') ??
-        (issue.ruleId === 'button-name-missing'
-          ? 'Ação do botão'
-          : issue.ruleId === 'link-name-missing'
-            ? 'Abrir link'
-            : issue.ruleId === 'dialog-missing-label'
-              ? 'Janela de diálogo'
-              : 'Descrição');
-      clone.setAttribute('aria-label', label);
-      for (const icon of Array.from(clone.querySelectorAll('svg, i'))) {
-        if (!icon.hasAttribute('aria-hidden')) {
-          icon.setAttribute('aria-hidden', 'true');
-        }
-      }
-      return clone.outerHTML;
-    }
-    case 'link-generic-text':
-    case 'link-purpose-link-only-aaa': {
-      const nextText = extractInnerTextFromExample(after) ?? 'Acessar conteúdo detalhado';
-      clone.textContent = nextText;
-      return clone.outerHTML;
-    }
-    case 'link-new-window-without-warning': {
-      const rel = new Set((clone.getAttribute('rel') || '').split(/\s+/).filter(Boolean));
-      rel.add('noopener');
-      rel.add('noreferrer');
-      clone.setAttribute('rel', Array.from(rel).join(' '));
-      if (!/nova\s+(aba|janela)|new\s+(tab|window)/i.test(clone.textContent || '')) {
-        clone.appendChild(ownerDoc.createTextNode(' (abre em nova aba)'));
-      }
-      return clone.outerHTML;
-    }
-    case 'linked-document-missing-format-notice': {
-      const badge = inferDocumentBadge(clone.getAttribute('href'));
-      if (!new RegExp(`\\b${badge}\\b`, 'i').test(clone.textContent || '')) {
-        clone.appendChild(ownerDoc.createTextNode(` (${badge})`));
-      }
-      return clone.outerHTML;
-    }
-    case 'heading-empty': {
-      clone.textContent = extractInnerTextFromExample(after) ?? 'Título da seção';
-      return clone.outerHTML;
-    }
-    case 'heading-order-skip': {
-      const match = tag.match(/^h([2-6])$/);
-      if (!match) {
-        return null;
-      }
-      const nextLevel = Math.max(2, Number.parseInt(match[1], 10) - 1);
-      const renamed = ownerDoc.createElement(`h${nextLevel}`);
-      for (const attr of Array.from(clone.attributes)) {
-        renamed.setAttribute(attr.name, attr.value);
-      }
-      renamed.innerHTML = clone.innerHTML;
-      return renamed.outerHTML;
-    }
-    case 'positive-tabindex': {
-      clone.setAttribute('tabindex', '0');
-      return clone.outerHTML;
-    }
-    case 'focusable-aria-hidden': {
-      clone.removeAttribute('aria-hidden');
-      return clone.outerHTML;
-    }
-    case 'decorative-svg-missing-aria-hidden':
-    case 'icon-font-missing-aria-hidden':
-    case 'decorative-separator-missing-aria-hidden': {
-      clone.setAttribute('aria-hidden', 'true');
-      if (tag === 'svg') {
-        clone.setAttribute('focusable', 'false');
-      }
-      return clone.outerHTML;
-    }
-    case 'redundant-title-attribute': {
-      clone.removeAttribute('title');
-      return clone.outerHTML;
-    }
-    case 'iframe-title-missing': {
-      clone.setAttribute('title', extractAttrFromExample(after, 'title') ?? 'Conteúdo incorporado');
-      return clone.outerHTML;
-    }
-    case 'html-lang-missing': {
-      clone.setAttribute('lang', extractAttrFromExample(after, 'lang') ?? 'pt-BR');
-      return formatOpeningHtmlTag(clone);
-    }
-    case 'document-title-missing': {
-      return '<title>Título descritivo da página</title>';
-    }
-    case 'form-control-label-missing': {
-      const id = ensureControlId(clone, issue.ruleId);
-      const labelText = clone.getAttribute('placeholder') || clone.getAttribute('name') || 'Campo';
-      return `<label for="${id}">${labelText}</label>\n${clone.outerHTML}`;
-    }
-    case 'input-autocomplete-missing': {
-      const auto = extractAttrFromExample(after, 'autocomplete') ?? 'on';
-      clone.setAttribute('autocomplete', auto);
-      return clone.outerHTML;
-    }
-    case 'status-message-missing-live-region':
-    case 'loading-indicator-not-announced': {
-      clone.setAttribute('role', 'status');
-      clone.setAttribute('aria-live', 'polite');
-      return clone.outerHTML;
-    }
-    case 'interactive-role-not-focusable':
-    case 'clickable-element-not-focusable': {
-      if (!clone.hasAttribute('tabindex')) {
-        clone.setAttribute('tabindex', '0');
-      }
-      if (!clone.hasAttribute('role') && tag !== 'button' && tag !== 'a') {
-        clone.setAttribute('role', 'button');
-      }
-      return clone.outerHTML;
-    }
-    case 'anchor-without-href': {
-      if (tag === 'a' && !clone.hasAttribute('href')) {
-        clone.setAttribute('href', '#acao');
-      }
-      return clone.outerHTML;
-    }
-    case 'usability-icon-only-navigation': {
-      const span = ownerDoc.createElement('span');
-      span.textContent = clone.getAttribute('aria-label') || 'Rótulo';
-      clone.appendChild(ownerDoc.createTextNode(' '));
-      clone.appendChild(span);
-      return clone.outerHTML;
-    }
-    case 'usability-generic-error-message': {
-      clone.textContent =
-        extractInnerTextFromExample(after) ??
-        'Valor inválido. Verifique os dados e tente novamente.';
-      return clone.outerHTML;
-    }
-    case 'usability-formatted-input-missing-hint': {
-      const id = ensureControlId(clone, issue.ruleId);
-      const hintId = `${id}-hint`;
-      clone.setAttribute('aria-describedby', hintId);
-      return `<small id="${hintId}">Ex.: informe no formato esperado</small>\n${clone.outerHTML}`;
-    }
-    case 'media-autoplay-without-control': {
-      clone.removeAttribute('autoplay');
-      clone.setAttribute('controls', '');
-      return clone.outerHTML;
-    }
-    case 'table-complex-missing-scope': {
-      for (const th of Array.from(clone.querySelectorAll('thead th, tr:first-child th'))) {
-        if (!th.hasAttribute('scope')) {
-          th.setAttribute('scope', 'col');
-        }
-      }
-      return clone.outerHTML;
-    }
-    case 'rich-text-editor-missing-semantics': {
-      clone.setAttribute('role', 'textbox');
-      clone.setAttribute('aria-multiline', 'true');
-      if (!clone.hasAttribute('aria-label')) {
-        clone.setAttribute('aria-label', 'Editor de texto');
-      }
-      return clone.outerHTML;
-    }
-    default:
-      return null;
   }
+  return ctx.clone.outerHTML;
+};
+
+const patchLinkText: RulePatcher = (ctx) => {
+  ctx.clone.textContent = extractInnerTextFromExample(ctx.after) ?? 'Acessar conteúdo detalhado';
+  return ctx.clone.outerHTML;
+};
+
+const patchDecorativeHidden: RulePatcher = (ctx) => {
+  ctx.clone.setAttribute('aria-hidden', 'true');
+  if (ctx.tag === 'svg') {
+    ctx.clone.setAttribute('focusable', 'false');
+  }
+  return ctx.clone.outerHTML;
+};
+
+const patchLiveRegion: RulePatcher = (ctx) => {
+  ctx.clone.setAttribute('role', 'status');
+  ctx.clone.setAttribute('aria-live', 'polite');
+  return ctx.clone.outerHTML;
+};
+
+const patchFocusableInteractive: RulePatcher = (ctx) => {
+  if (!ctx.clone.hasAttribute('tabindex')) {
+    ctx.clone.setAttribute('tabindex', '0');
+  }
+  if (!ctx.clone.hasAttribute('role') && ctx.tag !== 'button' && ctx.tag !== 'a') {
+    ctx.clone.setAttribute('role', 'button');
+  }
+  return ctx.clone.outerHTML;
+};
+
+/**
+ * Correções automáticas confiáveis por regra. É a fonte única de verdade para decidir se uma
+ * ocorrência pode ser corrigida em 1 clique (ver `hasAutoFixCandidate`).
+ */
+const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
+  'img-alt-missing': patchImgAlt,
+  'img-alt-quality-suspect': patchImgAlt,
+  'button-name-missing': patchAccessibleName,
+  'link-name-missing': patchAccessibleName,
+  'role-img-name-missing': patchAccessibleName,
+  'dialog-missing-label': patchAccessibleName,
+  'duplicate-landmark-missing-label': patchAccessibleName,
+  'link-generic-text': patchLinkText,
+  'link-purpose-link-only-aaa': patchLinkText,
+  'link-new-window-without-warning': (ctx) => {
+    const rel = new Set((ctx.clone.getAttribute('rel') || '').split(/\s+/).filter(Boolean));
+    rel.add('noopener');
+    rel.add('noreferrer');
+    ctx.clone.setAttribute('rel', Array.from(rel).join(' '));
+    if (!/nova\s+(aba|janela)|new\s+(tab|window)/i.test(ctx.clone.textContent || '')) {
+      ctx.clone.appendChild(ctx.ownerDoc.createTextNode(' (abre em nova aba)'));
+    }
+    return ctx.clone.outerHTML;
+  },
+  'linked-document-missing-format-notice': (ctx) => {
+    const badge = inferDocumentBadge(ctx.clone.getAttribute('href'));
+    if (!new RegExp(`\\b${badge}\\b`, 'i').test(ctx.clone.textContent || '')) {
+      ctx.clone.appendChild(ctx.ownerDoc.createTextNode(` (${badge})`));
+    }
+    return ctx.clone.outerHTML;
+  },
+  'heading-empty': (ctx) => {
+    ctx.clone.textContent = extractInnerTextFromExample(ctx.after) ?? 'Título da seção';
+    return ctx.clone.outerHTML;
+  },
+  'heading-order-skip': (ctx) => {
+    const match = ctx.tag.match(/^h([2-6])$/);
+    if (!match) {
+      return null;
+    }
+    const nextLevel = Math.max(2, Number.parseInt(match[1], 10) - 1);
+    const renamed = ctx.ownerDoc.createElement(`h${nextLevel}`);
+    for (const attr of Array.from(ctx.clone.attributes)) {
+      renamed.setAttribute(attr.name, attr.value);
+    }
+    renamed.innerHTML = ctx.clone.innerHTML;
+    return renamed.outerHTML;
+  },
+  'positive-tabindex': (ctx) => setAttrAndSerialize(ctx, 'tabindex', '0'),
+  'focusable-aria-hidden': (ctx) => removeAttrAndSerialize(ctx, 'aria-hidden'),
+  'decorative-svg-missing-aria-hidden': patchDecorativeHidden,
+  'icon-font-missing-aria-hidden': patchDecorativeHidden,
+  'decorative-separator-missing-aria-hidden': patchDecorativeHidden,
+  'redundant-title-attribute': (ctx) => removeAttrAndSerialize(ctx, 'title'),
+  'iframe-title-missing': (ctx) =>
+    setAttrAndSerialize(
+      ctx,
+      'title',
+      extractAttrFromExample(ctx.after, 'title') ?? 'Conteúdo incorporado',
+    ),
+  'html-lang-missing': (ctx) => {
+    ctx.clone.setAttribute('lang', extractAttrFromExample(ctx.after, 'lang') ?? 'pt-BR');
+    return formatOpeningHtmlTag(ctx.clone);
+  },
+  'document-title-missing': () => '<title>Título descritivo da página</title>',
+  'form-control-label-missing': (ctx) => {
+    const id = ensureControlId(ctx.clone, ctx.ruleId);
+    const labelText =
+      ctx.clone.getAttribute('placeholder') || ctx.clone.getAttribute('name') || 'Campo';
+    return `<label for="${id}">${labelText}</label>\n${ctx.clone.outerHTML}`;
+  },
+  'input-autocomplete-missing': (ctx) =>
+    setAttrAndSerialize(
+      ctx,
+      'autocomplete',
+      extractAttrFromExample(ctx.after, 'autocomplete') ?? 'on',
+    ),
+  'status-message-missing-live-region': patchLiveRegion,
+  'loading-indicator-not-announced': patchLiveRegion,
+  'interactive-role-not-focusable': patchFocusableInteractive,
+  'clickable-element-not-focusable': patchFocusableInteractive,
+  'anchor-without-href': (ctx) => {
+    if (ctx.tag === 'a' && !ctx.clone.hasAttribute('href')) {
+      ctx.clone.setAttribute('href', '#acao');
+    }
+    return ctx.clone.outerHTML;
+  },
+  'usability-icon-only-navigation': (ctx) => {
+    const span = ctx.ownerDoc.createElement('span');
+    span.textContent = ctx.clone.getAttribute('aria-label') || 'Rótulo';
+    ctx.clone.appendChild(ctx.ownerDoc.createTextNode(' '));
+    ctx.clone.appendChild(span);
+    return ctx.clone.outerHTML;
+  },
+  'usability-generic-error-message': (ctx) => {
+    ctx.clone.textContent =
+      extractInnerTextFromExample(ctx.after) ??
+      'Valor inválido. Verifique os dados e tente novamente.';
+    return ctx.clone.outerHTML;
+  },
+  'usability-formatted-input-missing-hint': (ctx) => {
+    const id = ensureControlId(ctx.clone, ctx.ruleId);
+    const hintId = `${id}-hint`;
+    ctx.clone.setAttribute('aria-describedby', hintId);
+    return `<small id="${hintId}">Ex.: informe no formato esperado</small>\n${ctx.clone.outerHTML}`;
+  },
+  'media-autoplay-without-control': (ctx) => {
+    ctx.clone.removeAttribute('autoplay');
+    ctx.clone.setAttribute('controls', '');
+    return ctx.clone.outerHTML;
+  },
+  'table-complex-missing-scope': (ctx) => {
+    for (const th of Array.from(ctx.clone.querySelectorAll('thead th, tr:first-child th'))) {
+      if (!th.hasAttribute('scope')) {
+        th.setAttribute('scope', 'col');
+      }
+    }
+    return ctx.clone.outerHTML;
+  },
+  'rich-text-editor-missing-semantics': (ctx) => {
+    ctx.clone.setAttribute('role', 'textbox');
+    ctx.clone.setAttribute('aria-multiline', 'true');
+    if (!ctx.clone.hasAttribute('aria-label')) {
+      ctx.clone.setAttribute('aria-label', 'Editor de texto');
+    }
+    return ctx.clone.outerHTML;
+  },
+};
+
+function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): string | null {
+  const patcher = RULE_PATCHERS[issue.ruleId];
+  if (!patcher) {
+    return null;
+  }
+  return patcher({
+    element,
+    clone: element.cloneNode(true) as Element,
+    tag: element.tagName.toLowerCase(),
+    ownerDoc: element.ownerDocument,
+    after: issue.fixExample?.after,
+    ruleId: issue.ruleId,
+  });
+}
+
+/**
+ * Indica, sem montar o rascunho, se a ocorrência tem uma correção automática confiável
+ * (patch por regra sobre o elemento real ou CSS sugerido). Usado para oferecer o botão
+ * de 1 clique e a contagem do "Aplicar todas".
+ */
+export function hasAutoFixCandidate(
+  issue: LiveFixIssueInput & { elementRef?: Element | null },
+): boolean {
+  if (!issue.elementRef) {
+    return false;
+  }
+  if (Object.prototype.hasOwnProperty.call(RULE_PATCHERS, issue.ruleId)) {
+    return true;
+  }
+  const after = issue.fixExample?.after?.trim();
+  return Boolean(after && isCssCodeInput(after));
 }
 
 /**
@@ -354,6 +411,9 @@ function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): strin
  * - Para correções de CSS, retorna o CSS pronto com seletor real (para injeção via `<style>`).
  * - Para correções de HTML, aplica o patch sobre o elemento real da página preservando classes,
  *   `href`, `src`, estilos e filhos; usa o exemplo `after` apenas como fallback.
+ *
+ * `confidence: 'auto'` significa que o rascunho pode ser aplicado sem revisão (1 clique);
+ * `'manual'` indica exemplo genérico/HTML atual que exige ajuste humano antes de aplicar.
  */
 export function buildSuggestedLiveDraft(
   element: Element | null | undefined,
@@ -364,25 +424,27 @@ export function buildSuggestedLiveDraft(
     return {
       kind: 'css',
       draft: normalizeCssForLivePreview(after, issue.selector, false),
+      confidence: 'auto',
     };
   }
 
   if (element) {
     const patched = patchRealElementHtml(element, issue);
     if (patched) {
-      return { kind: 'html', draft: patched };
+      return { kind: 'html', draft: patched, confidence: 'auto' };
     }
   }
 
   if (after) {
     const withoutComments = after.replace(/<!--[\s\S]*?-->/g, '').trim();
     if (HTML_TAG_RE.test(withoutComments)) {
-      return { kind: 'html', draft: after };
+      return { kind: 'html', draft: after, confidence: 'manual' };
     }
   }
 
   return {
     kind: 'html',
     draft: element ? element.outerHTML : issue.snippet || '',
+    confidence: 'manual',
   };
 }

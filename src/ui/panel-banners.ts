@@ -214,29 +214,80 @@ export function buildInspectorBanner(
   return banner;
 }
 
+export interface LiveFixesBannerContext {
+  activeCount: number;
+  /** Ocorrências com correção confiável ainda não aplicada. */
+  pendingAutoFixCount: number;
+  onApplyAll?: () => void;
+  onRestoreAll?: () => void;
+  getExportMarkdown?: () => string;
+  onAnnounce?: (message: string) => void;
+}
+
 /**
- * Constrói o banner indicando quantas edições temporárias de HTML estão ativas na página.
+ * Constrói o banner de correções ao vivo: aplicar todas as automáticas de uma vez,
+ * copiar o antes/depois em Markdown e restaurar tudo. Retorna `null` quando não há o que mostrar.
  */
-export function buildActiveHtmlEditsBanner(
+export function buildLiveFixesBanner(
   doc: Document,
-  activeCount: number,
-  onRestoreAll: () => void,
-): HTMLElement {
+  ctx: LiveFixesBannerContext,
+): HTMLElement | null {
+  const canApplyAll = ctx.pendingAutoFixCount > 0 && Boolean(ctx.onApplyAll);
+  if (ctx.activeCount === 0 && !canApplyAll) {
+    return null;
+  }
   const banner = createUiElement(doc, 'div', 'html-edits-banner');
   banner.appendChild(
     createUiElement(
       doc,
       'strong',
       '',
-      `${activeCount} prévia(s) de HTML editado ativa(s) na página`,
+      ctx.activeCount > 0
+        ? `${ctx.activeCount} correção(ões) aplicada(s) temporariamente na página`
+        : `${ctx.pendingAutoFixCount} correção(ões) automática(s) disponível(is)`,
     ),
   );
-  const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar tudo');
-  restoreBtn.type = 'button';
-  restoreBtn.setAttribute('data-focus-key', 'restore-all-html-edits');
-  applyControlHint(restoreBtn, 'banner-restore-html-edits');
-  restoreBtn.addEventListener('click', onRestoreAll);
-  banner.appendChild(restoreBtn);
+
+  if (canApplyAll) {
+    const applyAllBtn = createUiElement(
+      doc,
+      'button',
+      'copy-btn',
+      `⚡ Aplicar ${ctx.pendingAutoFixCount} automática(s)`,
+    );
+    applyAllBtn.type = 'button';
+    applyAllBtn.setAttribute('data-focus-key', 'apply-all-live-fixes');
+    applyControlHint(applyAllBtn, 'banner-apply-all-fixes');
+    applyAllBtn.addEventListener('click', () => ctx.onApplyAll?.());
+    banner.appendChild(applyAllBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.getExportMarkdown) {
+    const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar alterações');
+    copyBtn.type = 'button';
+    copyBtn.setAttribute('data-focus-key', 'copy-live-fixes');
+    applyControlHint(copyBtn, 'banner-copy-html-edits');
+    copyBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        copyBtn,
+        ctx.getExportMarkdown?.() ?? '',
+        'Copiar alterações',
+        'Antes/depois das correções copiado em Markdown.',
+        ctx.onAnnounce,
+      ),
+    );
+    banner.appendChild(copyBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.onRestoreAll) {
+    const restoreBtn = createUiElement(doc, 'button', 'copy-btn', 'Restaurar tudo');
+    restoreBtn.type = 'button';
+    restoreBtn.setAttribute('data-focus-key', 'restore-all-html-edits');
+    applyControlHint(restoreBtn, 'banner-restore-html-edits');
+    restoreBtn.addEventListener('click', () => ctx.onRestoreAll?.());
+    banner.appendChild(restoreBtn);
+  }
   return banner;
 }
 

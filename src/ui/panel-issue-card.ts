@@ -19,7 +19,7 @@ import {
   LocalSuppressionEntry,
   ManualCheckItem,
 } from '../types/audit';
-import { ApplyHtmlEditResult } from './live-html-preview';
+import type { ApplyHtmlEditHandler } from './live-html-preview';
 import {
   appendCardEvidenceControls,
   appendCardLiveHtmlEditorControls,
@@ -67,7 +67,7 @@ export interface IssueCardActionCallbacks {
   isColorPreviewActive?: (element: Element | undefined, ruleId: string) => boolean;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
-  onApplyHtmlEdit?: (issueId: string, element: Element, html: string) => ApplyHtmlEditResult;
+  onApplyHtmlEdit?: ApplyHtmlEditHandler;
   onRestoreHtmlEdit?: (issueId: string) => void;
   isHtmlEditActive?: (issueId: string) => boolean;
   getHtmlEditDraft?: (issueId: string) => string | undefined;

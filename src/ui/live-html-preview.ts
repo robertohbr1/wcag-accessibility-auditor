@@ -21,6 +21,21 @@ export type ApplyHtmlEditResult =
   | { ok: true; primaryElement: Element | null; mode?: 'html' | 'css' }
   | { ok: false; error: string };
 
+export interface ApplyHtmlEditOptions {
+  /**
+   * Aplicação silenciosa (digitação ao vivo ou lote): não re-renderiza o painel,
+   * não rola a página nem anuncia ao leitor de tela a cada alteração.
+   */
+  silent?: boolean;
+}
+
+export type ApplyHtmlEditHandler = (
+  issueId: string,
+  element: Element,
+  html: string,
+  options?: ApplyHtmlEditOptions,
+) => ApplyHtmlEditResult;
+
 const HTML_TAG_PATTERN = /<[a-z][\s\S]*>/i;
 
 /**
@@ -510,6 +525,11 @@ export class LiveHtmlPreviewController {
 
   public getActiveCount(): number {
     return this.edits.size;
+  }
+
+  /** Lista as edições ativas na ordem em que foram aplicadas (para exportar o patch). */
+  public listActiveEdits(): ActiveHtmlEditRecord[] {
+    return Array.from(this.edits.values());
   }
 
   public restoreAll(): void {

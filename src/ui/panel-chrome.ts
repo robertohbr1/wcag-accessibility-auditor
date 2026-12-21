@@ -26,7 +26,7 @@ import {
   ReportExportOptions,
 } from '../types/audit';
 import {
-  buildActiveHtmlEditsBanner,
+  buildLiveFixesBanner,
   buildComparisonBanner,
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
@@ -223,8 +223,7 @@ export interface TopBannersContext {
   onClearDynamicState?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
-  activeHtmlEditsCount?: number;
-  onRestoreAllHtmlEdits?: () => void;
+  liveFixes?: LiveFixesBannerContext;
   onAnnounce: (msg: string) => void;
 }
 
@@ -246,10 +245,11 @@ export function appendPanelTopBanners(
   if (ctx.report.scopedSelector) {
     bodyEl.appendChild(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
   }
-  if ((ctx.activeHtmlEditsCount ?? 0) > 0 && ctx.onRestoreAllHtmlEdits) {
-    bodyEl.appendChild(
-      buildActiveHtmlEditsBanner(doc, ctx.activeHtmlEditsCount ?? 0, ctx.onRestoreAllHtmlEdits),
-    );
+  if (ctx.liveFixes) {
+    const liveFixesBanner = buildLiveFixesBanner(doc, ctx.liveFixes);
+    if (liveFixesBanner) {
+      bodyEl.appendChild(liveFixesBanner);
+    }
   }
   if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
     bodyEl.appendChild(

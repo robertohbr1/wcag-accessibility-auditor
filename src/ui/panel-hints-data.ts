@@ -125,7 +125,10 @@ export type PanelHintKey =
   | 'structure-filter-headings'
   | 'structure-filter-links'
   | 'structure-filter-buttons'
-  | 'banner-restore-html-edits';
+  | 'banner-restore-html-edits'
+  | 'card-live-fix-quick'
+  | 'banner-apply-all-fixes'
+  | 'banner-copy-html-edits';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -656,9 +659,14 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
       'Rola e foca o elemento selecionado minimizando o painel para você pressionar Win+Ctrl+Enter e testar no Narrador real.',
   },
   'card-html-preview': {
-    title: 'Testar sugestão HTML ao vivo',
+    title: 'Ajustar a correção manualmente',
     description:
-      'Abre um editor inline para alterar o HTML sugerido, aplicar temporariamente na página, ouvir o resultado e restaurar o original.',
+      'Abre o editor da correção: o HTML/CSS é aplicado sozinho na página ao parar de digitar (Ctrl+Enter aplica na hora).',
+  },
+  'card-live-fix-quick': {
+    title: 'Corrigir em 1 clique',
+    description:
+      'Aplica temporariamente a correção sugerida no elemento real da página. Clique de novo (↩ Desfazer) para voltar ao original.',
   },
   'card-capture-evidence': {
     title: 'Gerar/anexar evidência visual',
@@ -690,6 +698,16 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Restaurar todas as prévias HTML',
     description:
       'Reverte imediatamente todos os trechos HTML aplicados temporariamente na página para seus elementos originais.',
+  },
+  'banner-apply-all-fixes': {
+    title: 'Aplicar todas as correções automáticas',
+    description:
+      'Aplica de uma vez as correções confiáveis (alt, aria-label, lang, rel, CSS de contraste etc.) para revalidar a página corrigida.',
+  },
+  'banner-copy-html-edits': {
+    title: 'Copiar alterações em Markdown',
+    description:
+      'Copia o antes/depois de todas as correções aplicadas, pronto para colar em ticket ou pull request.',
   },
   'toolbar-hints-select': {
     title: 'Exibição dos hints (dicas)',
