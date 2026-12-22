@@ -98,7 +98,7 @@ describe('v9.4 bug fixes, UX improvements, and implementation quality rules', ()
 
   it('keeps all portal demo-section blocks as flat siblings and includes copy-loader feedback', () => {
     const html = buildPortalHtml('console.log(1)', 'javascript:void(0)', 'javascript:void(0)', 100);
-    expect(html).toContain('v9.4');
+    expect(html).toContain('v9.5');
     expect(html).toContain('id="copy-loader-feedback"');
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     const demoZone = parsed.querySelector('.demo-zone')!;

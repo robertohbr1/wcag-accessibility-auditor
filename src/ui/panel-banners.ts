@@ -8,8 +8,13 @@ import {
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 
+import type { SimulatorDiffResult } from './panel-simulator-diff';
+import type { RuntimeHealthSnapshot } from './runtime-health-monitor';
+import type { JourneySummary } from './session-journey-accumulator';
+
 export interface InspectorBannerCallbacks {
   onScopeToElement: (element: Element) => void;
+  onFilterByElement?: (selector: string) => void;
   onClear: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
@@ -191,6 +196,14 @@ export function buildInspectorBanner(
     ),
   );
   actions.appendChild(copyBtn);
+  if (callbacks.onFilterByElement) {
+    const filterElBtn = createUiElement(doc, 'button', 'copy-btn', '🔎 Ver erros deste elemento');
+    filterElBtn.type = 'button';
+    filterElBtn.setAttribute('data-focus-key', 'inspector-filter-element');
+    applyControlHint(filterElBtn, 'banner-filter-element');
+    filterElBtn.addEventListener('click', () => callbacks.onFilterByElement?.(summary.selector));
+    actions.appendChild(filterElBtn);
+  }
   if (callbacks.onSpeakElement) {
     const speakBtn = createUiElement(doc, 'button', 'copy-btn', '🔊 Ouvir');
     speakBtn.type = 'button';
@@ -224,6 +237,7 @@ export interface LiveFixesBannerContext {
   onToggleHidePassedFixes?: () => void;
   onApplyAll?: () => void;
   onRestoreAll?: () => void;
+  onExportBeforeAfterHtml?: () => void;
   getExportMarkdown?: () => string;
   getExportDiff?: () => string;
   onDownloadJson?: () => void;
@@ -348,6 +362,15 @@ export function buildLiveFixesBanner(
     applyControlHint(jsonBtn, 'banner-download-live-json');
     jsonBtn.addEventListener('click', () => ctx.onDownloadJson?.());
     banner.appendChild(jsonBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.onExportBeforeAfterHtml) {
+    const baBtn = createUiElement(doc, 'button', 'copy-btn', '📄 Antes × Depois');
+    baBtn.type = 'button';
+    baBtn.setAttribute('data-focus-key', 'export-before-after-html');
+    applyControlHint(baBtn, 'banner-export-before-after');
+    baBtn.addEventListener('click', () => ctx.onExportBeforeAfterHtml?.());
+    banner.appendChild(baBtn);
   }
 
   if (ctx.activeCount > 0 && ctx.onRestoreAll) {
@@ -603,6 +626,150 @@ export function buildSkippedIframesBanner(
       'li',
       '',
       `${item.selector} — ${item.origin} [${item.reason}]${item.title ? ` (${item.title})` : ''}`,
+    );
+    list.appendChild(li);
+  }
+  details.appendChild(list);
+  banner.appendChild(details);
+  return banner;
+}
+
+/**
+ * Banner exibindo apenas os novos achados causados por um simulador visual/layout ativo.
+ */
+export function buildSimulatorDiffBanner(
+  doc: Document,
+  diff: SimulatorDiffResult,
+  filterActive: boolean,
+  onToggleFilter: () => void,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(doc, 'div', 'simulator-diff-banner');
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `⚡ Diferença em ${diff.simulatorLabel}: ${diff.newIssues.length} problema(s) novo(s)`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar comparação do simulador');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  banner.appendChild(
+    createUiElement(
+      doc,
+      'div',
+      'card-desc',
+      `Base: ${diff.baselineIssueCount} ocorrência(s) · Sob simulador: ${diff.simulatedIssueCount}.`,
+    ),
+  );
+  if (diff.newIssues.length > 0) {
+    const fltBtn = createUiElement(
+      doc,
+      'button',
+      `copy-btn ${filterActive ? 'active-preview-btn' : ''}`,
+      filterActive ? 'Mostrar todos' : 'Filtrar só novos do simulador',
+    );
+    fltBtn.type = 'button';
+    fltBtn.setAttribute('aria-pressed', String(filterActive));
+    fltBtn.setAttribute('data-focus-key', 'toggle-sim-diff-filter');
+    fltBtn.addEventListener('click', onToggleFilter);
+    banner.appendChild(fltBtn);
+  }
+  return banner;
+}
+
+/**
+ * Banner compacto da jornada multi-tela acumulada na sessão.
+ */
+export function buildJourneyAccumulatorBanner(
+  doc: Document,
+  summary: JourneySummary,
+  onExportHtml: () => void,
+  onExportJson: () => void,
+  onClear: () => void,
+): HTMLElement | null {
+  if (summary.screenCount === 0) {
+    return null;
+  }
+  const banner = createUiElement(doc, 'div', 'journey-banner');
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `🧭 Jornada: ${summary.screenCount} tela(s) · ${summary.uniqueIssueCount} achado(s) único(s)`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', 'Limpar');
+  closeBtn.type = 'button';
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  banner.appendChild(
+    createUiElement(
+      doc,
+      'div',
+      'card-desc',
+      `Média WCAG ${summary.avgWcagScore}/100 · UX ${summary.avgUxScore}/100 · ${summary.templateClusterCount} falha(s) de Template Global.`,
+    ),
+  );
+  const actions = createUiElement(doc, 'div', 'inspector-actions');
+  const htmlBtn = createUiElement(doc, 'button', 'copy-btn', 'Exportar HTML da Jornada');
+  htmlBtn.type = 'button';
+  htmlBtn.addEventListener('click', onExportHtml);
+  const jsonBtn = createUiElement(doc, 'button', 'copy-btn', 'JSON da Jornada');
+  jsonBtn.type = 'button';
+  jsonBtn.addEventListener('click', onExportJson);
+  actions.append(htmlBtn, jsonBtn);
+  banner.appendChild(actions);
+  return banner;
+}
+
+/**
+ * Banner compacto de saúde de runtime (erros JS, recursos 4xx/5xx e conteúdo misto).
+ */
+export function buildRuntimeHealthBanner(
+  doc: Document,
+  snapshot: RuntimeHealthSnapshot,
+  onClear: () => void,
+): HTMLElement | null {
+  if (snapshot.alerts.length === 0) {
+    return null;
+  }
+  const banner = createUiElement(doc, 'div', 'runtime-health-banner');
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `⚠ Saúde de Runtime: ${snapshot.alerts.length} alerta(s) (${snapshot.jsErrorCount} JS · ${snapshot.resourceErrorCount} recurso · ${snapshot.mixedContentCount} mixed)`,
+    ),
+  );
+  const clearBtn = createUiElement(doc, 'button', 'copy-btn', 'Limpar');
+  clearBtn.type = 'button';
+  clearBtn.addEventListener('click', onClear);
+  header.appendChild(clearBtn);
+  banner.appendChild(header);
+
+  const details = createUiElement(doc, 'details', 'iframe-warning-details');
+  details.appendChild(createUiElement(doc, 'summary', '', 'Detalhes'));
+  const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+  for (const alert of snapshot.alerts.slice(0, 10)) {
+    const li = createUiElement(
+      doc,
+      'li',
+      '',
+      `[${alert.kind}] ${alert.message}${alert.source ? ` (${alert.source})` : ''}`,
     );
     list.appendChild(li);
   }

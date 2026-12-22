@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.4 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.5 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -87,7 +87,7 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade e Usabilidade v9.4</h1>
+      <h1>Validador de Acessibilidade e Usabilidade v9.5</h1>
       <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
@@ -122,7 +122,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v9.4 no ambiente de demonstração logo abaixo para experimentar cards compactos, paleta <code>Ctrl+K</code>, pacotes de teste e correção ao vivo.</p>
+        <p>Execute o painel interativo v9.5 no ambiente de demonstração logo abaixo para experimentar Personas, cards compactos, Raio-X ao vivo, busca com negação, paleta <code>Ctrl+K</code> e pacotes de teste.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -155,7 +155,7 @@ export function buildPortalHtml(
     </details>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v9.4)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v9.5)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>

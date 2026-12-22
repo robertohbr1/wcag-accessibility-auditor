@@ -113,7 +113,7 @@ export function lintMarkupSource(sourceCode: string, filePath: string): SourceLi
     ruleId: string,
     wcagCriterion: string,
     wcagLevel: 'A' | 'AA',
-    category: 'keyboard' | 'screen-reader',
+    category: 'keyboard' | 'screen-reader' | 'usability',
     severity: 'error' | 'warning',
     title: string,
     recommendation: string,
@@ -350,6 +350,124 @@ export function lintMarkupSource(sourceCode: string, filePath: string): SourceLi
         'Inclua <track kind="captions" src="..." srclang="pt-BR" label="Português" /> dentro de <video>.',
         match[0],
       );
+    }
+  }
+
+  // Regras v9.5 de qualidade de implementação estática
+  const formTagTokens = Array.from(sourceCode.matchAll(/<(\/?)form\b[^>]*>/gi));
+  let formDepth = 0;
+  for (const token of formTagTokens) {
+    const isClosing = token[1] === '/';
+    if (!isClosing) {
+      if (formDepth >= 1) {
+        pushIssue(
+          token.index ?? 0,
+          'src-nested-form',
+          '3.3.2 Rótulos ou Instruções',
+          'A',
+          'usability',
+          'warning',
+          'Formulário <form> aninhado dentro de outro <form> no código-fonte',
+          'Evite aninhar <form>; separe os formulários ou use o atributo form="id".',
+          token[0],
+        );
+      }
+      formDepth += 1;
+    } else if (formDepth > 0) {
+      formDepth -= 1;
+    }
+  }
+
+  const auxButtonRe =
+    /^(?:cancelar|fechar|limpar|voltar|editar|remover|excluir|apagar|copiar|adicionar|cancel|close|reset|back|edit|remove|delete)$/i;
+  for (const formMatch of sourceCode.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gi)) {
+    const formBody = formMatch[1] || '';
+    const formStartOffset = (formMatch.index ?? 0) + formMatch[0].indexOf(formBody);
+    const buttons = Array.from(
+      formBody.matchAll(/<button\b((?:[^>"']|"[^"]*"|'[^']*'|\{[^}]*\})*)>([\s\S]*?)<\/button>/gi),
+    );
+    for (const btn of buttons) {
+      const attrs = btn[1] || '';
+      if (/\btype\s*=/i.test(attrs) || /\{\s*\.\.\./.test(attrs)) {
+        continue;
+      }
+      const btnText = (btn[2] || '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/\{[^}]*\}/g, '')
+        .trim();
+      if (buttons.length >= 2 || auxButtonRe.test(btnText)) {
+        pushIssue(
+          formStartOffset + (btn.index ?? 0),
+          'src-button-missing-type-in-form',
+          '3.2.2 Em Entrada',
+          'A',
+          'usability',
+          'warning',
+          'Botão dentro de <form> sem atributo type explícito (assume submit)',
+          'Adicione type="button" (ou type="reset") para evitar envios acidentais do formulário.',
+          btn[0],
+        );
+      }
+    }
+  }
+
+  for (const tag of findTagOpenings(sourceCode, /<a\b((?:[^>"']|"[^"]*"|'[^']*'|\{[^}]*\})*)>/gi)) {
+    if (/\{\s*\.\.\./.test(tag.attrs)) {
+      continue;
+    }
+    const hrefMatch = tag.attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const rawHref = (hrefMatch?.[1] ?? hrefMatch?.[2] ?? '').trim().toLowerCase();
+    const isDeadHref =
+      rawHref === '#' ||
+      rawHref === 'javascript:void(0)' ||
+      rawHref === 'javascript:void(0);' ||
+      rawHref === 'javascript:;';
+    const hasInteractiveHandler =
+      /\b(?:role|onClick|onclick|@click|v-on:click|on:click|aria-controls|aria-expanded)\s*=/i.test(
+        tag.attrs,
+      );
+    if (isDeadHref && !hasInteractiveHandler) {
+      pushIssue(
+        tag.index,
+        'src-dead-hash-link',
+        '2.4.4 Finalidade do Link (Em Contexto)',
+        'A',
+        'usability',
+        'warning',
+        `Link morto "${rawHref}" sem role nem handler de clique no código-fonte`,
+        'Troque por <button type="button"> para ações locais ou forneça URL/âncora válida.',
+        tag.raw,
+      );
+    }
+  }
+
+  const inputCount = (sourceCode.match(/<(?:input|select|textarea)\b/gi) || []).length;
+  const isFullMarkupContext = /<\/form>|<\/html>/i.test(sourceCode) || inputCount >= 2;
+  if (isFullMarkupContext) {
+    const declaredIds = new Set<string>();
+    for (const idMatch of sourceCode.matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/g)) {
+      const idVal = (idMatch[1] ?? idMatch[2] ?? '').trim();
+      if (idVal) {
+        declaredIds.add(idVal);
+      }
+    }
+    for (const labelMatch of sourceCode.matchAll(
+      /<label\b[^>]*\b(?:for|htmlFor)\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>/g,
+    )) {
+      const forVal = (labelMatch[1] ?? labelMatch[2] ?? '').trim();
+      if (forVal && !declaredIds.has(forVal)) {
+        pushIssue(
+          labelMatch.index ?? 0,
+          'src-label-for-missing-target',
+          '1.3.1 Informações e Relações',
+          'A',
+          'usability',
+          'warning',
+          `Rótulo <label> aponta para "${forVal}", mas nenhum id="${forVal}" foi encontrado no arquivo`,
+          `Verifique se o campo correspondente possui id="${forVal}" neste arquivo/componente.`,
+          labelMatch[0],
+        );
+      }
     }
   }
 

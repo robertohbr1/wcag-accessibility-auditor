@@ -41,6 +41,7 @@ export interface DynamicStateAuditReport {
   discoveredIssues: AuditIssue[];
   behavioralIssues: AuditIssue[];
   apgKeyboard?: import('./portal-widgets-and-flows').AriaApgKeyboardAuditReport;
+  runtimeErrors?: string[];
   passed: boolean;
   summaryMessage: string;
 }

@@ -45,6 +45,13 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'usability-truncated-text-no-tooltip',
   'usability-disabled-submit-without-explanation',
   'usability-sibling-visual-overlap',
+  'usability-mask-maxlength-conflict',
+  'usability-false-affordance-pointer',
+  'usability-icon-font-unloaded-tofu',
+  'usability-sticky-header-excessive-height',
+  'usability-dropdown-or-modal-clipped',
+  'src-dead-hash-link',
+  'src-label-for-missing-target',
 ]);
 
 /**

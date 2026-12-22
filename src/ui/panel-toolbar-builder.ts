@@ -48,6 +48,8 @@ export interface ToolbarState {
   viewportMode: ViewportSimulationMode;
   keyboardOnlyEnabled: boolean;
   keyboardRecorderEnabled?: boolean;
+  keyboardSmokeEnabled?: boolean;
+  journeyAccumulating?: boolean;
   reducedMotionEnabled: boolean;
   focusTrackerEnabled: boolean;
   textSpacingEnabled: boolean;
@@ -88,6 +90,8 @@ export interface ToolbarCallbacks {
   onViewportModeChange: (mode: ViewportSimulationMode) => void;
   onToggleKeyboardOnly: () => void;
   onToggleKeyboardRecorder?: () => void;
+  onToggleKeyboardSmoke?: () => void;
+  onToggleJourneyAccumulator?: () => void;
   onAuditAttachments?: () => void;
   onRunDynamicFocusTest: () => void;
   onRunDynamicStateAudit?: () => void;
@@ -329,6 +333,30 @@ function buildSimulatorsToolbarGroup(
       ),
     );
   }
+  if (callbacks.onToggleKeyboardSmoke) {
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        '🧭 Smoke Test 60s',
+        Boolean(state.keyboardSmokeEnabled),
+        'sim-keyboard-smoke',
+        'sim-keyboard-smoke',
+        callbacks.onToggleKeyboardSmoke,
+      ),
+    );
+  }
+  if (callbacks.onToggleJourneyAccumulator) {
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        state.journeyAccumulating ? '✓ Acumulando Jornada' : '+ Acumular Jornada',
+        Boolean(state.journeyAccumulating),
+        'sim-journey-accumulator',
+        'sim-journey-accumulator',
+        callbacks.onToggleJourneyAccumulator,
+      ),
+    );
+  }
 
   return simGroup.groupEl;
 }
@@ -346,10 +374,11 @@ export function buildPanelToolbar(
   const currentVisibility: OverlayVisibilityState = { ...state.visibilityState };
 
   const auditEl = buildAuditToolbarGroup(doc, state, callbacks);
-  const { layersEl, exportEl } = buildLayersAndExportGroups(doc, currentVisibility, callbacks);
+  const { layersEl } = buildLayersAndExportGroups(doc, currentVisibility, callbacks);
   const simEl = buildSimulatorsToolbarGroup(doc, state, callbacks);
 
-  toolbar.append(auditEl, layersEl, simEl, exportEl);
+  // Os botões de Exportar ficam exclusivamente na QuickActionBar fixa (sem duplicação visual).
+  toolbar.append(auditEl, layersEl, simEl);
   return toolbar;
 }
 

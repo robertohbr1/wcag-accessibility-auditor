@@ -150,7 +150,14 @@ export type PanelHintKey =
   | 'group-fix-rule'
   | 'card-more-menu'
   | 'filter-in-viewport'
-  | 'filter-follow-focus';
+  | 'filter-follow-focus'
+  | 'persona-select'
+  | 'save-filter-preset'
+  | 'sim-keyboard-smoke'
+  | 'sim-journey-accumulator'
+  | 'sim-diff-audit'
+  | 'banner-filter-element'
+  | 'banner-export-before-after';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -869,5 +876,39 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Seguir foco do teclado (Tab)',
     description:
       'Ativa o Rastreador de Foco e destaca automaticamente no painel o problema correspondente ao elemento focado na página.',
+  },
+  'persona-select': {
+    title: 'Perfil de uso (Persona)',
+    description:
+      'Adapta em 1 clique o modo da interface, filtros e aba inicial para Dev, QA/Auditor, Editor de Conteúdo ou Gestor.',
+  },
+  'save-filter-preset': {
+    title: 'Salvar combinação de filtros atual',
+    description:
+      'Guarda os filtros e termos de busca atuais localmente para reaplicar em 1 clique em auditorias futuras.',
+  },
+  'sim-keyboard-smoke': {
+    title: 'Passeio guiado de teclado (Smoke Test)',
+    description:
+      'Monitora Tab, Shift+Tab e Escape marcando 5 verificações essenciais (skip link, foco visível, barra fixa, perda para <body> e armadilhas).',
+  },
+  'sim-journey-accumulator': {
+    title: 'Acumular telas da jornada',
+    description:
+      'Registra cada URL/rota visitada na sessão, deduplica problemas de Template Global e exporta um relatório único da jornada.',
+  },
+  'sim-diff-audit': {
+    title: 'Auditar diferença neste simulador',
+    description:
+      'Reaudita a página sob o simulador ativo e isola apenas os problemas novos causados por ele.',
+  },
+  'banner-filter-element': {
+    title: 'Filtrar erros deste elemento',
+    description: 'Restringe a lista de problemas ao elemento inspecionado e seus descendentes.',
+  },
+  'banner-export-before-after': {
+    title: 'Exportar relatório Antes × Depois',
+    description:
+      'Gera um HTML autocontido comparando notas originais vs. projetadas e todas as correções validadas ao vivo.',
   },
 };

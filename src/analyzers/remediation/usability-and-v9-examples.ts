@@ -152,4 +152,64 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     after:
       '<div style="display:flex;flex-direction:column;gap:8px"><p>Linha 1</p><p>Linha 2</p></div>',
   }),
+  'usability-label-for-broken': (issue) => ({
+    before: fallbackSnippet(issue, '<label for="email-antigo">E-mail</label><input id="email">'),
+    after: '<label for="email">E-mail</label><input id="email" type="email">',
+  }),
+  'usability-nested-or-broken-form': (issue) => ({
+    before: fallbackSnippet(issue, '<form action="/a"><form action="/b"><input></form></form>'),
+    after:
+      '<form action="/a"><input name="campoA"></form>\n<form action="/b"><input name="campoB"></form>',
+  }),
+  'usability-broken-select-or-datalist': (issue) => ({
+    before: fallbackSnippet(issue, '<select id="uf"></select>'),
+    after:
+      '<select id="uf"><option value="">Selecione</option><option value="SP">SP</option></select>',
+  }),
+  'usability-mask-maxlength-conflict': (issue) => ({
+    before: fallbackSnippet(issue, '<input placeholder="000.000.000-00" maxlength="11">'),
+    after: '<input placeholder="000.000.000-00" maxlength="14" inputmode="numeric">',
+  }),
+  'usability-false-affordance-pointer': (issue) => ({
+    before: fallbackSnippet(issue, '<div style="cursor:pointer">Abrir detalhes</div>'),
+    after: '<button type="button">Abrir detalhes</button>',
+  }),
+  'usability-icon-font-unloaded-tofu': (issue) => ({
+    before: fallbackSnippet(issue, '<span style="font-family: sans-serif">\uE001</span>'),
+    after:
+      '<svg aria-hidden="true" width="16" height="16">...</svg><span class="sr-only">Ação</span>',
+  }),
+  'usability-sticky-header-excessive-height': (issue) => ({
+    before: fallbackSnippet(issue, '<header style="position:fixed;height:280px">...</header>'),
+    after: '<header style="position:sticky;max-height:72px">...</header>',
+  }),
+  'usability-horizontal-overflow-culprits': (issue) => ({
+    before: fallbackSnippet(issue, '<div style="width:1800px">Conteúdo largo</div>'),
+    after: '<div style="max-width:100%;overflow-x:auto">Conteúdo responsivo</div>',
+  }),
+  'usability-unsafe-blank-or-mixed-content': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="https://externo.org" target="_blank">Site</a>'),
+    after:
+      '<a href="https://externo.org" target="_blank" rel="noopener noreferrer">Site (nova aba)</a>',
+  }),
+  'usability-dropdown-or-modal-clipped': (issue) => ({
+    before: fallbackSnippet(issue, '<div style="overflow:hidden"><ul role="menu">...</ul></div>'),
+    after: '<div style="overflow:visible"><ul role="menu">...</ul></div>',
+  }),
+  'src-button-missing-type-in-form': (issue) => ({
+    before: fallbackSnippet(issue, '<form><button>Cancelar</button></form>'),
+    after: '<form><button type="button">Cancelar</button></form>',
+  }),
+  'src-nested-form': (issue) => ({
+    before: fallbackSnippet(issue, '<form><form>...</form></form>'),
+    after: '<form id="principal">...</form>\n<form id="secundario">...</form>',
+  }),
+  'src-dead-hash-link': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#">Executar ação</a>'),
+    after: '<button type="button">Executar ação</button>',
+  }),
+  'src-label-for-missing-target': (issue) => ({
+    before: fallbackSnippet(issue, '<label htmlFor="nome">Nome</label><input id="name" />'),
+    after: '<label htmlFor="nome">Nome</label><input id="nome" />',
+  }),
 };

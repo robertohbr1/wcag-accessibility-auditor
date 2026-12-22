@@ -245,4 +245,116 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-magnifier', 'reading-assistant'],
     'Textos ou controles sobrepostos tornam o conteúdo ilegível e provocam cliques acidentais, especialmente sob zoom.',
   ),
+  'usability-label-for-broken': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-reader', 'voice-control'],
+    'Quando o atributo for não encontra o id do campo, leitores de tela não anunciam o rótulo e clicar no texto não foca o input.',
+  ),
+  'usability-nested-or-broken-form': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'screen-reader'],
+    'Formulários aninhados, radios solitários ou campos sem name causam perda silenciosa de dados e frustram o envio.',
+  ),
+  'usability-broken-select-or-datalist': makeImpact(
+    [
+      ['cognitive-dyslexia', 'blocks'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Listas suspensas vazias ou sugestões quebradas impedem o usuário de concluir a escolha esperada no formulário.',
+  ),
+  'usability-mask-maxlength-conflict': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'inconveniences'],
+    ],
+    ['reading-assistant', 'keyboard-only'],
+    'Quando maxlength é menor que a máscara exibida, o usuário tem dígitos cortados ao colar CPF, CEP ou data com pontuação.',
+  ),
+  'usability-false-affordance-pointer': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'voice-control'],
+    'O cursor de clique em elemento não interativo engana quem usa mouse e esconde uma ação inacessível via teclado.',
+  ),
+  'usability-icon-font-unloaded-tofu': makeImpact(
+    [
+      ['low-vision', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Quando a fonte de ícones não carrega, símbolos de ação aparecem como quadrados vazios impossíveis de reconhecer.',
+  ),
+  'usability-sticky-header-excessive-height': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier'],
+    'Barras fixas altas demais deixam uma faixa mínima de leitura visível, especialmente com zoom de tela ou notebook compacto.',
+  ),
+  'usability-horizontal-overflow-culprits': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'Elementos que extrapolam a largura da tela obrigam rolagem bidimensional, dificultando a leitura contínua.',
+  ),
+  'usability-unsafe-blank-or-mixed-content': makeImpact(
+    [
+      ['cognitive-dyslexia', 'inconveniences'],
+      ['low-vision', 'inconveniences'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Recursos HTTP em página HTTPS são bloqueados silenciosamente quebrando imagens/scripts, e target="_blank" sem noopener expõe risco.',
+  ),
+  'usability-dropdown-or-modal-clipped': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'Menus ou modais recortados por overflow oculto escondem opções e botões essenciais para finalizar a ação.',
+  ),
+  'src-button-missing-type-in-form': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'screen-reader'],
+    'Botões auxiliares sem type="button" dentro de <form> podem disparar envio acidental e perder alterações.',
+  ),
+  'src-nested-form': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'inconveniences'],
+    ],
+    ['keyboard-only'],
+    'Formulários aninhados no HTML/JSX produzem comportamento imprevisível ao pressionar Enter ou enviar dados.',
+  ),
+  'src-dead-hash-link': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['keyboard-motor', 'inconveniences'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links com href="#" sem handler confundem usuários de teclado e leitor de tela ao anunciar uma navegação inexistente.',
+  ),
+  'src-label-for-missing-target': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-reader', 'voice-control'],
+    'Um atributo for/htmlFor órfão quebra o vínculo acessível entre rótulo e campo já no código-fonte.',
+  ),
 };

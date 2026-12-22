@@ -1,6 +1,25 @@
-# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.4)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.5)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v9.5 (Personas, UI sem Duplicação, Raio-X ao Vivo, Diff de Simuladores, Jornada, Runtime Health & 14 Novas Regras)
+
+- **UI simplificada, Personas e sem duplicação**:
+  - Seletor de **Persona** (`Padrão`, `Dev`, `QA`, `Conteúdo`, `Gestor`) em 1 clique no painel e na extensão Chrome DevTools (`src/ui/panel-persona.ts`).
+  - Removida a duplicação de `Revalidar`, `Inspecionar` e `Exportar` entre a mini-barra fixa e a barra recolhível; `inspectedSummary` e banners ativos ficam sempre visíveis fora de `Estado da sessão (N)`.
+  - **Extensão Chrome DevTools v9.5**: cabeçalho enxuto (`Auditar`, `Abrir Overlay`, `Persona`, `Simples/Avançado`, `⚡ Pacotes ▾`, `⌘K`, `⋯ Mais ▾`) e `Filtros avançados (N)` recolhível.
+- **Raio-X ao Vivo no `⌖ Inspecionar` e Minimapa lateral (`src/ui/overlay-minimap.ts`)**: tooltip compacto junto ao cursor exibindo `<tag>/role`, nome acessível, contraste `WCAG/APCA`, tamanho `W×H` e nº de alertas, além de botão **`🔎 Ver erros deste elemento`** e minimapa vertical de erros na borda oposta ao painel.
+- **Busca avançada com negação (`-`), operadores clicáveis e Filtros Salvos**: novos prefixos `regiao:`, `tipo:`, `impacto:`, `confianca:` e `seletor:`, operador `-` (ex.: `-regiao:rodape`), chips rápidos e persistência de filtros favoritos em `localStorage`.
+- **Validação guiada e diagnóstico em tempo real**:
+  - **Projeção ao vivo da nota** (`WCAG 72 → 86 (+14)`) e exportação de relatório HTML **Antes × Depois** (`src/ui/panel-live-projection.ts`).
+  - **Diff de simuladores (`⚡ Auditar diferença`)** isolando apenas problemas novos sob `320px`, `Texto 200%`, `1.4.12`, `Alto Contraste` ou `Modo Escuro` (`src/ui/panel-simulator-diff.ts`).
+  - **Passeio guiado de teclado (`🧭 Smoke Test 60s`)** no stack unificado de HUDs (`src/ui/keyboard-smoke-tester.ts`).
+  - **Acumulador de Jornada Multi-Tela** com deduplicação de Template Global (`src/ui/session-journey-accumulator.ts`).
+  - **Saúde de Runtime ao vivo** (`src/ui/runtime-health-monitor.ts` + `chrome.devtools.network.onRequestFinished` na extensão).
+- **14 novas regras (`233` regras catalogadas)**:
+  - **9 regras DOM/CSS** (`src/analyzers/implementation-quality-extra-rules.ts`): `usability-label-for-broken`, `usability-nested-or-broken-form`, `usability-broken-select-or-datalist`, `usability-mask-maxlength-conflict`, `usability-false-affordance-pointer`, `usability-icon-font-unloaded-tofu`, `usability-sticky-header-excessive-height`, `usability-horizontal-overflow-culprits` e `usability-unsafe-blank-or-mixed-content`.
+  - **1 regra comportamental** (`src/analyzers/dynamic-state-auditor.ts`): `usability-dropdown-or-modal-clipped` (+ captura de `runtimeErrors` durante `Testar Estados`).
+  - **4 regras estáticas no linter de código-fonte** (`src/analyzers/source-a11y-linter-rules.ts`): `src-button-missing-type-in-form`, `src-nested-form`, `src-dead-hash-link` e `src-label-for-missing-target`.
 
 ## O que há de novo na v9.4 (Correções v9.3, Stack de HUDs, Busca Inteligente & 7 Regras de Qualidade de Implementação)
 
@@ -190,7 +209,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 - **Pontuação (0–100, conceitos A–F)** + **Priorização por Impacto** (bloqueadores, quick wins, intensidade `Bloqueia`/`Dificulta`/`Incomoda` e 11 grupos da **EN 301 549 Cláusula 4.2**).
 - **Perfis de conformidade**: **eMAG 3.1**, **EN 301 549 v3.2.1**, **RGAA 4.1.2**, **WCAG 2.2 AA** e **WCAG 2.2 AAA**.
-- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **219 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
+- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **233 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
 
 ---
 

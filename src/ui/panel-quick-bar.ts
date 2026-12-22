@@ -188,6 +188,8 @@ export interface ActiveSimulatorsResetCallbacks {
   onToggleNarrator: () => void;
   onToggleForcedColors: () => void;
   onToggleKeyboardRecorder: () => void;
+  onToggleKeyboardSmoke?: () => void;
+  onRunSimulatorDiff?: () => void;
   onClearOverlay: (
     key:
       | 'showKeyboardOrder'
@@ -294,6 +296,13 @@ export function buildActiveSimulatorsBar(
       onRemove: callbacks.onToggleKeyboardRecorder,
     });
   }
+  if (state.keyboardSmokeEnabled && callbacks.onToggleKeyboardSmoke) {
+    chips.push({
+      key: 'kb-smoke',
+      label: 'Smoke Test 60s',
+      onRemove: callbacks.onToggleKeyboardSmoke,
+    });
+  }
 
   const overlayEntries: Array<{
     key:
@@ -343,6 +352,28 @@ export function buildActiveSimulatorsBar(
   clearAllBtn.setAttribute('data-focus-key', 'reset-all-simulators');
   applyControlHint(clearAllBtn, 'reset-all-simulators');
   clearAllBtn.addEventListener('click', callbacks.onResetAll);
+
+  const hasVisualOrLayoutSim =
+    state.viewportMode !== 'none' ||
+    Boolean(state.textZoomEnabled) ||
+    state.textSpacingEnabled ||
+    Boolean(state.forcedColorsEnabled) ||
+    state.visionMode === 'dark-mode';
+
+  if (hasVisualOrLayoutSim && callbacks.onRunSimulatorDiff) {
+    const diffBtn = createUiElement(
+      doc,
+      'button',
+      'copy-btn active-sims-diff',
+      '⚡ Auditar diferença',
+    );
+    diffBtn.type = 'button';
+    diffBtn.setAttribute('data-focus-key', 'sim-diff-audit');
+    applyControlHint(diffBtn, 'sim-diff-audit');
+    diffBtn.addEventListener('click', callbacks.onRunSimulatorDiff);
+    bar.append(list, diffBtn, clearAllBtn);
+    return bar;
+  }
 
   bar.append(list, clearAllBtn);
   return bar;

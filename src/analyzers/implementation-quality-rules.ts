@@ -12,6 +12,7 @@ import {
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
 import { AuditIssue } from '../types/audit';
+import { analyzeExtraImplementationQualityRules } from './implementation-quality-extra-rules';
 import { findOverlappingSiblingElements } from './layout-overlap-detector';
 
 const INTERACTIVE_HIT_TEST_SELECTOR =
@@ -434,10 +435,7 @@ function checkDisabledSubmitWithoutExplanation(
 }
 
 /**
- * Executa as 7 regras v9.4 de qualidade de implementação e usabilidade prática:
- * controles encobertos, `<button>` sem `type` em `<form>`, links mortos `#`/`javascript:void(0)`,
- * texto truncado sem tooltip, imagens quebradas/distorcidas, submit desabilitado sem dica
- * e sobreposição visual entre irmãos.
+ * Executa as 16 regras de qualidade de implementação e usabilidade prática (7 da v9.4 + 9 da v9.5).
  */
 export function analyzeImplementationQualityRules(
   doc: Document,
@@ -471,5 +469,5 @@ export function analyzeImplementationQualityRules(
     );
   }
 
-  return issues;
+  return [...issues, ...analyzeExtraImplementationQualityRules(doc, win, elements, issueCounter)];
 }

@@ -58,7 +58,8 @@ export function createToolbarGroup(
 }
 
 /**
- * Constrói o grupo "Auditoria" com revalidação, inspetor, comparação JSON, AAA, perfil, idioma e hints.
+ * Constrói o grupo "Auditoria" com comparação JSON, anexos, AAA, perfil, idioma e hints
+ * (Revalidar e Inspecionar ficam fixos na QuickActionBar para evitar duplicação visual).
  */
 export function buildAuditToolbarGroup(
   doc: Document,
@@ -67,26 +68,6 @@ export function buildAuditToolbarGroup(
 ): HTMLElement {
   const auditGroup = createToolbarGroup(doc, 'Auditoria');
   const rowAudit = auditGroup.bodyEl;
-
-  const revalidateBtn = createUiElement(doc, 'button', 'action-btn', 'Revalidar');
-  revalidateBtn.type = 'button';
-  revalidateBtn.setAttribute('data-focus-key', 'toolbar-revalidate');
-  applyControlHint(revalidateBtn, 'toolbar-revalidate');
-  revalidateBtn.addEventListener('click', callbacks.onRevalidate);
-  rowAudit.appendChild(revalidateBtn);
-
-  const pickerBtn = createUiElement(
-    doc,
-    'button',
-    `secondary-btn ${state.pickerActive ? 'active-preview-btn' : ''}`,
-    state.pickerActive ? 'Cancelar insp.' : 'Inspecionar',
-  );
-  pickerBtn.type = 'button';
-  pickerBtn.setAttribute('aria-pressed', String(state.pickerActive));
-  pickerBtn.setAttribute('data-focus-key', 'toolbar-picker');
-  applyControlHint(pickerBtn, 'toolbar-picker');
-  pickerBtn.addEventListener('click', callbacks.onTogglePicker);
-  rowAudit.appendChild(pickerBtn);
 
   const compareFileInput = createUiElement(doc, 'input');
   compareFileInput.type = 'file';

@@ -477,8 +477,8 @@ describe('panel-accessibility & persistence', () => {
     panel.render(createSamplePanelReport());
 
     const technicalKeys = [
-      'toolbar-export-sarif',
-      'toolbar-export-vpat',
+      'quick-export-toggle',
+      'quick-presets-toggle',
       'overlay-landmarks',
       'overlay-targets',
       'sim-text-spacing',
@@ -545,8 +545,8 @@ describe('panel-accessibility & persistence', () => {
       const panelEl = shadow.querySelector('.auditor-panel') as HTMLElement;
       const tooltipEl = shadow.getElementById('wcag-panel-hint-tooltip') as HTMLElement;
       const sarifBtn = shadow.querySelector(
-        '[data-focus-key="toolbar-export-sarif"]',
-      ) as HTMLButtonElement;
+        '[data-focus-key="quick-export-toggle"]',
+      ) as HTMLElement;
 
       expect(tooltipEl).not.toBeNull();
       expect(tooltipEl.getAttribute('role')).toBe('tooltip');
@@ -555,7 +555,7 @@ describe('panel-accessibility & persistence', () => {
       // 1. Focus exibe tooltip e associa aria-describedby
       sarifBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(false);
-      expect(tooltipEl.textContent).toContain('SARIF');
+      expect(tooltipEl.textContent).toContain('exportação');
       expect(sarifBtn.getAttribute('aria-describedby')).toBe('wcag-panel-hint-tooltip');
 
       // 2. Primeiro Escape dispensa apenas o tooltip (sem minimizar o painel)
@@ -574,11 +574,11 @@ describe('panel-accessibility & persistence', () => {
       expect(panelEl.classList.contains('minimized')).toBe(false);
 
       const vpatBtn = shadow.querySelector(
-        '[data-focus-key="toolbar-export-vpat"]',
-      ) as HTMLButtonElement;
+        '[data-focus-key="quick-presets-toggle"]',
+      ) as HTMLElement;
       vpatBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(false);
-      expect(tooltipEl.textContent).toContain('VPAT');
+      expect(tooltipEl.textContent).toContain('Pacotes');
 
       vpatBtn.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: panelEl }));
       vi.advanceTimersByTime(150);
@@ -626,8 +626,8 @@ describe('panel-accessibility & persistence', () => {
       // 1. Padrão é Sem Hints (off): não exibe em hover nem foco
       expect(hintSelect.value).toBe('off');
       const vpatBtnOff = shadow.querySelector(
-        '[data-focus-key="toolbar-export-vpat"]',
-      ) as HTMLButtonElement;
+        '[data-focus-key="quick-presets-toggle"]',
+      ) as HTMLElement;
       vpatBtnOff.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       vpatBtnOff.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(true);
@@ -638,8 +638,8 @@ describe('panel-accessibility & persistence', () => {
       expect(storage.getItem('wcag-auditor-hint-mode')).toBe('auto-3s');
 
       const sarifBtn = shadow.querySelector(
-        '[data-focus-key="toolbar-export-sarif"]',
-      ) as HTMLButtonElement;
+        '[data-focus-key="quick-export-toggle"]',
+      ) as HTMLElement;
       sarifBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(false);
       vi.advanceTimersByTime(2900);
@@ -649,7 +649,7 @@ describe('panel-accessibility & persistence', () => {
 
       // Pausa auto-hide quando o ponteiro entra no tooltip e fecha ao clicar no trigger
       const revalBtn = shadow.querySelector(
-        '[data-focus-key="toolbar-revalidate"]',
+        '[data-focus-key="quick-revalidate"]',
       ) as HTMLButtonElement;
       revalBtn.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(false);
@@ -668,8 +668,8 @@ describe('panel-accessibility & persistence', () => {
       expect(storage.getItem('wcag-auditor-hint-mode')).toBe('sticky');
 
       const vpatBtnSticky = shadow.querySelector(
-        '[data-focus-key="toolbar-export-vpat"]',
-      ) as HTMLButtonElement;
+        '[data-focus-key="quick-presets-toggle"]',
+      ) as HTMLElement;
       vpatBtnSticky.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       expect(tooltipEl.hidden).toBe(false);
       vi.advanceTimersByTime(10000);

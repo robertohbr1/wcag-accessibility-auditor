@@ -14,6 +14,11 @@ import {
   generatePlaywrightJourneySpec,
   KeyboardJourneyRecorderController,
 } from './ui/keyboard-journey-recorder';
+import { KeyboardSmokeTesterController } from './ui/keyboard-smoke-tester';
+import { triggerReportDownload } from './exporters/report-basic-exporters';
+import { computeSimulatorStateDiff } from './ui/panel-simulator-diff';
+import { RuntimeHealthMonitor } from './ui/runtime-health-monitor';
+import { SessionJourneyAccumulator } from './ui/session-journey-accumulator';
 import { LiveColorPreviewController } from './ui/live-color-preview';
 import { hasAutoFixCandidate } from './ui/live-fix-draft-builder';
 import { LiveHtmlPreviewController } from './ui/live-html-preview';
@@ -95,9 +100,36 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     },
   );
   const textSpacing = new TextSpacingSimulatorController(doc, win);
-  const elementPicker = new ElementPickerController(doc, win, (box) =>
-    overlay.highlightHoverBox(box),
+  const elementPicker = new ElementPickerController(
+    doc,
+    win,
+    (box) => overlay.highlightHoverBox(box),
+    (_box, summary, point) => {
+      const matchingCount =
+        summary && latestReport
+          ? latestReport.issues.filter(
+              (issue) =>
+                issue.elementRef === summary.elementRef ||
+                issue.selector === summary.selector ||
+                (summary.elementRef &&
+                  issue.elementRef &&
+                  summary.elementRef.contains(issue.elementRef)),
+            ).length
+          : 0;
+      overlay.showPickerHoverHud(summary, matchingCount, point);
+    },
   );
+  const keyboardSmoke = new KeyboardSmokeTesterController(doc, win, shadowRoot, () => {
+    panel.setToolbarState({ keyboardSmokeEnabled: false });
+  });
+  const journeyAccumulator = new SessionJourneyAccumulator();
+  let journeyAccumulating = false;
+  let baselineUnSimulatedReport: AuditReport | undefined;
+  const runtimeMonitor = new RuntimeHealthMonitor(doc, win, (snapshot) => {
+    if (!isDisposed) {
+      panel.setRuntimeHealthSnapshot(snapshot);
+    }
+  });
   const colorPreview = new LiveColorPreviewController(doc);
   const htmlPreview = new LiveHtmlPreviewController(doc);
   const keyboardRecorder = new KeyboardJourneyRecorderController(doc, win, (steps) => {
@@ -137,6 +169,19 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       return report;
     }
     latestReport = report;
+    const anyLayoutSimActive =
+      viewportSimulator.getMode() !== 'none' ||
+      textZoom.isActive() ||
+      textSpacing.isActive() ||
+      forcedColorsEnabled;
+    if (!anyLayoutSimActive) {
+      baselineUnSimulatedReport = report;
+    }
+    if (journeyAccumulating) {
+      const summary = journeyAccumulator.addScreen(report);
+      panel.setJourneySummary(summary);
+    }
+    panel.setRuntimeHealthSnapshot(runtimeMonitor.scanDomAndResources());
     const linearElements = (report.linearReadingFlow || [])
       .map((node) => node.elementRef)
       .filter((el): el is Element => Boolean(el));
@@ -192,6 +237,8 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     focusTracker.dispose();
     textSpacing.dispose();
     elementPicker.dispose();
+    keyboardSmoke.dispose();
+    runtimeMonitor.dispose();
     colorPreview.dispose();
     htmlPreview.dispose();
     keyboardRecorder.dispose();
@@ -497,6 +544,73 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         keyboardRecorder.start();
         panel.announce('Gravação de teclado iniciada. Navegue na página com Tab/Enter/Escape.');
       }
+    },
+    onToggleKeyboardSmoke: () => {
+      const next = !keyboardSmoke.isEnabled();
+      keyboardSmoke.setEnabled(next);
+      panel.setToolbarState({ keyboardSmokeEnabled: next });
+      panel.announce(
+        next ? 'Passeio guiado de teclado ativado.' : 'Passeio guiado de teclado desativado.',
+      );
+    },
+    onToggleJourneyAccumulator: () => {
+      journeyAccumulating = !journeyAccumulating;
+      if (journeyAccumulating && latestReport) {
+        const summary = journeyAccumulator.addScreen(latestReport);
+        panel.setJourneySummary(summary);
+      }
+      panel.setToolbarState({ journeyAccumulating });
+      panel.announce(
+        journeyAccumulating
+          ? 'Acumulador de jornada ativado: cada rota visitada será adicionada.'
+          : 'Acumulador de jornada pausado.',
+      );
+    },
+    onExportJourneyHtml: () => {
+      triggerReportDownload(
+        'jornada-acessibilidade.html',
+        journeyAccumulator.serializeToHtml(),
+        'text/html;charset=utf-8',
+        doc,
+      );
+    },
+    onExportJourneyJson: () => {
+      triggerReportDownload(
+        'jornada-acessibilidade.json',
+        journeyAccumulator.serializeToJson(),
+        'application/json',
+        doc,
+      );
+    },
+    onClearJourney: () => {
+      journeyAccumulator.clear();
+      panel.setJourneySummary(null);
+      panel.announce('Telas da jornada limpas.');
+    },
+    onClearRuntimeHealth: () => {
+      runtimeMonitor.reset();
+      panel.announce('Alertas de runtime limpos.');
+    },
+    onRunSimulatorDiff: () => {
+      const base = baselineUnSimulatedReport ?? latestReport;
+      if (!base) {
+        return;
+      }
+      const simLabel =
+        viewportSimulator.getMode() !== 'none'
+          ? viewportSimulator.getMode()
+          : textZoom.isActive()
+            ? 'Texto 200%'
+            : textSpacing.isActive()
+              ? 'Espaçamento 1.4.12'
+              : forcedColorsEnabled
+                ? 'Alto Contraste'
+                : 'Simulador';
+      void revalidate().then((simReport) => {
+        const diff = computeSimulatorStateDiff(base, simReport, simLabel);
+        panel.setSimulatorDiffResult(diff);
+        panel.announce(`Diferença em ${simLabel}: ${diff.newIssues.length} problema(s) novo(s).`);
+      });
     },
     onClearKeyboardRecording: () => {
       keyboardRecorder.clear();

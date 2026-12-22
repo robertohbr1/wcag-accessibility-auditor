@@ -4,6 +4,20 @@ export type PanelUiMode = 'simple' | 'advanced';
 
 export type ValidationPresetId = 'keyboard' | 'low-vision' | 'screen-reader' | 'content';
 
+export type PanelPersonaId = 'default' | 'dev' | 'qa' | 'content' | 'manager';
+
+export interface SavedFilterPreset {
+  id: string;
+  label: string;
+  query: string;
+  category?: string;
+  severity?: string;
+  wcagLevel?: string;
+  confidence?: string;
+  contentEditorOnly?: boolean;
+  priorityFocus?: string;
+}
+
 export const PANEL_LAYOUT_STORAGE_KEY = 'wcag-auditor-layout-prefs';
 export const DEFAULT_PANEL_WIDTH_PX = 470;
 export const WIDE_PANEL_WIDTH_PX = 660;
@@ -14,10 +28,59 @@ export interface PanelLayoutPreferences {
   dockPosition?: PanelDockPosition;
   widthPx?: number;
   uiMode?: PanelUiMode;
+  persona?: PanelPersonaId;
+  savedFilterPresets?: SavedFilterPreset[];
   isToolbarCollapsed?: boolean;
   isFilterBarCollapsed?: boolean;
   isTriageCollapsed?: boolean;
   hidePassedFixes?: boolean;
+}
+
+function isValidPersonaId(value: unknown): value is PanelPersonaId {
+  return (
+    value === 'default' ||
+    value === 'dev' ||
+    value === 'qa' ||
+    value === 'content' ||
+    value === 'manager'
+  );
+}
+
+function parseSavedFilterPresets(raw: unknown): SavedFilterPreset[] | undefined {
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
+  const result: SavedFilterPreset[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const rec = item as Record<string, unknown>;
+    if (
+      typeof rec.id !== 'string' ||
+      typeof rec.label !== 'string' ||
+      typeof rec.query !== 'string'
+    ) {
+      continue;
+    }
+    result.push({
+      id: rec.id,
+      label: rec.label.slice(0, 40),
+      query: rec.query,
+      ...(typeof rec.category === 'string' ? { category: rec.category } : {}),
+      ...(typeof rec.severity === 'string' ? { severity: rec.severity } : {}),
+      ...(typeof rec.wcagLevel === 'string' ? { wcagLevel: rec.wcagLevel } : {}),
+      ...(typeof rec.confidence === 'string' ? { confidence: rec.confidence } : {}),
+      ...(typeof rec.contentEditorOnly === 'boolean'
+        ? { contentEditorOnly: rec.contentEditorOnly }
+        : {}),
+      ...(typeof rec.priorityFocus === 'string' ? { priorityFocus: rec.priorityFocus } : {}),
+    });
+    if (result.length >= 10) {
+      break;
+    }
+  }
+  return result;
 }
 
 function isValidDockPosition(value: unknown): value is PanelDockPosition {
@@ -64,6 +127,13 @@ export function loadPanelLayoutPreferences(storage?: Storage): PanelLayoutPrefer
     }
     if (isValidUiMode(record.uiMode)) {
       prefs.uiMode = record.uiMode;
+    }
+    if (isValidPersonaId(record.persona)) {
+      prefs.persona = record.persona;
+    }
+    const parsedPresets = parseSavedFilterPresets(record.savedFilterPresets);
+    if (parsedPresets) {
+      prefs.savedFilterPresets = parsedPresets;
     }
     if (typeof record.isToolbarCollapsed === 'boolean') {
       prefs.isToolbarCollapsed = record.isToolbarCollapsed;

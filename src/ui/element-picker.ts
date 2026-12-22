@@ -114,19 +114,34 @@ export function inspectElementDetails(
  * Controlador de seleção visual ("conta-gotas") para clicar em qualquer elemento da página
  * e inspecionar sua árvore de acessibilidade sem disparar ações do site auditado.
  */
+export type PickerHoverElementHandler = (
+  box: BoundingBox | null,
+  summary: InspectedElementSummary | null,
+  point?: { x: number; y: number },
+) => void;
+
 export class ElementPickerController {
   private readonly doc: Document;
   private readonly win: Window;
   private readonly onHoverBox: (box: BoundingBox | null) => void;
+  private readonly onHoverElement?: PickerHoverElementHandler;
   private active = false;
   private prevBodyCursor = '';
+  private lastHoveredElement: Element | null = null;
+  private lastHoveredSummary: InspectedElementSummary | null = null;
   private onPickedCallback: ((summary: InspectedElementSummary) => void) | null = null;
   private onCancelCallback: (() => void) | null = null;
 
-  constructor(doc: Document, win: Window, onHoverBox: (box: BoundingBox | null) => void) {
+  constructor(
+    doc: Document,
+    win: Window,
+    onHoverBox: (box: BoundingBox | null) => void,
+    onHoverElement?: PickerHoverElementHandler,
+  ) {
     this.doc = doc;
     this.win = win;
     this.onHoverBox = onHoverBox;
+    this.onHoverElement = onHoverElement;
   }
 
   private resolveTargetFromEvent(event: Event): Element | null {
@@ -146,7 +161,24 @@ export class ElementPickerController {
       return;
     }
     const element = this.resolveTargetFromEvent(event);
-    this.onHoverBox(element ? getElementBoundingBox(element, this.win) : null);
+    const box = element ? getElementBoundingBox(element, this.win) : null;
+    this.onHoverBox(box);
+    if (this.onHoverElement) {
+      if (!element) {
+        this.lastHoveredElement = null;
+        this.lastHoveredSummary = null;
+        this.onHoverElement(null, null);
+        return;
+      }
+      if (element !== this.lastHoveredElement) {
+        this.lastHoveredElement = element;
+        this.lastHoveredSummary = inspectElementDetails(element, this.doc, this.win);
+      }
+      this.onHoverElement(box, this.lastHoveredSummary, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+    }
   };
 
   private readonly handleClick = (event: MouseEvent): void => {
@@ -212,7 +244,10 @@ export class ElementPickerController {
     this.active = false;
     this.onPickedCallback = null;
     this.onCancelCallback = null;
+    this.lastHoveredElement = null;
+    this.lastHoveredSummary = null;
     this.onHoverBox(null);
+    this.onHoverElement?.(null, null);
     if (this.doc.body) {
       this.doc.body.style.cursor = this.prevBodyCursor;
     }

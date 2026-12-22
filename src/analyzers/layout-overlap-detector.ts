@@ -1,4 +1,4 @@
-import { getOwnerWindow } from '../dom/dom-traverser';
+import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import {
   buildElementSnippet,
@@ -105,4 +105,43 @@ export function findOverlappingSiblingElements(
   }
 
   return entries;
+}
+
+/**
+ * Localiza elementos visíveis (priorizando folhas) que ultrapassam a borda direita da viewport
+ * de referência, identificando os culpados diretos de estouro horizontal (WCAG 1.4.10).
+ */
+export function findHorizontalOverflowCulprits(
+  doc: Document,
+  win: Window,
+  refWidth?: number,
+  maxCulprits: number = 20,
+): TextSpacingClipEntry[] {
+  const effectiveRefWidth =
+    refWidth ?? (win.innerWidth || doc.documentElement?.clientWidth || 1280);
+  const rawCulprits: Element[] = [];
+  for (const el of collectAuditableElements(doc)) {
+    if (isInsideAuditorHost(el) || !isElementVisible(el, win)) {
+      continue;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      continue;
+    }
+    if (rect.right > effectiveRefWidth + 2) {
+      rawCulprits.push(el);
+    }
+  }
+  const culpritSet = new Set(rawCulprits);
+  const leafCulprits = rawCulprits.filter(
+    (el) => !Array.from(el.children).some((child) => culpritSet.has(child)),
+  );
+  const selected = (leafCulprits.length > 0 ? leafCulprits : rawCulprits).slice(0, maxCulprits);
+  return selected.map((el) => ({
+    selector: buildUniqueSelector(el),
+    snippet: buildElementSnippet(el),
+    textSample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+    box: getElementBoundingBox(el, win),
+    elementRef: el,
+  }));
 }

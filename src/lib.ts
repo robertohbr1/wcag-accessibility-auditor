@@ -414,4 +414,28 @@ export {
 export { TextZoomSimulatorController } from './ui/text-zoom-simulator';
 export { ScreenCurtainController } from './ui/screen-curtain';
 export { VoiceControlSimulatorController } from './ui/voice-control-simulator';
+export {
+  buildBeforeAfterSessionReportHtml,
+  computeLiveScoreProjection,
+  type LiveScoreProjection,
+} from './ui/panel-live-projection';
+export { computeSimulatorStateDiff, type SimulatorDiffResult } from './ui/panel-simulator-diff';
+export {
+  SessionJourneyAccumulator,
+  type JourneyScreenSnapshot,
+  type JourneySummary,
+} from './ui/session-journey-accumulator';
+export {
+  findHorizontalOverflowCulprits,
+  findOverlappingSiblingElements,
+} from './analyzers/layout-overlap-detector';
+export { analyzeExtraImplementationQualityRules } from './analyzers/implementation-quality-extra-rules';
+export { applyPersonaPreset, PANEL_PERSONAS, type PanelPersonaConfig } from './ui/panel-persona';
+export { KeyboardSmokeTesterController } from './ui/keyboard-smoke-tester';
+export {
+  RuntimeHealthMonitor,
+  type RuntimeHealthAlert,
+  type RuntimeHealthSnapshot,
+} from './ui/runtime-health-monitor';
+export { renderErrorMinimap } from './ui/overlay-minimap';
 export * from './types/audit';

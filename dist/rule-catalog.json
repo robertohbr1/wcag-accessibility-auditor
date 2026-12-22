@@ -7288,5 +7288,437 @@
       "reading-assistant"
     ],
     "howItAffects": "Textos ou controles sobrepostos tornam o conteúdo ilegível e provocam cliques acidentais, especialmente sob zoom."
+  },
+  {
+    "ruleId": "usability-label-for-broken",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Rótulo <label for> aponta para id inexistente ou não rotulável",
+    "recommendation": "Corrija o atributo for ou adicione o id correspondente ao controle.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Quando o atributo for não encontra o id do campo, leitores de tela não anunciam o rótulo e clicar no texto não foca o input."
+  },
+  {
+    "ruleId": "usability-nested-or-broken-form",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Estrutura de formulário inválida (<form> aninhado, radio solitário ou campo sem name)",
+    "recommendation": "Evite <form> aninhado, adicione name em campos enviados por action e use checkbox para escolha única.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Formulários aninhados, radios solitários ou campos sem name causam perda silenciosa de dados e frustram o envio."
+  },
+  {
+    "ruleId": "usability-broken-select-or-datalist",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Controle <select> vazio ou <input list> apontando para datalist inexistente",
+    "recommendation": "Popule o <select> com <option> válidas ou crie o <datalist> correspondente.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Listas suspensas vazias ou sugestões quebradas impedem o usuário de concluir a escolha esperada no formulário."
+  },
+  {
+    "ruleId": "usability-mask-maxlength-conflict",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Atributo maxlength menor que o tamanho do formato mascarado esperado",
+    "recommendation": "Aumente maxlength para comportar a pontuação da máscara (ex.: CPF 14, CEP 9, CNPJ 18).",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "keyboard-only"
+    ],
+    "howItAffects": "Quando maxlength é menor que a máscara exibida, o usuário tem dígitos cortados ao colar CPF, CEP ou data com pontuação."
+  },
+  {
+    "ruleId": "usability-false-affordance-pointer",
+    "wcagCriterion": "3.2.4 Identificação Consistente",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Elemento não interativo exibe cursor: pointer sem semântica de clique",
+    "recommendation": "Use <button>/<a href> se for acionável ou remova cursor: pointer se for decorativo.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.3.2.4 Consistent identification",
+    "rgaaCriterion": "RGAA 12.3 Identification cohérente",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "voice-control"
+    ],
+    "howItAffects": "O cursor de clique em elemento não interativo engana quem usa mouse e esconde uma ação inacessível via teclado."
+  },
+  {
+    "ruleId": "usability-icon-font-unloaded-tofu",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Ícone de fonte (PUA) potencialmente não carregado exibindo caractere quebrado",
+    "recommendation": "Garanta o carregamento da webfont ou substitua por SVG inline com rótulo acessível.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Quando a fonte de ícones não carrega, símbolos de ação aparecem como quadrados vazios impossíveis de reconhecer."
+  },
+  {
+    "ruleId": "usability-sticky-header-excessive-height",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Barras fixas/sticky ocupam mais de 30% da altura da viewport",
+    "recommendation": "Reduza a altura das barras fixas ou desative position: fixed/sticky em telas menores.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier"
+    ],
+    "howItAffects": "Barras fixas altas demais deixam uma faixa mínima de leitura visível, especialmente com zoom de tela ou notebook compacto."
+  },
+  {
+    "ruleId": "usability-horizontal-overflow-culprits",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Elemento causa estouro horizontal na viewport atual",
+    "recommendation": "Aplique max-width: 100%, overflow-x: auto ou ajuste larguras fixas.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Elementos que extrapolam a largura da tela obrigam rolagem bidimensional, dificultando a leitura contínua."
+  },
+  {
+    "ruleId": "usability-unsafe-blank-or-mixed-content",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link externo target=\"_blank\" sem noopener ou conteúdo misto http:// em https://",
+    "recommendation": "Adicione rel=\"noopener noreferrer\" em links externos e use HTTPS nos recursos.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Recursos HTTP em página HTTPS são bloqueados silenciosamente quebrando imagens/scripts, e target=\"_blank\" sem noopener expõe risco."
+  },
+  {
+    "ruleId": "usability-dropdown-or-modal-clipped",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Dropdown ou modal aberto recortado por ancestral com overflow oculto",
+    "recommendation": "Renderize o overlay em portal/top-layer ou ajuste overflow do container ancestral.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Menus ou modais recortados por overflow oculto escondem opções e botões essenciais para finalizar a ação."
+  },
+  {
+    "ruleId": "src-button-missing-type-in-form",
+    "wcagCriterion": "3.2.2 Em Entrada",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Botão dentro de <form> sem type explícito no código-fonte",
+    "recommendation": "Defina type=\"button\", type=\"reset\" ou type=\"submit\" explicitamente.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/on-input.html",
+    "emagRecommendation": "6.4 Não provocar automaticamente alteração no contexto",
+    "en301549Clause": "EN 301 549 9.3.2.2 On input",
+    "rgaaCriterion": "RGAA 7.4 Changement de contexte à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Botões auxiliares sem type=\"button\" dentro de <form> podem disparar envio acidental e perder alterações."
+  },
+  {
+    "ruleId": "src-nested-form",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Formulário <form> aninhado no código-fonte",
+    "recommendation": "Remova o aninhamento ou associe campos com o atributo form=\"id\".",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only"
+    ],
+    "howItAffects": "Formulários aninhados no HTML/JSX produzem comportamento imprevisível ao pressionar Enter ou enviar dados."
+  },
+  {
+    "ruleId": "src-dead-hash-link",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link morto href=\"#\" / javascript:void(0) sem handler no código-fonte",
+    "recommendation": "Use <button type=\"button\"> para ações locais ou URL válida.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links com href=\"#\" sem handler confundem usuários de teclado e leitor de tela ao anunciar uma navegação inexistente."
+  },
+  {
+    "ruleId": "src-label-for-missing-target",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Atributo for/htmlFor em <label> sem id correspondente no arquivo",
+    "recommendation": "Adicione o id correspondente no campo ou corrija o atributo for/htmlFor.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "voice-control"
+    ],
+    "howItAffects": "Um atributo for/htmlFor órfão quebra o vínculo acessível entre rótulo e campo já no código-fonte."
   }
 ]

@@ -1,15 +1,7 @@
-import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
-  isElementVisible,
-  isInsideAuditorHost,
-} from '../dom/element-inspector';
-import { collectAuditableElements } from '../dom/dom-traverser';
+import { findHorizontalOverflowCulprits } from '../analyzers/layout-overlap-detector';
 import { AUDITOR_HOST_ID, TextSpacingClipEntry, ViewportSimulationMode } from '../types/audit';
 
 export const VIEWPORT_SIM_STYLE_ID = 'wcag-viewport-sim';
-const MAX_OVERFLOW_CULPRITS = 20;
 
 export const VIEWPORT_SIMULATION_LABELS: Record<ViewportSimulationMode, string> = {
   none: 'Viewport Original',
@@ -99,35 +91,7 @@ export class ViewportSimulatorController {
   }
 
   private findOverflowCulprits(refWidth: number): TextSpacingClipEntry[] {
-    const rawCulprits: Element[] = [];
-    for (const el of collectAuditableElements(this.doc)) {
-      if (isInsideAuditorHost(el) || !isElementVisible(el, this.win)) {
-        continue;
-      }
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) {
-        continue;
-      }
-      if (rect.right > refWidth + 2) {
-        rawCulprits.push(el);
-      }
-    }
-    // Prioriza elementos folha (mais específicos) em vez de ancestrais inteiros.
-    const culpritSet = new Set(rawCulprits);
-    const leafCulprits = rawCulprits.filter(
-      (el) => !Array.from(el.children).some((child) => culpritSet.has(child)),
-    );
-    const selected = (leafCulprits.length > 0 ? leafCulprits : rawCulprits).slice(
-      0,
-      MAX_OVERFLOW_CULPRITS,
-    );
-    return selected.map((el) => ({
-      selector: buildUniqueSelector(el),
-      snippet: buildElementSnippet(el),
-      textSample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
-      box: getElementBoundingBox(el, this.win),
-      elementRef: el,
-    }));
+    return findHorizontalOverflowCulprits(this.doc, this.win, refWidth);
   }
 
   public reset(): void {

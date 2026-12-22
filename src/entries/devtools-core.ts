@@ -51,3 +51,10 @@ export {
   discoverPageAttachmentsAndMedia,
 } from '../ui/page-attachments-auditor';
 export { auditAttachmentBuffer } from '../analyzers/attachment-audit-orchestrator';
+export {
+  buildBeforeAfterSessionReportHtml,
+  computeLiveScoreProjection,
+} from '../ui/panel-live-projection';
+export { computeSimulatorStateDiff } from '../ui/panel-simulator-diff';
+export { SessionJourneyAccumulator } from '../ui/session-journey-accumulator';
+export { applyPersonaPreset, PANEL_PERSONAS } from '../ui/panel-persona';

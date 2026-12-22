@@ -2,6 +2,29 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.5.0] - 2026-12-22
+
+### Adicionado
+
+- **14 novas regras de qualidade de implementação e usabilidade (`233` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **DOM/CSS (`src/analyzers/implementation-quality-extra-rules.ts`)**: `usability-label-for-broken`, `usability-nested-or-broken-form`, `usability-broken-select-or-datalist`, `usability-mask-maxlength-conflict`, `usability-false-affordance-pointer`, `usability-icon-font-unloaded-tofu`, `usability-sticky-header-excessive-height`, `usability-horizontal-overflow-culprits` e `usability-unsafe-blank-or-mixed-content`.
+  - **Estados Dinâmicos (`src/analyzers/dynamic-state-auditor.ts`)**: `usability-dropdown-or-modal-clipped` e captura de `runtimeErrors` durante `runDynamicStateAudit`.
+  - **Linter Estático (`src/analyzers/source-a11y-linter-rules.ts`)**: `src-button-missing-type-in-form`, `src-nested-form`, `src-dead-hash-link` e `src-label-for-missing-target`.
+- **Helper compartilhado `findHorizontalOverflowCulprits`** em `src/analyzers/layout-overlap-detector.ts`, reutilizado por `ViewportSimulatorController` e pela auditoria padrão.
+- **Personas (`src/ui/panel-persona.ts`), chips de operadores e filtros salvos**: perfis `Padrão`, `Dev`, `QA`, `Conteúdo` e `Gestor` persistidos; busca com negação `-` e prefixos `regiao:`, `tipo:`, `impacto:`, `confianca:` e `seletor:`.
+- **Raio-X ao Vivo no `⌖ Inspecionar` e Minimapa lateral (`src/ui/overlay-minimap.ts`)**: card flutuante no hover com `<tag>/role`, nome acessível, contraste `WCAG/APCA`, dimensões e alertas, botão **`🔎 Ver erros deste elemento`** e minimapa vertical clicável.
+- **Projeção ao vivo da nota e relatório Antes × Depois (`src/ui/panel-live-projection.ts`)**.
+- **Diff de simuladores (`src/ui/panel-simulator-diff.ts`)** com botão **`⚡ Auditar diferença`** na faixa `Ativos:`.
+- **Passeio guiado de teclado (`src/ui/keyboard-smoke-tester.ts`)** dentro do stack de HUDs.
+- **Acumulador de Jornada Multi-Tela (`src/ui/session-journey-accumulator.ts`)** com deduplicação de Template Global e exportação HTML/JSON.
+- **Saúde de Runtime ao vivo (`src/ui/runtime-health-monitor.ts`)** + captura `chrome.devtools.network.onRequestFinished` na extensão Chrome DevTools.
+
+### Melhorado
+
+- **Toolbar sem duplicação (`src/ui/panel-toolbar-groups.ts`, `src/ui/panel-toolbar-builder.ts`)**: `Revalidar`, `Inspecionar` e os botões `Exportar` ficam exclusivamente na mini-barra fixa.
+- **Banners ativos promovidos fora de `Estado da sessão (N)` (`src/ui/panel-chrome.ts`)**: `inspectedSummary`, testes dinâmicos, diff de simulador, runtime e jornada permanecem sempre visíveis no modo `Simples`.
+- **Paridade completa da extensão Chrome DevTools v9.5**: `opt-persona`, `⚡ Pacotes ▾`, `⋯ Mais ▾`, `Filtros avançados (N)`, chips de operadores, filtros salvos, jornada multi-tela e `#runtime-health-bar`.
+
 ## [9.4.0] - 2026-12-21
 
 ### Corrigido

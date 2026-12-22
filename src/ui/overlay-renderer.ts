@@ -3,9 +3,12 @@ import {
   AuditIssue,
   AuditReport,
   BoundingBox,
+  InspectedElementSummary,
   OverlayVisibilityState,
+  PanelDockPosition,
   TextSpacingClipEntry,
 } from '../types/audit';
+import { renderErrorMinimap } from './overlay-minimap';
 
 export interface OverlayRenderOptions {
   filteredIssues?: AuditIssue[];
@@ -265,6 +268,7 @@ export class VisualOverlayRenderer {
   private lastPopoverTrigger: HTMLButtonElement | null = null;
   private popoverEscapeHandler: ((event: KeyboardEvent) => void) | null = null;
   private popoverOutsideHandler: ((event: Event) => void) | null = null;
+  private dockPosition: PanelDockPosition = 'right';
 
   constructor(doc: Document, win: Window, shadowRoot: ShadowRoot) {
     this.doc = doc;
@@ -444,6 +448,16 @@ export class VisualOverlayRenderer {
         options?.passedIssueIds,
         (issue, box, triggerBtn) => this.openIssuePopover(issue, box, triggerBtn),
       );
+      renderErrorMinimap(this.doc, this.win, this.popoverViewport, issuesToRender, {
+        dockPosition: this.dockPosition,
+        passedIssueIds: options?.passedIssueIds,
+        onSelectIssue: (issue) => {
+          this.focusElement(issue.elementRef, issue.box);
+          this.issueOverlayCallbacks.onSelectIssue?.(issue.id);
+        },
+      });
+    } else {
+      this.popoverViewport.querySelector('.error-minimap')?.remove();
     }
     if (visibility.showKeyboardOrder) {
       renderKeyboardTrack(this.doc, this.auditLayer, report);
@@ -460,6 +474,97 @@ export class VisualOverlayRenderer {
     if (this.spotlightElement) {
       this.appendSpotlightBox(getElementBoundingBox(this.spotlightElement, this.win));
     }
+  }
+
+  /**
+   * Atualiza o lado em que o painel está ancorado para posicionar o minimapa no lado oposto.
+   */
+  public setDockPosition(dockPosition: PanelDockPosition): void {
+    this.dockPosition = dockPosition;
+    const minimap = this.popoverViewport.querySelector('.error-minimap');
+    if (minimap) {
+      minimap.classList.toggle('minimap-right', dockPosition === 'left');
+      minimap.classList.toggle('minimap-left', dockPosition !== 'left');
+    }
+  }
+
+  /**
+   * Exibe tooltip "Raio-X ao Vivo" junto ao cursor durante o hover do `ElementPicker`.
+   */
+  public showPickerHoverHud(
+    summary: InspectedElementSummary | null,
+    matchingIssueCount: number,
+    point?: { x: number; y: number },
+  ): void {
+    this.popoverViewport.querySelector('.picker-hover-hud')?.remove();
+    if (!summary || !point) {
+      return;
+    }
+    const vw = this.win.innerWidth || this.doc.documentElement?.clientWidth || 1280;
+    const vh = this.win.innerHeight || this.doc.documentElement?.clientHeight || 800;
+    const hudW = 260;
+    const hudH = 120;
+    const left = Math.min(Math.max(8, point.x + 14), Math.max(8, vw - hudW - 8));
+    const top = Math.min(Math.max(8, point.y + 14), Math.max(8, vh - hudH - 8));
+
+    const hud = createOverlayElement(this.doc, 'div', 'picker-hover-hud');
+    hud.style.left = `${left}px`;
+    hud.style.top = `${top}px`;
+
+    const head = createOverlayElement(this.doc, 'div', 'picker-hud-head');
+    head.appendChild(
+      createOverlayElement(
+        this.doc,
+        'strong',
+        '',
+        `<${summary.tagName}>${summary.role ? ` · ${summary.role}` : ''}`,
+      ),
+    );
+    const issueBadge = createOverlayElement(
+      this.doc,
+      'span',
+      `pill ${matchingIssueCount > 0 ? 'pill-error' : 'pill-ok'}`,
+      matchingIssueCount > 0 ? `${matchingIssueCount} alerta(s)` : '✓ OK',
+    );
+    head.appendChild(issueBadge);
+    hud.appendChild(head);
+
+    hud.appendChild(
+      createOverlayElement(
+        this.doc,
+        'div',
+        'picker-hud-row',
+        summary.accessibleName
+          ? `Nome: "${summary.accessibleName.slice(0, 48)}"`
+          : 'Nome acessível: (vazio)',
+      ),
+    );
+
+    if (summary.contrastRatio !== undefined && summary.requiredRatio !== undefined) {
+      const ok = summary.contrastRatio >= summary.requiredRatio;
+      const apcaText = summary.apcaLc !== undefined ? ` · APCA Lc ${summary.apcaLc}` : '';
+      const row = createOverlayElement(
+        this.doc,
+        'div',
+        `picker-hud-row ${ok ? 'hud-ok' : 'hud-fail'}`,
+        `Contraste: ${summary.contrastRatio.toFixed(2)}:1${apcaText}`,
+      );
+      hud.appendChild(row);
+    }
+
+    const w = Math.round(summary.box.width);
+    const h = Math.round(summary.box.height);
+    const smallTarget = summary.isFocusable && (w < 24 || h < 24);
+    hud.appendChild(
+      createOverlayElement(
+        this.doc,
+        'div',
+        `picker-hud-row ${smallTarget ? 'hud-fail' : ''}`,
+        `Tamanho: ${w}×${h}px${smallTarget ? ' (< 24px!)' : ''}`,
+      ),
+    );
+
+    this.popoverViewport.appendChild(hud);
   }
 
   /**

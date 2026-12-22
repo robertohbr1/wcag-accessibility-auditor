@@ -99,6 +99,41 @@
     return { hasBaseline: true, newIds: new Set() };
   }
 
+  const PREFS_KEY = 'wcag-a11y-devtools-prefs';
+  const SAVED_FILTERS_KEY = 'wcag-a11y-devtools-saved-filters';
+
+  function loadDevtoolsPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveDevtoolsPrefs(prefs) {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs || {}));
+    } catch {}
+  }
+
+  function loadSavedFilterPresets() {
+    try {
+      const raw = localStorage.getItem(SAVED_FILTERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveSavedFilterPresets(list) {
+    try {
+      localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+    } catch {}
+  }
+
   window.DevtoolsStorageHelper = {
     loadSuppressions,
     saveSuppressions,
@@ -106,5 +141,9 @@
     formatA11yRcSnippet,
     evaluateSessionBaseline,
     pinSessionBaseline,
+    loadDevtoolsPrefs,
+    saveDevtoolsPrefs,
+    loadSavedFilterPresets,
+    saveSavedFilterPresets,
   };
 })();

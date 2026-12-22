@@ -11,7 +11,7 @@ import {
   SessionBaselineDiff,
 } from '../types/audit';
 import { LinearFlowFilter } from './panel-checklist-renderer';
-import type { PanelUiMode } from './panel-layout-preferences';
+import type { PanelUiMode, SavedFilterPreset } from './panel-layout-preferences';
 import {
   ConfidenceFilter,
   copyTextWithFeedback,
@@ -60,6 +60,10 @@ export interface IssueFilterBarCallbacks {
   onPinSessionBaseline?: () => void;
   onToggleShowSuppressed?: () => void;
   onClearLocalSuppressions?: () => void;
+  onClearScopedElement?: () => void;
+  onSaveFilterPreset?: () => void;
+  onApplyFilterPreset?: (preset: SavedFilterPreset) => void;
+  onRemoveFilterPreset?: (id: string) => void;
   onQueryChange: (next: string) => void;
   onToggleGroupByRule: () => void;
   onResetFilters?: () => void;
@@ -74,6 +78,24 @@ export interface IssueFilterBarExtras {
   uiMode?: PanelUiMode;
   filteredCount?: number;
   followFocusEnabled?: boolean;
+  savedFilterPresets?: SavedFilterPreset[];
+}
+
+const SEARCH_OPERATOR_CHIPS: ReadonlyArray<{ token: string; label: string }> = [
+  { token: 'autofix:sim', label: 'autofix:sim' },
+  { token: 'tipo:erro', label: 'tipo:erro' },
+  { token: 'regiao:cabecalho', label: 'regiao:cabecalho' },
+  { token: 'impacto:bloqueia', label: 'impacto:bloqueia' },
+  { token: '-regiao:rodape', label: '-regiao:rodape' },
+];
+
+function toggleSearchToken(currentQuery: string, token: string): string {
+  const tokens = currentQuery.trim().split(/\s+/).filter(Boolean);
+  const exists = tokens.some((t) => t.toLowerCase() === token.toLowerCase());
+  if (exists) {
+    return tokens.filter((t) => t.toLowerCase() !== token.toLowerCase()).join(' ');
+  }
+  return [...tokens, token].join(' ');
 }
 
 function appendFilterPill(
@@ -113,14 +135,84 @@ export function buildIssueFilterBar(
   const searchInput = createUiElement(doc, 'input', 'search-input');
   searchInput.type = 'search';
   searchInput.value = state.query;
-  searchInput.placeholder = 'Buscar (sem acentos, ex.: botao, wcag:1.4.3, autofix:sim)...';
+  searchInput.placeholder = 'Buscar (ex.: wcag:1.4.3, regiao:menu, tipo:erro, -regiao:rodape)...';
   searchInput.setAttribute(
     'aria-label',
-    'Buscar problemas por texto, regra, critério WCAG ou seletor',
+    'Buscar problemas por texto, regra, critério WCAG, região ou exclusão com hífen',
   );
   searchInput.setAttribute('data-focus-key', 'issue-search');
   searchInput.addEventListener('input', () => callbacks.onQueryChange(searchInput.value));
   searchRow.appendChild(searchInput);
+
+  const chipRow = createUiElement(doc, 'div', 'search-operator-chips');
+  chipRow.setAttribute('aria-label', 'Atalhos de operadores de busca');
+  const queryTokensLower = new Set(state.query.trim().toLowerCase().split(/\s+/).filter(Boolean));
+  for (const op of SEARCH_OPERATOR_CHIPS) {
+    const active = queryTokensLower.has(op.token.toLowerCase());
+    const chip = createUiElement(
+      doc,
+      'button',
+      `search-op-chip ${active ? 'active' : ''}`,
+      op.label,
+    );
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(active));
+    chip.setAttribute('data-search-chip', op.token);
+    chip.addEventListener('click', () =>
+      callbacks.onQueryChange(toggleSearchToken(state.query, op.token)),
+    );
+    chipRow.appendChild(chip);
+  }
+  searchRow.appendChild(chipRow);
+
+  const savedPresets = extras?.savedFilterPresets ?? [];
+  if (
+    savedPresets.length > 0 ||
+    (callbacks.onSaveFilterPreset && countActiveIssueFilters(state) > 0)
+  ) {
+    const presetRow = createUiElement(doc, 'div', 'saved-filters-row');
+    for (const preset of savedPresets) {
+      const wrap = createUiElement(doc, 'span', 'saved-filter-chip');
+      const applyBtn = createUiElement(doc, 'button', 'saved-filter-apply', `★ ${preset.label}`);
+      applyBtn.type = 'button';
+      applyBtn.setAttribute('data-saved-filter', preset.id);
+      applyBtn.addEventListener('click', () => callbacks.onApplyFilterPreset?.(preset));
+      wrap.appendChild(applyBtn);
+      if (callbacks.onRemoveFilterPreset) {
+        const rmBtn = createUiElement(doc, 'button', 'saved-filter-remove', '×');
+        rmBtn.type = 'button';
+        rmBtn.setAttribute('aria-label', `Remover filtro salvo ${preset.label}`);
+        rmBtn.addEventListener('click', () => callbacks.onRemoveFilterPreset?.(preset.id));
+        wrap.appendChild(rmBtn);
+      }
+      presetRow.appendChild(wrap);
+    }
+    if (callbacks.onSaveFilterPreset && countActiveIssueFilters(state) > 0) {
+      const saveBtn = createUiElement(doc, 'button', 'copy-btn', '⭐ Salvar filtro');
+      saveBtn.type = 'button';
+      saveBtn.setAttribute('data-focus-key', 'save-filter-preset');
+      applyControlHint(saveBtn, 'save-filter-preset');
+      saveBtn.addEventListener('click', callbacks.onSaveFilterPreset);
+      presetRow.appendChild(saveBtn);
+    }
+    searchRow.appendChild(presetRow);
+  }
+
+  if (state.scopedElementSelector && callbacks.onClearScopedElement) {
+    const scopedRow = createUiElement(doc, 'div', 'scoped-element-chip-row');
+    const clearElBtn = createUiElement(
+      doc,
+      'button',
+      'active-sim-chip',
+      `🔎 Elemento: ${state.scopedElementSelector} ×`,
+    );
+    clearElBtn.type = 'button';
+    clearElBtn.setAttribute('aria-label', 'Remover filtro de elemento específico');
+    clearElBtn.setAttribute('data-focus-key', 'clear-scoped-element-filter');
+    clearElBtn.addEventListener('click', callbacks.onClearScopedElement);
+    scopedRow.appendChild(clearElBtn);
+    searchRow.appendChild(scopedRow);
+  }
 
   if (extras?.filteredCount !== undefined || state.query.trim().length > 0) {
     const searchMeta = createUiElement(doc, 'div', 'search-meta-row');

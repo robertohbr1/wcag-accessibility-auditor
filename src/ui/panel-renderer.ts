@@ -83,11 +83,18 @@ import {
   clampPanelWidth,
   DEFAULT_PANEL_WIDTH_PX,
   loadPanelLayoutPreferences,
+  type PanelPersonaId,
   type PanelUiMode,
+  type SavedFilterPreset,
   savePanelLayoutPreferences,
   type ValidationPresetId,
   WIDE_PANEL_WIDTH_PX,
 } from './panel-layout-preferences';
+import { buildBeforeAfterSessionReportHtml } from './panel-live-projection';
+import { applyPersonaPreset } from './panel-persona';
+import type { SimulatorDiffResult } from './panel-simulator-diff';
+import type { RuntimeHealthSnapshot } from './runtime-health-monitor';
+import type { JourneySummary } from './session-journey-accumulator';
 import {
   buildCommandPaletteModal,
   buildShortcutsHelpModal,
@@ -149,6 +156,14 @@ export interface PanelCallbacks {
   onProfileChange?: (profile: ComplianceProfileId) => void;
   onResetAllSimulators?: () => void;
   onApplyValidationPreset?: (presetId: ValidationPresetId) => void;
+  onToggleKeyboardSmoke?: () => void;
+  onToggleJourneyAccumulator?: () => void;
+  onRunSimulatorDiff?: () => void;
+  onClearSimulatorDiff?: () => void;
+  onExportJourneyHtml?: () => void;
+  onExportJourneyJson?: () => void;
+  onClearJourney?: () => void;
+  onClearRuntimeHealth?: () => void;
 }
 
 const DOCK_CYCLE: PanelDockPosition[] = ['right', 'left', 'bottom'];
@@ -199,6 +214,7 @@ export class AuditorPanelRenderer {
   private dockBtn!: HTMLButtonElement;
   private uiModeBtn!: HTMLButtonElement;
   private widthBtn!: HTMLButtonElement;
+  private personaSelect?: HTMLSelectElement;
   private activeTab: PanelTab = 'issues';
   private linearFlowFilter: LinearFlowFilter = 'components';
   private structureFilter: StructureViewFilter = 'outline';
@@ -223,6 +239,8 @@ export class AuditorPanelRenderer {
   private isTriageCollapsed = false;
   private dockPosition: PanelDockPosition = 'right';
   private uiMode: PanelUiMode = 'simple';
+  private persona: PanelPersonaId = 'default';
+  private savedFilterPresets: SavedFilterPreset[] = [];
   private panelWidthPx = DEFAULT_PANEL_WIDTH_PX;
   private activeIssueStepIndex = 0;
   private activeIssueId: string | null = null;
@@ -231,6 +249,10 @@ export class AuditorPanelRenderer {
   private activeModalEl: HTMLElement | null = null;
   private lastFocusedBeforeModal: HTMLElement | null = null;
   private followFocusEnabled = false;
+  private simulatorDiffResult: SimulatorDiffResult | null = null;
+  private simulatorDiffFilterActive = false;
+  private journeySummary: JourneySummary | null = null;
+  private runtimeHealthSnapshot: RuntimeHealthSnapshot | null = null;
   private currentReport: AuditReport | null = null;
   private baselineReport: AuditReport | null = null;
   private comparisonResult: AuditComparisonResult | null = null;
@@ -265,6 +287,10 @@ export class AuditorPanelRenderer {
     const savedLayout = loadPanelLayoutPreferences(resolvedStorage);
     if (savedLayout.dockPosition) this.dockPosition = savedLayout.dockPosition;
     if (savedLayout.uiMode) this.uiMode = savedLayout.uiMode;
+    if (savedLayout.persona) this.persona = savedLayout.persona;
+    if (savedLayout.savedFilterPresets) {
+      this.savedFilterPresets = savedLayout.savedFilterPresets;
+    }
     if (savedLayout.isToolbarCollapsed !== undefined) {
       this.isToolbarCollapsed = savedLayout.isToolbarCollapsed;
     }
@@ -327,6 +353,8 @@ export class AuditorPanelRenderer {
       {
         uiMode: this.uiMode,
         isWide: this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20,
+        persona: this.persona,
+        onPersonaChange: (nextPersona) => this.setPersona(nextPersona),
         onToggleUiMode: () => this.setUiMode(this.uiMode === 'simple' ? 'advanced' : 'simple'),
         onToggleWidth: () =>
           this.setPanelWidth(
@@ -341,6 +369,7 @@ export class AuditorPanelRenderer {
     this.minimizeBtn = header.minimizeBtn;
     this.uiModeBtn = header.uiModeBtn;
     this.widthBtn = header.widthBtn;
+    this.personaSelect = header.personaSelect;
     this.updateDockButtonLabel();
     this.panelEl.classList.toggle('dock-left', this.dockPosition === 'left');
     this.panelEl.classList.toggle('dock-bottom', this.dockPosition === 'bottom');
@@ -400,6 +429,8 @@ export class AuditorPanelRenderer {
         dockPosition: this.dockPosition,
         widthPx: this.panelWidthPx,
         uiMode: this.uiMode,
+        persona: this.persona,
+        savedFilterPresets: this.savedFilterPresets,
         isToolbarCollapsed: this.isToolbarCollapsed,
         isFilterBarCollapsed: this.isFilterBarCollapsed,
         isTriageCollapsed: this.isTriageCollapsed,
@@ -407,6 +438,73 @@ export class AuditorPanelRenderer {
       },
       this.resolveStorage(),
     );
+  }
+
+  public setPersona(personaId: PanelPersonaId): void {
+    const config = applyPersonaPreset(personaId);
+    this.persona = config.id;
+    this.uiMode = config.uiMode;
+    this.activeTab = config.suggestedTab;
+    this.issueFilters = {
+      ...this.issueFilters,
+      ...config.filters,
+      scopedElementSelector: undefined,
+    };
+    if (this.personaSelect) {
+      this.personaSelect.value = config.id;
+    }
+    this.syncHeaderModeButtons();
+    this.persistLayoutPrefs();
+    this.announce(`Perfil de uso alterado para ${config.label}.`);
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public setSimulatorDiffResult(diff: SimulatorDiffResult | null): void {
+    this.simulatorDiffResult = diff;
+    if (!diff) {
+      this.simulatorDiffFilterActive = false;
+    }
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public setJourneySummary(summary: JourneySummary | null): void {
+    this.journeySummary = summary;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public setRuntimeHealthSnapshot(snapshot: RuntimeHealthSnapshot | null): void {
+    this.runtimeHealthSnapshot = snapshot;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  private handleSaveFilterPreset(): void {
+    const labelParts: string[] = [];
+    if (this.issueFilters.query.trim()) {
+      labelParts.push(this.issueFilters.query.trim().slice(0, 18));
+    } else if (this.issueFilters.category !== 'all') {
+      labelParts.push(this.issueFilters.category);
+    } else if (this.issueFilters.severity !== 'all') {
+      labelParts.push(this.issueFilters.severity);
+    } else if (this.issueFilters.priorityFocus && this.issueFilters.priorityFocus !== 'all') {
+      labelParts.push(this.issueFilters.priorityFocus);
+    } else {
+      labelParts.push(`Filtro ${this.savedFilterPresets.length + 1}`);
+    }
+    const preset: SavedFilterPreset = {
+      id: `sf-${Date.now()}`,
+      label: labelParts.join(' · ').slice(0, 32),
+      query: this.issueFilters.query,
+      category: this.issueFilters.category,
+      severity: this.issueFilters.severity,
+      wcagLevel: this.issueFilters.wcagLevel,
+      confidence: this.issueFilters.confidence,
+      contentEditorOnly: Boolean(this.issueFilters.contentEditorOnly),
+      priorityFocus: this.issueFilters.priorityFocus,
+    };
+    this.savedFilterPresets = [...this.savedFilterPresets.slice(-7), preset];
+    this.persistLayoutPrefs();
+    this.announce(`Filtro salvo: ${preset.label}.`);
+    if (this.currentReport) this.render(this.currentReport);
   }
 
   private syncHeaderModeButtons(): void {
@@ -452,6 +550,7 @@ export class AuditorPanelRenderer {
     this.panelEl.classList.toggle('dock-bottom', position === 'bottom');
     this.panelEl.style.width = position === 'bottom' ? '' : `${this.panelWidthPx}px`;
     this.updateDockButtonLabel();
+    this.overlay.setDockPosition(position);
     syncHudStackDockPosition(this.shadowRoot, position);
     this.persistLayoutPrefs();
     this.announce(`Painel posicionado na ${DOCK_LABELS[position]}.`);
@@ -593,11 +692,15 @@ export class AuditorPanelRenderer {
       : undefined;
     const localSuppressions = this.sessionStore.getLocalSuppressions();
     const passedLiveFixIds = this.getPassedLiveFixIds();
-    const filtered = filterAuditIssues(report.issues, this.issueFilters, actionPlan, {
+    const rawFiltered = filterAuditIssues(report.issues, this.issueFilters, actionPlan, {
       localSuppressions,
       newIssueIds,
       passedLiveFixIds,
     });
+    const filtered =
+      this.simulatorDiffFilterActive && this.simulatorDiffResult
+        ? rawFiltered.filter((issue) => this.simulatorDiffResult!.newIssueIds.has(issue.id))
+        : rawFiltered;
     const sortBy = this.issueFilters.sortBy ?? 'priority';
     if (sortBy === 'dom') return filtered;
     if (sortBy === 'severity') {
@@ -910,6 +1013,37 @@ export class AuditorPanelRenderer {
         run: () => this.toggleFollowFocus(),
       },
       {
+        id: 'sim-keyboard-smoke-cmd',
+        label: this.toolbarState.keyboardSmokeEnabled
+          ? 'Desativar Smoke Test de Teclado (60s)'
+          : 'Ativar Smoke Test de Teclado (60s)',
+        group: 'Simuladores',
+        keywords: 'smoke test teclado passeio guiado tab skip link armadilha',
+        isActive: Boolean(this.toolbarState.keyboardSmokeEnabled),
+        run: () => this.callbacks.onToggleKeyboardSmoke?.(),
+      },
+      {
+        id: 'sim-journey-accumulator-cmd',
+        label: this.toolbarState.journeyAccumulating
+          ? 'Pausar Acumulador de Jornada Multi-Tela'
+          : 'Ativar Acumulador de Jornada Multi-Tela',
+        group: 'Auditoria',
+        keywords: 'jornada multi tela acumular template global',
+        isActive: Boolean(this.toolbarState.journeyAccumulating),
+        run: () => this.callbacks.onToggleJourneyAccumulator?.(),
+      },
+      ...(this.callbacks.onRunSimulatorDiff
+        ? [
+            {
+              id: 'sim-diff-audit-cmd',
+              label: 'Auditar diferença no simulador ativo',
+              group: 'Simuladores',
+              keywords: 'diferenca diff simulador refluxo zoom 200',
+              run: () => this.callbacks.onRunSimulatorDiff?.(),
+            },
+          ]
+        : []),
+      {
         id: 'ov-tab',
         label: 'Alternar camada Ordem Tab',
         group: 'Camadas',
@@ -1126,6 +1260,12 @@ export class AuditorPanelRenderer {
       ...(this.callbacks.onToggleKeyboardRecorder
         ? { onToggleKeyboardRecorder: () => this.callbacks.onToggleKeyboardRecorder?.() }
         : {}),
+      ...(this.callbacks.onToggleKeyboardSmoke
+        ? { onToggleKeyboardSmoke: () => this.callbacks.onToggleKeyboardSmoke?.() }
+        : {}),
+      ...(this.callbacks.onToggleJourneyAccumulator
+        ? { onToggleJourneyAccumulator: () => this.callbacks.onToggleJourneyAccumulator?.() }
+        : {}),
       ...(this.callbacks.onAuditAttachments
         ? { onAuditAttachments: () => this.callbacks.onAuditAttachments?.() }
         : {}),
@@ -1217,7 +1357,9 @@ export class AuditorPanelRenderer {
 
     const passedLiveFixIds = this.getPassedLiveFixIds();
     this.bodyEl.innerHTML = '';
-    this.bodyEl.appendChild(buildPanelStatusStrip(this.doc, report, passedLiveFixIds.size));
+    this.bodyEl.appendChild(
+      buildPanelStatusStrip(this.doc, report, passedLiveFixIds.size, passedLiveFixIds),
+    );
     this.bodyEl.appendChild(
       buildQuickActionBar(this.doc, {
         pickerActive: this.toolbarState.pickerActive,
@@ -1353,6 +1495,12 @@ export class AuditorPanelRenderer {
           this.render(report);
         }
       },
+      onToggleKeyboardSmoke: this.callbacks.onToggleKeyboardSmoke
+        ? () => this.callbacks.onToggleKeyboardSmoke?.()
+        : undefined,
+      onRunSimulatorDiff: this.callbacks.onRunSimulatorDiff
+        ? () => this.callbacks.onRunSimulatorDiff?.()
+        : undefined,
       onClearOverlay: (key) => this.toggleOverlayFlag(key, false),
       onResetAll: () => this.handleResetAllSimulators(),
     });
@@ -1368,6 +1516,10 @@ export class AuditorPanelRenderer {
       dynamicStateResult: this.dynamicStateResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
+      onFilterByInspectedElement: (selector) => {
+        this.activeTab = 'issues';
+        this.updateIssueFilters({ scopedElementSelector: selector });
+      },
       onClearInspected: () => this.setInspectedElement(null),
       onClearDynamicFocus: () => this.setDynamicFocusResult(null),
       onClearDynamicState: () => this.setDynamicStateResult(null),
@@ -1412,6 +1564,22 @@ export class AuditorPanelRenderer {
                   this.announce('Bundle JSON de correções baixado.');
                 }
               : undefined,
+            onExportBeforeAfterHtml: this.callbacks.getActiveHtmlEdits
+              ? () => {
+                  const html = buildBeforeAfterSessionReportHtml(
+                    report,
+                    this.buildActiveLiveFixEntries(),
+                    passedLiveFixIds,
+                  );
+                  triggerReportDownload(
+                    'relatorio-antes-depois.html',
+                    html,
+                    'text/html;charset=utf-8',
+                    this.doc,
+                  );
+                  this.announce('Relatório Antes × Depois exportado em HTML.');
+                }
+              : undefined,
             onAnnounce: (msg) => this.announce(msg),
           }
         : undefined,
@@ -1436,6 +1604,24 @@ export class AuditorPanelRenderer {
           }
         : undefined,
       attachmentsAuditSummary: this.attachmentsAuditSummary,
+      simulatorDiff: this.simulatorDiffResult,
+      simulatorDiffFilterActive: this.simulatorDiffFilterActive,
+      onToggleSimulatorDiffFilter: () => {
+        this.simulatorDiffFilterActive = !this.simulatorDiffFilterActive;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onClearSimulatorDiff: () => {
+        this.simulatorDiffResult = null;
+        this.simulatorDiffFilterActive = false;
+        this.callbacks.onClearSimulatorDiff?.();
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      journeySummary: this.journeySummary,
+      onExportJourneyHtml: this.callbacks.onExportJourneyHtml,
+      onExportJourneyJson: this.callbacks.onExportJourneyJson,
+      onClearJourney: this.callbacks.onClearJourney,
+      runtimeHealth: this.runtimeHealthSnapshot,
+      onClearRuntimeHealth: this.callbacks.onClearRuntimeHealth,
       uiMode: this.uiMode,
       onClearAttachmentsAudit: () => {
         this.attachmentsAuditSummary = null;
@@ -1770,6 +1956,35 @@ export class AuditorPanelRenderer {
             this.announce('Supressões locais removidas.');
             if (this.currentReport) this.render(this.currentReport);
           },
+          onClearScopedElement: () => this.updateIssueFilters({ scopedElementSelector: undefined }),
+          onSaveFilterPreset: () => this.handleSaveFilterPreset(),
+          onApplyFilterPreset: (preset) => {
+            this.updateIssueFilters({
+              query: preset.query,
+              ...(preset.category
+                ? { category: preset.category as IssueFilterState['category'] }
+                : {}),
+              ...(preset.severity
+                ? { severity: preset.severity as IssueFilterState['severity'] }
+                : {}),
+              ...(preset.wcagLevel
+                ? { wcagLevel: preset.wcagLevel as IssueFilterState['wcagLevel'] }
+                : {}),
+              ...(preset.confidence ? { confidence: preset.confidence as ConfidenceFilter } : {}),
+              ...(preset.contentEditorOnly !== undefined
+                ? { contentEditorOnly: preset.contentEditorOnly }
+                : {}),
+              ...(preset.priorityFocus
+                ? { priorityFocus: preset.priorityFocus as IssueFilterState['priorityFocus'] }
+                : {}),
+            });
+            this.announce(`Filtro salvo "${preset.label}" aplicado.`);
+          },
+          onRemoveFilterPreset: (id) => {
+            this.savedFilterPresets = this.savedFilterPresets.filter((p) => p.id !== id);
+            this.persistLayoutPrefs();
+            if (this.currentReport) this.render(this.currentReport);
+          },
           onQueryChange: (query) => this.updateIssueFilters({ query }),
           onToggleGroupByRule: () => {
             const nextGrouped = !this.issueFilters.groupByRule;
@@ -1803,6 +2018,7 @@ export class AuditorPanelRenderer {
           uiMode: this.uiMode,
           filteredCount: shownCount,
           followFocusEnabled: this.followFocusEnabled,
+          savedFilterPresets: this.savedFilterPresets,
         },
       );
     } else if (this.activeTab === 'screen-reader') {

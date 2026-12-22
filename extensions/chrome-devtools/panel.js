@@ -22,6 +22,15 @@ let winNarratorRunning = false;
 let uiMode = 'simple';
 let activeStepIndex = 0;
 let activeStepIssueId = null;
+let journeyAccumulating = false;
+const journeyScreensByUrl = new Map();
+const runtimeNetworkAlerts = [];
+let savedFilterPresets = [];
+try {
+  const initPrefs = window.DevtoolsStorageHelper?.loadDevtoolsPrefs?.() || {};
+  if (initPrefs.uiMode === 'advanced' || initPrefs.uiMode === 'simple') uiMode = initPrefs.uiMode;
+  savedFilterPresets = window.DevtoolsStorageHelper?.loadSavedFilterPresets?.() || [];
+} catch {}
 
 function normalizeSearch(value) {
   return String(value || '')
@@ -31,7 +40,17 @@ function normalizeSearch(value) {
     .trim();
 }
 
-function matchesSearchToken(issue, token, hay) {
+function inferIssueRegionSimple(selector) {
+  const s = String(selector || '').toLowerCase();
+  if (/(?:^|>|\s)(?:header|#header|\.site-header|\.cabecalho|\.topo)\b/.test(s)) return 'header';
+  if (/(?:^|>|\s)(?:nav|#nav|\.navbar|\.menu-principal|\[role="navigation"\])/.test(s))
+    return 'nav';
+  if (/(?:^|>|\s)(?:footer|#footer|\.site-footer|\.rodape)\b/.test(s)) return 'footer';
+  if (/(?:^|>|\s)(?:aside|#sidebar|\.sidebar)\b/.test(s)) return 'aside';
+  return 'content';
+}
+
+function matchesSingleSearchToken(issue, token, hay) {
   const idx = token.indexOf(':');
   if (idx > 0 && idx < token.length - 1) {
     const prefix = token.slice(0, idx);
@@ -51,8 +70,46 @@ function matchesSearchToken(issue, token, hay) {
       if (val === 'sim' || val === 'yes' || val === 'true') return canFix;
       if (val === 'nao' || val === 'no' || val === 'false') return !canFix;
     }
+    if (prefix === 'regiao' || prefix === 'region') {
+      const region = inferIssueRegionSimple(issue.selector);
+      const map = {
+        cabecalho: 'header',
+        topo: 'header',
+        menu: 'nav',
+        rodape: 'footer',
+        lateral: 'aside',
+        conteudo: 'content',
+      };
+      if (val === 'template') return region === 'header' || region === 'nav' || region === 'footer';
+      return region === (map[val] || val);
+    }
+    if (prefix === 'tipo' || prefix === 'sev') {
+      if (val === 'erro' || val === 'error') return issue.severity === 'error';
+      if (val === 'aviso' || val === 'warning') return issue.severity === 'warning';
+    }
+    if (prefix === 'impacto' || prefix === 'impact') {
+      const intensities = (issue.affectedDisabilities || []).map((d) => d.intensity);
+      const iMap = { bloqueia: 'blocks', dificulta: 'hinders', incomoda: 'inconveniences' };
+      if (iMap[val]) return intensities.includes(iMap[val]);
+      return normalizeSearch(issue.userImpactSummary || '').includes(val);
+    }
+    if (prefix === 'confianca' || prefix === 'confidence') {
+      const conf = issue.confidence || 'certain';
+      if (val === 'certeza' || val === 'certain') return conf === 'certain';
+      if (val === 'revisar' || val === 'needs-review') return conf === 'needs-review';
+    }
+    if (prefix === 'seletor' || prefix === 'selector') {
+      return normalizeSearch(issue.selector).includes(val);
+    }
   }
   return hay.includes(token);
+}
+
+function matchesSearchToken(issue, rawToken, hay) {
+  if (rawToken.startsWith('-') && rawToken.length >= 2) {
+    return !matchesSingleSearchToken(issue, rawToken.slice(1), hay);
+  }
+  return matchesSingleSearchToken(issue, rawToken, hay);
 }
 
 function syncUiModeButton() {
@@ -832,6 +889,37 @@ function renderReport() {
     groupByRule;
   const clearBtn = document.getElementById('btn-clear-filters');
   if (clearBtn) clearBtn.hidden = !hasActiveFilters;
+  const saveFilterBtn = document.getElementById('btn-save-filter-preset');
+  if (saveFilterBtn) saveFilterBtn.hidden = !hasActiveFilters;
+
+  const advSummary = document.getElementById('devtools-advanced-filters-summary');
+  if (advSummary) {
+    let advCount = 0;
+    if (lvl !== 'all') advCount += 1;
+    if (disability !== 'all') advCount += 1;
+    if (confidence !== 'all') advCount += 1;
+    if (priority !== 'all') advCount += 1;
+    if (editorMode) advCount += 1;
+    if (groupByRule) advCount += 1;
+    if (onlyNew) advCount += 1;
+    if (showSuppressed) advCount += 1;
+    advSummary.textContent = advCount > 0 ? `Filtros avançados (${advCount})` : 'Filtros avançados';
+  }
+  const activeTokens = new Set(queryTokens);
+  for (const chip of document.querySelectorAll('[data-search-chip]')) {
+    const tok = (chip.getAttribute('data-search-chip') || '').toLowerCase();
+    const on = activeTokens.has(tok);
+    chip.classList.toggle('active', on);
+    chip.setAttribute('aria-pressed', String(on));
+  }
+  renderSavedFilterChips();
+  renderRuntimeHealthBar();
+  renderJourneyBar();
+  if (journeyAccumulating && latestReport) {
+    const key = (latestReport.url || latestReport.pageTitle || 'pagina').split('#')[0];
+    journeyScreensByUrl.set(key, latestReport);
+    renderJourneyBar();
+  }
 
   const filtered = latestReport.issues.filter((issue) => {
     const suppressed = window.DevtoolsStorageHelper.findActiveSuppression(issue, localSuppressions);
@@ -1873,8 +1961,198 @@ document.getElementById('exp-azure')?.addEventListener('click', () => {
 document.getElementById('btn-ui-mode')?.addEventListener('click', () => {
   uiMode = uiMode === 'simple' ? 'advanced' : 'simple';
   syncUiModeButton();
+  try {
+    window.DevtoolsStorageHelper?.saveDevtoolsPrefs?.({
+      uiMode,
+      persona: document.getElementById('opt-persona')?.value || 'default',
+    });
+  } catch {}
   renderReport();
 });
+function renderSavedFilterChips() {
+  const bar = document.getElementById('saved-filters-bar');
+  if (!bar) return;
+  bar.innerHTML = '';
+  bar.hidden = savedFilterPresets.length === 0;
+  for (const p of savedFilterPresets) {
+    const wrap = document.createElement('span');
+    wrap.className = 'saved-filter-chip';
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.className = 'saved-filter-apply';
+    apply.textContent = `★ ${p.label}`;
+    apply.addEventListener('click', () => {
+      document.getElementById('flt-search').value = p.query || '';
+      if (p.category) document.getElementById('flt-category').value = p.category;
+      if (p.severity) document.getElementById('flt-severity').value = p.severity;
+      renderReport();
+    });
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'saved-filter-remove';
+    rm.textContent = '×';
+    rm.setAttribute('aria-label', `Remover filtro ${p.label}`);
+    rm.addEventListener('click', () => {
+      savedFilterPresets = savedFilterPresets.filter((item) => item.id !== p.id);
+      window.DevtoolsStorageHelper?.saveSavedFilterPresets?.(savedFilterPresets);
+      renderSavedFilterChips();
+    });
+    wrap.append(apply, rm);
+    bar.appendChild(wrap);
+  }
+}
+function renderRuntimeHealthBar() {
+  const bar = document.getElementById('runtime-health-bar');
+  const sum = document.getElementById('runtime-health-summary');
+  if (!bar || !sum) return;
+  bar.hidden = runtimeNetworkAlerts.length === 0;
+  if (runtimeNetworkAlerts.length > 0) {
+    sum.textContent = `⚠ Saúde de Runtime: ${runtimeNetworkAlerts.length} falha(s) HTTP 4xx/5xx capturada(s) nesta aba.`;
+  }
+}
+function renderJourneyBar() {
+  const bar = document.getElementById('journey-bar');
+  const sum = document.getElementById('journey-summary');
+  if (!bar || !sum) return;
+  bar.hidden = journeyScreensByUrl.size === 0;
+  if (journeyScreensByUrl.size > 0) {
+    const rawTotal = Array.from(journeyScreensByUrl.values()).reduce(
+      (acc, r) => acc + (r.issues ? r.issues.length : 0),
+      0,
+    );
+    sum.textContent = `🧭 Jornada: ${journeyScreensByUrl.size} tela(s) acumulada(s) (${rawTotal} ocorrência(s) brutas).`;
+  }
+}
+for (const chip of document.querySelectorAll('[data-search-chip]')) {
+  chip.addEventListener('click', () => {
+    const input = document.getElementById('flt-search');
+    const tok = chip.getAttribute('data-search-chip') || '';
+    const tokens = String(input.value || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const exists = tokens.some((t) => t.toLowerCase() === tok.toLowerCase());
+    input.value = exists
+      ? tokens.filter((t) => t.toLowerCase() !== tok.toLowerCase()).join(' ')
+      : [...tokens, tok].join(' ');
+    renderReport();
+  });
+}
+document.getElementById('btn-save-filter-preset')?.addEventListener('click', () => {
+  const q = String(document.getElementById('flt-search')?.value || '').trim();
+  const cat = document.getElementById('flt-category')?.value || 'all';
+  const sev = document.getElementById('flt-severity')?.value || 'all';
+  const label =
+    (q || `${cat !== 'all' ? cat : ''}${sev !== 'all' ? ` ${sev}` : ''}`).trim().slice(0, 28) ||
+    `Filtro ${savedFilterPresets.length + 1}`;
+  savedFilterPresets = [
+    ...savedFilterPresets.slice(-7),
+    { id: `sf-${Date.now()}`, label, query: q, category: cat, severity: sev },
+  ];
+  window.DevtoolsStorageHelper?.saveSavedFilterPresets?.(savedFilterPresets);
+  renderSavedFilterChips();
+});
+document.getElementById('opt-persona')?.addEventListener('change', (e) => {
+  const persona = e.target.value;
+  document.getElementById('opt-editor-mode').checked = persona === 'content';
+  document.getElementById('flt-confidence').value = persona === 'dev' ? 'certain' : 'all';
+  document.getElementById('flt-priority').value = persona === 'manager' ? 'urgent' : 'all';
+  uiMode = persona === 'dev' || persona === 'qa' ? 'advanced' : 'simple';
+  syncUiModeButton();
+  showCoverageView = persona === 'qa';
+  if (showCoverageView) showStructureView = false;
+  try {
+    window.DevtoolsStorageHelper?.saveDevtoolsPrefs?.({ uiMode, persona });
+  } catch {}
+  renderReport();
+});
+document.getElementById('btn-toggle-journey')?.addEventListener('click', (e) => {
+  journeyAccumulating = !journeyAccumulating;
+  e.currentTarget.setAttribute('aria-pressed', String(journeyAccumulating));
+  e.currentTarget.textContent = journeyAccumulating
+    ? '✓ Acumulando Jornada'
+    : '🧭 + Acumular Jornada';
+  if (journeyAccumulating && latestReport) {
+    journeyScreensByUrl.set(
+      (latestReport.url || latestReport.pageTitle || 'pagina').split('#')[0],
+      latestReport,
+    );
+  }
+  renderJourneyBar();
+});
+document.getElementById('btn-clear-journey')?.addEventListener('click', () => {
+  journeyScreensByUrl.clear();
+  renderJourneyBar();
+});
+document.getElementById('btn-export-journey-json')?.addEventListener('click', () => {
+  const payload = JSON.stringify(Array.from(journeyScreensByUrl.values()), null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'jornada-acessibilidade.json';
+  a.click();
+});
+document.getElementById('btn-export-journey-html')?.addEventListener('click', () => {
+  const screens = Array.from(journeyScreensByUrl.values());
+  const rows = screens
+    .map(
+      (r) =>
+        `<tr><td>${String(r.pageTitle || '').replace(/</g, '&lt;')}</td><td>${String(r.url || '').replace(/</g, '&lt;')}</td><td>${r.summary?.errorCount ?? 0}</td><td>${r.summary?.warningCount ?? 0}</td></tr>`,
+    )
+    .join('');
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Jornada Multi-Tela</title></head><body><h1>Jornada (${screens.length} telas)</h1><table border="1" cellpadding="6"><tr><th>Título</th><th>URL</th><th>Erros</th><th>Avisos</th></tr>${rows}</table></body></html>`;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'jornada-acessibilidade.html';
+  a.click();
+});
+document.getElementById('btn-clear-runtime-health')?.addEventListener('click', () => {
+  runtimeNetworkAlerts.length = 0;
+  renderRuntimeHealthBar();
+});
+for (const [id, fn] of [
+  [
+    'preset-keyboard',
+    () => {
+      document.getElementById('flt-category').value = 'keyboard';
+    },
+  ],
+  [
+    'preset-low-vision',
+    () => {
+      document.getElementById('flt-category').value = 'contrast';
+    },
+  ],
+  [
+    'preset-screen-reader',
+    () => {
+      document.getElementById('flt-category').value = 'screen-reader';
+    },
+  ],
+  [
+    'preset-content',
+    () => {
+      document.getElementById('opt-editor-mode').checked = true;
+    },
+  ],
+]) {
+  document.getElementById(id)?.addEventListener('click', () => {
+    const dd = document.getElementById('presets-dropdown');
+    if (dd) dd.open = false;
+    fn();
+    renderReport();
+  });
+}
+if (typeof chrome !== 'undefined' && chrome.devtools?.network?.onRequestFinished) {
+  chrome.devtools.network.onRequestFinished.addListener((req) => {
+    const status = req?.response?.status;
+    if (typeof status === 'number' && status >= 400 && runtimeNetworkAlerts.length < 40) {
+      runtimeNetworkAlerts.push({ status, url: req?.request?.url || '' });
+      renderRuntimeHealthBar();
+    }
+  });
+}
 document.getElementById('btn-command-palette')?.addEventListener('click', () => {
   openDevtoolsCommandPalette();
 });

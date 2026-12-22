@@ -41,6 +41,7 @@ export interface IssueFilterState {
   showSuppressed?: boolean;
   hidePassedFixes?: boolean;
   contentEditorOnly?: boolean;
+  scopedElementSelector?: string;
   sortBy?: IssueSortMode;
   viewMode?: IssueViewMode;
   query: string;
@@ -158,7 +159,42 @@ function isIssueIntersectingViewport(issue: AuditIssue): boolean {
   return vBottom > 0 && vRight > 0 && vTop < vh && vLeft < vw;
 }
 
-function matchesSearchToken(issue: AuditIssue, token: string, haystack: string): boolean {
+const REGION_ALIASES: Readonly<Record<string, string[]>> = {
+  cabecalho: ['header'],
+  header: ['header'],
+  topo: ['header'],
+  menu: ['nav'],
+  nav: ['nav'],
+  navegacao: ['nav'],
+  rodape: ['footer'],
+  footer: ['footer'],
+  lateral: ['aside'],
+  aside: ['aside'],
+  sidebar: ['aside'],
+  conteudo: ['content'],
+  content: ['content'],
+  main: ['content'],
+};
+
+const INTENSITY_ALIASES: Readonly<Record<string, string>> = {
+  bloqueia: 'blocks',
+  block: 'blocks',
+  blocks: 'blocks',
+  dificulta: 'hinders',
+  hinder: 'hinders',
+  hinders: 'hinders',
+  incomoda: 'inconveniences',
+  inconvenience: 'inconveniences',
+  inconveniences: 'inconveniences',
+};
+
+function matchesSingleSearchToken(
+  issue: AuditIssue,
+  token: string,
+  haystack: string,
+  disabilityTerms: string,
+  intensities: ReadonlyArray<string>,
+): boolean {
   const colonIdx = token.indexOf(':');
   if (colonIdx > 0 && colonIdx < token.length - 1) {
     const prefix = token.slice(0, colonIdx);
@@ -186,8 +222,79 @@ function matchesSearchToken(issue: AuditIssue, token: string, haystack: string):
         return !canFix;
       }
     }
+    if (prefix === 'regiao' || prefix === 'region') {
+      const region = inferIssuePageRegion(issue.selector, issue.elementRef);
+      if (val === 'template') {
+        return isTemplateShellRegion(region);
+      }
+      const mapped = REGION_ALIASES[val];
+      if (mapped) {
+        return mapped.includes(region);
+      }
+      return region.includes(val);
+    }
+    if (prefix === 'tipo' || prefix === 'sev' || prefix === 'severity') {
+      if (val === 'erro' || val === 'error' || val === 'erros') {
+        return issue.severity === 'error';
+      }
+      if (val === 'aviso' || val === 'warning' || val === 'avisos') {
+        return issue.severity === 'warning';
+      }
+    }
+    if (prefix === 'impacto' || prefix === 'impact') {
+      const mappedIntensity = INTENSITY_ALIASES[val];
+      if (mappedIntensity) {
+        return intensities.includes(mappedIntensity);
+      }
+      return normalizeSearchText(disabilityTerms).includes(val);
+    }
+    if (prefix === 'confianca' || prefix === 'confidence') {
+      const conf = issue.confidence ?? resolveRuleConfidence(issue.ruleId);
+      if (val === 'certeza' || val === 'certain') {
+        return conf === 'certain';
+      }
+      if (val === 'revisar' || val === 'needs-review' || val === 'review') {
+        return conf === 'needs-review';
+      }
+    }
+    if (prefix === 'seletor' || prefix === 'selector') {
+      return normalizeSearchText(issue.selector).includes(val);
+    }
   }
   return haystack.includes(token);
+}
+
+function matchesSearchToken(
+  issue: AuditIssue,
+  rawToken: string,
+  haystack: string,
+  disabilityTerms: string = '',
+  intensities: ReadonlyArray<string> = [],
+): boolean {
+  if (rawToken.startsWith('-') && rawToken.length >= 2) {
+    return !matchesSingleSearchToken(
+      issue,
+      rawToken.slice(1),
+      haystack,
+      disabilityTerms,
+      intensities,
+    );
+  }
+  return matchesSingleSearchToken(issue, rawToken, haystack, disabilityTerms, intensities);
+}
+
+function matchesScopedElement(issue: AuditIssue, scopedSelector: string): boolean {
+  const cleanScope = scopedSelector.trim();
+  if (!cleanScope) {
+    return true;
+  }
+  if (issue.selector === cleanScope || issue.selector.startsWith(`${cleanScope} `)) {
+    return true;
+  }
+  if (issue.selector.startsWith(`${cleanScope}>`) || issue.selector.startsWith(`${cleanScope}:`)) {
+    return true;
+  }
+  return issue.selector.includes(cleanScope);
 }
 
 /**
@@ -243,6 +350,9 @@ export function filterAuditIssues(
       return false;
     }
     if (state.contentEditorOnly && !isContentEditorRule(issue.ruleId)) {
+      return false;
+    }
+    if (state.scopedElementSelector && !matchesScopedElement(issue, state.scopedElementSelector)) {
       return false;
     }
     if (state.category !== 'all' && issue.category !== state.category) {
@@ -309,7 +419,10 @@ export function filterAuditIssues(
         techTerms,
       ].join(' '),
     );
-    return queryTokens.every((token) => matchesSearchToken(issue, token, haystack));
+    const intensities = affectedEntries.map((entry) => entry.intensity);
+    return queryTokens.every((token) =>
+      matchesSearchToken(issue, token, haystack, disabilityTerms, intensities),
+    );
   });
 }
 
@@ -329,6 +442,7 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if (state.showSuppressed) count += 1;
   if (state.hidePassedFixes) count += 1;
   if (state.contentEditorOnly) count += 1;
+  if (state.scopedElementSelector) count += 1;
   if (state.query.trim().length > 0) count += 1;
   if (state.groupByRule) count += 1;
   if (state.mutedRuleIds.size > 0) count += 1;

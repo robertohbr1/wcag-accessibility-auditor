@@ -31,9 +31,12 @@ import {
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
   buildInspectorBanner,
+  buildJourneyAccumulatorBanner,
   buildKeyboardRecorderBanner,
   buildLiveFixesBanner,
+  buildRuntimeHealthBanner,
   buildScopeBanner,
+  buildSimulatorDiffBanner,
   buildSkippedIframesBanner,
   type KeyboardRecorderBannerContext,
   type LiveFixesBannerContext,
@@ -41,7 +44,12 @@ import {
 import type { PageAttachmentsAuditSummary } from './page-attachments-auditor';
 import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
-import type { PanelUiMode } from './panel-layout-preferences';
+import type { PanelPersonaId, PanelUiMode } from './panel-layout-preferences';
+import { computeLiveScoreProjection } from './panel-live-projection';
+import { PANEL_PERSONAS } from './panel-persona';
+import type { SimulatorDiffResult } from './panel-simulator-diff';
+import type { RuntimeHealthSnapshot } from './runtime-health-monitor';
+import type { JourneySummary } from './session-journey-accumulator';
 
 export type ReportExportFormat =
   | 'html'
@@ -132,11 +140,14 @@ export interface PanelHeaderElements {
   uiModeBtn: HTMLButtonElement;
   widthBtn: HTMLButtonElement;
   shortcutsBtn: HTMLButtonElement;
+  personaSelect?: HTMLSelectElement;
 }
 
 export interface PanelHeaderOptions {
   uiMode: PanelUiMode;
   isWide: boolean;
+  persona?: PanelPersonaId;
+  onPersonaChange?: (persona: PanelPersonaId) => void;
   onToggleUiMode: () => void;
   onToggleWidth: () => void;
   onToggleShortcuts: () => void;
@@ -155,18 +166,36 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.4'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.5'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · A/AA/AAA · eMAG · RGAA · Cobertura · Revisão',
+      'EN 301 549 4.2 · 233 regras · A/AA/AAA · eMAG · RGAA · Runtime',
     ),
   );
 
   const actions = createUiElement(doc, 'div', 'header-actions');
+
+  let personaSelect: HTMLSelectElement | undefined;
+  if (options?.onPersonaChange) {
+    personaSelect = createUiElement(doc, 'select', 'persona-select');
+    personaSelect.setAttribute('aria-label', 'Perfil de uso (Persona)');
+    personaSelect.setAttribute('data-focus-key', 'persona-select');
+    applyControlHint(personaSelect, 'persona-select');
+    for (const p of PANEL_PERSONAS) {
+      const opt = createUiElement(doc, 'option', '', p.shortLabel);
+      opt.value = p.id;
+      opt.selected = p.id === (options.persona ?? 'default');
+      personaSelect.appendChild(opt);
+    }
+    personaSelect.addEventListener('change', () =>
+      options.onPersonaChange?.(personaSelect!.value as PanelPersonaId),
+    );
+    actions.appendChild(personaSelect);
+  }
 
   const isAdvanced = options?.uiMode === 'advanced';
   const uiModeBtn = createUiElement(
@@ -222,7 +251,7 @@ export function buildPanelHeader(
 
   actions.append(uiModeBtn, widthBtn, shortcutsBtn, dockBtn, minimizeBtn, closeBtn);
   headerEl.append(titleGroup, actions);
-  return { headerEl, dockBtn, minimizeBtn, uiModeBtn, widthBtn, shortcutsBtn };
+  return { headerEl, dockBtn, minimizeBtn, uiModeBtn, widthBtn, shortcutsBtn, personaSelect };
 }
 
 /**
@@ -232,6 +261,7 @@ export function buildPanelStatusStrip(
   doc: Document,
   report: AuditReport,
   passedLiveFixCount: number = 0,
+  passedLiveFixIds?: ReadonlySet<string>,
 ): HTMLElement {
   const { summary } = report;
   const passed = summary.meetsMinimumWcagAPlusContrast;
@@ -240,23 +270,37 @@ export function buildPanelStatusStrip(
     ? `Aprovado no critério mínimo (${summary.warningCount} aviso(s))`
     : `Reprovado: ${summary.errorCount} erro(s) e ${summary.warningCount} aviso(s)`;
   strip.appendChild(doc.createTextNode(mainText));
+
+  const projection =
+    passedLiveFixIds && passedLiveFixIds.size > 0
+      ? computeLiveScoreProjection(report, passedLiveFixIds)
+      : null;
+
   if (summary.accessibilityScore) {
+    const wcagText =
+      projection && projection.wcagDelta !== 0
+        ? `WCAG ${projection.baseWcagScore} → ${projection.projectedWcagScore} (${projection.wcagDelta > 0 ? `+${projection.wcagDelta}` : projection.wcagDelta})`
+        : `WCAG ${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`;
     strip.appendChild(
       createUiElement(
         doc,
         'span',
-        'score-badge',
-        `WCAG ${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`,
+        `score-badge ${projection && projection.wcagDelta > 0 ? 'score-projected-up' : ''}`,
+        wcagText,
       ),
     );
   }
   if (summary.usabilityScore) {
+    const uxText =
+      projection && projection.uxDelta !== 0
+        ? `UX ${projection.baseUxScore} → ${projection.projectedUxScore} (${projection.uxDelta > 0 ? `+${projection.uxDelta}` : projection.uxDelta})`
+        : `UX ${summary.usabilityScore.score}/100 (${summary.usabilityScore.grade})`;
     strip.appendChild(
       createUiElement(
         doc,
         'span',
-        'score-badge usability-score-badge',
-        `UX ${summary.usabilityScore.score}/100 (${summary.usabilityScore.grade})`,
+        `score-badge usability-score-badge ${projection && projection.uxDelta > 0 ? 'score-projected-up' : ''}`,
+        uxText,
       ),
     );
   }
@@ -282,6 +326,7 @@ export interface TopBannersContext {
   dynamicStateResult?: DynamicStateAuditReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
+  onFilterByInspectedElement?: (selector: string) => void;
   onClearInspected: () => void;
   onClearComparison: () => void;
   onClearDynamicFocus?: () => void;
@@ -292,14 +337,24 @@ export interface TopBannersContext {
   keyboardRecorder?: KeyboardRecorderBannerContext;
   attachmentsAuditSummary?: PageAttachmentsAuditSummary | null;
   onClearAttachmentsAudit?: () => void;
+  simulatorDiff?: SimulatorDiffResult | null;
+  simulatorDiffFilterActive?: boolean;
+  onToggleSimulatorDiffFilter?: () => void;
+  onClearSimulatorDiff?: () => void;
+  journeySummary?: JourneySummary | null;
+  onExportJourneyHtml?: () => void;
+  onExportJourneyJson?: () => void;
+  onClearJourney?: () => void;
+  runtimeHealth?: RuntimeHealthSnapshot | null;
+  onClearRuntimeHealth?: () => void;
   uiMode?: PanelUiMode;
   onAnnounce: (msg: string) => void;
 }
 
 /**
- * Insere os banners de iframes não auditados, escopo ativo, elemento inspecionado,
- * testes dinâmicos e comparação JSON no topo do painel.
- * No modo Simples, quando há 2+ banners secundários, agrupa-os em um disclosure compacto.
+ * Insere os banners no topo do painel mantendo banners ativos (correções, elemento inspecionado,
+ * testes dinâmicos, diff de simulador, runtime e jornada) sempre visíveis e agrupando apenas
+ * avisos passivos em um disclosure compacto no modo Simples.
  */
 export function appendPanelTopBanners(
   doc: Document,
@@ -313,24 +368,86 @@ export function appendPanelTopBanners(
     }
   }
 
-  const secondaryBanners: HTMLElement[] = [];
+  const priorityBanners: HTMLElement[] = [];
+  if (ctx.inspectedSummary) {
+    priorityBanners.push(
+      buildInspectorBanner(doc, ctx.inspectedSummary, {
+        onScopeToElement: ctx.onScopeToInspected,
+        onFilterByElement: ctx.onFilterByInspectedElement,
+        onClear: ctx.onClearInspected,
+        onSpeakElement: ctx.onSpeakElement,
+        onPrepareWindowsNarrator: ctx.onPrepareWindowsNarrator,
+        onAnnounce: ctx.onAnnounce,
+      }),
+    );
+  }
+  if (ctx.simulatorDiff && ctx.onToggleSimulatorDiffFilter && ctx.onClearSimulatorDiff) {
+    priorityBanners.push(
+      buildSimulatorDiffBanner(
+        doc,
+        ctx.simulatorDiff,
+        Boolean(ctx.simulatorDiffFilterActive),
+        ctx.onToggleSimulatorDiffFilter,
+        ctx.onClearSimulatorDiff,
+      ),
+    );
+  }
+  if (ctx.runtimeHealth && ctx.onClearRuntimeHealth) {
+    const rtBanner = buildRuntimeHealthBanner(doc, ctx.runtimeHealth, ctx.onClearRuntimeHealth);
+    if (rtBanner) {
+      priorityBanners.push(rtBanner);
+    }
+  }
+  if (
+    ctx.journeySummary &&
+    ctx.onExportJourneyHtml &&
+    ctx.onExportJourneyJson &&
+    ctx.onClearJourney
+  ) {
+    const jBanner = buildJourneyAccumulatorBanner(
+      doc,
+      ctx.journeySummary,
+      ctx.onExportJourneyHtml,
+      ctx.onExportJourneyJson,
+      ctx.onClearJourney,
+    );
+    if (jBanner) {
+      priorityBanners.push(jBanner);
+    }
+  }
+  if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
+    priorityBanners.push(
+      buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
+    );
+  }
+  if (ctx.dynamicStateResult && ctx.onClearDynamicState) {
+    priorityBanners.push(
+      buildDynamicStateBanner(doc, ctx.dynamicStateResult, ctx.onClearDynamicState),
+    );
+  }
+
+  for (const banner of priorityBanners) {
+    bodyEl.appendChild(banner);
+  }
+
+  const passiveBanners: HTMLElement[] = [];
   if (ctx.report.skippedIframes && ctx.report.skippedIframes.length > 0) {
     const iframeBanner = buildSkippedIframesBanner(doc, ctx.report.skippedIframes);
     if (iframeBanner) {
-      secondaryBanners.push(iframeBanner);
+      passiveBanners.push(iframeBanner);
     }
   }
   if (ctx.report.scopedSelector) {
-    secondaryBanners.push(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
+    passiveBanners.push(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
   }
   if (ctx.keyboardRecorder) {
     const recorderBanner = buildKeyboardRecorderBanner(doc, ctx.keyboardRecorder);
     if (recorderBanner) {
-      secondaryBanners.push(recorderBanner);
+      passiveBanners.push(recorderBanner);
     }
   }
   if (ctx.attachmentsAuditSummary && ctx.onClearAttachmentsAudit) {
-    secondaryBanners.push(
+    passiveBanners.push(
       buildAttachmentsAuditBanner(
         doc,
         ctx.attachmentsAuditSummary,
@@ -339,37 +456,16 @@ export function appendPanelTopBanners(
       ),
     );
   }
-  if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
-    secondaryBanners.push(
-      buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
-    );
-  }
-  if (ctx.dynamicStateResult && ctx.onClearDynamicState) {
-    secondaryBanners.push(
-      buildDynamicStateBanner(doc, ctx.dynamicStateResult, ctx.onClearDynamicState),
-    );
-  }
-  if (ctx.inspectedSummary) {
-    secondaryBanners.push(
-      buildInspectorBanner(doc, ctx.inspectedSummary, {
-        onScopeToElement: ctx.onScopeToInspected,
-        onClear: ctx.onClearInspected,
-        onSpeakElement: ctx.onSpeakElement,
-        onPrepareWindowsNarrator: ctx.onPrepareWindowsNarrator,
-        onAnnounce: ctx.onAnnounce,
-      }),
-    );
-  }
   if (ctx.comparisonResult || ctx.comparisonError) {
-    secondaryBanners.push(
+    passiveBanners.push(
       buildComparisonBanner(doc, ctx.comparisonResult, ctx.comparisonError, ctx.onClearComparison),
     );
   }
 
-  if (secondaryBanners.length === 0) {
+  if (passiveBanners.length === 0) {
     return;
   }
-  if (secondaryBanners.length >= 2 && ctx.uiMode === 'simple') {
+  if (passiveBanners.length >= 2 && ctx.uiMode === 'simple') {
     const details = createUiElement(doc, 'details', 'session-banners-details');
     details.setAttribute('data-session-banners', 'true');
     details.appendChild(
@@ -377,16 +473,16 @@ export function appendPanelTopBanners(
         doc,
         'summary',
         'session-banners-summary',
-        `Estado da sessão (${secondaryBanners.length})`,
+        `Estado da sessão (${passiveBanners.length})`,
       ),
     );
-    for (const banner of secondaryBanners) {
+    for (const banner of passiveBanners) {
       details.appendChild(banner);
     }
     bodyEl.appendChild(details);
     return;
   }
-  for (const banner of secondaryBanners) {
+  for (const banner of passiveBanners) {
     bodyEl.appendChild(banner);
   }
 }

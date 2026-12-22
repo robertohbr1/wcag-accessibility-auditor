@@ -9,57 +9,12 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v9.4</h1>
+        <h1>WCAG Accessibility Auditor v9.5</h1>
         <p class="subtitle">
-          EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1 · Triagem Inteligente
+          EN 301 549 4.2 · 233 regras · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1 · Runtime
         </p>
       </div>
       <div id="hdr-controls-region" class="controls">
-        <label
-          class="chk"
-          data-hint-title="Incluir critérios Nível AAA"
-          data-hint="Ativa verificações mais rigorosas (ex.: contraste 7:1, sem justificativa de bloco), além do padrão legal AA."
-        >
-          <input
-            id="opt-aaa"
-            type="checkbox"
-            data-hint-title="Incluir critérios Nível AAA"
-            data-hint="Ativa verificações mais rigorosas (ex.: contraste 7:1, sem justificativa de bloco), além do padrão legal AA."
-          />
-          Incluir Nível AAA
-        </label>
-        <select
-          id="opt-profile"
-          aria-label="Perfil de conformidade"
-          data-hint-title="Perfil de conformidade normativa"
-          data-hint="Seleciona o referencial exibido nos achados e exportações: eMAG 3.1 (Brasil), EN 301 549 (UE), RGAA 4.1 (França) ou WCAG 2.2 AA/AAA."
-        >
-          <option value="emag-3.1">eMAG 3.1</option>
-          <option value="en-301-549">EN 301 549</option>
-          <option value="rgaa-4.1">RGAA 4.1</option>
-          <option value="wcag22-aa">WCAG 2.2 AA</option>
-          <option value="wcag22-aaa">WCAG 2.2 AAA</option>
-        </select>
-        <select
-          id="opt-locale"
-          aria-label="Idioma dos relatórios"
-          data-hint-title="Idioma dos relatórios exportados"
-          data-hint="Define o idioma (PT-BR, EN ou ES) usado ao gerar relatórios HTML e VPAT."
-        >
-          <option value="pt-BR">PT-BR</option>
-          <option value="en">EN</option>
-          <option value="es">ES</option>
-        </select>
-        <select
-          id="opt-hints"
-          aria-label="Modo de exibição dos hints"
-          data-hint-title="Exibição dos hints (dicas)"
-          data-hint="Define se as dicas flutuantes ficam desativadas (Sem Hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle."
-        >
-          <option value="off" selected>Sem Hints</option>
-          <option value="auto-3s">Hints (3s)</option>
-          <option value="sticky">Hints Fixos</option>
-        </select>
         <button
           id="btn-audit"
           class="btn-primary"
@@ -74,39 +29,22 @@
           class="btn-sec"
           type="button"
           data-hint-title="Abrir painel interativo na aba"
-          data-hint="Injeta o painel flutuante na página com simuladores visuais, ordem Tab, inspetor ao vivo e checklist manual."
+          data-hint="Injeta o painel flutuante na página com simuladores visuais, ordem Tab, inspetor Raio-X ao vivo e checklist manual."
         >
-          Abrir Overlay na Aba
+          Abrir Overlay
         </button>
-        <button
-          id="btn-states-apg"
-          class="btn-sec"
-          type="button"
-          data-hint-title="Testar Estados + Teclado APG"
-          data-hint="Executa auditoria interativa em modais, abas, acordeões, formulários e widgets WAI-ARIA APG (setas/combobox/slider)."
+        <select
+          id="opt-persona"
+          aria-label="Perfil de uso (Persona)"
+          data-hint-title="Perfil de uso (Persona)"
+          data-hint="Ajusta modo, filtros e visão em 1 clique para Dev, QA/Auditor, Editor de Conteúdo ou Gestor."
         >
-          Estados + APG
-        </button>
-        <button
-          id="btn-win-narrator"
-          class="btn-sec"
-          type="button"
-          aria-pressed="false"
-          data-hint-title="Narrador do Windows (Nativo)"
-          data-hint="Liga ou desliga o Narrador.exe real do Windows via Native Messaging Host local (veja extensions/chrome-devtools/README.md)."
-        >
-          🔊 Narrador Windows
-        </button>
-        <button
-          id="btn-record-keyboard"
-          class="btn-sec"
-          type="button"
-          aria-pressed="false"
-          data-hint-title="Gravar jornada de teclado (Playwright)"
-          data-hint="Registra Tab, Shift+Tab, Enter, Espaço, Escape e setas na aba inspecionada para exportar um arquivo *.spec.ts."
-        >
-          ⏺ Gravar Teclado
-        </button>
+          <option value="default">Padrão</option>
+          <option value="dev">Dev</option>
+          <option value="qa">QA / Auditor</option>
+          <option value="content">Conteúdo</option>
+          <option value="manager">Gestor</option>
+        </select>
         <button
           id="btn-ui-mode"
           class="btn-sec"
@@ -117,6 +55,23 @@
         >
           Simples
         </button>
+        <details id="presets-dropdown" class="exports-dropdown">
+          <summary
+            class="btn-sec"
+            data-hint-title="Pacotes de teste"
+            data-hint="Aplica rapidamente filtros e visões prontas para Teclado, Baixa Visão, Leitor de Tela ou Conteúdo."
+          >
+            ⚡ Pacotes ▾
+          </summary>
+          <div class="exports exports-menu">
+            <button id="preset-keyboard" class="btn-sec" type="button">⌨️ Teclado</button>
+            <button id="preset-low-vision" class="btn-sec" type="button">🔍 Baixa Visão</button>
+            <button id="preset-screen-reader" class="btn-sec" type="button">
+              🔊 Leitor de Tela
+            </button>
+            <button id="preset-content" class="btn-sec" type="button">✍️ Conteúdo</button>
+          </div>
+        </details>
         <button
           id="btn-command-palette"
           class="btn-sec"
@@ -127,16 +82,55 @@
         >
           ⌘K
         </button>
-        <button
-          id="btn-toggle-attachments"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Auditar anexos e mídia da página"
-          data-hint="Verifica PDF, Office (.docx/.xlsx/.pptx), legendas (.vtt/.srt) e tags <video>/<audio> em 1 clique."
-        >
-          📎 Anexos
-        </button>
+        <details id="more-options-dropdown" class="exports-dropdown">
+          <summary
+            class="btn-sec"
+            data-hint-title="Mais ferramentas e configurações"
+            data-hint="Agrupa Estados + APG, Gravador Playwright, Anexos, Narrador Windows, Jornada multi-tela, AAA, Perfil, Idioma e Hints."
+          >
+            ⋯ Mais ▾
+          </summary>
+          <div class="exports exports-menu more-options-menu">
+            <label
+              class="chk"
+              data-hint-title="Incluir critérios Nível AAA"
+              data-hint="Ativa verificações mais rigorosas além do padrão legal AA."
+            >
+              <input id="opt-aaa" type="checkbox" />
+              Incluir Nível AAA
+            </label>
+            <select id="opt-profile" aria-label="Perfil de conformidade">
+              <option value="emag-3.1">eMAG 3.1</option>
+              <option value="en-301-549">EN 301 549</option>
+              <option value="rgaa-4.1">RGAA 4.1</option>
+              <option value="wcag22-aa">WCAG 2.2 AA</option>
+              <option value="wcag22-aaa">WCAG 2.2 AAA</option>
+            </select>
+            <select id="opt-locale" aria-label="Idioma dos relatórios">
+              <option value="pt-BR">PT-BR</option>
+              <option value="en">EN</option>
+              <option value="es">ES</option>
+            </select>
+            <select id="opt-hints" aria-label="Modo de exibição dos hints">
+              <option value="off" selected>Sem Hints</option>
+              <option value="auto-3s">Hints (3s)</option>
+              <option value="sticky">Hints Fixos</option>
+            </select>
+            <button id="btn-states-apg" class="btn-sec" type="button">Estados + APG</button>
+            <button id="btn-win-narrator" class="btn-sec" type="button" aria-pressed="false">
+              🔊 Narrador Windows
+            </button>
+            <button id="btn-record-keyboard" class="btn-sec" type="button" aria-pressed="false">
+              ⏺ Gravar Teclado
+            </button>
+            <button id="btn-toggle-journey" class="btn-sec" type="button" aria-pressed="false">
+              🧭 + Acumular Jornada
+            </button>
+            <button id="btn-toggle-attachments" class="btn-sec" type="button" disabled>
+              📎 Anexos
+            </button>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -166,6 +160,25 @@
         <button id="btn-restore-all-fixes" class="btn-sec" type="button" hidden>
           Restaurar tudo
         </button>
+      </div>
+    </section>
+
+    <section
+      id="runtime-health-bar"
+      class="runtime-health-bar"
+      hidden
+      aria-label="Saúde de runtime e rede da aba"
+    >
+      <strong id="runtime-health-summary"></strong>
+      <button id="btn-clear-runtime-health" class="btn-sec" type="button">Limpar</button>
+    </section>
+
+    <section id="journey-bar" class="journey-bar" hidden aria-label="Jornada multi-tela acumulada">
+      <strong id="journey-summary"></strong>
+      <div class="card-actions">
+        <button id="btn-export-journey-html" class="btn-sec" type="button">HTML da Jornada</button>
+        <button id="btn-export-journey-json" class="btn-sec" type="button">JSON da Jornada</button>
+        <button id="btn-clear-journey" class="btn-sec" type="button">Limpar</button>
       </div>
     </section>
 
@@ -291,6 +304,11 @@
     </section>
 
     <section id="filters-region" class="filters">
+      <input
+        id="flt-search"
+        type="search"
+        placeholder="Buscar (ex.: wcag:1.4.3, regiao:menu, tipo:erro, -regiao:rodape)..."
+      />
       <select
         id="flt-category"
         aria-label="Filtrar por categoria"
@@ -314,144 +332,6 @@
         <option value="error">Somente Erros</option>
         <option value="warning">Somente Avisos</option>
       </select>
-      <select
-        id="flt-level"
-        aria-label="Filtrar por nível WCAG"
-        data-hint-title="Filtrar por nível WCAG"
-        data-hint="Nível A = mínimo essencial; Nível AA = padrão legal (LBI, EN 301 549, ADA); Nível AAA = rigor máximo."
-      >
-        <option value="all">Todos níveis (A/AA/AAA)</option>
-        <option value="A">Nível A</option>
-        <option value="AA">Nível AA</option>
-        <option value="AAA">Nível AAA</option>
-      </select>
-      <select
-        id="flt-disability"
-        aria-label="Filtrar por deficiência atingida"
-        data-hint-title="Filtrar por deficiência (EN 301 549 4.2)"
-        data-hint="Restringe a lista aos problemas que impactam o perfil de usuário escolhido (cegueira, baixa visão, surdez, motora, cognitiva)."
-      >
-        <option value="all">Todas deficiências (EN 301 549)</option>
-        <option value="blind-screen-reader">🦯 Cegueira (4.2.1)</option>
-        <option value="low-vision">🔍 Baixa Visão (4.2.2)</option>
-        <option value="color-blind">🎨 Daltonismo (4.2.3)</option>
-        <option value="deaf-hard-of-hearing">🧏 Surdez (4.2.4)</option>
-        <option value="limited-hearing">🦻 Audição Limitada (4.2.5)</option>
-        <option value="speech-voice-control">🎙️ Voz / Fala (4.2.6)</option>
-        <option value="keyboard-motor">⌨️ Motora / Teclado (4.2.7)</option>
-        <option value="limited-reach">🖐️ Alcance Limitado (4.2.8)</option>
-        <option value="photosensitive-vestibular">⚡ Fotossensível (4.2.9)</option>
-        <option value="cognitive-dyslexia">🧠 Cognitiva / Dislexia (4.2.10)</option>
-        <option value="privacy-assistive">🔒 Privacidade TA (4.2.11)</option>
-      </select>
-      <select
-        id="flt-confidence"
-        aria-label="Filtrar por confiança do achado"
-        data-hint-title="Filtrar por confiança do achado"
-        data-hint="Separa violações determinísticas (Certeza) de heurísticas contextuais que exigem revisão humana (Precisa revisar)."
-      >
-        <option value="all">Confiança: Todas</option>
-        <option value="certain">Somente Certeza</option>
-        <option value="needs-review">Precisa Revisar</option>
-      </select>
-      <select
-        id="flt-priority"
-        aria-label="Filtrar por prioridade de ação"
-        data-hint-title="Filtrar por prioridade"
-        data-hint="Separa urgentes (Bloqueadores/Críticos), Ganhos Rápidos (~5 min) ou itens de Template Global."
-      >
-        <option value="all">Todas prioridades</option>
-        <option value="urgent">🔥 Urgentes (Bloqueador/Crítico)</option>
-        <option value="quick-win">⚡ Ganhos Rápidos (~5 min)</option>
-        <option value="template">🧩 Template Topo/Menu/Rodapé</option>
-      </select>
-      <select
-        id="flt-sort"
-        aria-label="Ordenar problemas"
-        data-hint-title="Ordenar problemas"
-        data-hint="Ordena por impacto real (Prioridade), Severidade (Erros primeiro) ou ordem na página."
-      >
-        <option value="priority">Ordenar: Prioridade</option>
-        <option value="severity">Ordenar: Severidade</option>
-        <option value="dom">Ordenar: Página</option>
-      </select>
-      <label
-        class="chk"
-        data-hint-title="Modo Editor de Conteúdo"
-        data-hint="Exibe apenas achados corrigíveis no CMS por quem publica conteúdo (alt, títulos, links, tabelas, PDFs, legendas e linguagem)."
-      >
-        <input id="opt-editor-mode" type="checkbox" />
-        ✍️ Editor de Conteúdo
-      </label>
-      <label
-        class="chk"
-        data-hint-title="Agrupar por regra"
-        data-hint="Agrupa ocorrências repetidas da mesma regra mostrando quantas vezes ocorre e cada seletor."
-      >
-        <input id="opt-group-rule" type="checkbox" />
-        Agrupar por regra
-      </label>
-      <label
-        class="chk"
-        data-hint-title="Somente novos"
-        data-hint="Exibe apenas achados novos em relação à base fixada nesta URL."
-      >
-        <input id="opt-only-new" type="checkbox" />
-        🆕 Só novos
-      </label>
-      <label
-        class="chk"
-        data-hint-title="Mostrar suprimidos"
-        data-hint="Exibe itens marcados localmente como falso positivo nesta página."
-      >
-        <input id="opt-show-suppressed" type="checkbox" />
-        Mostrar suprimidos
-      </label>
-      <button
-        id="btn-pin-baseline"
-        class="btn-sec"
-        type="button"
-        disabled
-        data-hint-title="Fixar base da sessão"
-        data-hint="Salva os achados atuais desta URL como referência para marcar novos erros."
-      >
-        📌 Fixar base
-      </button>
-      <button
-        id="btn-toggle-coverage"
-        class="btn-sec"
-        type="button"
-        disabled
-        data-hint-title="Matriz de Cobertura WCAG"
-        data-hint="Alterna para a matriz de cobertura por critério WCAG e tempos de execução."
-      >
-        📊 Cobertura
-      </button>
-      <button
-        id="btn-toggle-structure"
-        class="btn-sec"
-        type="button"
-        disabled
-        data-hint-title="Árvore de Estrutura da Página"
-        data-hint="Alterna para a lista navegável de landmarks, títulos H1–H6 (com saltos de nível), links e botões."
-      >
-        🌳 Estrutura
-      </button>
-      <button
-        id="btn-copy-suppressions-rc"
-        class="btn-sec"
-        type="button"
-        hidden
-        data-hint-title="Copiar .a11yrc.json"
-        data-hint="Copia o bloco JSON de supressões para o .a11yrc.json."
-      >
-        Copiar .a11yrc.json
-      </button>
-      <input
-        id="flt-search"
-        type="search"
-        placeholder="Buscar (sem acentos, ex.: botao, wcag:1.4.3, autofix:sim)..."
-      />
       <button
         id="btn-clear-filters"
         class="btn-sec"
@@ -462,6 +342,97 @@
       >
         ✕ Limpar filtros
       </button>
+      <button
+        id="btn-save-filter-preset"
+        class="btn-sec"
+        type="button"
+        hidden
+        data-hint-title="Salvar filtro atual"
+        data-hint="Guarda a combinação atual de busca e filtros localmente."
+      >
+        ⭐ Salvar filtro
+      </button>
+      <button id="btn-toggle-coverage" class="btn-sec" type="button" disabled>📊 Cobertura</button>
+      <button id="btn-toggle-structure" class="btn-sec" type="button" disabled>🌳 Estrutura</button>
+      <div id="search-operator-chips" class="search-operator-chips" aria-label="Operadores rápidos">
+        <button type="button" class="search-op-chip" data-search-chip="autofix:sim">
+          autofix:sim
+        </button>
+        <button type="button" class="search-op-chip" data-search-chip="tipo:erro">tipo:erro</button>
+        <button type="button" class="search-op-chip" data-search-chip="regiao:cabecalho">
+          regiao:cabecalho
+        </button>
+        <button type="button" class="search-op-chip" data-search-chip="impacto:bloqueia">
+          impacto:bloqueia
+        </button>
+        <button type="button" class="search-op-chip" data-search-chip="-regiao:rodape">
+          -regiao:rodape
+        </button>
+      </div>
+      <div id="saved-filters-bar" class="saved-filters-row" hidden></div>
+      <details id="devtools-advanced-filters" class="advanced-filters-details">
+        <summary id="devtools-advanced-filters-summary" class="btn-sec">Filtros avançados</summary>
+        <div class="advanced-filters-body">
+          <select id="flt-level" aria-label="Filtrar por nível WCAG">
+            <option value="all">Todos níveis (A/AA/AAA)</option>
+            <option value="A">Nível A</option>
+            <option value="AA">Nível AA</option>
+            <option value="AAA">Nível AAA</option>
+          </select>
+          <select id="flt-disability" aria-label="Filtrar por deficiência atingida">
+            <option value="all">Todas deficiências (EN 301 549)</option>
+            <option value="blind-screen-reader">🦯 Cegueira (4.2.1)</option>
+            <option value="low-vision">🔍 Baixa Visão (4.2.2)</option>
+            <option value="color-blind">🎨 Daltonismo (4.2.3)</option>
+            <option value="deaf-hard-of-hearing">🧏 Surdez (4.2.4)</option>
+            <option value="limited-hearing">🦻 Audição Limitada (4.2.5)</option>
+            <option value="speech-voice-control">🎙️ Voz / Fala (4.2.6)</option>
+            <option value="keyboard-motor">⌨️ Motora / Teclado (4.2.7)</option>
+            <option value="limited-reach">🖐️ Alcance Limitado (4.2.8)</option>
+            <option value="photosensitive-vestibular">⚡ Fotossensível (4.2.9)</option>
+            <option value="cognitive-dyslexia">🧠 Cognitiva / Dislexia (4.2.10)</option>
+            <option value="privacy-assistive">🔒 Privacidade TA (4.2.11)</option>
+          </select>
+          <select id="flt-confidence" aria-label="Filtrar por confiança do achado">
+            <option value="all">Confiança: Todas</option>
+            <option value="certain">Somente Certeza</option>
+            <option value="needs-review">Precisa Revisar</option>
+          </select>
+          <select id="flt-priority" aria-label="Filtrar por prioridade de ação">
+            <option value="all">Todas prioridades</option>
+            <option value="urgent">🔥 Urgentes (Bloqueador/Crítico)</option>
+            <option value="quick-win">⚡ Ganhos Rápidos (~5 min)</option>
+            <option value="template">🧩 Template Topo/Menu/Rodapé</option>
+          </select>
+          <select id="flt-sort" aria-label="Ordenar problemas">
+            <option value="priority">Ordenar: Prioridade</option>
+            <option value="severity">Ordenar: Severidade</option>
+            <option value="dom">Ordenar: Página</option>
+          </select>
+          <label class="chk">
+            <input id="opt-editor-mode" type="checkbox" />
+            ✍️ Editor de Conteúdo
+          </label>
+          <label class="chk">
+            <input id="opt-group-rule" type="checkbox" />
+            Agrupar por regra
+          </label>
+          <label class="chk">
+            <input id="opt-only-new" type="checkbox" />
+            🆕 Só novos
+          </label>
+          <label class="chk">
+            <input id="opt-show-suppressed" type="checkbox" />
+            Mostrar suprimidos
+          </label>
+          <button id="btn-pin-baseline" class="btn-sec" type="button" disabled>
+            📌 Fixar base
+          </button>
+          <button id="btn-copy-suppressions-rc" class="btn-sec" type="button" hidden>
+            Copiar .a11yrc.json
+          </button>
+        </div>
+      </details>
       <details id="exports-dropdown" class="exports-dropdown">
         <summary
           class="btn-sec"

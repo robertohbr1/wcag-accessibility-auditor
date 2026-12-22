@@ -130,6 +130,61 @@ export function discoverInteractiveTriggers(
   return candidates;
 }
 
+function checkAncestorClipsElement(el: Element, win: Window): Element | null {
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) {
+    return null;
+  }
+  let parent = el.parentElement;
+  while (
+    parent &&
+    parent.tagName.toLowerCase() !== 'body' &&
+    parent.tagName.toLowerCase() !== 'html'
+  ) {
+    const style = win.getComputedStyle(parent);
+    const clipsX =
+      style.overflowX === 'hidden' ||
+      style.overflowX === 'clip' ||
+      style.overflow === 'hidden' ||
+      style.overflow === 'clip';
+    const clipsY =
+      style.overflowY === 'hidden' ||
+      style.overflowY === 'clip' ||
+      style.overflow === 'hidden' ||
+      style.overflow === 'clip';
+    if (clipsX || clipsY) {
+      const pRect = parent.getBoundingClientRect();
+      if (pRect.width > 0 && pRect.height > 0) {
+        const clippedHoriz = clipsX && (rect.left < pRect.left - 4 || rect.right > pRect.right + 4);
+        const clippedVert = clipsY && (rect.top < pRect.top - 4 || rect.bottom > pRect.bottom + 4);
+        if (clippedHoriz || clippedVert) {
+          return parent;
+        }
+      }
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
+function resolveControlledPopup(trigger: Element, doc: Document): Element | null {
+  const ctrlId = (trigger.getAttribute('aria-controls') || '').trim();
+  if (ctrlId) {
+    const target = findElementByIdInRoot(trigger, ctrlId.split(/\s+/)[0], doc);
+    if (target) {
+      return target;
+    }
+  }
+  const sibling = trigger.nextElementSibling;
+  if (
+    sibling &&
+    (sibling.getAttribute('role') === 'menu' || sibling.getAttribute('role') === 'listbox')
+  ) {
+    return sibling;
+  }
+  return null;
+}
+
 function createBehavioralIssue(
   win: Window,
   counter: { value: number },
@@ -141,6 +196,7 @@ function createBehavioralIssue(
   description: string,
   recommendation: string,
   element: Element,
+  category: 'keyboard' | 'usability' = 'keyboard',
 ): AuditIssue {
   counter.value += 1;
   return enrichIssueWithRemediation({
@@ -148,7 +204,7 @@ function createBehavioralIssue(
     ruleId,
     wcagCriterion,
     wcagLevel,
-    category: 'keyboard',
+    category,
     severity,
     title,
     description,
@@ -243,283 +299,341 @@ export function runDynamicStateAudit(
   const discoveredIssues: AuditIssue[] = [];
   const behavioralIssues: AuditIssue[] = [];
   const behavioralCounter = { value: 0 };
+  const runtimeErrors: string[] = [];
+  let apgKeyboard!: ReturnType<typeof runAriaApgKeyboardAudit>;
+  const onRuntimeError = (event: ErrorEvent): void => {
+    const msg = event.message || (event.error instanceof Error ? event.error.message : 'Erro JS');
+    if (msg && runtimeErrors.length < 20) {
+      runtimeErrors.push(msg);
+    }
+  };
+  win.addEventListener('error', onRuntimeError);
+  try {
+    for (const candidate of triggers) {
+      const el = candidate.element as HTMLElement;
+      const notes: string[] = [];
+      let stateChanged = false;
+      let newIssuesForState: AuditIssue[] = [];
+      let behavioralCountForState = 0;
 
-  for (const candidate of triggers) {
-    const el = candidate.element as HTMLElement;
-    const notes: string[] = [];
-    let stateChanged = false;
-    let newIssuesForState: AuditIssue[] = [];
-    let behavioralCountForState = 0;
-
-    if (candidate.kind === 'details') {
-      const detailsEl = el.parentElement as HTMLDetailsElement | null;
-      if (detailsEl && !detailsEl.open) {
-        detailsEl.open = true;
-        stateChanged = true;
-        newIssuesForState = collectDeltaIssues(
-          doc,
-          win,
-          baselineFingerprints,
-          seenNewFingerprints,
-          options,
-        );
-        detailsEl.open = false;
-        notes.push('Bloco <details> expandido e restaurado.');
-      }
-    } else if (candidate.kind === 'disclosure') {
-      el.click();
-      const expanded = el.getAttribute('aria-expanded') === 'true';
-      stateChanged = expanded;
-      if (!expanded) {
-        behavioralCountForState += 1;
-        behavioralIssues.push(
-          createBehavioralIssue(
+      if (candidate.kind === 'details') {
+        const detailsEl = el.parentElement as HTMLDetailsElement | null;
+        if (detailsEl && !detailsEl.open) {
+          detailsEl.open = true;
+          stateChanged = true;
+          newIssuesForState = collectDeltaIssues(
+            doc,
             win,
-            behavioralCounter,
-            'disclosure-aria-expanded-not-toggled',
-            '4.1.2 Nome, Função e Valor',
-            'A',
-            'error',
-            'Controle expansível não atualizou aria-expanded="true" ao ser ativado',
-            `O elemento "${candidate.label}" permaneceu com aria-expanded="${el.getAttribute('aria-expanded') || ''}" após clique.`,
-            'Atualize aria-expanded="true" ao abrir o conteúdo e aria-expanded="false" ao recolher.',
-            el,
-          ),
-        );
-        notes.push('Falha: aria-expanded não mudou para "true".');
-      } else {
-        newIssuesForState = collectDeltaIssues(
-          doc,
-          win,
-          baselineFingerprints,
-          seenNewFingerprints,
-          options,
-        );
-        el.click();
-        notes.push('Painel expandido, auditado e restaurado.');
-      }
-    } else if (candidate.kind === 'tab') {
-      const tabList = el.closest('[role="tablist"]');
-      const prevSelectedTab = tabList?.querySelector(
-        '[role="tab"][aria-selected="true"]',
-      ) as HTMLElement | null;
-      el.click();
-      const selected = el.getAttribute('aria-selected') === 'true';
-      stateChanged = selected;
-      if (!selected) {
-        behavioralCountForState += 1;
-        behavioralIssues.push(
-          createBehavioralIssue(
-            win,
-            behavioralCounter,
-            'tab-selection-not-updated',
-            '4.1.2 Nome, Função e Valor',
-            'A',
-            'error',
-            'Aba [role="tab"] não atualizou aria-selected="true" ao ser selecionada',
-            `A aba "${candidate.label}" manteve aria-selected="${el.getAttribute('aria-selected') || ''}" após ativação.`,
-            'Defina aria-selected="true" na aba ativa e aria-selected="false" nas demais abas do tablist.',
-            el,
-          ),
-        );
-        notes.push('Falha: aria-selected não mudou para "true".');
-      } else {
-        newIssuesForState = collectDeltaIssues(
-          doc,
-          win,
-          baselineFingerprints,
-          seenNewFingerprints,
-          options,
-        );
-        if (prevSelectedTab && prevSelectedTab !== el) {
-          prevSelectedTab.click();
+            baselineFingerprints,
+            seenNewFingerprints,
+            options,
+          );
+          detailsEl.open = false;
+          notes.push('Bloco <details> expandido e restaurado.');
         }
-        notes.push('Aba ativada, painel auditado e seleção anterior restaurada.');
-      }
-    } else if (candidate.kind === 'modal') {
-      if (typeof el.focus === 'function') {
-        el.focus({ preventScroll: true });
-      }
-      el.click();
-      const openedDialog = findActiveDialogAfterTrigger(doc, win, candidate.targetDialog);
-      if (openedDialog) {
-        stateChanged = true;
-        const activeAfterOpen = doc.activeElement;
-        if (!activeAfterOpen || !openedDialog.contains(activeAfterOpen)) {
+      } else if (candidate.kind === 'disclosure') {
+        el.click();
+        const expanded = el.getAttribute('aria-expanded') === 'true';
+        stateChanged = expanded;
+        if (!expanded) {
           behavioralCountForState += 1;
           behavioralIssues.push(
             createBehavioralIssue(
               win,
               behavioralCounter,
-              'modal-focus-not-moved-on-open',
-              '2.4.3 Ordem do Foco',
+              'disclosure-aria-expanded-not-toggled',
+              '4.1.2 Nome, Função e Valor',
               'A',
               'error',
-              'Diálogo modal aberto sem mover o foco de teclado para dentro do modal',
-              `Ao acionar "${candidate.label}", o diálogo abriu mas o foco permaneceu fora do container modal.`,
-              'Mova o foco programaticamente para o primeiro controle focável ou para o próprio diálogo (tabindex="-1") ao abrir.',
-              openedDialog,
+              'Controle expansível não atualizou aria-expanded="true" ao ser ativado',
+              `O elemento "${candidate.label}" permaneceu com aria-expanded="${el.getAttribute('aria-expanded') || ''}" após clique.`,
+              'Atualize aria-expanded="true" ao abrir o conteúdo e aria-expanded="false" ao recolher.',
+              el,
             ),
           );
-          notes.push('Falha: foco não entrou no modal.');
+          notes.push('Falha: aria-expanded não mudou para "true".');
+        } else {
+          const controlledEl = resolveControlledPopup(el, doc);
+          if (controlledEl && isElementVisible(controlledEl, win)) {
+            const clipper = checkAncestorClipsElement(controlledEl, win);
+            if (clipper) {
+              behavioralCountForState += 1;
+              behavioralIssues.push(
+                createBehavioralIssue(
+                  win,
+                  behavioralCounter,
+                  'usability-dropdown-or-modal-clipped',
+                  '1.4.10 Refluxo',
+                  'AA',
+                  'warning',
+                  'Menu/dropdown aberto está recortado por ancestral com overflow oculto',
+                  `O conteúdo controlado por "${candidate.label}" excede o container "${buildUniqueSelector(clipper)}" (overflow: hidden/clip).`,
+                  'Use position: fixed/popover/portal ou altere o container ancestral para overflow: visible.',
+                  controlledEl,
+                  'usability',
+                ),
+              );
+              notes.push('Aviso: conteúdo expansível recortado por ancestral.');
+            }
+          }
+          newIssuesForState = collectDeltaIssues(
+            doc,
+            win,
+            baselineFingerprints,
+            seenNewFingerprints,
+            options,
+          );
+          el.click();
+          notes.push('Painel expandido, auditado e restaurado.');
         }
-
-        newIssuesForState = collectDeltaIssues(
-          doc,
-          win,
-          baselineFingerprints,
-          seenNewFingerprints,
-          options,
-        );
-
-        dispatchEscapeKey(doc, win, openedDialog);
-        const stillOpenAfterEsc = isDialogOpen(openedDialog, win);
-        if (stillOpenAfterEsc) {
+      } else if (candidate.kind === 'tab') {
+        const tabList = el.closest('[role="tablist"]');
+        const prevSelectedTab = tabList?.querySelector(
+          '[role="tab"][aria-selected="true"]',
+        ) as HTMLElement | null;
+        el.click();
+        const selected = el.getAttribute('aria-selected') === 'true';
+        stateChanged = selected;
+        if (!selected) {
           behavioralCountForState += 1;
           behavioralIssues.push(
             createBehavioralIssue(
               win,
               behavioralCounter,
-              'modal-escape-not-closing',
-              '2.1.2 Sem Armadilha de Teclado',
+              'tab-selection-not-updated',
+              '4.1.2 Nome, Função e Valor',
               'A',
-              'warning',
-              'Diálogo modal não fechou ao pressionar a tecla Escape',
-              'Usuários de teclado esperam fechar diálogos modais pressionando Esc.',
-              'Adicione listener de keydown para fechar o diálogo ao pressionar Escape e restaurar o foco ao gatilho.',
-              openedDialog,
+              'error',
+              'Aba [role="tab"] não atualizou aria-selected="true" ao ser selecionada',
+              `A aba "${candidate.label}" manteve aria-selected="${el.getAttribute('aria-selected') || ''}" após ativação.`,
+              'Defina aria-selected="true" na aba ativa e aria-selected="false" nas demais abas do tablist.',
+              el,
             ),
           );
-          notes.push('Aviso: Escape não fechou o modal.');
-          if (openedDialog.tagName.toLowerCase() === 'dialog') {
-            openedDialog.removeAttribute('open');
-          } else {
-            openedDialog.setAttribute('aria-hidden', 'true');
-            openedDialog.setAttribute('hidden', '');
-          }
+          notes.push('Falha: aria-selected não mudou para "true".');
         } else {
-          const activeAfterClose = doc.activeElement;
-          if (activeAfterClose !== el && !el.contains(activeAfterClose)) {
+          newIssuesForState = collectDeltaIssues(
+            doc,
+            win,
+            baselineFingerprints,
+            seenNewFingerprints,
+            options,
+          );
+          if (prevSelectedTab && prevSelectedTab !== el) {
+            prevSelectedTab.click();
+          }
+          notes.push('Aba ativada, painel auditado e seleção anterior restaurada.');
+        }
+      } else if (candidate.kind === 'modal') {
+        if (typeof el.focus === 'function') {
+          el.focus({ preventScroll: true });
+        }
+        el.click();
+        const openedDialog = findActiveDialogAfterTrigger(doc, win, candidate.targetDialog);
+        if (openedDialog) {
+          stateChanged = true;
+          const activeAfterOpen = doc.activeElement;
+          if (!activeAfterOpen || !openedDialog.contains(activeAfterOpen)) {
             behavioralCountForState += 1;
             behavioralIssues.push(
               createBehavioralIssue(
                 win,
                 behavioralCounter,
-                'modal-focus-not-restored-on-close',
+                'modal-focus-not-moved-on-open',
                 '2.4.3 Ordem do Foco',
                 'A',
-                'warning',
-                'Foco não retornou ao botão gatilho após fechar o diálogo modal',
-                `Depois de fechar o modal acionado por "${candidate.label}", o foco foi perdido em vez de retornar ao gatilho.`,
-                'Armazene a referência do elemento acionador antes de abrir o modal e chame trigger.focus() ao fechar.',
-                el,
+                'error',
+                'Diálogo modal aberto sem mover o foco de teclado para dentro do modal',
+                `Ao acionar "${candidate.label}", o diálogo abriu mas o foco permaneceu fora do container modal.`,
+                'Mova o foco programaticamente para o primeiro controle focável ou para o próprio diálogo (tabindex="-1") ao abrir.',
+                openedDialog,
               ),
             );
-            notes.push('Aviso: foco não retornou ao gatilho.');
+            notes.push('Falha: foco não entrou no modal.');
+          }
+
+          const modalClipper = checkAncestorClipsElement(openedDialog, win);
+          if (modalClipper) {
+            behavioralCountForState += 1;
+            behavioralIssues.push(
+              createBehavioralIssue(
+                win,
+                behavioralCounter,
+                'usability-dropdown-or-modal-clipped',
+                '1.4.10 Refluxo',
+                'AA',
+                'warning',
+                'Diálogo modal aberto está recortado por ancestral com overflow oculto',
+                `O diálogo acionado por "${candidate.label}" foi recortado por "${buildUniqueSelector(modalClipper)}" (overflow: hidden/clip).`,
+                'Renderize o modal em um portal direto no <body> ou com top-layer nativo (<dialog>.showModal()).',
+                openedDialog,
+                'usability',
+              ),
+            );
+            notes.push('Aviso: modal recortado por container ancestral.');
+          }
+
+          newIssuesForState = collectDeltaIssues(
+            doc,
+            win,
+            baselineFingerprints,
+            seenNewFingerprints,
+            options,
+          );
+
+          dispatchEscapeKey(doc, win, openedDialog);
+          const stillOpenAfterEsc = isDialogOpen(openedDialog, win);
+          if (stillOpenAfterEsc) {
+            behavioralCountForState += 1;
+            behavioralIssues.push(
+              createBehavioralIssue(
+                win,
+                behavioralCounter,
+                'modal-escape-not-closing',
+                '2.1.2 Sem Armadilha de Teclado',
+                'A',
+                'warning',
+                'Diálogo modal não fechou ao pressionar a tecla Escape',
+                'Usuários de teclado esperam fechar diálogos modais pressionando Esc.',
+                'Adicione listener de keydown para fechar o diálogo ao pressionar Escape e restaurar o foco ao gatilho.',
+                openedDialog,
+              ),
+            );
+            notes.push('Aviso: Escape não fechou o modal.');
+            if (openedDialog.tagName.toLowerCase() === 'dialog') {
+              openedDialog.removeAttribute('open');
+            } else {
+              openedDialog.setAttribute('aria-hidden', 'true');
+              openedDialog.setAttribute('hidden', '');
+            }
           } else {
-            notes.push('Modal aberto, auditado, fechado com Esc e foco restaurado.');
+            const activeAfterClose = doc.activeElement;
+            if (activeAfterClose !== el && !el.contains(activeAfterClose)) {
+              behavioralCountForState += 1;
+              behavioralIssues.push(
+                createBehavioralIssue(
+                  win,
+                  behavioralCounter,
+                  'modal-focus-not-restored-on-close',
+                  '2.4.3 Ordem do Foco',
+                  'A',
+                  'warning',
+                  'Foco não retornou ao botão gatilho após fechar o diálogo modal',
+                  `Depois de fechar o modal acionado por "${candidate.label}", o foco foi perdido em vez de retornar ao gatilho.`,
+                  'Armazene a referência do elemento acionador antes de abrir o modal e chame trigger.focus() ao fechar.',
+                  el,
+                ),
+              );
+              notes.push('Aviso: foco não retornou ao gatilho.');
+            } else {
+              notes.push('Modal aberto, auditado, fechado com Esc e foco restaurado.');
+            }
+          }
+        } else {
+          notes.push('Nenhum diálogo visível detectado após clique no gatilho.');
+        }
+      } else if (candidate.kind === 'form-validation') {
+        const formEl = el as HTMLFormElement;
+        const requiredFields = Array.from(
+          formEl.querySelectorAll('[required], [aria-required="true"]'),
+        ) as Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+        const prevValues = requiredFields.map((f) => f.value);
+        const prevAriaInvalid = requiredFields.map((f) => f.getAttribute('aria-invalid'));
+        const liveRegions = Array.from(
+          formEl.querySelectorAll('[role="alert"], [role="status"], [aria-live]'),
+        );
+        const prevLiveTexts = liveRegions.map((el) => el.textContent || '');
+        for (const field of requiredFields) {
+          if ('value' in field) {
+            field.value = '';
           }
         }
-      } else {
-        notes.push('Nenhum diálogo visível detectado após clique no gatilho.');
-      }
-    } else if (candidate.kind === 'form-validation') {
-      const formEl = el as HTMLFormElement;
-      const requiredFields = Array.from(
-        formEl.querySelectorAll('[required], [aria-required="true"]'),
-      ) as Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
-      const prevValues = requiredFields.map((f) => f.value);
-      const prevAriaInvalid = requiredFields.map((f) => f.getAttribute('aria-invalid'));
-      const liveRegions = Array.from(
-        formEl.querySelectorAll('[role="alert"], [role="status"], [aria-live]'),
-      );
-      const prevLiveTexts = liveRegions.map((el) => el.textContent || '');
-      for (const field of requiredFields) {
-        if ('value' in field) {
-          field.value = '';
-        }
-      }
 
-      const guardSubmit = (evt: Event): void => {
-        evt.preventDefault();
-      };
-      formEl.addEventListener('submit', guardSubmit);
-      const EvtCtor = (win as unknown as { Event?: typeof Event }).Event ?? Event;
-      formEl.dispatchEvent(new EvtCtor('submit', { bubbles: true, cancelable: true }));
-      formEl.removeEventListener('submit', guardSubmit);
-      stateChanged = true;
+        const guardSubmit = (evt: Event): void => {
+          evt.preventDefault();
+        };
+        formEl.addEventListener('submit', guardSubmit);
+        const EvtCtor = (win as unknown as { Event?: typeof Event }).Event ?? Event;
+        formEl.dispatchEvent(new EvtCtor('submit', { bubbles: true, cancelable: true }));
+        formEl.removeEventListener('submit', guardSubmit);
+        stateChanged = true;
 
-      const hasInvalidAria = requiredFields.some((f) => f.getAttribute('aria-invalid') === 'true');
-      const hasLiveError = Array.from(
-        formEl.querySelectorAll('[role="alert"], [role="status"], [aria-live]'),
-      ).some((live) => Boolean((live.textContent || '').trim()));
-      const focusMovedToInvalid = requiredFields.some((f) => doc.activeElement === f);
-
-      if (!hasInvalidAria && !hasLiveError && !focusMovedToInvalid) {
-        behavioralCountForState += 1;
-        behavioralIssues.push(
-          createBehavioralIssue(
-            win,
-            behavioralCounter,
-            'form-submit-error-not-announced',
-            '3.3.1 / 4.1.3 Identificação de Erros e Status',
-            'A',
-            'warning',
-            'Submissão inválida de formulário sem feedback acessível (aria-invalid, live region ou foco)',
-            `Ao submeter "${candidate.label}" com campos obrigatórios vazios, nenhum campo recebeu aria-invalid="true", foco ou alerta em região viva.`,
-            'Ao validar o envio, marque campos inválidos com aria-invalid="true", mova o foco ao primeiro erro ou anuncie o resumo em role="alert".',
-            formEl,
-          ),
+        const hasInvalidAria = requiredFields.some(
+          (f) => f.getAttribute('aria-invalid') === 'true',
         );
-        notes.push('Aviso: erro de submissão não anunciado programaticamente.');
-      } else {
-        notes.push('Validação de envio apresentou sinalização acessível.');
-      }
+        const hasLiveError = Array.from(
+          formEl.querySelectorAll('[role="alert"], [role="status"], [aria-live]'),
+        ).some((live) => Boolean((live.textContent || '').trim()));
+        const focusMovedToInvalid = requiredFields.some((f) => doc.activeElement === f);
 
-      const summaryIssue = checkFormErrorSummary(formEl, win, behavioralCounter);
-      if (summaryIssue) {
-        behavioralCountForState += 1;
-        behavioralIssues.push(summaryIssue);
-        notes.push('Aviso de usabilidade: formulário com múltiplos erros sem resumo no topo.');
-      }
-
-      newIssuesForState = collectDeltaIssues(
-        doc,
-        win,
-        baselineFingerprints,
-        seenNewFingerprints,
-        options,
-      );
-      requiredFields.forEach((field, idx) => {
-        if ('value' in field) {
-          field.value = prevValues[idx];
-        }
-        const prevInvalid = prevAriaInvalid[idx];
-        if (prevInvalid === null) {
-          field.removeAttribute('aria-invalid');
+        if (!hasInvalidAria && !hasLiveError && !focusMovedToInvalid) {
+          behavioralCountForState += 1;
+          behavioralIssues.push(
+            createBehavioralIssue(
+              win,
+              behavioralCounter,
+              'form-submit-error-not-announced',
+              '3.3.1 / 4.1.3 Identificação de Erros e Status',
+              'A',
+              'warning',
+              'Submissão inválida de formulário sem feedback acessível (aria-invalid, live region ou foco)',
+              `Ao submeter "${candidate.label}" com campos obrigatórios vazios, nenhum campo recebeu aria-invalid="true", foco ou alerta em região viva.`,
+              'Ao validar o envio, marque campos inválidos com aria-invalid="true", mova o foco ao primeiro erro ou anuncie o resumo em role="alert".',
+              formEl,
+            ),
+          );
+          notes.push('Aviso: erro de submissão não anunciado programaticamente.');
         } else {
-          field.setAttribute('aria-invalid', prevInvalid);
+          notes.push('Validação de envio apresentou sinalização acessível.');
         }
-      });
-      liveRegions.forEach((liveEl, idx) => {
-        liveEl.textContent = prevLiveTexts[idx];
+
+        const summaryIssue = checkFormErrorSummary(formEl, win, behavioralCounter);
+        if (summaryIssue) {
+          behavioralCountForState += 1;
+          behavioralIssues.push(summaryIssue);
+          notes.push('Aviso de usabilidade: formulário com múltiplos erros sem resumo no topo.');
+        }
+
+        newIssuesForState = collectDeltaIssues(
+          doc,
+          win,
+          baselineFingerprints,
+          seenNewFingerprints,
+          options,
+        );
+        requiredFields.forEach((field, idx) => {
+          if ('value' in field) {
+            field.value = prevValues[idx];
+          }
+          const prevInvalid = prevAriaInvalid[idx];
+          if (prevInvalid === null) {
+            field.removeAttribute('aria-invalid');
+          } else {
+            field.setAttribute('aria-invalid', prevInvalid);
+          }
+        });
+        liveRegions.forEach((liveEl, idx) => {
+          liveEl.textContent = prevLiveTexts[idx];
+        });
+      }
+
+      discoveredIssues.push(...newIssuesForState);
+      transitions.push({
+        triggerSelector: candidate.selector,
+        triggerLabel: candidate.label,
+        kind: candidate.kind,
+        stateChanged,
+        newIssuesCount: newIssuesForState.length,
+        behavioralWarningsCount: behavioralCountForState,
+        notes,
       });
     }
 
-    discoveredIssues.push(...newIssuesForState);
-    transitions.push({
-      triggerSelector: candidate.selector,
-      triggerLabel: candidate.label,
-      kind: candidate.kind,
-      stateChanged,
-      newIssuesCount: newIssuesForState.length,
-      behavioralWarningsCount: behavioralCountForState,
-      notes,
-    });
+    apgKeyboard = runAriaApgKeyboardAudit(doc, win, maxStates);
+    behavioralIssues.push(...apgKeyboard.issues);
+  } finally {
+    win.removeEventListener('error', onRuntimeError);
   }
-
-  const apgKeyboard = runAriaApgKeyboardAudit(doc, win, maxStates);
-  behavioralIssues.push(...apgKeyboard.issues);
 
   if (previousActive && typeof previousActive.focus === 'function') {
     try {
@@ -548,6 +662,7 @@ export function runDynamicStateAudit(
     discoveredIssues,
     behavioralIssues,
     apgKeyboard,
+    ...(runtimeErrors.length > 0 ? { runtimeErrors } : {}),
     passed,
     summaryMessage,
   };
