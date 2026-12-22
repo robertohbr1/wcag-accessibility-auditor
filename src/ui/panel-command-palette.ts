@@ -1,4 +1,5 @@
 import { createUiElement } from './panel-filter-bar';
+import { normalizeSearchText } from './panel-filter-engine';
 
 export interface CommandPaletteItem {
   id: string;
@@ -8,14 +9,6 @@ export interface CommandPaletteItem {
   shortcut?: string;
   isActive?: boolean;
   run: () => void;
-}
-
-function normalizeSearchText(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }
 
 /**
@@ -62,6 +55,10 @@ export function buildCommandPaletteModal(
   const input = createUiElement(doc, 'input', 'search-input command-palette-input');
   input.type = 'search';
   input.placeholder = 'Buscar ação, simulador, aba ou exportação...';
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-expanded', 'true');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', 'wcag-cmd-listbox');
   input.setAttribute('aria-label', 'Buscar comando');
   input.setAttribute('data-focus-key', 'command-palette-input');
 
@@ -72,6 +69,7 @@ export function buildCommandPaletteModal(
   header.append(input, closeBtn);
 
   const listEl = createUiElement(doc, 'div', 'command-palette-list');
+  listEl.id = 'wcag-cmd-listbox';
   listEl.setAttribute('role', 'listbox');
   listEl.setAttribute('aria-label', 'Comandos disponíveis');
 
@@ -87,9 +85,28 @@ export function buildCommandPaletteModal(
     onAnnounce?.(`Comando executado: ${item.label}.`);
   };
 
+  const syncSelection = (): void => {
+    const optionButtons = Array.from(listEl.querySelectorAll('.command-palette-item'));
+    optionButtons.forEach((node, nodeIdx) => {
+      const isSelected = nodeIdx === selectedIndex;
+      node.classList.toggle('selected', isSelected);
+      node.setAttribute('aria-selected', String(isSelected));
+      if (isSelected) {
+        input.setAttribute('aria-activedescendant', node.id);
+        if (typeof (node as HTMLElement).scrollIntoView === 'function') {
+          (node as HTMLElement).scrollIntoView({ block: 'nearest' });
+        }
+      }
+    });
+    if (optionButtons.length === 0) {
+      input.removeAttribute('aria-activedescendant');
+    }
+  };
+
   const renderList = (): void => {
     listEl.innerHTML = '';
     if (filtered.length === 0) {
+      input.removeAttribute('aria-activedescendant');
       listEl.appendChild(
         createUiElement(doc, 'div', 'empty-state', 'Nenhum comando encontrado para esta busca.'),
       );
@@ -103,6 +120,8 @@ export function buildCommandPaletteModal(
         `command-palette-item ${index === selectedIndex ? 'selected' : ''}`,
       );
       btn.type = 'button';
+      btn.tabIndex = -1;
+      btn.id = `wcag-cmd-opt-${index}`;
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', String(index === selectedIndex));
       btn.setAttribute('data-command-id', item.id);
@@ -125,14 +144,12 @@ export function buildCommandPaletteModal(
 
       btn.addEventListener('mouseenter', () => {
         selectedIndex = index;
-        Array.from(listEl.querySelectorAll('.command-palette-item')).forEach((node, nodeIdx) => {
-          node.classList.toggle('selected', nodeIdx === selectedIndex);
-          node.setAttribute('aria-selected', String(nodeIdx === selectedIndex));
-        });
+        syncSelection();
       });
       btn.addEventListener('click', () => executeItem(item));
       listEl.appendChild(btn);
     });
+    input.setAttribute('aria-activedescendant', `wcag-cmd-opt-${selectedIndex}`);
   };
 
   input.addEventListener('input', () => {
@@ -142,6 +159,18 @@ export function buildCommandPaletteModal(
   });
 
   dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') {
+      // Mantém o foco preso entre o campo de busca e o botão Esc.
+      event.preventDefault();
+      const shadowActive = (doc.activeElement?.shadowRoot?.activeElement ??
+        doc.activeElement) as HTMLElement | null;
+      if (shadowActive === closeBtn) {
+        input.focus();
+      } else {
+        closeBtn.focus();
+      }
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -151,13 +180,13 @@ export function buildCommandPaletteModal(
     if (event.key === 'ArrowDown' && filtered.length > 0) {
       event.preventDefault();
       selectedIndex = (selectedIndex + 1) % filtered.length;
-      renderList();
+      syncSelection();
       return;
     }
     if (event.key === 'ArrowUp' && filtered.length > 0) {
       event.preventDefault();
       selectedIndex = (selectedIndex - 1 + filtered.length) % filtered.length;
-      renderList();
+      syncSelection();
       return;
     }
     if (event.key === 'Enter' && filtered.length > 0) {

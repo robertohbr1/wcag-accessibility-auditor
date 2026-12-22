@@ -15,7 +15,7 @@ import {
   KeyboardJourneyRecorderController,
 } from './ui/keyboard-journey-recorder';
 import { LiveColorPreviewController } from './ui/live-color-preview';
-import { buildSuggestedLiveDraft, hasAutoFixCandidate } from './ui/live-fix-draft-builder';
+import { hasAutoFixCandidate } from './ui/live-fix-draft-builder';
 import { LiveHtmlPreviewController } from './ui/live-html-preview';
 import { verifySingleRuleOnElement } from './ui/live-rule-verifier';
 import {
@@ -83,8 +83,16 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   const overlay = new VisualOverlayRenderer(doc, win, shadowRoot);
   const visionSimulator = new VisionSimulatorController(doc);
   const viewportSimulator = new ViewportSimulatorController(doc, win);
-  const focusTracker = new FocusLiveTrackerController(doc, win, shadowRoot, (el) =>
-    overlay.highlightLiveFocus(el),
+  const focusTracker = new FocusLiveTrackerController(
+    doc,
+    win,
+    shadowRoot,
+    (el) => overlay.highlightLiveFocus(el),
+    (snapshot) => {
+      if (!snapshot.isFocusLostToBody) {
+        panel.syncWithFocusedElement(snapshot.elementRef);
+      }
+    },
   );
   const textSpacing = new TextSpacingSimulatorController(doc, win);
   const elementPicker = new ElementPickerController(doc, win, (box) =>
@@ -219,11 +227,16 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     onVisionModeChange: (mode) => visionSimulator.apply(mode),
     onViewportModeChange: (mode) => {
       const outcome = viewportSimulator.apply(mode);
+      overlay.highlightClippedElements(mode === 'none' ? [] : outcome.overflowCulprits);
+      const culpritsHint =
+        outcome.overflowCulprits.length > 0
+          ? ` Culpados: ${outcome.overflowCulprits.length} (1º: ${outcome.overflowCulprits[0].selector}).`
+          : '';
       panel.announce(
         mode === 'none'
           ? 'Viewport restaurada ao tamanho original.'
           : outcome.overflowDetected
-            ? `Simulação ${mode} ativa: estouro horizontal detectado (${outcome.scrollWidth}px > ${outcome.clientWidth}px).`
+            ? `Simulação ${mode} ativa: estouro horizontal detectado (${outcome.scrollWidth}px > ${outcome.clientWidth}px).${culpritsHint}`
             : `Simulação ${mode} ativa sem estouro horizontal detectado.`,
       );
     },
@@ -520,58 +533,10 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       void revalidate();
     },
     onResetAllSimulators: () => {
-      visionSimulator.apply('none');
-      visionSimulator.setKeyboardOnlyMode(false);
-      visionSimulator.setReducedMotionPreview(false);
-      viewportSimulator.apply('none');
-      focusTracker.setEnabled(false);
-      textSpacing.reset();
-      textZoom.reset();
-      overlay.highlightClippedElements([]);
-      magnifier.setEnabled(false);
-      voiceControl.setEnabled(false);
-      screenCurtain.setEnabled(false);
-      motorTremor.setEnabled(false);
-      liveRegionInspector.setEnabled(false);
-      if (narrator.isEnabled()) {
-        narrator.toggle();
-      }
-      spaWatcher.setEnabled(false);
-      spaRouteMonitor.setEnabled(false);
-      if (keyboardRecorder.isRecording()) {
-        keyboardRecorder.stop();
-      }
-      keyboardOnlyEnabled = false;
-      reducedMotionEnabled = false;
-      forcedColorsEnabled = false;
-      visibilityState = { ...DEFAULT_OVERLAY_VISIBILITY };
-      if (latestReport) {
-        overlay.render(latestReport, visibilityState);
-      }
-      panel.setToolbarState({
-        visibilityState: { ...DEFAULT_OVERLAY_VISIBILITY },
-        visionMode: 'none',
-        viewportMode: 'none',
-        keyboardOnlyEnabled: false,
-        reducedMotionEnabled: false,
-        focusTrackerEnabled: false,
-        textSpacingEnabled: false,
-        clippedCount: 0,
-        textZoomEnabled: false,
-        textZoomClippedCount: 0,
-        forcedColorsEnabled: false,
-        spaWatchEnabled: false,
-        magnifierEnabled: false,
-        voiceControlEnabled: false,
-        screenCurtainEnabled: false,
-        motorTremorEnabled: false,
-        liveRegionInspectorEnabled: false,
-        narratorEnabled: false,
-        keyboardRecorderEnabled: false,
-      });
-      panel.announce('Todos os simuladores e camadas visuais foram desativados.');
+      resetSimulatorsState(false);
     },
     onApplyValidationPreset: (presetId) => {
+      resetSimulatorsState(true);
       if (presetId === 'keyboard') {
         visibilityState = {
           ...visibilityState,
@@ -593,10 +558,18 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         return;
       }
       if (presetId === 'low-vision') {
-        const spacingClips = textSpacing.isActive() ? [] : textSpacing.apply();
-        const zoomClips = textZoom.isActive() ? [] : textZoom.apply();
-        overlay.highlightClippedElements([...spacingClips, ...zoomClips]);
-        viewportSimulator.apply('mobile-320');
+        const spacingClips = textSpacing.isActive()
+          ? textSpacing.findClippedTextElements()
+          : textSpacing.apply();
+        const zoomClips = textZoom.isActive()
+          ? textZoom.findClippedTextElements()
+          : textZoom.apply();
+        const vpOutcome = viewportSimulator.apply('mobile-320');
+        overlay.highlightClippedElements([
+          ...spacingClips,
+          ...zoomClips,
+          ...vpOutcome.overflowCulprits,
+        ]);
         panel.setToolbarState({
           textSpacingEnabled: true,
           clippedCount: spacingClips.length,
@@ -631,29 +604,66 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     },
   });
 
+  function resetSimulatorsState(silent: boolean): void {
+    visionSimulator.apply('none');
+    visionSimulator.setKeyboardOnlyMode(false);
+    visionSimulator.setReducedMotionPreview(false);
+    viewportSimulator.apply('none');
+    focusTracker.setEnabled(false);
+    textSpacing.reset();
+    textZoom.reset();
+    overlay.highlightClippedElements([]);
+    magnifier.setEnabled(false);
+    voiceControl.setEnabled(false);
+    screenCurtain.setEnabled(false);
+    motorTremor.setEnabled(false);
+    liveRegionInspector.setEnabled(false);
+    if (narrator.isEnabled()) {
+      narrator.toggle();
+    }
+    spaWatcher.setEnabled(false);
+    spaRouteMonitor.setEnabled(false);
+    if (keyboardRecorder.isRecording()) {
+      keyboardRecorder.stop();
+    }
+    keyboardOnlyEnabled = false;
+    reducedMotionEnabled = false;
+    forcedColorsEnabled = false;
+    visibilityState = { ...DEFAULT_OVERLAY_VISIBILITY };
+    if (latestReport) {
+      overlay.render(latestReport, visibilityState);
+    }
+    panel.setToolbarState({
+      visibilityState: { ...DEFAULT_OVERLAY_VISIBILITY },
+      visionMode: 'none',
+      viewportMode: 'none',
+      keyboardOnlyEnabled: false,
+      reducedMotionEnabled: false,
+      focusTrackerEnabled: false,
+      textSpacingEnabled: false,
+      clippedCount: 0,
+      textZoomEnabled: false,
+      textZoomClippedCount: 0,
+      forcedColorsEnabled: false,
+      spaWatchEnabled: false,
+      magnifierEnabled: false,
+      voiceControlEnabled: false,
+      screenCurtainEnabled: false,
+      motorTremorEnabled: false,
+      liveRegionInspectorEnabled: false,
+      narratorEnabled: false,
+      keyboardRecorderEnabled: false,
+    });
+    if (!silent) {
+      panel.announce('Todos os simuladores e camadas visuais foram desativados.');
+    }
+  }
+
   overlay.setIssueOverlayCallbacks({
     onSelectIssue: (issueId) => panel.focusIssueInPanel(issueId),
     canQuickFixIssue: (issue) => hasAutoFixCandidate(issue),
     isIssueFixed: (issueId) => htmlPreview.isEditActive(issueId),
-    onQuickFixIssue: (issue) => {
-      if (htmlPreview.isEditActive(issue.id)) {
-        htmlPreview.restoreEdit(issue.id);
-        if (latestReport) {
-          panel.render(latestReport);
-        }
-        panel.announce('Alteração desfeita.');
-        return;
-      }
-      if (!issue.elementRef) {
-        return;
-      }
-      const draft = buildSuggestedLiveDraft(issue.elementRef, issue);
-      const result = htmlPreview.applyHtmlEdit(issue.id, issue.elementRef, draft.draft);
-      if (result.ok && latestReport) {
-        panel.render(latestReport);
-        panel.announce(`Correção aplicada para ${issue.title}.`);
-      }
-    },
+    onQuickFixIssue: (issue) => panel.quickFixIssue(issue),
   });
 
   win.addEventListener('scroll', onScroll, true);

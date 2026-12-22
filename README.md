@@ -1,6 +1,16 @@
-# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.3)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.4)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v9.4 (Correções v9.3, Stack de HUDs, Busca Inteligente & 7 Regras de Qualidade de Implementação)
+
+- **Correções da v9.3**: filtros do portal de demonstração corrigidos (todas as `.demo-section` fechadas corretamente) + feedback em `Copiar Loader`; progresso ao vivo sincronizado em correções em lote e pelo popover na página (pausando `Auto SPA`); faixa `Ativos:` atualizada em tempo real e reset entre Pacotes; `Inspecionar` na aba Estrutura da extensão compatível com Shadow DOM (`>>>`) e iframes (`>>`).
+- **Stack unificado de HUDs (`src/ui/hud-stack.ts`)**: Narrador, Monitor Live, Rastreador de Foco, Voz, Cortina de Tela e Tremor Motor agora empilham sem sobreposição no lado oposto ao painel.
+- **Popover, Dropdowns e Paleta `Ctrl+K` reforçados**: popover de erro sempre acima do painel com clamp na viewport, `Esc`/clique fora e retorno de foco; dropdowns `Exportar` e `Pacotes` mutuamente exclusivos e sem corte lateral; paleta `Ctrl+K` com `role="combobox"`, `aria-activedescendant`, focus trap e restauração de foco.
+- **Busca sem acentos com prefixos, `Na tela agora` e `Seguir foco`**: busca aceita múltiplos termos sem acentos e prefixos (`wcag:`, `regra:`, `nivel:`, `tag:`, `autofix:sim|nao`), novo filtro `👁️ Na tela agora`, modo `🎯 Seguir foco` (Tab → card) e sugestão automática de `scroll-margin-top`/`scroll-margin-bottom` quando o foco é coberto por header/footer fixo.
+- **7 novas regras de qualidade de implementação e usabilidade (`219` regras catalogadas)**: `usability-interactive-control-obscured`, `usability-button-missing-type-in-form`, `usability-dead-hash-link`, `usability-truncated-text-no-tooltip`, `usability-broken-or-distorted-image`, `usability-disabled-submit-without-explanation` e `usability-sibling-visual-overlap` (reaproveitada em `Texto 200%` e `Espaçamento 1.4.12`).
+- **Culpados de refluxo (`overflowCulprits`) e diagnóstico em runtime (`runtimeDiagnostics`)**: simulador de viewport destaca os elementos exatos que causam estouro horizontal; runner Playwright/Puppeteer captura erros de console, exceções `pageerror` e requisições HTTP `4xx/5xx`.
+- **Paridade da extensão Chrome DevTools v9.4**: menu `⬇ Exportar ▾`, modo `Simples` / `Avançado`, stepper `Erro X de Y`, busca sem acentos com prefixos e paleta `Ctrl+K`.
 
 ## O que há de novo na v9.3 (Interface Simplificada, Validação Bidirecional, Pacotes de Teste & Paleta `Ctrl+K`)
 
@@ -180,7 +190,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
 
 - **Pontuação (0–100, conceitos A–F)** + **Priorização por Impacto** (bloqueadores, quick wins, intensidade `Bloqueia`/`Dificulta`/`Incomoda` e 11 grupos da **EN 301 549 Cláusula 4.2**).
 - **Perfis de conformidade**: **eMAG 3.1**, **EN 301 549 v3.2.1**, **RGAA 4.1.2**, **WCAG 2.2 AA** e **WCAG 2.2 AAA**.
-- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **212 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
+- **Catálogo de Regras ([dist/rule-catalog.md](dist/rule-catalog.md) e `dist/rule-catalog.json`)**: **219 regras** catalogadas automaticamente no build e via CLI com deficiências atingidas, tecnologias assistivas e impacto prático.
 
 ---
 

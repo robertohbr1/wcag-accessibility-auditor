@@ -134,6 +134,32 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
   presetMenu.appendChild(resetBtn);
   presetDetails.append(presetSummary, presetMenu);
 
+  // Mantém apenas um dropdown aberto por vez e permite fechar via Esc.
+  exportDetails.addEventListener('toggle', () => {
+    if (exportDetails.open && presetDetails.open) {
+      presetDetails.open = false;
+    }
+  });
+  presetDetails.addEventListener('toggle', () => {
+    if (presetDetails.open && exportDetails.open) {
+      exportDetails.open = false;
+    }
+  });
+  bar.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && (exportDetails.open || presetDetails.open)) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (exportDetails.open) {
+        exportDetails.open = false;
+        exportSummary.focus();
+      }
+      if (presetDetails.open) {
+        presetDetails.open = false;
+        presetSummary.focus();
+      }
+    }
+  });
+
   const paletteBtn = createUiElement(doc, 'button', 'secondary-btn quick-action-btn', '⌘K');
   paletteBtn.type = 'button';
   paletteBtn.setAttribute('aria-label', 'Abrir paleta rápida de comandos (Ctrl+K)');

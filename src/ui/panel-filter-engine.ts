@@ -8,6 +8,7 @@ import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
 import { findMatchingLocalSuppression } from '../analyzers/local-suppressions';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
+import { hasAutoFixCandidate } from './live-fix-draft-builder';
 import {
   AccessibilityActionPlan,
   AuditCategory,
@@ -36,6 +37,7 @@ export interface IssueFilterState {
   confidence?: ConfidenceFilter;
   priorityFocus?: PriorityFocusFilter;
   onlyNew?: boolean;
+  onlyInViewport?: boolean;
   showSuppressed?: boolean;
   hidePassedFixes?: boolean;
   contentEditorOnly?: boolean;
@@ -121,8 +123,77 @@ export function copyTextWithFeedback(
 }
 
 /**
+ * Remove acentos e normaliza texto para buscas tolerantes a acentuação e caixa.
+ */
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function isIssueIntersectingViewport(issue: AuditIssue): boolean {
+  const ref = issue.elementRef;
+  const ownerWin =
+    ref?.ownerDocument?.defaultView ?? (typeof window !== 'undefined' ? window : undefined);
+  const vw = ownerWin?.innerWidth || 1280;
+  const vh = ownerWin?.innerHeight || 800;
+  if (ref && typeof ref.getBoundingClientRect === 'function') {
+    const rect = ref.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) {
+      return rect.bottom > 0 && rect.right > 0 && rect.top < vh && rect.left < vw;
+    }
+  }
+  const box = issue.box;
+  if (!box || (box.width === 0 && box.height === 0)) {
+    return false;
+  }
+  const scrollX = ownerWin?.scrollX || 0;
+  const scrollY = ownerWin?.scrollY || 0;
+  const vTop = box.top - scrollY;
+  const vLeft = box.left - scrollX;
+  const vBottom = box.bottom - scrollY;
+  const vRight = box.right - scrollX;
+  return vBottom > 0 && vRight > 0 && vTop < vh && vLeft < vw;
+}
+
+function matchesSearchToken(issue: AuditIssue, token: string, haystack: string): boolean {
+  const colonIdx = token.indexOf(':');
+  if (colonIdx > 0 && colonIdx < token.length - 1) {
+    const prefix = token.slice(0, colonIdx);
+    const val = token.slice(colonIdx + 1);
+    if (prefix === 'wcag') {
+      return normalizeSearchText(issue.wcagCriterion).includes(val);
+    }
+    if (prefix === 'regra' || prefix === 'rule') {
+      return normalizeSearchText(issue.ruleId).includes(val);
+    }
+    if (prefix === 'nivel' || prefix === 'level') {
+      return issue.wcagLevel.toLowerCase() === val;
+    }
+    if (prefix === 'tag') {
+      const snippetMatch = new RegExp(`<${val}\\b`, 'i').test(issue.snippet || '');
+      const selMatch = normalizeSearchText(issue.selector).startsWith(val);
+      return snippetMatch || selMatch;
+    }
+    if (prefix === 'autofix') {
+      const canFix = hasAutoFixCandidate(issue);
+      if (val === 'sim' || val === 'yes' || val === 'true') {
+        return canFix;
+      }
+      if (val === 'nao' || val === 'no' || val === 'false') {
+        return !canFix;
+      }
+    }
+  }
+  return haystack.includes(token);
+}
+
+/**
  * Filtra problemas por categoria, severidade, nível WCAG, deficiência, confiança,
- * prioridade, novidades do baseline, supressões locais e busca textual.
+ * prioridade, novidades do baseline, viewport visível, supressões locais e busca sem acentos
+ * com suporte a múltiplos tokens e prefixos (`wcag:`, `regra:`, `nivel:`, `tag:`, `autofix:`).
  */
 export function filterAuditIssues(
   issues: AuditIssue[],
@@ -130,7 +201,8 @@ export function filterAuditIssues(
   actionPlan?: AccessibilityActionPlan,
   context?: IssueFilterContext,
 ): AuditIssue[] {
-  const normalizedQuery = state.query.trim().toLowerCase();
+  const normalizedQuery = normalizeSearchText(state.query);
+  const queryTokens = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
   const disabilityFilter = state.disability ?? 'all';
   const confidenceFilter = state.confidence ?? 'all';
   const priorityFocus = state.priorityFocus ?? 'all';
@@ -158,6 +230,9 @@ export function filterAuditIssues(
       }
     }
     if (state.onlyNew && context?.newIssueIds && !context.newIssueIds.has(issue.id)) {
+      return false;
+    }
+    if (state.onlyInViewport && !isIssueIntersectingViewport(issue)) {
       return false;
     }
     if (
@@ -212,7 +287,7 @@ export function filterAuditIssues(
     ) {
       return false;
     }
-    if (!normalizedQuery) {
+    if (queryTokens.length === 0) {
       return true;
     }
     const disabilityTerms = affectedEntries
@@ -221,20 +296,20 @@ export function filterAuditIssues(
     const techTerms = (issue.assistiveTechnologies ?? profile.assistiveTechnologies)
       .map((tech) => formatAssistiveTechLabel(tech, 'pt-BR'))
       .join(' ');
-    const haystack = [
-      issue.title,
-      issue.description,
-      issue.ruleId,
-      issue.wcagCriterion,
-      issue.selector,
-      issue.snippet,
-      issue.userImpactSummary ?? profile.howItAffects,
-      disabilityTerms,
-      techTerms,
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(normalizedQuery);
+    const haystack = normalizeSearchText(
+      [
+        issue.title,
+        issue.description,
+        issue.ruleId,
+        issue.wcagCriterion,
+        issue.selector,
+        issue.snippet,
+        issue.userImpactSummary ?? profile.howItAffects,
+        disabilityTerms,
+        techTerms,
+      ].join(' '),
+    );
+    return queryTokens.every((token) => matchesSearchToken(issue, token, haystack));
   });
 }
 
@@ -250,6 +325,7 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if ((state.confidence ?? 'all') !== 'all') count += 1;
   if ((state.priorityFocus ?? 'all') !== 'all') count += 1;
   if (state.onlyNew) count += 1;
+  if (state.onlyInViewport) count += 1;
   if (state.showSuppressed) count += 1;
   if (state.hidePassedFixes) count += 1;
   if (state.contentEditorOnly) count += 1;

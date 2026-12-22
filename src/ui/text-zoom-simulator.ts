@@ -7,6 +7,7 @@ import {
   isHiddenFromScreenReader,
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
+import { findOverlappingSiblingElements } from '../analyzers/layout-overlap-detector';
 import { AUDITOR_HOST_ID, TextSpacingClipEntry } from '../types/audit';
 
 export const TEXT_ZOOM_STYLE_ID = 'wcag-text-zoom-200-style';
@@ -102,7 +103,9 @@ export class TextZoomSimulatorController {
    */
   public findClippedTextElements(): TextSpacingClipEntry[] {
     const entries: TextSpacingClipEntry[] = [];
-    for (const el of collectAuditableElements(this.doc)) {
+    const seen = new Set<Element>();
+    const elements = collectAuditableElements(this.doc);
+    for (const el of elements) {
       if (
         !isElementVisible(el, this.win) ||
         isHiddenFromScreenReader(el, this.win) ||
@@ -124,6 +127,7 @@ export class TextZoomSimulatorController {
       if (!clippedY && !clippedX) {
         continue;
       }
+      seen.add(el);
       entries.push({
         selector: buildUniqueSelector(el),
         snippet: buildElementSnippet(el),
@@ -131,6 +135,12 @@ export class TextZoomSimulatorController {
         box: getElementBoundingBox(el, this.win),
         elementRef: el,
       });
+    }
+    for (const overlap of findOverlappingSiblingElements(elements, this.win)) {
+      if (!seen.has(overlap.elementRef)) {
+        seen.add(overlap.elementRef);
+        entries.push(overlap);
+      }
     }
     return entries;
   }

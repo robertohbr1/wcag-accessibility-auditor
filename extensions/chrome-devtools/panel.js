@@ -19,6 +19,186 @@ let showCoverageView = false;
 let showStructureView = false;
 let isTriageCollapsed = false;
 let winNarratorRunning = false;
+let uiMode = 'simple';
+let activeStepIndex = 0;
+let activeStepIssueId = null;
+
+function normalizeSearch(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function matchesSearchToken(issue, token, hay) {
+  const idx = token.indexOf(':');
+  if (idx > 0 && idx < token.length - 1) {
+    const prefix = token.slice(0, idx);
+    const val = token.slice(idx + 1);
+    if (prefix === 'wcag') return normalizeSearch(issue.wcagCriterion).includes(val);
+    if (prefix === 'regra' || prefix === 'rule') return normalizeSearch(issue.ruleId).includes(val);
+    if (prefix === 'nivel' || prefix === 'level')
+      return String(issue.wcagLevel || '').toLowerCase() === val;
+    if (prefix === 'tag') {
+      return (
+        new RegExp(`<${val}\\b`, 'i').test(issue.snippet || '') ||
+        normalizeSearch(issue.selector).startsWith(val)
+      );
+    }
+    if (prefix === 'autofix') {
+      const canFix = autoFixableIssueIds.has(issue.id);
+      if (val === 'sim' || val === 'yes' || val === 'true') return canFix;
+      if (val === 'nao' || val === 'no' || val === 'false') return !canFix;
+    }
+  }
+  return hay.includes(token);
+}
+
+function syncUiModeButton() {
+  const btn = document.getElementById('btn-ui-mode');
+  if (!btn) return;
+  const adv = uiMode === 'advanced';
+  btn.textContent = adv ? 'Avançado' : 'Simples';
+  btn.setAttribute('aria-pressed', String(adv));
+  btn.classList.toggle('btn-active', adv);
+}
+
+function openDevtoolsCommandPalette() {
+  const existing = document.querySelector('.devtools-palette-backdrop');
+  if (existing) {
+    existing.remove();
+    return;
+  }
+  const previousFocus = document.activeElement;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'devtools-palette-backdrop';
+  const dialog = document.createElement('div');
+  dialog.className = 'devtools-palette';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-label', 'Paleta rápida de comandos');
+
+  const hdr = document.createElement('div');
+  hdr.className = 'devtools-palette-header';
+  const input = document.createElement('input');
+  input.type = 'search';
+  input.placeholder = 'Buscar ação, visão ou exportação...';
+  input.setAttribute('aria-label', 'Buscar comando');
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'btn-sec';
+  closeBtn.textContent = 'Esc';
+
+  const close = () => {
+    backdrop.remove();
+    if (previousFocus && typeof previousFocus.focus === 'function') {
+      previousFocus.focus();
+    }
+  };
+  closeBtn.addEventListener('click', close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+  hdr.append(input, closeBtn);
+
+  const list = document.createElement('div');
+  list.className = 'devtools-palette-list';
+  list.setAttribute('role', 'listbox');
+
+  const actions = [
+    { label: 'Auditar Página', run: () => document.getElementById('btn-audit')?.click() },
+    { label: 'Abrir Overlay na Aba', run: () => document.getElementById('btn-overlay')?.click() },
+    {
+      label: 'Alternar modo Simples / Avançado',
+      run: () => document.getElementById('btn-ui-mode')?.click(),
+    },
+    {
+      label: 'Ver Cobertura WCAG',
+      run: () => document.getElementById('btn-toggle-coverage')?.click(),
+    },
+    {
+      label: 'Ver Estrutura (Landmarks / H1–H6)',
+      run: () => document.getElementById('btn-toggle-structure')?.click(),
+    },
+    {
+      label: 'Auditar Anexos e Mídia',
+      run: () => document.getElementById('btn-toggle-attachments')?.click(),
+    },
+    {
+      label: 'Gravar Jornada de Teclado',
+      run: () => document.getElementById('btn-record-keyboard')?.click(),
+    },
+    {
+      label: 'Testar Estados + APG',
+      run: () => document.getElementById('btn-states-apg')?.click(),
+    },
+    { label: 'Limpar filtros', run: () => document.getElementById('btn-clear-filters')?.click() },
+    { label: 'Exportar HTML', run: () => document.getElementById('exp-html')?.click() },
+    {
+      label: 'Exportar ZIP Evidência',
+      run: () => document.getElementById('exp-evidence-zip')?.click(),
+    },
+    { label: 'Exportar JSON', run: () => document.getElementById('exp-json')?.click() },
+    { label: 'Exportar SARIF', run: () => document.getElementById('exp-sarif')?.click() },
+    { label: 'Exportar VPAT', run: () => document.getElementById('exp-vpat')?.click() },
+    { label: 'Exportar EARL', run: () => document.getElementById('exp-earl')?.click() },
+    { label: 'Exportar Declaração', run: () => document.getElementById('exp-statement')?.click() },
+    { label: 'Exportar Jira CSV', run: () => document.getElementById('exp-jira')?.click() },
+    { label: 'Exportar Azure CSV', run: () => document.getElementById('exp-azure')?.click() },
+  ];
+
+  let filtered = actions;
+  let selectedIdx = 0;
+  const renderItems = () => {
+    list.innerHTML = '';
+    selectedIdx = Math.min(Math.max(0, selectedIdx), Math.max(0, filtered.length - 1));
+    filtered.forEach((act, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.tabIndex = -1;
+      btn.className = `devtools-palette-item ${idx === selectedIdx ? 'selected' : ''}`;
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', String(idx === selectedIdx));
+      btn.textContent = act.label;
+      btn.addEventListener('click', () => {
+        close();
+        act.run();
+      });
+      list.appendChild(btn);
+    });
+  };
+  input.addEventListener('input', () => {
+    const q = normalizeSearch(input.value);
+    filtered = q ? actions.filter((a) => normalizeSearch(a.label).includes(q)) : actions;
+    selectedIdx = 0;
+    renderItems();
+  });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'ArrowDown' && filtered.length) {
+      e.preventDefault();
+      selectedIdx = (selectedIdx + 1) % filtered.length;
+      renderItems();
+    } else if (e.key === 'ArrowUp' && filtered.length) {
+      e.preventDefault();
+      selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
+      renderItems();
+    } else if (e.key === 'Enter' && filtered[selectedIdx]) {
+      e.preventDefault();
+      const target = filtered[selectedIdx];
+      close();
+      target.run();
+    }
+  });
+  renderItems();
+  dialog.append(hdr, list);
+  backdrop.appendChild(dialog);
+  document.body.appendChild(backdrop);
+  input.focus();
+}
 
 const NARRATOR_HOST_NAME = 'com.wcag_auditor.narrator_host';
 
@@ -592,7 +772,9 @@ function renderReport() {
       resultsEl,
       latestReport,
       (sel) => {
-        void evalInPage(`inspect(document.querySelector(${JSON.stringify(sel)}))`);
+        void evalInPage(
+          `inspect((function(){${RESOLVE_ELEMENT_FN}return __wcagResolveEl(${JSON.stringify(sel)});})())`,
+        );
       },
       (sel) => {
         void (async () => {
@@ -622,7 +804,8 @@ function renderReport() {
   const onlyNew = Boolean(document.getElementById('opt-only-new')?.checked);
   const showSuppressed = Boolean(document.getElementById('opt-show-suppressed')?.checked);
   const groupByRule = document.getElementById('opt-group-rule').checked;
-  const query = document.getElementById('flt-search').value.trim().toLowerCase();
+  const rawQuery = normalizeSearch(document.getElementById('flt-search').value);
+  const queryTokens = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
   const profile = document.getElementById('opt-profile').value;
   const metaMap = (latestActionPlan && latestActionPlan.issueMetaById) || {};
   const {
@@ -645,7 +828,7 @@ function renderReport() {
     editorMode ||
     onlyNew ||
     showSuppressed ||
-    Boolean(query) ||
+    Boolean(rawQuery) ||
     groupByRule;
   const clearBtn = document.getElementById('btn-clear-filters');
   if (clearBtn) clearBtn.hidden = !hasActiveFilters;
@@ -675,10 +858,11 @@ function renderReport() {
       const list = issue.affectedDisabilities || [];
       if (!list.some((d) => d.group === disability)) return false;
     }
-    if (query) {
-      const hay =
-        `${issue.title} ${issue.ruleId} ${issue.selector} ${issue.wcagCriterion} ${issue.userImpactSummary || ''}`.toLowerCase();
-      if (!hay.includes(query)) return false;
+    if (queryTokens.length > 0) {
+      const hay = normalizeSearch(
+        `${issue.title} ${issue.description || ''} ${issue.ruleId} ${issue.selector} ${issue.snippet || ''} ${issue.wcagCriterion} ${issue.userImpactSummary || ''}`,
+      );
+      if (!queryTokens.every((tok) => matchesSearchToken(issue, tok, hay))) return false;
     }
     return true;
   });
@@ -700,9 +884,56 @@ function renderReport() {
     return;
   }
 
+  if (!groupByRule && filtered.length > 0) {
+    activeStepIndex = Math.min(Math.max(0, activeStepIndex), filtered.length - 1);
+    const currentStep = filtered[activeStepIndex];
+    activeStepIssueId = currentStep.id;
+    const stepper = document.createElement('div');
+    stepper.className = 'issue-stepper';
+    const info = document.createElement('strong');
+    info.textContent = `Erro ${activeStepIndex + 1} de ${filtered.length} — ${currentStep.title.slice(0, 48)}`;
+    const btns = document.createElement('div');
+    btns.className = 'card-actions';
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'btn-sec';
+    prevBtn.textContent = '←';
+    prevBtn.disabled = activeStepIndex === 0;
+    prevBtn.addEventListener('click', () => {
+      activeStepIndex = Math.max(0, activeStepIndex - 1);
+      const t = filtered[activeStepIndex];
+      activeStepIssueId = t.id;
+      void focusSelectorInInspectedTab(t.selector);
+      renderReport();
+    });
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'btn-sec';
+    nextBtn.textContent = '→';
+    nextBtn.disabled = activeStepIndex >= filtered.length - 1;
+    nextBtn.addEventListener('click', () => {
+      activeStepIndex = Math.min(filtered.length - 1, activeStepIndex + 1);
+      const t = filtered[activeStepIndex];
+      activeStepIssueId = t.id;
+      void focusSelectorInInspectedTab(t.selector);
+      renderReport();
+    });
+    const focusStepBtn = document.createElement('button');
+    focusStepBtn.type = 'button';
+    focusStepBtn.className = 'btn-sec';
+    focusStepBtn.textContent = '🎯 Focar';
+    focusStepBtn.addEventListener(
+      'click',
+      () => void focusSelectorInInspectedTab(currentStep.selector),
+    );
+    btns.append(prevBtn, nextBtn, focusStepBtn);
+    stepper.append(info, btns);
+    resultsEl.appendChild(stepper);
+  }
+
   for (const issue of filtered) {
     const card = document.createElement('article');
-    card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}`;
+    card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}${activeStepIssueId === issue.id ? ' card-active' : ''}`;
     const priorityMeta = metaMap[issue.id];
     const refText =
       profile === 'en-301-549'
@@ -743,6 +974,14 @@ function renderReport() {
     desc.textContent = `${issue.description} Ação: ${issue.recommendation}`;
     card.append(meta, title);
 
+    const detailsDisclosure = document.createElement('details');
+    detailsDisclosure.className = 'card-details-disclosure';
+    detailsDisclosure.open = uiMode === 'advanced';
+    const detailsSummary = document.createElement('summary');
+    detailsSummary.className = 'card-details-summary';
+    detailsSummary.textContent = 'Detalhes, impacto e exemplo';
+    detailsDisclosure.appendChild(detailsSummary);
+
     const disabilities = issue.affectedDisabilities || [];
     if (disabilities.length > 0) {
       const impactRow = document.createElement('div');
@@ -753,7 +992,7 @@ function renderReport() {
         badge.textContent = `${DISABILITY_SHORT_LABELS[entry.group] || entry.group} (${INTENSITY_SHORT_LABELS[entry.intensity] || entry.intensity})`;
         impactRow.appendChild(badge);
       }
-      card.appendChild(impactRow);
+      detailsDisclosure.appendChild(impactRow);
     }
 
     const techs = issue.assistiveTechnologies || [];
@@ -761,10 +1000,11 @@ function renderReport() {
       const atEl = document.createElement('div');
       atEl.className = 'impact-at';
       atEl.textContent = `TA: ${techs.map((t) => AT_SHORT_LABELS[t] || t).join(' · ')}`;
-      card.appendChild(atEl);
+      detailsDisclosure.appendChild(atEl);
     }
-    card.append(desc);
-    appendFixPreviewAndColor(card, issue);
+    detailsDisclosure.append(desc);
+    appendFixPreviewAndColor(detailsDisclosure, issue);
+    card.appendChild(detailsDisclosure);
     if (liveRuleVerificationById.has(issue.id)) {
       updateCardVerificationBadge(card, issue.id, liveRuleVerificationById.get(issue.id));
     }
@@ -1625,6 +1865,22 @@ document.getElementById('btn-restore-all-fixes')?.addEventListener('click', () =
     }
   })();
 });
-document
-  .getElementById('exp-azure')
-  ?.addEventListener('click', () => void downloadExport('azure-csv'));
+document.getElementById('exp-azure')?.addEventListener('click', () => {
+  const dd = document.getElementById('exports-dropdown');
+  if (dd) dd.open = false;
+  void downloadExport('azure-csv');
+});
+document.getElementById('btn-ui-mode')?.addEventListener('click', () => {
+  uiMode = uiMode === 'simple' ? 'advanced' : 'simple';
+  syncUiModeButton();
+  renderReport();
+});
+document.getElementById('btn-command-palette')?.addEventListener('click', () => {
+  openDevtoolsCommandPalette();
+});
+document.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    openDevtoolsCommandPalette();
+  }
+});

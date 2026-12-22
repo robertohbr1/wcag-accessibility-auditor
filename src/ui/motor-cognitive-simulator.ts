@@ -4,6 +4,7 @@ import {
   isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { AUDITOR_HOST_ID } from '../types/audit';
+import { getOrCreateHudStack } from './hud-stack';
 
 export const MOTOR_TREMOR_STYLE_ID = 'wcag-motor-tremor-sim';
 
@@ -88,7 +89,7 @@ export class MotorTremorSimulatorController {
     this.hudEl = hud;
 
     this.shadowRoot.appendChild(cursor);
-    this.shadowRoot.appendChild(hud);
+    getOrCreateHudStack(this.doc, this.shadowRoot).appendChild(hud);
     this.doc.addEventListener('mousemove', this.onMouseMove, true);
 
     const vw = this.win.innerWidth || 800;

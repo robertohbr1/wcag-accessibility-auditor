@@ -7,6 +7,11 @@ import {
   TextSpacingClipEntry,
 } from '../types/audit';
 
+export interface OverlayRenderOptions {
+  filteredIssues?: AuditIssue[];
+  passedIssueIds?: ReadonlySet<string>;
+}
+
 export interface IssueOverlayCallbacks {
   onSelectIssue?: (issueId: string) => void;
   onQuickFixIssue?: (issue: AuditIssue) => void;
@@ -132,22 +137,29 @@ function renderKeyboardTrack(doc: Document, canvas: HTMLElement, report: AuditRe
 function renderIssueBoxes(
   doc: Document,
   canvas: HTMLElement,
-  report: AuditReport,
-  onTagClick: (issue: AuditIssue, box: BoundingBox) => void,
+  issues: AuditIssue[],
+  passedIssueIds: ReadonlySet<string> | undefined,
+  onTagClick: (issue: AuditIssue, box: BoundingBox, triggerBtn: HTMLButtonElement) => void,
 ): void {
-  for (const issue of report.issues) {
+  for (const issue of issues) {
     const box = issue.box;
     if (!box || (box.width === 0 && box.height === 0)) {
       continue;
     }
-    const cls = issue.severity === 'warning' ? 'issue-box issue-box-warning' : 'issue-box';
+    const isPassed = Boolean(passedIssueIds?.has(issue.id));
+    const cls = isPassed
+      ? 'issue-box issue-box-passed'
+      : issue.severity === 'warning'
+        ? 'issue-box issue-box-warning'
+        : 'issue-box';
     const wrapper = createOverlayElement(doc, 'div', cls);
     wrapper.style.left = `${box.left}px`;
     wrapper.style.top = `${box.top}px`;
     wrapper.style.width = `${Math.max(box.width, 16)}px`;
     wrapper.style.height = `${Math.max(box.height, 16)}px`;
 
-    const tagText = `${issue.wcagCriterion.split(' ')[0]} (${issue.wcagLevel})`;
+    const baseTag = `${issue.wcagCriterion.split(' ')[0]} (${issue.wcagLevel})`;
+    const tagText = isPassed ? `✓ ${baseTag}` : baseTag;
     const tag = createOverlayElement(doc, 'button', 'issue-tag', tagText) as HTMLButtonElement;
     tag.type = 'button';
     tag.setAttribute('data-issue-tag-id', issue.id);
@@ -155,7 +167,7 @@ function renderIssueBoxes(
     tag.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      onTagClick(issue, box);
+      onTagClick(issue, box, tag);
     });
     wrapper.appendChild(tag);
     canvas.appendChild(wrapper);
@@ -247,9 +259,12 @@ export class VisualOverlayRenderer {
   private readonly clippedLayer: HTMLElement;
   private readonly liveFocusLayer: HTMLElement;
   private readonly hoverLayer: HTMLElement;
-  private readonly popoverLayer: HTMLElement;
+  private readonly popoverViewport: HTMLElement;
   private issueOverlayCallbacks: IssueOverlayCallbacks = {};
   private spotlightElement: Element | null = null;
+  private lastPopoverTrigger: HTMLButtonElement | null = null;
+  private popoverEscapeHandler: ((event: KeyboardEvent) => void) | null = null;
+  private popoverOutsideHandler: ((event: Event) => void) | null = null;
 
   constructor(doc: Document, win: Window, shadowRoot: ShadowRoot) {
     this.doc = doc;
@@ -260,16 +275,10 @@ export class VisualOverlayRenderer {
     this.clippedLayer = createOverlayElement(doc, 'div', 'overlay-layer');
     this.liveFocusLayer = createOverlayElement(doc, 'div', 'overlay-layer');
     this.hoverLayer = createOverlayElement(doc, 'div', 'overlay-layer');
-    this.popoverLayer = createOverlayElement(doc, 'div', 'overlay-layer');
-    this.canvas.append(
-      this.auditLayer,
-      this.clippedLayer,
-      this.liveFocusLayer,
-      this.hoverLayer,
-      this.popoverLayer,
-    );
+    this.popoverViewport = createOverlayElement(doc, 'div', 'overlay-popover-viewport');
+    this.canvas.append(this.auditLayer, this.clippedLayer, this.liveFocusLayer, this.hoverLayer);
     this.viewport.appendChild(this.canvas);
-    shadowRoot.appendChild(this.viewport);
+    shadowRoot.append(this.viewport, this.popoverViewport);
     this.syncScrollOffset();
   }
 
@@ -283,18 +292,44 @@ export class VisualOverlayRenderer {
   /**
    * Fecha o mini-popover aberto a partir de um marcador de erro na página.
    */
-  public closePopover(): void {
-    this.popoverLayer.innerHTML = '';
+  public closePopover(restoreFocus: boolean = false): void {
+    this.popoverViewport.innerHTML = '';
+    if (this.popoverEscapeHandler) {
+      this.doc.removeEventListener('keydown', this.popoverEscapeHandler, true);
+      this.popoverEscapeHandler = null;
+    }
+    if (this.popoverOutsideHandler) {
+      this.doc.removeEventListener('pointerdown', this.popoverOutsideHandler, true);
+      this.popoverOutsideHandler = null;
+    }
+    if (restoreFocus && this.lastPopoverTrigger?.isConnected) {
+      this.lastPopoverTrigger.focus();
+    }
+    this.lastPopoverTrigger = null;
   }
 
-  private openIssuePopover(issue: AuditIssue, box: BoundingBox): void {
-    this.closePopover();
+  private openIssuePopover(
+    issue: AuditIssue,
+    box: BoundingBox,
+    triggerBtn?: HTMLButtonElement,
+  ): void {
+    this.closePopover(false);
+    this.lastPopoverTrigger = triggerBtn ?? null;
     const popover = createOverlayElement(this.doc, 'div', 'overlay-popover');
     popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-label', `Detalhes do erro: ${issue.title}`);
     popover.setAttribute('data-popover-issue-id', issue.id);
-    popover.style.left = `${Math.max(8, box.left)}px`;
-    popover.style.top = `${Math.max(8, box.top + Math.max(box.height, 16) + 6)}px`;
+
+    const vw = this.win.innerWidth || this.doc.documentElement?.clientWidth || 1280;
+    const vh = this.win.innerHeight || this.doc.documentElement?.clientHeight || 800;
+    const popoverWidth = 290;
+    const estimatedHeight = 165;
+    const rawLeft = box.left - (this.win.scrollX || 0);
+    const rawTop = box.top - (this.win.scrollY || 0) + Math.max(box.height, 16) + 6;
+    const clampedLeft = Math.min(Math.max(8, rawLeft), Math.max(8, vw - popoverWidth - 8));
+    const clampedTop = Math.min(Math.max(8, rawTop), Math.max(8, vh - estimatedHeight - 8));
+    popover.style.left = `${clampedLeft}px`;
+    popover.style.top = `${clampedTop}px`;
 
     const header = createOverlayElement(this.doc, 'div', 'overlay-popover-header');
     header.appendChild(
@@ -310,7 +345,7 @@ export class VisualOverlayRenderer {
     closeBtn.setAttribute('aria-label', 'Fechar resumo do erro');
     closeBtn.addEventListener('click', (event) => {
       event.stopPropagation();
-      this.closePopover();
+      this.closePopover(true);
     });
     header.appendChild(closeBtn);
 
@@ -338,7 +373,7 @@ export class VisualOverlayRenderer {
       fixBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         this.issueOverlayCallbacks.onQuickFixIssue?.(issue);
-        this.closePopover();
+        this.closePopover(false);
       });
       actions.appendChild(fixBtn);
     }
@@ -354,12 +389,30 @@ export class VisualOverlayRenderer {
     openPanelBtn.addEventListener('click', (event) => {
       event.stopPropagation();
       this.issueOverlayCallbacks.onSelectIssue?.(issue.id);
-      this.closePopover();
+      this.closePopover(false);
     });
     actions.appendChild(openPanelBtn);
 
     popover.appendChild(actions);
-    this.popoverLayer.appendChild(popover);
+    this.popoverViewport.appendChild(popover);
+
+    this.popoverEscapeHandler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closePopover(true);
+      }
+    };
+    this.popoverOutsideHandler = (event: Event) => {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      if (path.includes(popover) || (triggerBtn && path.includes(triggerBtn))) {
+        return;
+      }
+      this.closePopover(false);
+    };
+    this.doc.addEventListener('keydown', this.popoverEscapeHandler, true);
+    this.doc.addEventListener('pointerdown', this.popoverOutsideHandler, true);
+    closeBtn.focus();
   }
 
   /**
@@ -374,13 +427,22 @@ export class VisualOverlayRenderer {
   /**
    * Desenha as camadas visuais ativas (ordem de Tab, caixas de erro e balões de leitor de tela).
    */
-  public render(report: AuditReport, visibility: OverlayVisibilityState): void {
+  public render(
+    report: AuditReport,
+    visibility: OverlayVisibilityState,
+    options?: OverlayRenderOptions,
+  ): void {
     this.auditLayer.innerHTML = '';
-    this.closePopover();
+    this.closePopover(false);
 
     if (visibility.showIssueHighlights) {
-      renderIssueBoxes(this.doc, this.auditLayer, report, (issue, box) =>
-        this.openIssuePopover(issue, box),
+      const issuesToRender = options?.filteredIssues ?? report.issues;
+      renderIssueBoxes(
+        this.doc,
+        this.auditLayer,
+        issuesToRender,
+        options?.passedIssueIds,
+        (issue, box, triggerBtn) => this.openIssuePopover(issue, box, triggerBtn),
       );
     }
     if (visibility.showKeyboardOrder) {

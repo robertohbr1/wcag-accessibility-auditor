@@ -2,6 +2,39 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.4.0] - 2026-12-21
+
+### Corrigido
+
+- **Portal de demonstração (`scripts/portal-template.ts`)**: fechamento correto de todas as `<div class="demo-section">` evitando que os filtros de cenário ocultem todas as seções ao sair de `Teclado`; feedback visual/acessível (`aria-live`) ao clicar em `Copiar Loader`.
+- **Progresso ao vivo em lote e no popover da página (`src/ui/panel-renderer.ts`, `src/index.ts`)**: `applyAllAutoFixes` agora revalida cada regra após aplicar e atualiza `liveRuleVerificationById` / badge `✓ X corrigido(s) ao vivo` / `Ocultar já corrigidos`; popover na página delega para `panel.quickFixIssue`, pausando `Auto SPA` e mantendo progresso sincronizado.
+- **Faixa `Ativos:` e pacotes de teste**: alternar camadas, visão ou viewport pela barra expandida agora sincroniza os chips em `Ativos:`; trocar de Pacote (`Teclado`, `Baixa Visão`, `Leitor de Tela`, `Conteúdo`) limpa simuladores anteriores e preserva contagens reais de recorte; `Limpar simulações` também desativa `contentEditorOnly` e `Seguir foco`.
+- **Sobreposição de popover, dropdowns, resize e Extensão DevTools**:
+  - Popover de erro movido para `.overlay-popover-viewport` (`z-index` acima do painel), com clamp nas bordas da viewport, foco inicial, fechamento por `Esc`/clique fora e retorno de foco ao marcador.
+  - Dropdowns `Exportar` e `Pacotes` agora são mutuamente exclusivos, fecham com `Esc`/clique fora e alinham `Pacotes` à direita sem corte horizontal.
+  - Alça de redimensionamento trata `pointercancel`; `data-focus-key` de `Copiar tarefa` tornou-se único por card; `Inspecionar` na aba Estrutura da extensão usa `__wcagResolveEl` (suportando Shadow DOM `>>>` e iframes `>>`).
+
+### Adicionado
+
+- **Stack unificado de HUDs (`src/ui/hud-stack.ts`)**: consolida os HUDs de Narrador, Handoff Windows, Monitor Live, Rastreador de Foco, Voz, Cortina de Tela e Tremor Motor em `.auditor-hud-stack`, posicionado automaticamente no lado oposto ao dock do painel.
+- **Busca inteligente sem acentos, filtro `Na tela agora` e modo `Seguir foco`**:
+  - Busca tolerante a acentos (compartilhada com a paleta `Ctrl+K`) aceitando múltiplos tokens e prefixos (`wcag:`, `regra:`, `nivel:`, `tag:`, `autofix:sim|nao`), com contagem `Mostrando X de Y` e botão limpar busca.
+  - Filtro `👁️ Na tela agora` (`onlyInViewport`) para validar seção por seção conforme a rolagem.
+  - Modo `🎯 Seguir foco` sincronizando o `Tab` na página com o card correspondente no painel; HUD de foco agora sugere `scroll-margin-top`/`scroll-margin-bottom` exato quando coberto por header/footer fixo.
+- **Overlays sincronizados com filtros e banners compactos**: quando `Destaques Erro` está ativo, exibe apenas os itens filtrados e marca corrigidos ao vivo em verde (`✓`); múltiplos banners secundários recolhem em `Estado da sessão (N)` no modo `Simples`.
+- **Paleta `Ctrl+K` acessível**: `role="combobox"`, `aria-activedescendant`, focus trap (`Tab`/`Shift+Tab`), `scrollIntoView` nas setas e restauração de foco ao fechar.
+- **Paridade da extensão Chrome DevTools v9.4**: menu `⬇ Exportar ▾` compacto, modo `Simples` / `Avançado`, navegador passo a passo `Erro X de Y`, busca sem acentos com prefixos e paleta `Ctrl+K`.
+- **7 novas regras de qualidade de implementação e usabilidade (`219` regras totais catalogadas)** (`src/analyzers/implementation-quality-rules.ts`, `src/analyzers/layout-overlap-detector.ts`) com mapeamento completo EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - `usability-interactive-control-obscured` (`2.5.8` AA — `pointer-events: none` ou elemento coberto via `elementFromPoint`).
+  - `usability-button-missing-type-in-form` (`3.2.2` A — botão auxiliar sem `type` dentro de `<form>`).
+  - `usability-dead-hash-link` (`2.4.4` A — `<a href="#">`/`javascript:void(0)` sem papel de ação).
+  - `usability-truncated-text-no-tooltip` (`1.4.12` AA — texto cortado/ellipsis sem tooltip nem expansão).
+  - `usability-broken-or-distorted-image` (`1.1.1` A — `naturalWidth === 0` ou distorção >= `1.8×`).
+  - `usability-disabled-submit-without-explanation` (`3.3.2` A — botão principal `disabled` sem dica associada).
+  - `usability-sibling-visual-overlap` (`1.4.10` AA — colisão visual entre irmãos, reutilizada também em `Texto 200%` e `Espaçamento 1.4.12`).
+- **Culpados de estouro horizontal no `ViewportSimulatorController`** (`overflowCulprits`) destacados automaticamente na página ao testar `320px`/zoom.
+- **Diagnóstico de erros em runtime (`runtimeDiagnostics`)** nos adaptadores Playwright e Puppeteer (`scripts/browser-adapters.ts`, `scripts/browser-audit-runner.ts`), registrando `consoleErrors`, `pageErrors` e respostas HTTP `4xx/5xx`.
+
 ## [9.3.0] - 2026-12-21
 
 ### Adicionado

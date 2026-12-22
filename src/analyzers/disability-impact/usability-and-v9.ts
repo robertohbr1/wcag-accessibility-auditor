@@ -189,4 +189,60 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-reader', 'captions-transcript'],
     'Áudio de fundo contínuo compete com a voz do leitor de tela e dificulta distinguir a fala principal.',
   ),
+  'usability-interactive-control-obscured': makeImpact(
+    [
+      ['keyboard-motor', 'blocks'],
+      ['limited-reach', 'blocks'],
+    ],
+    ['switch-control', 'voice-control'],
+    'Quando um overlay ou pointer-events bloqueia o controle, usuários de mouse, toque ou ponteiro não conseguem acioná-lo.',
+  ),
+  'usability-button-missing-type-in-form': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'screen-reader'],
+    'Um botão de cancelar/limpar sem type="button" envia o formulário por engano e causa perda de dados ou retrabalho.',
+  ),
+  'usability-dead-hash-link': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['keyboard-motor', 'inconveniences'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links sem destino real enganam quem navega por teclado ou leitor de tela esperando abrir outra página ou seção.',
+  ),
+  'usability-truncated-text-no-tooltip': makeImpact(
+    [
+      ['low-vision', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Textos cortados com reticências sem opção de leitura completa impedem compreender rótulos e informações essenciais.',
+  ),
+  'usability-broken-or-distorted-image': makeImpact(
+    [
+      ['low-vision', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Imagens quebradas ou muito esticadas dificultam reconhecer gráficos, ícones, produtos e informações visuais.',
+  ),
+  'usability-disabled-submit-without-explanation': makeImpact(
+    [
+      ['cognitive-dyslexia', 'blocks'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Sem explicar por que o botão está desabilitado, usuários ficam travados no formulário sem saber qual campo corrigir.',
+  ),
+  'usability-sibling-visual-overlap': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Textos ou controles sobrepostos tornam o conteúdo ilegível e provocam cliques acidentais, especialmente sob zoom.',
+  ),
 };

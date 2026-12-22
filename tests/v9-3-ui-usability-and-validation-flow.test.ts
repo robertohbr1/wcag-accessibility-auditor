@@ -414,14 +414,12 @@ describe('v9.3 UI usability & bidirectional validation workflow', () => {
     batchBtn.click();
     expect(preview.getActiveCount()).toBe(2);
 
-    // Switch back to detailed view and verify live progress pill after verifying one fix
+    // Switch back to detailed view: batch fix already verified both fixes immediately
     (shadow.querySelector('[data-focus-key="filter-group-rule"]') as HTMLButtonElement).click();
-    const quickInput = shadow.querySelector(
-      '[data-focus-key="quick-field-img-a1"]',
-    ) as HTMLInputElement;
-    quickInput.value = 'Banner institucional';
-    quickInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(shadow.textContent).toContain('2/2 validado(s) ao vivo');
 
+    // Undo one fix so only 1/2 remains validated live
+    (shadow.querySelector('[data-focus-key="live-fix-quick-img-a2"]') as HTMLButtonElement).click();
     expect(shadow.textContent).toContain('1/2 validado(s) ao vivo');
     (
       shadow.querySelector('[data-focus-key="toggle-hide-passed-fixes"]') as HTMLButtonElement
@@ -481,7 +479,7 @@ describe('v9.3 UI usability & bidirectional validation workflow', () => {
       'javascript:void(0)',
       160000,
     );
-    expect(html).toContain('v9.3');
+    expect(html).toMatch(/v9\.\d+/);
     expect(html).toContain('Passo 1');
     expect(html).toContain('Passo 2');
     expect(html).toContain('Passo 3');

@@ -7071,5 +7071,222 @@
       "captions-transcript"
     ],
     "howItAffects": "Áudio de fundo contínuo compete com a voz do leitor de tela e dificulta distinguir a fala principal."
+  },
+  {
+    "ruleId": "usability-interactive-control-obscured",
+    "wcagCriterion": "2.5.8 Tamanho do Alvo (Mínimo)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Controle interativo bloqueado ou coberto por outro elemento",
+    "recommendation": "Remova pointer-events: none ou ajuste z-index/overlays para garantir que o controle receba cliques.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.5.8 Target size (minimum - WCAG 2.2)",
+    "rgaaCriterion": "RGAA 13.13 Taille minimale de cible (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "voice-control"
+    ],
+    "howItAffects": "Quando um overlay ou pointer-events bloqueia o controle, usuários de mouse, toque ou ponteiro não conseguem acioná-lo."
+  },
+  {
+    "ruleId": "usability-button-missing-type-in-form",
+    "wcagCriterion": "3.2.2 Em Entrada",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Botão de ação auxiliar em <form> sem type explícito (assume submit)",
+    "recommendation": "Defina type=\"button\" (ou type=\"reset\") para evitar envios acidentais.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/on-input.html",
+    "emagRecommendation": "6.4 Não provocar automaticamente alteração no contexto",
+    "en301549Clause": "EN 301 549 9.3.2.2 On input",
+    "rgaaCriterion": "RGAA 7.4 Changement de contexte à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Um botão de cancelar/limpar sem type=\"button\" envia o formulário por engano e causa perda de dados ou retrabalho."
+  },
+  {
+    "ruleId": "usability-dead-hash-link",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link vazio com href=\"#\" ou javascript:void(0) sem papel interativo",
+    "recommendation": "Troque por <button type=\"button\"> para ações ou informe URL/âncora válida.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links sem destino real enganam quem navega por teclado ou leitor de tela esperando abrir outra página ou seção."
+  },
+  {
+    "ruleId": "usability-truncated-text-no-tooltip",
+    "wcagCriterion": "1.4.12 Espaçamento de Texto",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Texto truncado por overflow/ellipsis sem tooltip ou expansão",
+    "recommendation": "Permita quebra de linha, expansão ou forneça o texto integral em tooltip acessível/title.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.12 Text spacing",
+    "rgaaCriterion": "RGAA 10.12 Espacement du texte",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Textos cortados com reticências sem opção de leitura completa impedem compreender rótulos e informações essenciais."
+  },
+  {
+    "ruleId": "usability-broken-or-distorted-image",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Imagem quebrada ou visivelmente distorcida",
+    "recommendation": "Verifique a URL da imagem ou preserve a proporção com object-fit: contain/cover.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Imagens quebradas ou muito esticadas dificultam reconhecer gráficos, ícones, produtos e informações visuais."
+  },
+  {
+    "ruleId": "usability-disabled-submit-without-explanation",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Botão principal desabilitado sem explicação do que falta preencher",
+    "recommendation": "Mantenha o botão clicável com validação clara ou associe dica via aria-describedby.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem explicar por que o botão está desabilitado, usuários ficam travados no formulário sem saber qual campo corrigir."
+  },
+  {
+    "ruleId": "usability-sibling-visual-overlap",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Sobreposição visual detectada entre elementos irmãos",
+    "recommendation": "Ajuste height fixo, margens negativas, flex-wrap ou line-height.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Textos ou controles sobrepostos tornam o conteúdo ilegível e provocam cliques acidentais, especialmente sob zoom."
   }
 ]

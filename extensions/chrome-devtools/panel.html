@@ -9,7 +9,7 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v9.3</h1>
+        <h1>WCAG Accessibility Auditor v9.4</h1>
         <p class="subtitle">
           EN 301 549 4.2 · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1 · Triagem Inteligente
         </p>
@@ -106,6 +106,26 @@
           data-hint="Registra Tab, Shift+Tab, Enter, Espaço, Escape e setas na aba inspecionada para exportar um arquivo *.spec.ts."
         >
           ⏺ Gravar Teclado
+        </button>
+        <button
+          id="btn-ui-mode"
+          class="btn-sec"
+          type="button"
+          aria-pressed="false"
+          data-hint-title="Alternar modo Simples / Avançado"
+          data-hint="No modo Simples os cards recolhem descrição, impacto e exemplo em um menu expansível."
+        >
+          Simples
+        </button>
+        <button
+          id="btn-command-palette"
+          class="btn-sec"
+          type="button"
+          aria-label="Abrir paleta rápida de comandos (Ctrl+K)"
+          data-hint-title="Paleta de comandos (Ctrl+K)"
+          data-hint="Busca rápida para acionar filtros, visões e exportações pelo teclado."
+        >
+          ⌘K
         </button>
         <button
           id="btn-toggle-attachments"
@@ -427,7 +447,11 @@
       >
         Copiar .a11yrc.json
       </button>
-      <input id="flt-search" type="search" placeholder="Filtrar por título, ruleId ou seletor..." />
+      <input
+        id="flt-search"
+        type="search"
+        placeholder="Buscar (sem acentos, ex.: botao, wcag:1.4.3, autofix:sim)..."
+      />
       <button
         id="btn-clear-filters"
         class="btn-sec"
@@ -438,98 +462,107 @@
       >
         ✕ Limpar filtros
       </button>
-      <div class="exports">
-        <button
-          id="exp-html"
+      <details id="exports-dropdown" class="exports-dropdown">
+        <summary
           class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar relatório HTML"
-          data-hint="Gera página HTML autônoma com resumo executivo, impacto por deficiência e exemplos Antes/Depois."
+          data-hint-title="Exportar relatório"
+          data-hint="Abre todos os formatos de exportação (HTML, JSON, SARIF, VPAT, EARL, ZIP, Declaração, Jira e Azure)."
         >
-          HTML
-        </button>
-        <button
-          id="exp-json"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar dados JSON"
-          data-hint="Baixa o relatório completo estruturado para automação ou comparação de regressões."
-        >
-          JSON
-        </button>
-        <button
-          id="exp-sarif"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar SARIF v2.1.0 (CI/CD)"
-          data-hint="Formato padrão (Static Analysis Results Interchange Format) compatível com GitHub Code Scanning e VS Code."
-        >
-          SARIF
-        </button>
-        <button
-          id="exp-vpat"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar VPAT / ACR (Markdown)"
-          data-hint="Rascunho de Voluntary Product Accessibility Template mapeado à EN 301 549 e WCAG 2.2 para licitações e auditorias."
-        >
-          VPAT
-        </button>
-        <button
-          id="exp-earl"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar W3C EARL 1.0 (JSON-LD)"
-          data-hint="Exporta asserções semânticas padronizadas no formato W3C EARL 1.0 para auditorias formais."
-        >
-          EARL
-        </button>
-        <button
-          id="exp-evidence-zip"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar Pacote ZIP de Evidências"
-          data-hint="Empacota HTML, JSON, SARIF, VPAT Markdown, Declaração e EARL 1.0 em um único arquivo ZIP auditável."
-        >
-          ZIP Evidência
-        </button>
-        <button
-          id="exp-statement"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar Declaração de Acessibilidade"
-          data-hint="Gera rascunho em Markdown (LBI art. 63 / eMAG 3.1 / W3C) com conformidade e limitações conhecidas."
-        >
-          Declaração
-        </button>
-        <button
-          id="exp-jira"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar chamados para Jira (CSV)"
-          data-hint="Exporta CSV pronto para importação no Jira agrupando falhas de Template Global."
-        >
-          Jira CSV
-        </button>
-        <button
-          id="exp-azure"
-          class="btn-sec"
-          type="button"
-          disabled
-          data-hint-title="Exportar Work Items para Azure DevOps (CSV)"
-          data-hint="Exporta CSV pronto para importação no Azure Boards com prioridade e tags."
-        >
-          Azure CSV
-        </button>
-      </div>
+          ⬇ Exportar ▾
+        </summary>
+        <div class="exports exports-menu">
+          <button
+            id="exp-html"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar relatório HTML"
+            data-hint="Gera página HTML autônoma com resumo executivo, impacto por deficiência e exemplos Antes/Depois."
+          >
+            HTML
+          </button>
+          <button
+            id="exp-json"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar dados JSON"
+            data-hint="Baixa o relatório completo estruturado para automação ou comparação de regressões."
+          >
+            JSON
+          </button>
+          <button
+            id="exp-sarif"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar SARIF v2.1.0 (CI/CD)"
+            data-hint="Formato padrão (Static Analysis Results Interchange Format) compatível com GitHub Code Scanning e VS Code."
+          >
+            SARIF
+          </button>
+          <button
+            id="exp-vpat"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar VPAT / ACR (Markdown)"
+            data-hint="Rascunho de Voluntary Product Accessibility Template mapeado à EN 301 549 e WCAG 2.2 para licitações e auditorias."
+          >
+            VPAT
+          </button>
+          <button
+            id="exp-earl"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar W3C EARL 1.0 (JSON-LD)"
+            data-hint="Exporta asserções semânticas padronizadas no formato W3C EARL 1.0 para auditorias formais."
+          >
+            EARL
+          </button>
+          <button
+            id="exp-evidence-zip"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar Pacote ZIP de Evidências"
+            data-hint="Empacota HTML, JSON, SARIF, VPAT Markdown, Declaração e EARL 1.0 em um único arquivo ZIP auditável."
+          >
+            ZIP Evidência
+          </button>
+          <button
+            id="exp-statement"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar Declaração de Acessibilidade"
+            data-hint="Gera rascunho em Markdown (LBI art. 63 / eMAG 3.1 / W3C) com conformidade e limitações conhecidas."
+          >
+            Declaração
+          </button>
+          <button
+            id="exp-jira"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar chamados para Jira (CSV)"
+            data-hint="Exporta CSV pronto para importação no Jira agrupando falhas de Template Global."
+          >
+            Jira CSV
+          </button>
+          <button
+            id="exp-azure"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Exportar Work Items para Azure DevOps (CSV)"
+            data-hint="Exporta CSV pronto para importação no Azure Boards com prioridade e tags."
+          >
+            Azure CSV
+          </button>
+        </div>
+      </details>
     </section>
 
     <main id="results" class="results"></main>

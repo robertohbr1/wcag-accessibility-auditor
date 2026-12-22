@@ -11,6 +11,7 @@ import {
   LiveRegionLogEntry,
   LiveRegionPoliteness,
 } from '../types/audit';
+import { getOrCreateHudStack } from './hud-stack';
 
 const LIVE_SELECTOR = '[aria-live], [role="alert"], [role="status"], [role="log"]';
 const ASSERTIVE_WINDOW_MS = 3000;
@@ -237,7 +238,7 @@ export class LiveRegionInspectorController {
     hud.className = 'live-region-hud';
     hud.setAttribute('aria-hidden', 'true');
     this.hudEl = hud;
-    this.shadowRoot.appendChild(hud);
+    getOrCreateHudStack(this.doc, this.shadowRoot).appendChild(hud);
     this.renderHud();
 
     if (!this.doc.body || typeof MutationObserver === 'undefined') {

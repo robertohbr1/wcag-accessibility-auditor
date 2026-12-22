@@ -300,6 +300,7 @@ export interface LiveFocusSnapshot {
   states: string[];
   isObscuredByFixed: boolean;
   obscuredBySelector?: string;
+  suggestedScrollMarginCss?: string;
   isFocusLostToBody: boolean;
   elementRef: Element;
 }

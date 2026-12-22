@@ -41,6 +41,10 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'link-purpose-link-only-aaa',
   'reauthentication-data-loss-aaa',
   'background-audio-not-controllable-aaa',
+  'usability-dead-hash-link',
+  'usability-truncated-text-no-tooltip',
+  'usability-disabled-submit-without-explanation',
+  'usability-sibling-visual-overlap',
 ]);
 
 /**

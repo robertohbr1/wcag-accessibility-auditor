@@ -2,6 +2,7 @@ import { findObscuringFixedElement } from '../analyzers/motion-reflow-rules';
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
 import { buildUniqueSelector, isInsideAuditorHost } from '../dom/element-inspector';
 import { LiveFocusSnapshot } from '../types/audit';
+import { getOrCreateHudStack } from './hud-stack';
 
 const TRACKED_ARIA_STATES = [
   'aria-expanded',
@@ -33,6 +34,7 @@ export class FocusLiveTrackerController {
   private readonly win: Window;
   private readonly hudEl: HTMLElement;
   private readonly onFocusHighlight: (el: Element | null) => void;
+  private readonly onFocusSnapshot?: (snapshot: LiveFocusSnapshot) => void;
   private enabled = false;
   private latestSnapshot: LiveFocusSnapshot | null = null;
   private pendingTabTimer: ReturnType<typeof setTimeout> | undefined;
@@ -42,17 +44,19 @@ export class FocusLiveTrackerController {
     win: Window,
     shadowRoot: ShadowRoot,
     onFocusHighlight: (el: Element | null) => void,
+    onFocusSnapshot?: (snapshot: LiveFocusSnapshot) => void,
   ) {
     this.doc = doc;
     this.win = win;
     this.onFocusHighlight = onFocusHighlight;
+    this.onFocusSnapshot = onFocusSnapshot;
 
     this.hudEl = doc.createElement('div');
     this.hudEl.className = 'focus-live-hud';
     this.hudEl.setAttribute('role', 'status');
     this.hudEl.setAttribute('aria-live', 'polite');
     this.hudEl.hidden = true;
-    shadowRoot.appendChild(this.hudEl);
+    getOrCreateHudStack(doc, shadowRoot).appendChild(this.hudEl);
   }
 
   private readonly handleFocusIn = (event: FocusEvent): void => {
@@ -103,6 +107,18 @@ export class FocusLiveTrackerController {
       : computeAccessibleName(element, ownerDoc) || '(sem nome acessível)';
     const states = collectElementStates(element);
     const blocker = isFocusLostToBody ? null : findObscuringFixedElement(element, this.win);
+    let suggestedScrollMarginCss: string | undefined;
+    if (blocker) {
+      const blockerRect = blocker.getBoundingClientRect();
+      const viewportH = this.win.innerHeight || this.doc.documentElement?.clientHeight || 800;
+      if (blockerRect.top <= viewportH / 2) {
+        const marginPx = Math.max(8, Math.ceil(blockerRect.bottom + 8));
+        suggestedScrollMarginCss = `scroll-margin-top: ${marginPx}px;`;
+      } else {
+        const marginPx = Math.max(8, Math.ceil(viewportH - blockerRect.top + 8));
+        suggestedScrollMarginCss = `scroll-margin-bottom: ${marginPx}px;`;
+      }
+    }
 
     this.latestSnapshot = {
       selector: isFocusLostToBody ? element.tagName.toLowerCase() : buildUniqueSelector(element),
@@ -112,12 +128,14 @@ export class FocusLiveTrackerController {
       states,
       isObscuredByFixed: Boolean(blocker),
       obscuredBySelector: blocker ? buildUniqueSelector(blocker) : undefined,
+      suggestedScrollMarginCss,
       isFocusLostToBody,
       elementRef: element,
     };
 
     this.renderHud(this.latestSnapshot);
     this.onFocusHighlight(isFocusLostToBody ? null : element);
+    this.onFocusSnapshot?.(this.latestSnapshot);
   }
 
   private renderHud(snapshot: LiveFocusSnapshot | null): void {
@@ -156,7 +174,10 @@ export class FocusLiveTrackerController {
       const obscuredNote = snapshot.obscuredBySelector
         ? ` · Coberto por ${snapshot.obscuredBySelector}`
         : '';
-      body.textContent = `<${snapshot.tagName}> role=${snapshot.role} · "${snapshot.accessibleName}"${statesText}${obscuredNote} (${snapshot.selector})`;
+      const marginNote = snapshot.suggestedScrollMarginCss
+        ? ` · Sugestão: ${snapshot.suggestedScrollMarginCss}`
+        : '';
+      body.textContent = `<${snapshot.tagName}> role=${snapshot.role} · "${snapshot.accessibleName}"${statesText}${obscuredNote}${marginNote} (${snapshot.selector})`;
     }
     this.hudEl.appendChild(body);
   }

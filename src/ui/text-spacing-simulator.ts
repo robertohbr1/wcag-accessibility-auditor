@@ -7,6 +7,7 @@ import {
   isHiddenFromScreenReader,
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
+import { findOverlappingSiblingElements } from '../analyzers/layout-overlap-detector';
 import { AUDITOR_HOST_ID, TextSpacingClipEntry } from '../types/audit';
 
 export const TEXT_SPACING_STYLE_ID = 'wcag-text-spacing-sim-style';
@@ -73,7 +74,9 @@ export class TextSpacingSimulatorController {
    */
   public findClippedTextElements(): TextSpacingClipEntry[] {
     const entries: TextSpacingClipEntry[] = [];
-    for (const el of collectAuditableElements(this.doc)) {
+    const seen = new Set<Element>();
+    const elements = collectAuditableElements(this.doc);
+    for (const el of elements) {
       if (
         !isElementVisible(el, this.win) ||
         isHiddenFromScreenReader(el, this.win) ||
@@ -98,6 +101,7 @@ export class TextSpacingSimulatorController {
         continue;
       }
 
+      seen.add(el);
       const textSample = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
       entries.push({
         selector: buildUniqueSelector(el),
@@ -106,6 +110,12 @@ export class TextSpacingSimulatorController {
         box: getElementBoundingBox(el, this.win),
         elementRef: el,
       });
+    }
+    for (const overlap of findOverlappingSiblingElements(elements, this.win)) {
+      if (!seen.has(overlap.elementRef)) {
+        seen.add(overlap.elementRef);
+        entries.push(overlap);
+      }
     }
     return entries;
   }

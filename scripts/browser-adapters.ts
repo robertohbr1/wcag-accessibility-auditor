@@ -8,6 +8,7 @@ import {
   AxTreeCrossCheckReport,
   AxTreeNodeLike,
   BrowserEmulatedPreferences,
+  BrowserRuntimeDiagnostics,
   BrowserWebVitalsMetrics,
   DynamicStateAuditReport,
   VisualRegressionStateName,
@@ -34,6 +35,7 @@ export interface RealBrowserPageHandle {
   click?: (selector: string) => Promise<void>;
   waitForSelector?: (selector: string, timeoutMs?: number) => Promise<void>;
   captureAxTree?: () => Promise<AxTreeNodeLike[]>;
+  getRuntimeDiagnostics?: () => BrowserRuntimeDiagnostics;
   screenshot: () => Promise<Uint8Array>;
   close: () => Promise<void>;
 }
@@ -74,6 +76,7 @@ export interface RealBrowserAuditResult {
   axTreeCrossCheck?: AxTreeCrossCheckReport;
   dynamicStates?: DynamicStateAuditReport;
   webVitals?: BrowserWebVitalsMetrics;
+  runtimeDiagnostics?: BrowserRuntimeDiagnostics;
   capturedStatePaths: Partial<Record<VisualRegressionStateName, string>>;
 }
 
@@ -135,6 +138,44 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
       }
       const context = await browser.newContext(ctxArgs);
       const page = await context.newPage();
+      const diagnostics: BrowserRuntimeDiagnostics = {
+        consoleErrors: [],
+        pageErrors: [],
+        failedRequests: [],
+      };
+      const maybeEmitter = page as unknown as {
+        on?: (event: string, listener: (arg: unknown) => void) => void;
+      };
+      if (typeof maybeEmitter.on === 'function') {
+        maybeEmitter.on('console', (msg) => {
+          const rec = msg as { type?: () => string; text?: () => string };
+          if (typeof rec.type === 'function' && rec.type() === 'error') {
+            diagnostics.consoleErrors.push(
+              typeof rec.text === 'function' ? rec.text() : String(msg),
+            );
+          }
+        });
+        maybeEmitter.on('pageerror', (err) => {
+          diagnostics.pageErrors.push(err instanceof Error ? err.message : String(err));
+        });
+        maybeEmitter.on('response', (resp) => {
+          const r = resp as {
+            status?: () => number;
+            url?: () => string;
+            request?: () => { method?: () => string };
+          };
+          const status = typeof r.status === 'function' ? r.status() : 0;
+          if (status >= 400) {
+            diagnostics.failedRequests.push({
+              url: typeof r.url === 'function' ? r.url() : '',
+              status,
+              ...(typeof r.request === 'function' && typeof r.request()?.method === 'function'
+                ? { method: r.request().method!() }
+                : {}),
+            });
+          }
+        });
+      }
       return {
         goto: async (url) => {
           await page.goto(url, { waitUntil: 'networkidle' });
@@ -194,6 +235,11 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
           const resp = await cdp.send('Accessibility.getFullAXTree');
           return resp.nodes ?? [];
         },
+        getRuntimeDiagnostics: () => ({
+          consoleErrors: [...diagnostics.consoleErrors],
+          pageErrors: [...diagnostics.pageErrors],
+          failedRequests: [...diagnostics.failedRequests],
+        }),
         screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
         close: async () => {
           await context.close();
@@ -244,6 +290,44 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
     openPage: async (viewport, contextOptions) => {
       const browser = await launchFn({ headless: true });
       const page = await browser.newPage();
+      const diagnostics: BrowserRuntimeDiagnostics = {
+        consoleErrors: [],
+        pageErrors: [],
+        failedRequests: [],
+      };
+      const maybeEmitter = page as unknown as {
+        on?: (event: string, listener: (arg: unknown) => void) => void;
+      };
+      if (typeof maybeEmitter.on === 'function') {
+        maybeEmitter.on('console', (msg) => {
+          const rec = msg as { type?: () => string; text?: () => string };
+          if (typeof rec.type === 'function' && rec.type() === 'error') {
+            diagnostics.consoleErrors.push(
+              typeof rec.text === 'function' ? rec.text() : String(msg),
+            );
+          }
+        });
+        maybeEmitter.on('pageerror', (err) => {
+          diagnostics.pageErrors.push(err instanceof Error ? err.message : String(err));
+        });
+        maybeEmitter.on('response', (resp) => {
+          const r = resp as {
+            status?: () => number;
+            url?: () => string;
+            request?: () => { method?: () => string };
+          };
+          const status = typeof r.status === 'function' ? r.status() : 0;
+          if (status >= 400) {
+            diagnostics.failedRequests.push({
+              url: typeof r.url === 'function' ? r.url() : '',
+              status,
+              ...(typeof r.request === 'function' && typeof r.request()?.method === 'function'
+                ? { method: r.request().method!() }
+                : {}),
+            });
+          }
+        });
+      }
       await page.setViewport(viewport);
       if (contextOptions?.extraHttpHeaders && typeof page.setExtraHTTPHeaders === 'function') {
         await page.setExtraHTTPHeaders(contextOptions.extraHttpHeaders);
@@ -312,6 +396,11 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
           const resp = await cdp.send('Accessibility.getFullAXTree');
           return resp.nodes ?? [];
         },
+        getRuntimeDiagnostics: () => ({
+          consoleErrors: [...diagnostics.consoleErrors],
+          pageErrors: [...diagnostics.pageErrors],
+          failedRequests: [...diagnostics.failedRequests],
+        }),
         screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
         close: async () => {
           await browser.close();

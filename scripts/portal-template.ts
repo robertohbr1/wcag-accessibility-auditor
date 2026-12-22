@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.3 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.4 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -87,7 +87,7 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade e Usabilidade v9.3</h1>
+      <h1>Validador de Acessibilidade e Usabilidade v9.4</h1>
       <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
@@ -122,7 +122,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v9.3 no ambiente de demonstração logo abaixo para experimentar cards compactos, paleta <code>Ctrl+K</code>, pacotes de teste e correção ao vivo.</p>
+        <p>Execute o painel interativo v9.4 no ambiente de demonstração logo abaixo para experimentar cards compactos, paleta <code>Ctrl+K</code>, pacotes de teste e correção ao vivo.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -136,6 +136,7 @@ export function buildPortalHtml(
         <div style="margin-top: 10px;">
           <a id="loader-bookmarklet-link" class="bookmarklet-btn" href="#">Auditar (Loader URL)</a>
           <button id="copy-loader-btn" type="button" class="btn" style="margin-top: 8px;">Copiar Loader</button>
+          <span id="copy-loader-feedback" class="feedback" aria-live="polite"></span>
         </div>
       </div>
     </details>
@@ -154,7 +155,7 @@ export function buildPortalHtml(
     </details>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v9.3)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v9.4)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -182,6 +183,7 @@ export function buildPortalHtml(
         <button type="button" class="btn">Botão B (DOM 1º, visual à direita)</button>
         <button type="button" class="btn">Botão A (DOM 2º, visual à esquerda)</button>
       </div>
+      </div>
 
       <div class="demo-section" data-demo-category="contrast">
       <h3>2. Contraste (Texto, Placeholder, Controles Inativos e 1.4.11)</h3>
@@ -194,6 +196,7 @@ export function buildPortalHtml(
           <label for="campo-borda-fraca">Campo com borda e placeholder fracos (1.4.11 + 1.4.3)</label>
           <input id="campo-borda-fraca" class="weak-input" type="text" placeholder="Placeholder baixo contraste">
         </div>
+      </div>
       </div>
 
       <div class="demo-section" data-demo-category="aria">
@@ -256,6 +259,7 @@ export function buildPortalHtml(
         <a href="/arquivos/edital-2026.pdf">Baixar Edital (Link PDF sem aviso de formato)</a>
         <a href="/arquivos/manual-2026.pdf">Baixar Manual (PDF, 1,2 MB)</a>
       </div>
+      </div>
 
       <div class="demo-section" data-demo-category="language">
       <h3>5. Linguagem Simples, Sem Gênero, Textos Dúbios e Sensoriais (1.3.3)</h3>
@@ -267,9 +271,10 @@ export function buildPortalHtml(
         <p>Clique no botão vermelho à direita para confirmar o envio.</p>
         <p>Clique em Salvar para guardar seu pedido.</p>
       </div>
+      </div>
 
       <div class="demo-section" data-demo-category="widgets">
-      <h3>6. Widgets de Portais Web e Intranets v9.3 (Carrossel, Dropzone, Editor Rico, Loader)</h3>
+      <h3>6. Widgets de Portais Web e Intranets v9.4 (Carrossel, Dropzone, Editor Rico, Loader)</h3>
       <div class="demo-row" style="display: grid; gap: 10px;">
         <div class="carousel" data-autoplay="true" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
           <div class="carousel-item">Slide 1: Portal de Transparência</div>
@@ -317,9 +322,21 @@ export function buildPortalHtml(
     loaderInput.addEventListener('input', syncLoaderHref);
     syncLoaderHref();
     document.getElementById('copy-loader-btn').addEventListener('click', async () => {
+      const feedback = document.getElementById('copy-loader-feedback');
       try {
         await navigator.clipboard.writeText(loaderLink.href);
-      } catch {}
+        feedback.textContent = 'Loader copiado!';
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = loaderLink.href;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        feedback.textContent = 'Loader copiado!';
+      }
     });
     document.getElementById('copy-script-btn').addEventListener('click', async () => {
       const feedback = document.getElementById('copy-feedback');

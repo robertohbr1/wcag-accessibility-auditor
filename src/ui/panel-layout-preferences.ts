@@ -140,6 +140,7 @@ export function attachPanelResizeHandle(
     panelEl.classList.remove('is-resizing');
     win?.removeEventListener('pointermove', onPointerMove);
     win?.removeEventListener('pointerup', stopDrag);
+    win?.removeEventListener('pointercancel', stopDrag);
     onWidthCommit(lastWidth);
   };
 
@@ -158,6 +159,7 @@ export function attachPanelResizeHandle(
     panelEl.classList.add('is-resizing');
     win?.addEventListener('pointermove', onPointerMove);
     win?.addEventListener('pointerup', stopDrag);
+    win?.addEventListener('pointercancel', stopDrag);
   });
 
   handle.addEventListener('dblclick', () => {

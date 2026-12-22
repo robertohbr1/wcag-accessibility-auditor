@@ -148,7 +148,9 @@ export type PanelHintKey =
   | 'stepper-fix'
   | 'toggle-hide-passed-fixes'
   | 'group-fix-rule'
-  | 'card-more-menu';
+  | 'card-more-menu'
+  | 'filter-in-viewport'
+  | 'filter-follow-focus';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -857,5 +859,15 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Mais ações para esta ocorrência',
     description:
       'Abre ações secundárias como Narrador do Windows, evidência visual, falso positivo, checklist manual, silenciar regra e copiar tarefa/seletor.',
+  },
+  'filter-in-viewport': {
+    title: 'Filtrar apenas o que está visível na tela agora',
+    description:
+      'Mostra apenas problemas cujos elementos aparecem na área visível atual da página, ideal para validar seção por seção.',
+  },
+  'filter-follow-focus': {
+    title: 'Seguir foco do teclado (Tab)',
+    description:
+      'Ativa o Rastreador de Foco e destaca automaticamente no painel o problema correspondente ao elemento focado na página.',
   },
 };

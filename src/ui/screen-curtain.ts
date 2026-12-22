@@ -1,5 +1,6 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
 import { isInsideAuditorHost } from '../dom/element-inspector';
+import { getOrCreateHudStack } from './hud-stack';
 
 function formatElementSpeech(el: Element, doc: Document): string {
   const role = computeAccessibleRole(el) || el.tagName.toLowerCase();
@@ -167,7 +168,7 @@ export class ScreenCurtainController {
     this.syncSpeechButton();
 
     this.shadowRoot.appendChild(mask);
-    this.shadowRoot.appendChild(hud);
+    getOrCreateHudStack(this.doc, this.shadowRoot).appendChild(hud);
     this.doc.addEventListener('focusin', this.onFocusIn, true);
 
     const active = this.doc.activeElement;

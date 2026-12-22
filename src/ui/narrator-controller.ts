@@ -1,5 +1,6 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
 import { isInsideAuditorHost } from '../dom/element-inspector';
+import { getOrCreateHudStack } from './hud-stack';
 
 const MAX_SPEECH_HISTORY = 6;
 const SUPPORTED_RATES = [0.8, 1, 1.25, 1.5] as const;
@@ -135,7 +136,6 @@ interface SpeechWinLike {
 export class NarratorVoiceController {
   private readonly doc: Document;
   private readonly win: Window;
-  private readonly shadowRoot: ShadowRoot;
   private readonly onHighlight?: (el: Element | null) => void;
   private enabled = false;
   private rate = 1;
@@ -183,7 +183,6 @@ export class NarratorVoiceController {
   ) {
     this.doc = doc;
     this.win = win;
-    this.shadowRoot = shadowRoot;
     this.onHighlight = onHighlight;
 
     this.hudEl = doc.createElement('section');
@@ -274,7 +273,8 @@ export class NarratorVoiceController {
     this.historyEl = doc.createElement('ul');
     this.historyEl.className = 'narrator-history';
     this.hudEl.append(header, controls, this.currentEl, this.historyEl);
-    this.shadowRoot.appendChild(this.hudEl);
+    const hudStack = getOrCreateHudStack(doc, shadowRoot);
+    hudStack.appendChild(this.hudEl);
 
     this.handoffEl = doc.createElement('div');
     this.handoffEl.className = 'windows-narrator-handoff-hud';
@@ -298,7 +298,7 @@ export class NarratorVoiceController {
     handoffCloseBtn.setAttribute('aria-label', 'Fechar aviso do Narrador do Windows');
     handoffCloseBtn.addEventListener('click', () => this.dismissWindowsHandoff());
     this.handoffEl.append(this.handoffTextEl, this.handoffRestoreBtn, handoffCloseBtn);
-    this.shadowRoot.appendChild(this.handoffEl);
+    hudStack.appendChild(this.handoffEl);
 
     this.populateVoices();
   }

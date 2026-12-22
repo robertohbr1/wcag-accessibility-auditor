@@ -553,7 +553,7 @@ export function renderDetailedIssuesList(
 
     const copyTicketBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar tarefa');
     copyTicketBtn.type = 'button';
-    copyTicketBtn.setAttribute('data-focus-key', 'card-copy-ticket');
+    copyTicketBtn.setAttribute('data-focus-key', `card-copy-ticket-${issue.id}`);
     applyControlHint(copyTicketBtn, 'card-copy-ticket');
     copyTicketBtn.addEventListener('click', () =>
       copyTextWithFeedback(

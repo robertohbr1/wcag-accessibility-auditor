@@ -96,3 +96,15 @@ export interface EditorQuickFixItem {
   before: string;
   after: string;
 }
+
+export interface BrowserFailedRequest {
+  url: string;
+  status: number;
+  method?: string;
+}
+
+export interface BrowserRuntimeDiagnostics {
+  consoleErrors: string[];
+  pageErrors: string[];
+  failedRequests: BrowserFailedRequest[];
+}

@@ -12,6 +12,7 @@ import { analyzeDatagridAndTableRules } from './datagrid-and-table-rules';
 import { analyzeDatavizAndPortalRules } from './dataviz-and-portal-rules';
 import { analyzeDocumentAndMediaRules } from './document-media-rules';
 import { analyzeEmagPortalRules } from './emag-portal-rules';
+import { analyzeImplementationQualityRules } from './implementation-quality-rules';
 import { analyzeLanguageOfPartsRules } from './language-of-parts-rule';
 import { analyzeMobileInputRules } from './mobile-and-cognitive-rules';
 import { analyzeMotionAndReflowRules } from './motion-reflow-rules';
@@ -395,6 +396,22 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
     ],
     run: (ctx) =>
       analyzeUsabilityNavigationRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'implementation-quality',
+    category: 'usability',
+    isFastModeEligible: true,
+    ruleIds: [
+      'usability-interactive-control-obscured',
+      'usability-button-missing-type-in-form',
+      'usability-dead-hash-link',
+      'usability-truncated-text-no-tooltip',
+      'usability-broken-or-distorted-image',
+      'usability-disabled-submit-without-explanation',
+      'usability-sibling-visual-overlap',
+    ],
+    run: (ctx) =>
+      analyzeImplementationQualityRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
   },
   {
     id: 'wcag-aaa',

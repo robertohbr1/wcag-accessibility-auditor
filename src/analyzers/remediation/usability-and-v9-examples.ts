@@ -110,4 +110,46 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     before: fallbackSnippet(issue, '<audio src="ambiente.mp3" autoplay loop></audio>'),
     after: '<audio src="ambiente.mp3" controls muted></audio>',
   }),
+  'usability-interactive-control-obscured': (issue) => ({
+    before: fallbackSnippet(issue, '<button style="pointer-events:none">Enviar</button>'),
+    after:
+      '<button type="button">Enviar</button>\n<!-- No overlay decorativo: pointer-events: none; -->',
+  }),
+  'usability-button-missing-type-in-form': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<form><button>Cancelar</button><button type="submit">Salvar</button></form>',
+    ),
+    after:
+      '<form><button type="button">Cancelar</button><button type="submit">Salvar</button></form>',
+  }),
+  'usability-dead-hash-link': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#">Abrir filtro</a>'),
+    after: '<button type="button">Abrir filtro</button>',
+  }),
+  'usability-truncated-text-no-tooltip': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<span class="truncate" style="overflow:hidden;text-overflow:ellipsis">Texto longo...</span>',
+    ),
+    after: '<span class="truncate" title="Texto longo completo">Texto longo completo</span>',
+  }),
+  'usability-broken-or-distorted-image': (issue) => ({
+    before: fallbackSnippet(issue, '<img src="/erro.png" width="300" height="80" alt="Banner">'),
+    after:
+      '<img src="/banner.png" style="width:300px;height:auto;object-fit:contain" alt="Banner">',
+  }),
+  'usability-disabled-submit-without-explanation': (issue) => ({
+    before: fallbackSnippet(issue, '<button type="submit" disabled>Continuar</button>'),
+    after:
+      '<p id="submit-hint">Preencha os campos obrigatórios para continuar.</p>\n<button type="submit" disabled aria-describedby="submit-hint">Continuar</button>',
+  }),
+  'usability-sibling-visual-overlap': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div style="height:20px"><p>Linha 1</p><p style="margin-top:-18px">Linha 2</p></div>',
+    ),
+    after:
+      '<div style="display:flex;flex-direction:column;gap:8px"><p>Linha 1</p><p>Linha 2</p></div>',
+  }),
 };

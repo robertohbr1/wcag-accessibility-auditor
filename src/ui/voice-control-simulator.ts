@@ -8,6 +8,7 @@ import {
   isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { VoiceControlCommandItem, VoiceControlCommandStatus } from '../types/audit';
+import { getOrCreateHudStack } from './hud-stack';
 
 const INTERACTIVE_VOICE_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="tab"], [role="switch"]';
@@ -180,7 +181,7 @@ export class VoiceControlSimulatorController {
     this.hudEl = hud;
 
     this.shadowRoot.appendChild(viewport);
-    this.shadowRoot.appendChild(hud);
+    getOrCreateHudStack(this.doc, this.shadowRoot).appendChild(hud);
   }
 
   private clearOverlay(): void {

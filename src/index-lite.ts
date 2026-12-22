@@ -92,7 +92,7 @@ export function toggleLiteAuditor(doc: Document, win: Window): void {
   const hdr = doc.createElement('div');
   hdr.className = 'lite-hdr';
   const title = doc.createElement('h2');
-  title.textContent = 'WCAG 2.2 + eMAG Lite v9.3';
+  title.textContent = 'WCAG 2.2 + eMAG Lite v9.4';
   const closeBtn = doc.createElement('button');
   closeBtn.className = 'lite-btn';
   closeBtn.type = 'button';

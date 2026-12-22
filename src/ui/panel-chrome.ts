@@ -155,7 +155,7 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.3'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.4'),
   );
   titleGroup.appendChild(
     createUiElement(
@@ -292,41 +292,45 @@ export interface TopBannersContext {
   keyboardRecorder?: KeyboardRecorderBannerContext;
   attachmentsAuditSummary?: PageAttachmentsAuditSummary | null;
   onClearAttachmentsAudit?: () => void;
+  uiMode?: PanelUiMode;
   onAnnounce: (msg: string) => void;
 }
 
 /**
  * Insere os banners de iframes não auditados, escopo ativo, elemento inspecionado,
  * testes dinâmicos e comparação JSON no topo do painel.
+ * No modo Simples, quando há 2+ banners secundários, agrupa-os em um disclosure compacto.
  */
 export function appendPanelTopBanners(
   doc: Document,
   bodyEl: HTMLElement,
   ctx: TopBannersContext,
 ): void {
-  if (ctx.report.skippedIframes && ctx.report.skippedIframes.length > 0) {
-    const iframeBanner = buildSkippedIframesBanner(doc, ctx.report.skippedIframes);
-    if (iframeBanner) {
-      bodyEl.appendChild(iframeBanner);
-    }
-  }
-  if (ctx.report.scopedSelector) {
-    bodyEl.appendChild(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
-  }
   if (ctx.liveFixes) {
     const liveFixesBanner = buildLiveFixesBanner(doc, ctx.liveFixes);
     if (liveFixesBanner) {
       bodyEl.appendChild(liveFixesBanner);
     }
   }
+
+  const secondaryBanners: HTMLElement[] = [];
+  if (ctx.report.skippedIframes && ctx.report.skippedIframes.length > 0) {
+    const iframeBanner = buildSkippedIframesBanner(doc, ctx.report.skippedIframes);
+    if (iframeBanner) {
+      secondaryBanners.push(iframeBanner);
+    }
+  }
+  if (ctx.report.scopedSelector) {
+    secondaryBanners.push(buildScopeBanner(doc, ctx.report.scopedSelector, ctx.onClearScope));
+  }
   if (ctx.keyboardRecorder) {
     const recorderBanner = buildKeyboardRecorderBanner(doc, ctx.keyboardRecorder);
     if (recorderBanner) {
-      bodyEl.appendChild(recorderBanner);
+      secondaryBanners.push(recorderBanner);
     }
   }
   if (ctx.attachmentsAuditSummary && ctx.onClearAttachmentsAudit) {
-    bodyEl.appendChild(
+    secondaryBanners.push(
       buildAttachmentsAuditBanner(
         doc,
         ctx.attachmentsAuditSummary,
@@ -336,17 +340,17 @@ export function appendPanelTopBanners(
     );
   }
   if (ctx.dynamicFocusResult && ctx.onClearDynamicFocus) {
-    bodyEl.appendChild(
+    secondaryBanners.push(
       buildDynamicFocusBanner(doc, ctx.dynamicFocusResult, ctx.onClearDynamicFocus),
     );
   }
   if (ctx.dynamicStateResult && ctx.onClearDynamicState) {
-    bodyEl.appendChild(
+    secondaryBanners.push(
       buildDynamicStateBanner(doc, ctx.dynamicStateResult, ctx.onClearDynamicState),
     );
   }
   if (ctx.inspectedSummary) {
-    bodyEl.appendChild(
+    secondaryBanners.push(
       buildInspectorBanner(doc, ctx.inspectedSummary, {
         onScopeToElement: ctx.onScopeToInspected,
         onClear: ctx.onClearInspected,
@@ -357,8 +361,32 @@ export function appendPanelTopBanners(
     );
   }
   if (ctx.comparisonResult || ctx.comparisonError) {
-    bodyEl.appendChild(
+    secondaryBanners.push(
       buildComparisonBanner(doc, ctx.comparisonResult, ctx.comparisonError, ctx.onClearComparison),
     );
+  }
+
+  if (secondaryBanners.length === 0) {
+    return;
+  }
+  if (secondaryBanners.length >= 2 && ctx.uiMode === 'simple') {
+    const details = createUiElement(doc, 'details', 'session-banners-details');
+    details.setAttribute('data-session-banners', 'true');
+    details.appendChild(
+      createUiElement(
+        doc,
+        'summary',
+        'session-banners-summary',
+        `Estado da sessão (${secondaryBanners.length})`,
+      ),
+    );
+    for (const banner of secondaryBanners) {
+      details.appendChild(banner);
+    }
+    bodyEl.appendChild(details);
+    return;
+  }
+  for (const banner of secondaryBanners) {
+    bodyEl.appendChild(banner);
   }
 }

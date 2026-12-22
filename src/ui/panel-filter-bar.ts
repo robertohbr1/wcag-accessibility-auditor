@@ -54,6 +54,8 @@ export interface IssueFilterBarCallbacks {
   onDisabilityChange?: (next: DisabilityFilter) => void;
   onConfidenceChange?: (next: ConfidenceFilter) => void;
   onToggleOnlyNew?: () => void;
+  onToggleOnlyInViewport?: () => void;
+  onToggleFollowFocus?: () => void;
   onToggleContentEditorOnly?: () => void;
   onPinSessionBaseline?: () => void;
   onToggleShowSuppressed?: () => void;
@@ -70,6 +72,8 @@ export interface IssueFilterBarExtras {
   sessionDiff?: SessionBaselineDiff | null;
   localSuppressions?: LocalSuppressionEntry[];
   uiMode?: PanelUiMode;
+  filteredCount?: number;
+  followFocusEnabled?: boolean;
 }
 
 function appendFilterPill(
@@ -105,14 +109,40 @@ export function buildIssueFilterBar(
 ): HTMLElement {
   const bar = createUiElement(doc, 'div', 'filter-bar');
 
+  const searchRow = createUiElement(doc, 'div', 'search-row');
   const searchInput = createUiElement(doc, 'input', 'search-input');
   searchInput.type = 'search';
   searchInput.value = state.query;
-  searchInput.placeholder = 'Buscar por texto, regra ou seletor...';
-  searchInput.setAttribute('aria-label', 'Buscar problemas por texto, regra ou seletor');
+  searchInput.placeholder = 'Buscar (sem acentos, ex.: botao, wcag:1.4.3, autofix:sim)...';
+  searchInput.setAttribute(
+    'aria-label',
+    'Buscar problemas por texto, regra, critério WCAG ou seletor',
+  );
   searchInput.setAttribute('data-focus-key', 'issue-search');
   searchInput.addEventListener('input', () => callbacks.onQueryChange(searchInput.value));
-  bar.appendChild(searchInput);
+  searchRow.appendChild(searchInput);
+
+  if (extras?.filteredCount !== undefined || state.query.trim().length > 0) {
+    const searchMeta = createUiElement(doc, 'div', 'search-meta-row');
+    const shown = extras?.filteredCount ?? report.summary.totalIssues;
+    searchMeta.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        '',
+        `Mostrando ${shown} de ${report.summary.totalIssues} ocorrência(s)`,
+      ),
+    );
+    if (state.query.trim().length > 0) {
+      const clearSearchBtn = createUiElement(doc, 'button', 'copy-btn', '✕ Limpar busca');
+      clearSearchBtn.type = 'button';
+      clearSearchBtn.setAttribute('data-focus-key', 'clear-issue-search');
+      clearSearchBtn.addEventListener('click', () => callbacks.onQueryChange(''));
+      searchMeta.appendChild(clearSearchBtn);
+    }
+    searchRow.appendChild(searchMeta);
+  }
+  bar.appendChild(searchRow);
 
   const categories: Array<{ id: IssueFilter; label: string; hintKey: PanelHintKey }> = [
     { id: 'all', label: `Todos (${report.summary.totalIssues})`, hintKey: 'filter-cat-all' },
@@ -168,6 +198,30 @@ export function buildIssueFilterBar(
       `filter-sev-${item.id}`,
       () => callbacks.onSeverityChange(item.id),
       item.hintKey,
+    );
+  }
+
+  if (callbacks.onToggleOnlyInViewport) {
+    appendFilterPill(
+      doc,
+      bar,
+      '👁️ Na tela agora',
+      Boolean(state.onlyInViewport),
+      'filter-in-viewport',
+      callbacks.onToggleOnlyInViewport,
+      'filter-in-viewport',
+    );
+  }
+
+  if (callbacks.onToggleFollowFocus) {
+    appendFilterPill(
+      doc,
+      bar,
+      '🎯 Seguir foco',
+      Boolean(extras?.followFocusEnabled),
+      'filter-follow-focus',
+      callbacks.onToggleFollowFocus,
+      'filter-follow-focus',
     );
   }
 

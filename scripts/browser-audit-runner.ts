@@ -166,6 +166,9 @@ export async function runRealBrowserAudit(
       ? await captureRegressionStateScreenshots(page, viewport, options.captureStatesDir)
       : {};
 
+    const runtimeDiagnostics =
+      typeof page.getRuntimeDiagnostics === 'function' ? page.getRuntimeDiagnostics() : undefined;
+
     const gate = evaluateAuditGate(report, options.gateOptions);
 
     return {
@@ -177,6 +180,7 @@ export async function runRealBrowserAudit(
       ...(axTreeCrossCheck ? { axTreeCrossCheck } : {}),
       ...(dynamicStates ? { dynamicStates } : {}),
       ...(webVitals ? { webVitals } : {}),
+      ...(runtimeDiagnostics ? { runtimeDiagnostics } : {}),
       capturedStatePaths,
     };
   } finally {

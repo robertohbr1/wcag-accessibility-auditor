@@ -94,6 +94,7 @@ import {
   type CommandPaletteItem,
 } from './panel-command-palette';
 import { buildActiveSimulatorsBar, buildQuickActionBar } from './panel-quick-bar';
+import { syncHudStackDockPosition } from './hud-stack';
 import { buildTriageSummaryStrip } from './panel-triage-renderer';
 
 type PanelTab =
@@ -166,6 +167,7 @@ function createDefaultIssueFilters(): IssueFilterState {
     confidence: 'all',
     priorityFocus: 'all',
     onlyNew: false,
+    onlyInViewport: false,
     showSuppressed: false,
     hidePassedFixes: false,
     contentEditorOnly: false,
@@ -227,6 +229,8 @@ export class AuditorPanelRenderer {
   private commandPaletteOpen = false;
   private shortcutsHelpOpen = false;
   private activeModalEl: HTMLElement | null = null;
+  private lastFocusedBeforeModal: HTMLElement | null = null;
+  private followFocusEnabled = false;
   private currentReport: AuditReport | null = null;
   private baselineReport: AuditReport | null = null;
   private comparisonResult: AuditComparisonResult | null = null;
@@ -354,7 +358,17 @@ export class AuditorPanelRenderer {
     );
     this.hintController = new PanelHintTooltipController(doc, this.panelEl, initialHintMode);
     this.panelEl.addEventListener('keydown', (e) => this.handlePanelKeyDown(e));
+    this.panelEl.addEventListener('pointerdown', (event) => {
+      const target = event.target as Node | null;
+      const openMenus = Array.from(this.panelEl.querySelectorAll('.quick-dropdown[open]'));
+      for (const menu of openMenus) {
+        if (!target || !menu.contains(target)) {
+          (menu as HTMLDetailsElement).open = false;
+        }
+      }
+    });
     shadowRoot.appendChild(this.panelEl);
+    syncHudStackDockPosition(this.shadowRoot, this.dockPosition);
   }
 
   private resolveStorage(): Storage | undefined {
@@ -438,6 +452,7 @@ export class AuditorPanelRenderer {
     this.panelEl.classList.toggle('dock-bottom', position === 'bottom');
     this.panelEl.style.width = position === 'bottom' ? '' : `${this.panelWidthPx}px`;
     this.updateDockButtonLabel();
+    syncHudStackDockPosition(this.shadowRoot, position);
     this.persistLayoutPrefs();
     this.announce(`Painel posicionado na ${DOCK_LABELS[position]}.`);
   }
@@ -511,6 +526,10 @@ export class AuditorPanelRenderer {
     this.activeModalEl = null;
     this.commandPaletteOpen = false;
     this.shortcutsHelpOpen = false;
+    if (this.lastFocusedBeforeModal?.isConnected) {
+      this.lastFocusedBeforeModal.focus();
+    }
+    this.lastFocusedBeforeModal = null;
     return true;
   }
 
@@ -519,7 +538,9 @@ export class AuditorPanelRenderer {
       this.closeActiveModal();
       return;
     }
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
     this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
     this.commandPaletteOpen = true;
     const modal = buildCommandPaletteModal(
       this.doc,
@@ -540,7 +561,9 @@ export class AuditorPanelRenderer {
       this.closeActiveModal();
       return;
     }
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
     this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
     this.shortcutsHelpOpen = true;
     const modal = buildShortcutsHelpModal(this.doc, () => this.closeActiveModal());
     this.activeModalEl = modal;
@@ -591,6 +614,44 @@ export class AuditorPanelRenderer {
     });
   }
 
+  private scrollIssueCardIntoView(issueId: string): void {
+    const cards = Array.from(this.bodyEl.querySelectorAll('[data-issue-id]')) as HTMLElement[];
+    const card = cards.find((el) => el.getAttribute('data-issue-id') === issueId);
+    if (card && typeof card.scrollIntoView === 'function') {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  /**
+   * Aplica ou desfaz a correção sugerida de um problema (usado também pelo popover na página),
+   * mantendo verificação instantânea, progresso ao vivo e pausa do monitor SPA.
+   */
+  public quickFixIssue(issue: AuditIssue): void {
+    this.handleQuickFixIssue(issue);
+  }
+
+  /**
+   * Sincroniza o painel com o elemento atualmente focado na página quando "Seguir foco" está ativo.
+   */
+  public syncWithFocusedElement(element: Element | null): void {
+    if (!this.followFocusEnabled || !element || !this.currentReport) {
+      return;
+    }
+    const matched = this.currentReport.issues.find((issue) => {
+      if (!issue.elementRef) return false;
+      return (
+        issue.elementRef === element ||
+        element.contains(issue.elementRef) ||
+        issue.elementRef.contains(element)
+      );
+    });
+    if (!matched) {
+      this.announce('✓ Sem erros detectados no elemento focado.');
+      return;
+    }
+    this.focusIssueInPanel(matched.id);
+  }
+
   public focusIssueInPanel(issueId: string): void {
     if (!this.currentReport) return;
     if (this.isMinimized) {
@@ -617,10 +678,7 @@ export class AuditorPanelRenderer {
       this.activeIssueId = issueId;
     }
     this.render(this.currentReport);
-    const card = this.bodyEl.querySelector(`[data-issue-id="${issueId}"]`) as HTMLElement | null;
-    if (card && typeof card.scrollIntoView === 'function') {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    this.scrollIssueCardIntoView(issueId);
     if (idx !== -1) {
       this.announce(`Erro ${idx + 1} de ${filtered.length}: ${filtered[idx].title}.`);
     }
@@ -639,10 +697,7 @@ export class AuditorPanelRenderer {
     this.activeIssueId = target.id;
     this.overlay.focusElement(target.elementRef, target.box);
     this.render(this.currentReport);
-    const card = this.bodyEl.querySelector(`[data-issue-id="${target.id}"]`) as HTMLElement | null;
-    if (card && typeof card.scrollIntoView === 'function') {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
+    this.scrollIssueCardIntoView(target.id);
     this.announce(`Erro ${nextIdx + 1} de ${filtered.length}: ${target.title}.`);
   }
 
@@ -657,8 +712,16 @@ export class AuditorPanelRenderer {
       this.announce('Filtro de Revisão de Conteúdo aplicado.');
       return;
     }
+    this.issueFilters.contentEditorOnly = false;
     if (!this.callbacks.onApplyValidationPreset) {
-      const nextVis = { ...this.toolbarState.visibilityState };
+      const nextVis = { ...DEFAULT_OVERLAY_VISIBILITY };
+      this.toolbarState.focusTrackerEnabled = false;
+      this.toolbarState.keyboardOnlyEnabled = false;
+      this.toolbarState.textSpacingEnabled = false;
+      this.toolbarState.textZoomEnabled = false;
+      this.toolbarState.viewportMode = 'none';
+      this.toolbarState.liveRegionInspectorEnabled = false;
+      this.toolbarState.narratorEnabled = false;
       if (presetId === 'keyboard') {
         nextVis.showKeyboardOrder = true;
         nextVis.showTargetAreas = true;
@@ -680,8 +743,11 @@ export class AuditorPanelRenderer {
   }
 
   private handleResetAllSimulators(): void {
+    this.issueFilters.contentEditorOnly = false;
+    this.followFocusEnabled = false;
     if (this.callbacks.onResetAllSimulators) {
       this.callbacks.onResetAllSimulators();
+      if (this.currentReport) this.render(this.currentReport);
       return;
     }
     this.toolbarState = {
@@ -821,6 +887,27 @@ export class AuditorPanelRenderer {
         group: 'Simuladores',
         keywords: 'reset limpar desligar tudo simuladores camadas',
         run: () => this.handleResetAllSimulators(),
+      },
+      {
+        id: 'filter-viewport-cmd',
+        label: this.issueFilters.onlyInViewport
+          ? 'Desativar filtro Na tela agora'
+          : 'Filtrar: Na tela agora (viewport)',
+        group: 'Filtros',
+        keywords: 'viewport tela visivel agora secao filtro',
+        isActive: Boolean(this.issueFilters.onlyInViewport),
+        run: () => {
+          this.activeTab = 'issues';
+          this.updateIssueFilters({ onlyInViewport: !Boolean(this.issueFilters.onlyInViewport) });
+        },
+      },
+      {
+        id: 'filter-follow-focus-cmd',
+        label: this.followFocusEnabled ? 'Desativar Seguir foco' : 'Ativar Seguir foco (Tab)',
+        group: 'Filtros',
+        keywords: 'seguir foco tab sincronizar teclado',
+        isActive: this.followFocusEnabled,
+        run: () => this.toggleFollowFocus(),
       },
       {
         id: 'ov-tab',
@@ -1019,15 +1106,21 @@ export class AuditorPanelRenderer {
       onVisibilityChange: (nextState) => {
         this.toolbarState.visibilityState = nextState;
         this.callbacks.onVisibilityChange(nextState);
+        if (this.currentReport) this.render(this.currentReport);
       },
       onVisionModeChange: (mode) => {
         this.toolbarState.visionMode = mode;
+        if (mode !== 'forced-colors') {
+          this.toolbarState.forcedColorsEnabled = false;
+        }
         this.callbacks.onVisionModeChange(mode);
         this.announce(`Simulador de visão alterado para ${mode}.`);
+        if (this.currentReport) this.render(this.currentReport);
       },
       onViewportModeChange: (mode) => {
         this.toolbarState.viewportMode = mode;
         this.callbacks.onViewportModeChange?.(mode);
+        if (this.currentReport) this.render(this.currentReport);
       },
       onToggleKeyboardOnly: () => this.callbacks.onToggleKeyboardOnly?.(),
       ...(this.callbacks.onToggleKeyboardRecorder
@@ -1343,6 +1436,7 @@ export class AuditorPanelRenderer {
           }
         : undefined,
       attachmentsAuditSummary: this.attachmentsAuditSummary,
+      uiMode: this.uiMode,
       onClearAttachmentsAudit: () => {
         this.attachmentsAuditSummary = null;
         if (this.currentReport) this.render(this.currentReport);
@@ -1395,6 +1489,13 @@ export class AuditorPanelRenderer {
     this.bodyEl.appendChild(toolbarEl);
     this.bodyEl.appendChild(this.buildTabs(report));
     const actionPlan = buildActionPlan(report);
+    const filteredForOverlay = this.getCurrentFilteredIssues(report, actionPlan);
+    if (this.toolbarState.visibilityState.showIssueHighlights) {
+      this.overlay.render(report, this.toolbarState.visibilityState, {
+        filteredIssues: filteredForOverlay,
+        passedIssueIds: passedLiveFixIds,
+      });
+    }
     this.appendActiveFilterBar(report, actionPlan, newIssueIds);
 
     if (this.activeTab === 'issues') {
@@ -1466,7 +1567,15 @@ export class AuditorPanelRenderer {
         this.activeIssueStepIndex = nextIndex;
         this.activeIssueId = issue.id;
         this.overlay.focusElement(issue.elementRef, issue.box);
-        if (this.currentReport) this.render(this.currentReport);
+        if (this.currentReport) {
+          this.render(this.currentReport);
+          this.scrollIssueCardIntoView(issue.id);
+          const total = this.getCurrentFilteredIssues(
+            this.currentReport,
+            buildActionPlan(this.currentReport),
+          ).length;
+          this.announce(`Erro ${nextIndex + 1} de ${total}: ${issue.title}.`);
+        }
       },
       onQuickFixIssue: (issue) => this.handleQuickFixIssue(issue),
       canQuickFixIssue: (issue) => hasAutoFixCandidate(issue),
@@ -1640,6 +1749,11 @@ export class AuditorPanelRenderer {
             this.updateIssueFilters({ confidence }),
           onToggleOnlyNew: () =>
             this.updateIssueFilters({ onlyNew: !Boolean(this.issueFilters.onlyNew) }),
+          onToggleOnlyInViewport: () =>
+            this.updateIssueFilters({
+              onlyInViewport: !Boolean(this.issueFilters.onlyInViewport),
+            }),
+          onToggleFollowFocus: () => this.toggleFollowFocus(),
           onPinSessionBaseline: () => {
             if (!this.currentReport) return;
             this.sessionDiff = this.sessionStore.pinSessionBaseline(this.currentReport);
@@ -1683,7 +1797,13 @@ export class AuditorPanelRenderer {
             this.announce('Flag --ignore-rules copiada para a área de transferência.'),
           onAnnounce: (msg) => this.announce(msg),
         },
-        { sessionDiff: this.sessionDiff, localSuppressions, uiMode: this.uiMode },
+        {
+          sessionDiff: this.sessionDiff,
+          localSuppressions,
+          uiMode: this.uiMode,
+          filteredCount: shownCount,
+          followFocusEnabled: this.followFocusEnabled,
+        },
       );
     } else if (this.activeTab === 'screen-reader') {
       summaryText =
@@ -1742,8 +1862,38 @@ export class AuditorPanelRenderer {
     this.bodyEl.appendChild(filterBarEl);
   }
 
+  private toggleFollowFocus(): void {
+    this.followFocusEnabled = !this.followFocusEnabled;
+    if (this.followFocusEnabled && !this.toolbarState.focusTrackerEnabled) {
+      if (this.callbacks.onToggleFocusTracker) {
+        this.callbacks.onToggleFocusTracker();
+      } else {
+        this.toolbarState.focusTrackerEnabled = true;
+      }
+    }
+    this.announce(
+      this.followFocusEnabled
+        ? 'Modo Seguir foco ativado: pressione Tab na página para destacar os erros correspondentes.'
+        : 'Modo Seguir foco desativado.',
+    );
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
   private updateIssueFilters(partial: Partial<IssueFilterState>): void {
     this.issueFilters = { ...this.issueFilters, ...partial };
+    if (this.currentReport && this.activeIssueId) {
+      const filtered = this.getCurrentFilteredIssues(
+        this.currentReport,
+        buildActionPlan(this.currentReport),
+      );
+      const nextIdx = filtered.findIndex((i) => i.id === this.activeIssueId);
+      if (nextIdx === -1) {
+        this.activeIssueStepIndex = 0;
+        this.activeIssueId = filtered[0]?.id ?? null;
+      } else {
+        this.activeIssueStepIndex = nextIdx;
+      }
+    }
     if (this.currentReport) this.render(this.currentReport);
   }
 
@@ -1879,6 +2029,7 @@ export class AuditorPanelRenderer {
     // Compõe múltiplas correções HTML no mesmo elemento em vez de sobrescrevê-las.
     const liveElByOriginal = new Map<Element, Element>();
     let applied = 0;
+    let passed = 0;
     for (const issue of issues) {
       if (!issue.elementRef) {
         continue;
@@ -1902,12 +2053,28 @@ export class AuditorPanelRenderer {
         if (res.mode === 'html' && res.primaryElement) {
           liveElByOriginal.set(issue.elementRef, res.primaryElement);
         }
+        const verifyTarget = res.primaryElement ?? issue.elementRef;
+        const verification = this.callbacks.onVerifyRuleOnElement
+          ? this.callbacks.onVerifyRuleOnElement(issue.ruleId, verifyTarget)
+          : verifySingleRuleOnElement(
+              this.doc,
+              this.doc.defaultView ?? window,
+              issue.ruleId,
+              verifyTarget,
+              { profile: this.toolbarState.complianceProfile },
+            );
+        this.liveRuleVerificationById.set(issue.id, verification);
+        if (verification.passed) {
+          passed += 1;
+        }
       }
     }
     if (this.currentReport) {
       this.render(this.currentReport);
     }
-    this.announce(`${applied} correção(ões) automática(s) aplicada(s) na página.`);
+    this.announce(
+      `${applied} correção(ões) automática(s) aplicada(s) na página (${passed} validada(s) ao vivo).`,
+    );
   }
 
   public setKeyboardRecorderState(recording: boolean, stepCount: number): void {
