@@ -157,7 +157,9 @@ export type PanelHintKey =
   | 'sim-journey-accumulator'
   | 'sim-diff-audit'
   | 'banner-filter-element'
-  | 'banner-export-before-after';
+  | 'banner-export-before-after'
+  | 'card-toggle-unmark'
+  | 'banner-toggle-clean-view';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -910,5 +912,15 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Exportar relatório Antes × Depois',
     description:
       'Gera um HTML autocontido comparando notas originais vs. projetadas e todas as correções validadas ao vivo.',
+  },
+  'card-toggle-unmark': {
+    title: 'Desmarcar ou destacar elemento na página',
+    description:
+      'Oculta a borda e o destaque deste item na página para inspecionar visualmente o resultado real da alteração.',
+  },
+  'banner-toggle-clean-view': {
+    title: 'Ver página limpa sem marcações',
+    description:
+      'Oculta temporariamente os destaques dos itens corrigidos e o anel de foco para conferir o visual final na página.',
   },
 };

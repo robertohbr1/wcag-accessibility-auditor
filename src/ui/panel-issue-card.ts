@@ -61,6 +61,9 @@ export interface IssueCardActionCallbacks {
   onFocusTarget: (element: Element | undefined, box?: BoundingBox) => void;
   onHoverTarget?: (element: Element | undefined, box?: BoundingBox) => void;
   onApplyBatchFixes?: (issues: AuditIssue[]) => void;
+  onRestoreBatchFixes?: (issues: AuditIssue[]) => void;
+  onToggleIssueHighlight?: (issueId: string, element?: Element, box?: BoundingBox) => void;
+  isIssueUnmarked?: (issueId: string) => boolean;
   uiMode?: PanelUiMode;
   activeIssueId?: string | null;
   onMuteRule: (ruleId: string) => void;
@@ -654,6 +657,20 @@ export function renderGroupedIssuesList(
       rightGroup.appendChild(batchBtn);
     }
 
+    const activeInBucket = bucket.issues.filter((item) => callbacks.isHtmlEditActive?.(item.id));
+    if (activeInBucket.length > 0 && callbacks.onRestoreBatchFixes) {
+      const undoBatchBtn = createUiElement(
+        doc,
+        'button',
+        'copy-btn active-preview-btn',
+        `↩ Desfazer (${activeInBucket.length}×)`,
+      );
+      undoBatchBtn.type = 'button';
+      undoBatchBtn.setAttribute('data-focus-key', `group-undo-${bucket.ruleId}`);
+      undoBatchBtn.addEventListener('click', () => callbacks.onRestoreBatchFixes?.(activeInBucket));
+      rightGroup.appendChild(undoBatchBtn);
+    }
+
     const muteBtn = createUiElement(doc, 'button', 'copy-btn', 'Silenciar regra');
     muteBtn.type = 'button';
     muteBtn.setAttribute('aria-label', `Silenciar regra ${bucket.ruleId}`);
@@ -666,8 +683,37 @@ export function renderGroupedIssuesList(
     }
     meta.appendChild(rightGroup);
 
+    const sampleIssue = bucket.issues[0];
+    if (sampleIssue && callbacks.onHoverTarget) {
+      card.addEventListener('mouseenter', () =>
+        callbacks.onHoverTarget?.(sampleIssue.elementRef, sampleIssue.box),
+      );
+      card.addEventListener('mouseleave', () => callbacks.onHoverTarget?.(undefined));
+      card.addEventListener('focusin', () =>
+        callbacks.onHoverTarget?.(sampleIssue.elementRef, sampleIssue.box),
+      );
+      card.addEventListener('focusout', (event) => {
+        const nextTarget = (event as FocusEvent).relatedTarget as Node | null;
+        if (nextTarget && card.contains(nextTarget)) {
+          return;
+        }
+        callbacks.onHoverTarget?.(undefined);
+      });
+    }
+
     card.appendChild(meta);
-    card.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
+    if (sampleIssue) {
+      const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
+      titleBtn.type = 'button';
+      titleBtn.setAttribute('aria-label', `Localizar ou desmarcar na página: ${bucket.title}`);
+      titleBtn.addEventListener('click', () =>
+        callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box),
+      );
+      titleBtn.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
+      card.appendChild(titleBtn);
+    } else {
+      card.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
+    }
     appendUserImpactSection(
       doc,
       card,
@@ -680,7 +726,6 @@ export function renderGroupedIssuesList(
     );
     card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${bucket.recommendation}`));
 
-    const sampleIssue = bucket.issues[0];
     if (sampleIssue) {
       appendFixPreview(doc, card, sampleIssue);
     }

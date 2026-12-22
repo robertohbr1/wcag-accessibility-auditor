@@ -354,6 +354,9 @@ export interface PanelTabBodyParams {
   onQuickFixIssue?: (issue: AuditIssue) => void;
   canQuickFixIssue?: (issue: AuditIssue) => boolean;
   onApplyBatchFixes?: (issues: AuditIssue[]) => void;
+  onRestoreBatchFixes?: (issues: AuditIssue[]) => void;
+  onToggleIssueHighlight?: (issueId: string, element?: Element, box?: BoundingBox) => void;
+  isIssueUnmarked?: (issueId: string) => boolean;
   onFocusTarget: FocusTargetHandler;
   onHoverTarget?: FocusTargetHandler;
   onMuteRule: (ruleId: string) => void;
@@ -411,6 +414,9 @@ export function renderActivePanelTabContent(
         onFocusTarget: params.onFocusTarget,
         onHoverTarget: params.onHoverTarget,
         onApplyBatchFixes: params.onApplyBatchFixes,
+        onRestoreBatchFixes: params.onRestoreBatchFixes,
+        onToggleIssueHighlight: params.onToggleIssueHighlight,
+        isIssueUnmarked: params.isIssueUnmarked,
         uiMode: params.uiMode,
         activeIssueId: params.activeIssueId,
         onMuteRule: params.onMuteRule,

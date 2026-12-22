@@ -244,6 +244,8 @@ export class AuditorPanelRenderer {
   private panelWidthPx = DEFAULT_PANEL_WIDTH_PX;
   private activeIssueStepIndex = 0;
   private activeIssueId: string | null = null;
+  private readonly unmarkedIssueIds = new Set<string>();
+  private cleanPageViewActive = false;
   private commandPaletteOpen = false;
   private shortcutsHelpOpen = false;
   private activeModalEl: HTMLElement | null = null;
@@ -1537,6 +1539,19 @@ export class AuditorPanelRenderer {
               this.persistLayoutPrefs();
               if (this.currentReport) this.render(this.currentReport);
             },
+            cleanPageViewActive: this.cleanPageViewActive,
+            onToggleCleanPageView: () => {
+              this.cleanPageViewActive = !this.cleanPageViewActive;
+              if (this.cleanPageViewActive) {
+                this.overlay.clearSpotlight();
+              }
+              this.announce(
+                this.cleanPageViewActive
+                  ? 'Marcações ocultadas para visualização limpa da página.'
+                  : 'Marcações reexibidas na página.',
+              );
+              if (this.currentReport) this.render(this.currentReport);
+            },
             onApplyAll: () => this.applyAllAutoFixes(pendingAutoFixIssues),
             onRestoreAll: () => {
               this.htmlStatusByIssueId.clear();
@@ -1677,9 +1692,18 @@ export class AuditorPanelRenderer {
     const actionPlan = buildActionPlan(report);
     const filteredForOverlay = this.getCurrentFilteredIssues(report, actionPlan);
     if (this.toolbarState.visibilityState.showIssueHighlights) {
+      const hiddenIds = new Set<string>(this.unmarkedIssueIds);
+      if (this.cleanPageViewActive) {
+        for (const issue of report.issues) {
+          if (this.callbacks.isHtmlEditActive?.(issue.id) || passedLiveFixIds.has(issue.id)) {
+            hiddenIds.add(issue.id);
+          }
+        }
+      }
       this.overlay.render(report, this.toolbarState.visibilityState, {
         filteredIssues: filteredForOverlay,
         passedIssueIds: passedLiveFixIds,
+        hiddenIssueIds: hiddenIds,
       });
     }
     this.appendActiveFilterBar(report, actionPlan, newIssueIds);
@@ -1766,7 +1790,40 @@ export class AuditorPanelRenderer {
       onQuickFixIssue: (issue) => this.handleQuickFixIssue(issue),
       canQuickFixIssue: (issue) => hasAutoFixCandidate(issue),
       onApplyBatchFixes: (issues) => this.applyAllAutoFixes(issues),
-      onFocusTarget: (el, box) => this.overlay.focusElement(el, box),
+      onRestoreBatchFixes: (issues) => {
+        for (const item of issues) {
+          this.htmlStatusByIssueId.delete(item.id);
+          this.liveRuleVerificationById.delete(item.id);
+          this.callbacks.onRestoreHtmlEdit?.(item.id);
+        }
+        this.announce(`${issues.length} correção(ões) desfeita(s).`);
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onToggleIssueHighlight: (issueId, el, box) => {
+        if (this.unmarkedIssueIds.has(issueId)) {
+          this.unmarkedIssueIds.delete(issueId);
+          this.activeIssueId = issueId;
+          this.overlay.focusElement(el, box);
+          this.announce('Destaque do elemento reativado na página.');
+        } else {
+          this.unmarkedIssueIds.add(issueId);
+          if (this.overlay.getSpotlightElement() === el || this.activeIssueId === issueId) {
+            this.overlay.clearSpotlight();
+          }
+          if (this.activeIssueId === issueId) {
+            this.activeIssueId = null;
+          }
+          this.announce('Item desmarcado na página para inspeção visual limpa.');
+        }
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      isIssueUnmarked: (issueId) => this.unmarkedIssueIds.has(issueId),
+      onFocusTarget: (el, box) => {
+        const isHighlighted = this.overlay.toggleFocusElement(el, box);
+        if (!isHighlighted) {
+          this.activeIssueId = null;
+        }
+      },
       onHoverTarget: (el, box) => this.overlay.highlightHoverElement(el, box),
       onMuteRule: (ruleId) => {
         this.issueFilters.mutedRuleIds.add(ruleId);

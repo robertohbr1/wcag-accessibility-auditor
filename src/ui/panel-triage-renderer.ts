@@ -3,6 +3,7 @@ import {
   formatIssueAsMarkdownTicket,
 } from '../analyzers/action-plan-builder';
 import { AccessibilityActionPlan, ActionPlanItem, AuditIssue, AuditReport } from '../types/audit';
+import { hasAutoFixCandidate } from './live-fix-draft-builder';
 import {
   copyTextWithFeedback,
   createUiElement,
@@ -235,14 +236,83 @@ export function renderActionPlanView(
     }
     meta.appendChild(left);
 
+    const sampleOcc = item.visibleIssues[0];
     const right = createUiElement(doc, 'div', 'card-meta-badges');
     right.appendChild(
       createUiElement(doc, 'span', '', `${item.wcagCriterion} (${item.wcagLevel})`),
     );
+
+    const fixableInItem = item.visibleIssues.filter(
+      (occ) => hasAutoFixCandidate(occ) && !callbacks.isHtmlEditActive?.(occ.id),
+    );
+    if (fixableInItem.length > 0 && callbacks.onApplyBatchFixes) {
+      const batchBtn = createUiElement(
+        doc,
+        'button',
+        'copy-btn',
+        `⚡ Corrigir todas (${fixableInItem.length}×)`,
+      );
+      batchBtn.type = 'button';
+      batchBtn.setAttribute('data-focus-key', `plan-fix-${item.ruleId}`);
+      applyControlHint(batchBtn, 'group-fix-rule');
+      batchBtn.addEventListener('click', () => callbacks.onApplyBatchFixes?.(fixableInItem));
+      right.appendChild(batchBtn);
+    }
+
+    const activeInItem = item.visibleIssues.filter((occ) => callbacks.isHtmlEditActive?.(occ.id));
+    if (activeInItem.length > 0 && callbacks.onRestoreBatchFixes) {
+      const undoBatchBtn = createUiElement(
+        doc,
+        'button',
+        'copy-btn active-preview-btn',
+        `↩ Desfazer (${activeInItem.length}×)`,
+      );
+      undoBatchBtn.type = 'button';
+      undoBatchBtn.setAttribute('data-focus-key', `plan-undo-${item.ruleId}`);
+      undoBatchBtn.addEventListener('click', () => callbacks.onRestoreBatchFixes?.(activeInItem));
+      right.appendChild(undoBatchBtn);
+    }
+
+    if (sampleOcc?.wcagUrl && /^https:\/\//i.test(sampleOcc.wcagUrl.trim())) {
+      const wcagLink = createUiElement(doc, 'a', 'wcag-link', 'WCAG ↗');
+      wcagLink.href = sampleOcc.wcagUrl;
+      wcagLink.target = '_blank';
+      wcagLink.rel = 'noopener noreferrer';
+      applyControlHint(wcagLink, 'card-wcag-link');
+      right.appendChild(wcagLink);
+    }
     meta.appendChild(right);
     card.appendChild(meta);
 
-    card.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
+    if (sampleOcc && callbacks.onHoverTarget) {
+      card.addEventListener('mouseenter', () =>
+        callbacks.onHoverTarget?.(sampleOcc.elementRef, sampleOcc.box),
+      );
+      card.addEventListener('mouseleave', () => callbacks.onHoverTarget?.(undefined));
+      card.addEventListener('focusin', () =>
+        callbacks.onHoverTarget?.(sampleOcc.elementRef, sampleOcc.box),
+      );
+      card.addEventListener('focusout', (event) => {
+        const nextTarget = (event as FocusEvent).relatedTarget as Node | null;
+        if (nextTarget && card.contains(nextTarget)) {
+          return;
+        }
+        callbacks.onHoverTarget?.(undefined);
+      });
+    }
+
+    if (sampleOcc) {
+      const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
+      titleBtn.type = 'button';
+      titleBtn.setAttribute('aria-label', `Localizar ou desmarcar na página: ${item.title}`);
+      titleBtn.addEventListener('click', () =>
+        callbacks.onFocusTarget(sampleOcc.elementRef, sampleOcc.box),
+      );
+      titleBtn.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
+      card.appendChild(titleBtn);
+    } else {
+      card.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
+    }
 
     if (item.howItAffects) {
       const howBox = createUiElement(doc, 'div', 'impact-how');
@@ -270,6 +340,12 @@ export function renderActionPlanView(
       chip.type = 'button';
       applyControlHint(chip, 'card-focus-element');
       chip.addEventListener('click', () => callbacks.onFocusTarget(occ.elementRef, occ.box));
+      if (callbacks.onHoverTarget) {
+        chip.addEventListener('mouseenter', () =>
+          callbacks.onHoverTarget?.(occ.elementRef, occ.box),
+        );
+        chip.addEventListener('mouseleave', () => callbacks.onHoverTarget?.(undefined));
+      }
       chips.appendChild(chip);
     }
     card.appendChild(chips);
@@ -278,7 +354,6 @@ export function renderActionPlanView(
     footer.appendChild(createUiElement(doc, 'code', 'card-code', item.ruleId));
     const actions = createUiElement(doc, 'div', 'card-footer-actions');
 
-    const sampleOcc = item.visibleIssues[0];
     if (sampleOcc) {
       const ticketBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar tarefa');
       ticketBtn.type = 'button';

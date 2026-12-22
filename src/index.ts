@@ -484,7 +484,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         const result = htmlPreview.applyHtmlEdit(issueId, element, html);
         if (!options?.silent && result.ok && latestReport) {
           if (result.primaryElement) {
-            overlay.focusElement(result.primaryElement);
+            overlay.scrollElementIntoViewClean(result.primaryElement);
             if (
               result.mode === 'css' &&
               /:focus/i.test(html) &&

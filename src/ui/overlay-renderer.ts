@@ -13,6 +13,7 @@ import { renderErrorMinimap } from './overlay-minimap';
 export interface OverlayRenderOptions {
   filteredIssues?: AuditIssue[];
   passedIssueIds?: ReadonlySet<string>;
+  hiddenIssueIds?: ReadonlySet<string>;
 }
 
 export interface IssueOverlayCallbacks {
@@ -440,7 +441,11 @@ export class VisualOverlayRenderer {
     this.closePopover(false);
 
     if (visibility.showIssueHighlights) {
-      const issuesToRender = options?.filteredIssues ?? report.issues;
+      const baseIssues = options?.filteredIssues ?? report.issues;
+      const issuesToRender =
+        options?.hiddenIssueIds && options.hiddenIssueIds.size > 0
+          ? baseIssues.filter((issue) => !options.hiddenIssueIds!.has(issue.id))
+          : baseIssues;
       renderIssueBoxes(
         this.doc,
         this.auditLayer,
@@ -637,12 +642,57 @@ export class VisualOverlayRenderer {
   }
 
   /**
+   * Remove o anel de destaque azul (`spotlight-ring`) e o contorno de hover da página.
+   */
+  public clearSpotlight(): void {
+    this.spotlightElement = null;
+    const existing = this.auditLayer.querySelector('.spotlight-ring');
+    if (existing) {
+      existing.remove();
+    }
+    this.hoverLayer.innerHTML = '';
+  }
+
+  /**
+   * Retorna o elemento atualmente destacado com `.spotlight-ring`, se houver.
+   */
+  public getSpotlightElement(): Element | null {
+    return this.spotlightElement;
+  }
+
+  /**
+   * Alterna o destaque do elemento: se já estiver destacado, remove a marcação; senão, foca e destaca.
+   */
+  public toggleFocusElement(element: Element | undefined, fallbackBox?: BoundingBox): boolean {
+    if (element && this.spotlightElement === element) {
+      this.clearSpotlight();
+      return false;
+    }
+    this.focusElement(element, fallbackBox);
+    return true;
+  }
+
+  /**
+   * Rola suavemente até o elemento sem desenhar `.spotlight-ring` sobre ele, ideal após aplicar
+   * uma correção ao vivo para inspecionar o visual limpo da alteração.
+   */
+  public scrollElementIntoViewClean(element: Element | undefined): void {
+    if (this.spotlightElement === element || this.spotlightElement === null) {
+      this.clearSpotlight();
+    }
+    if (element && typeof (element as HTMLElement).scrollIntoView === 'function') {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+    this.syncScrollOffset();
+  }
+
+  /**
    * Rola suavemente até o elemento selecionado e desenha um anel de destaque temporário sobre ele.
    */
   public focusElement(element: Element | undefined, fallbackBox?: BoundingBox): void {
+    this.spotlightElement = element ?? null;
     if (element && typeof (element as HTMLElement).scrollIntoView === 'function') {
       element.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-      this.spotlightElement = element;
     }
 
     const existing = this.auditLayer.querySelector('.spotlight-ring');

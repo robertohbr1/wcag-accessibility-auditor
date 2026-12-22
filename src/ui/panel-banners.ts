@@ -235,6 +235,8 @@ export interface LiveFixesBannerContext {
   totalIssuesCount?: number;
   hidePassedFixes?: boolean;
   onToggleHidePassedFixes?: () => void;
+  cleanPageViewActive?: boolean;
+  onToggleCleanPageView?: () => void;
   onApplyAll?: () => void;
   onRestoreAll?: () => void;
   onExportBeforeAfterHtml?: () => void;
@@ -371,6 +373,21 @@ export function buildLiveFixesBanner(
     applyControlHint(baBtn, 'banner-export-before-after');
     baBtn.addEventListener('click', () => ctx.onExportBeforeAfterHtml?.());
     banner.appendChild(baBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.onToggleCleanPageView) {
+    const cleanBtn = createUiElement(
+      doc,
+      'button',
+      `copy-btn ${ctx.cleanPageViewActive ? 'active-preview-btn' : ''}`,
+      ctx.cleanPageViewActive ? '🎯 Mostrar marcações' : '👁️ Ver página limpa',
+    );
+    cleanBtn.type = 'button';
+    cleanBtn.setAttribute('aria-pressed', String(Boolean(ctx.cleanPageViewActive)));
+    cleanBtn.setAttribute('data-focus-key', 'toggle-clean-page-view');
+    applyControlHint(cleanBtn, 'banner-toggle-clean-view');
+    cleanBtn.addEventListener('click', () => ctx.onToggleCleanPageView?.());
+    banner.appendChild(cleanBtn);
   }
 
   if (ctx.activeCount > 0 && ctx.onRestoreAll) {

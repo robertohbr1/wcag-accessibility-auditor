@@ -84,7 +84,8 @@ export const AUDITOR_SHADOW_STYLES =
   '.item-card.severity-warning{border-left-color:#d97706}' +
   '.item-card.severity-ok{border-left-color:#16a34a}' +
   '.card-focus-btn{all:unset;display:block;width:100%;cursor:pointer;text-align:left}' +
-  '.card-focus-btn:hover .card-title{color:#1d4ed8}' +
+  '.card-focus-btn .card-title{text-decoration:underline;text-decoration-color:rgba(29,78,216,.38);text-underline-offset:2px}' +
+  '.card-focus-btn:hover .card-title,.card-focus-btn:focus-visible .card-title{color:#1d4ed8;text-decoration-color:#1d4ed8}' +
   '.card-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-size:11px;font-weight:700}' +
   '.card-meta-badges{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}' +
   '.pill{padding:1px 6px;border-radius:4px;font-size:10px;font-weight:800}' +

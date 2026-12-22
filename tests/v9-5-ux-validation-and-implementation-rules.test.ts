@@ -444,4 +444,137 @@ describe('v9.5 rules, advanced search, personas, live validation & DevTools pari
     expect(html).toContain('id="presets-dropdown"');
     expect(html).toContain('id="more-options-dropdown"');
   });
+
+  it('keeps clickable focus titles and WCAG links in Dev (grouped) and Gestor (action-plan) personas', () => {
+    document.body.innerHTML = '<main><img id="img-dev" src="/a.png"></main>';
+    const imgEl = document.getElementById('img-dev')!;
+    mockRect(imgEl, 10, 10, 100, 60);
+    const issue: AuditIssue = {
+      id: 'dev-1',
+      ruleId: 'img-alt-missing',
+      wcagCriterion: '1.1.1 Conteúdo Não Textual',
+      wcagLevel: 'A',
+      wcagUrl: 'https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html',
+      category: 'screen-reader',
+      severity: 'error',
+      confidence: 'certain',
+      title: 'Imagem sem texto alternativo',
+      description: 'Falta alt.',
+      recommendation: 'Adicione alt descritivo.',
+      selector: '#img-dev',
+      snippet: '<img id="img-dev" src="/a.png">',
+      elementRef: imgEl,
+      box: { left: 10, top: 10, width: 100, height: 60, right: 110, bottom: 70 },
+    };
+    const report = makeReport([issue]);
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(document, shadow, overlay, DEFAULT_OVERLAY_VISIBILITY, {
+      onRevalidate: vi.fn(),
+      onClose: vi.fn(),
+      onVisibilityChange: vi.fn(),
+      onVisionModeChange: vi.fn(),
+    });
+    panel.render(report);
+
+    // Dev (grouped view)
+    panel.setPersona('dev');
+    const devTitleBtn = shadow.querySelector(
+      '.item-card button.card-focus-btn',
+    ) as HTMLButtonElement;
+    expect(devTitleBtn).not.toBeNull();
+    expect(devTitleBtn.textContent).toContain('Imagem sem texto alternativo');
+    expect(shadow.querySelector('a.wcag-link')).not.toBeNull();
+
+    // 1º clique marca spotlight-ring; 2º clique desmarca
+    devTitleBtn.click();
+    expect(shadow.querySelector('.spotlight-ring')).not.toBeNull();
+    devTitleBtn.click();
+    expect(shadow.querySelector('.spotlight-ring')).toBeNull();
+
+    // Gestor (action-plan view)
+    panel.setPersona('manager');
+    const mgrTitleBtn = shadow.querySelector(
+      '.item-card button.card-focus-btn',
+    ) as HTMLButtonElement;
+    expect(mgrTitleBtn).not.toBeNull();
+    expect(mgrTitleBtn.textContent).toContain('Imagem sem texto alternativo');
+    expect(shadow.querySelector('a.wcag-link')).not.toBeNull();
+  });
+
+  it('supports unmarking active live-fix items and toggling clean page view', () => {
+    document.body.innerHTML = '<main><img id="img-clean" src="/b.png"></main>';
+    const imgEl = document.getElementById('img-clean')!;
+    const issue: AuditIssue = {
+      id: 'clean-1',
+      ruleId: 'img-alt-missing',
+      wcagCriterion: '1.1.1 Conteúdo Não Textual',
+      wcagLevel: 'A',
+      category: 'screen-reader',
+      severity: 'error',
+      title: 'Imagem sem alt',
+      description: 'Falta alt.',
+      recommendation: 'Adicionar alt.',
+      selector: '#img-clean',
+      snippet: '<img id="img-clean" src="/b.png">',
+      elementRef: imgEl,
+      box: { left: 10, top: 10, width: 100, height: 60, right: 110, bottom: 70 },
+    };
+    const report = makeReport([issue]);
+    const activeEdits = new Set<string>(['clean-1']);
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      {
+        showKeyboardOrder: false,
+        showIssueHighlights: true,
+        showScreenReaderBadges: false,
+      },
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+        onApplyHtmlEdit: (_id, el) => ({ ok: true, primaryElement: el, mode: 'html' }),
+        onRestoreHtmlEdit: (id) => activeEdits.delete(id),
+        isHtmlEditActive: (id) => activeEdits.has(id),
+        getActiveHtmlEditsCount: () => activeEdits.size,
+      },
+    );
+    panel.render(report);
+
+    expect(shadow.querySelectorAll('.issue-box').length).toBe(1);
+    const unmarkBtn = shadow.querySelector(
+      '[data-focus-key="toggle-unmark-clean-1"]',
+    ) as HTMLButtonElement;
+    expect(unmarkBtn).not.toBeNull();
+    expect(unmarkBtn.hidden).toBe(false);
+    unmarkBtn.click();
+    expect(shadow.querySelectorAll('.issue-box').length).toBe(0);
+    expect(shadow.querySelector('.spotlight-ring')).toBeNull();
+
+    // Remarcar item
+    const remarkBtn = shadow.querySelector(
+      '[data-focus-key="toggle-unmark-clean-1"]',
+    ) as HTMLButtonElement;
+    expect(remarkBtn.textContent).toContain('Destacar');
+    remarkBtn.click();
+    expect(shadow.querySelectorAll('.issue-box').length).toBe(1);
+
+    // Toggle "Ver página limpa" na faixa de correções
+    const cleanViewBtn = shadow.querySelector(
+      '[data-focus-key="toggle-clean-page-view"]',
+    ) as HTMLButtonElement;
+    expect(cleanViewBtn).not.toBeNull();
+    cleanViewBtn.click();
+    expect(shadow.querySelectorAll('.issue-box').length).toBe(0);
+    expect(shadow.querySelector('.spotlight-ring')).toBeNull();
+  });
 });

@@ -131,6 +131,25 @@ export function appendCardLiveHtmlEditorControls(
   toggleBtn.addEventListener('click', () => callbacks.onToggleHtmlEditor?.(issue.id));
   actions.append(quickBtn, toggleBtn);
 
+  if (callbacks.onToggleIssueHighlight) {
+    const isUnmarked = Boolean(callbacks.isIssueUnmarked?.(issue.id));
+    const unmarkBtn = createUiElement(
+      doc,
+      'button',
+      `copy-btn ${isUnmarked ? '' : 'active-preview-btn'}`,
+      isUnmarked ? '🎯 Destacar' : '👁️ Desmarcar',
+    );
+    unmarkBtn.type = 'button';
+    unmarkBtn.setAttribute('aria-pressed', String(!isUnmarked));
+    unmarkBtn.setAttribute('data-focus-key', `toggle-unmark-${issue.id}`);
+    applyControlHint(unmarkBtn, 'card-toggle-unmark');
+    unmarkBtn.hidden = !isActive() && !isUnmarked && callbacks.activeIssueId !== issue.id;
+    unmarkBtn.addEventListener('click', () =>
+      callbacks.onToggleIssueHighlight?.(issue.id, element, issue.box),
+    );
+    actions.appendChild(unmarkBtn);
+  }
+
   appendCardContrastTunerControl(doc, card, actions, issue, callbacks);
   appendCardQuickFieldControl(doc, card, issue, callbacks);
   renderOrUpdateVerificationBadge(
