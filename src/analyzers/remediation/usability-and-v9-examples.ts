@@ -212,4 +212,43 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     before: fallbackSnippet(issue, '<label htmlFor="nome">Nome</label><input id="name" />'),
     after: '<label htmlFor="nome">Nome</label><input id="nome" />',
   }),
+  'usability-duplicate-form-field-name': (issue) => ({
+    before: fallbackSnippet(issue, '<form><input name="tel"><input name="tel"></form>'),
+    after: '<form><input name="tel_principal"><input name="tel_secundario"></form>',
+  }),
+  'usability-broken-svg-zero-size': (issue) => ({
+    before: fallbackSnippet(issue, '<button aria-label="Buscar"><svg></svg></button>'),
+    after:
+      '<button aria-label="Buscar"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">...</svg></button>',
+  }),
+  'usability-password-no-visibility-toggle': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="password" id="senha">'),
+    after:
+      '<input type="password" id="senha"><button type="button" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button>',
+  }),
+  'usability-input-generic-text-type': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="text" name="email" placeholder="seu@email.com">'),
+    after: '<input type="email" name="email" autocomplete="email" placeholder="seu@email.com">',
+  }),
+  'usability-tiny-font-size': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="font-size:10px">Nota importante</p>'),
+    after: '<p style="font-size:14px">Nota importante</p>',
+  }),
+  'usability-long-all-caps-text': (issue) => ({
+    before: fallbackSnippet(issue, '<p style="text-transform:uppercase">Texto longo...</p>'),
+    after: '<p style="text-transform:none">Texto longo em caixa de sentença normal...</p>',
+  }),
+  'usability-infinite-css-animation': (issue) => ({
+    before: fallbackSnippet(issue, '<div style="animation: pulse 1s infinite">Aviso</div>'),
+    after: '<div style="animation: pulse 1s 2">Aviso</div>',
+  }),
+  'usability-modal-missing-background-inert': (issue) => ({
+    before: fallbackSnippet(issue, '<main>...</main><div role="dialog">Modal</div>'),
+    after:
+      '<main inert aria-hidden="true">...</main><div role="dialog" aria-modal="true">Modal</div>',
+  }),
+  'usability-dead-button-no-listener': (issue) => ({
+    before: fallbackSnippet(issue, '<button type="button">Salvar rascunho</button>'),
+    after: '<button type="button" onclick="salvarRascunho()">Salvar rascunho</button>',
+  }),
 };

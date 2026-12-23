@@ -357,4 +357,78 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-reader', 'voice-control'],
     'Um atributo for/htmlFor órfão quebra o vínculo acessível entre rótulo e campo já no código-fonte.',
   ),
+  'usability-duplicate-form-field-name': makeImpact(
+    [
+      ['cognitive-dyslexia', 'blocks'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Campos com name duplicado sobrescrevem silenciosamente os dados enviados, gerando falhas difíceis de diagnosticar.',
+  ),
+  'usability-broken-svg-zero-size': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['cognitive-dyslexia', 'blocks'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Um controle sem texto cujo ícone <svg> colapsa para 0×0 fica completamente invisível e sem affordance visual.',
+  ),
+  'usability-password-no-visibility-toggle': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+      ['low-vision', 'hinders'],
+    ],
+    ['keyboard-only', 'reading-assistant'],
+    'Sem botão de mostrar/ocultar senha, usuários não conseguem conferir erros de digitação antes de enviar o formulário.',
+  ),
+  'usability-input-generic-text-type': makeImpact(
+    [
+      ['keyboard-motor', 'inconveniences'],
+      ['cognitive-dyslexia', 'inconveniences'],
+    ],
+    ['keyboard-only', 'reading-assistant'],
+    'Usar type="text" para e-mail, telefone ou data remove o teclado otimizado e a validação nativa do navegador.',
+  ),
+  'usability-tiny-font-size': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'high-contrast-mode'],
+    'Textos menores que 12px forçam zoom constante e dificultam a leitura em telas compactas ou para quem tem baixa visão.',
+  ),
+  'usability-long-all-caps-text': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['blind-screen-reader', 'inconveniences'],
+    ],
+    ['reading-assistant', 'screen-reader'],
+    'Blocos extensos em caixa alta reduzem a velocidade de leitura e podem ser soletrados como siglas por leitores de tela.',
+  ),
+  'usability-infinite-css-animation': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['photosensitive-vestibular', 'hinders'],
+    ],
+    ['reduced-motion-os', 'reading-assistant'],
+    'Animações infinitas sem botão de pausa desviam continuamente o foco visual e causam desconforto cognitivo ou vestibular.',
+  ),
+  'usability-modal-missing-background-inert': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Sem inert ou aria-hidden no fundo, foco de teclado e leitores de tela vazam para trás do modal aberto.',
+  ),
+  'usability-dead-button-no-listener': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Um botão clicável sem nenhum handler ativo frustra a interação e passa a falsa impressão de que o sistema travou.',
+  ),
 };

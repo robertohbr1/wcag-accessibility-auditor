@@ -28,7 +28,11 @@ import type { PanelUiMode } from './panel-layout-preferences';
 import type { ApplyHtmlEditHandler } from './live-html-preview';
 import type { LiveRuleVerificationResult } from './live-rule-verifier';
 import { PlainLanguageFilter, renderPlainLanguageTabContent } from './panel-language-renderer';
-import { renderStructureTabContent, StructureViewFilter } from './panel-structure-renderer';
+import {
+  renderStructureTabContent,
+  StructureViewFilter,
+  type VisualDomOrderMismatch,
+} from './panel-structure-renderer';
 import { renderActionPlanView } from './panel-triage-renderer';
 
 export type { IssueFilter } from './panel-filter-bar';
@@ -336,6 +340,11 @@ export interface PanelTabBodyParams {
     | 'coverage';
   linearFlowFilter: LinearFlowFilter;
   structureFilter?: StructureViewFilter;
+  structureQuery?: string;
+  structureOnlyProblems?: boolean;
+  onStructureQueryChange?: (q: string) => void;
+  onToggleStructureOnlyProblems?: () => void;
+  visualOrderMismatches?: VisualDomOrderMismatch[];
   plainLanguageFilter: PlainLanguageFilter;
   coverageFilter?: CoverageFilterMode;
   issueFilters: IssueFilterState;
@@ -473,6 +482,13 @@ export function renderActivePanelTabContent(
     renderStructureTabContent(doc, container, report, params.structureFilter ?? 'outline', {
       onFocusTarget: params.onFocusTarget,
       onSpeakElement: params.onSpeakElement,
+      query: params.structureQuery,
+      onlyProblems: params.structureOnlyProblems,
+      onQueryChange: params.onStructureQueryChange,
+      onToggleOnlyProblems: params.onToggleStructureOnlyProblems,
+      onApplyHtmlEdit: params.onApplyHtmlEdit,
+      onAnnounce: params.onAnnounce,
+      visualOrderMismatches: params.visualOrderMismatches,
     });
     return;
   }

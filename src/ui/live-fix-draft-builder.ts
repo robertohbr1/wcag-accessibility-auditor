@@ -1,3 +1,4 @@
+import { inferSemanticInputType } from '../analyzers/implementation-quality-v96-rules';
 import { AuditIssue } from '../types/audit';
 
 export interface LiveFixDraft {
@@ -371,6 +372,110 @@ const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
     }
     return ctx.clone.outerHTML;
   },
+  'usability-button-missing-type-in-form': (ctx) => setAttrAndSerialize(ctx, 'type', 'button'),
+  'usability-unsafe-blank-or-mixed-content': (ctx) => {
+    if ((ctx.clone.getAttribute('target') || '').toLowerCase() === '_blank') {
+      const tokens = new Set(
+        (ctx.clone.getAttribute('rel') || '')
+          .split(/\s+/)
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean),
+      );
+      tokens.add('noopener');
+      tokens.add('noreferrer');
+      ctx.clone.setAttribute('rel', Array.from(tokens).join(' '));
+    }
+    for (const attr of ['href', 'src']) {
+      const val = ctx.clone.getAttribute(attr);
+      if (val && /^http:\/\//i.test(val.trim())) {
+        ctx.clone.setAttribute(attr, val.trim().replace(/^http:\/\//i, 'https://'));
+      }
+    }
+    return ctx.clone.outerHTML;
+  },
+  'usability-mask-maxlength-conflict': (ctx) => {
+    const labelText = ctx.element.id
+      ? ctx.ownerDoc.querySelector(`label[for="${ctx.element.id}"]`)?.textContent || ''
+      : '';
+    const blob = [
+      ctx.clone.getAttribute('placeholder') || '',
+      ctx.clone.getAttribute('name') || '',
+      ctx.clone.getAttribute('id') || '',
+      ctx.clone.getAttribute('aria-label') || '',
+      labelText,
+    ]
+      .join(' ')
+      .toLowerCase();
+    let expected = 0;
+    if (/\bcnpj\b|00\.000\.000\/0000-00/.test(blob)) expected = 18;
+    else if (/\bcpf\b|000\.000\.000-00/.test(blob)) expected = 14;
+    else if (/\bcep\b|00000-000/.test(blob)) expected = 9;
+    else if (/\bdd\/mm\/(?:aaaa|yyyy)\b/.test(blob)) expected = 10;
+    else if (/\(\d{2}\)\s*9?\d{4}-\d{4}|\btelefone\b|\bcelular\b/.test(blob)) expected = 15;
+    if (expected === 0) {
+      return null;
+    }
+    ctx.clone.setAttribute('maxlength', String(expected));
+    return ctx.clone.outerHTML;
+  },
+  'usability-truncated-text-no-tooltip': (ctx) => {
+    const fullText = (ctx.element.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!fullText) {
+      return null;
+    }
+    ctx.clone.setAttribute('title', fullText);
+    return ctx.clone.outerHTML;
+  },
+  'usability-dead-hash-link': (ctx) => {
+    if (ctx.tag !== 'a') {
+      return null;
+    }
+    const btn = ctx.ownerDoc.createElement('button');
+    btn.setAttribute('type', 'button');
+    for (const attr of Array.from(ctx.clone.attributes)) {
+      const lower = attr.name.toLowerCase();
+      if (lower === 'href' || lower === 'target' || lower === 'rel' || lower === 'download') {
+        continue;
+      }
+      btn.setAttribute(attr.name, attr.value);
+    }
+    btn.innerHTML = ctx.clone.innerHTML;
+    return btn.outerHTML;
+  },
+  'usability-input-generic-text-type': (ctx) => {
+    const inferred = inferSemanticInputType(ctx.element, ctx.ownerDoc);
+    if (!inferred) {
+      return null;
+    }
+    ctx.clone.setAttribute('type', inferred.suggestedType);
+    return ctx.clone.outerHTML;
+  },
+};
+
+type CssRulePatcher = (element: Element, selector: string) => string | null;
+
+const CSS_RULE_PATCHERS: Readonly<Record<string, CssRulePatcher>> = {
+  'usability-broken-or-distorted-image': (el, selector) => {
+    if (el.tagName.toLowerCase() !== 'img') {
+      return null;
+    }
+    const img = el as HTMLImageElement;
+    if (!img.naturalWidth || img.naturalWidth <= 0) {
+      return null;
+    }
+    return `${selector} { object-fit: contain !important; height: auto !important; }`;
+  },
+  'usability-false-affordance-pointer': (_el, selector) =>
+    `${selector} { cursor: default !important; }`,
+  'usability-interactive-control-obscured': (_el, selector) =>
+    `${selector} { pointer-events: auto !important; position: relative !important; z-index: 10 !important; }`,
+  'usability-horizontal-overflow-culprits': (_el, selector) =>
+    `${selector} { max-width: 100% !important; box-sizing: border-box !important; overflow-x: auto !important; }`,
+  'usability-tiny-font-size': (_el, selector) => `${selector} { font-size: 14px !important; }`,
+  'usability-long-all-caps-text': (_el, selector) =>
+    `${selector} { text-transform: none !important; }`,
+  'usability-infinite-css-animation': (_el, selector) =>
+    `${selector} { animation-iteration-count: 1 !important; animation-play-state: paused !important; }`,
 };
 
 function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): string | null {
@@ -402,6 +507,9 @@ export function hasAutoFixCandidate(
   if (Object.prototype.hasOwnProperty.call(RULE_PATCHERS, issue.ruleId)) {
     return true;
   }
+  if (Object.prototype.hasOwnProperty.call(CSS_RULE_PATCHERS, issue.ruleId)) {
+    return Boolean(CSS_RULE_PATCHERS[issue.ruleId](issue.elementRef, issue.selector));
+  }
   const after = issue.fixExample?.after?.trim();
   return Boolean(after && isCssCodeInput(after));
 }
@@ -419,6 +527,13 @@ export function buildSuggestedLiveDraft(
   element: Element | null | undefined,
   issue: LiveFixIssueInput,
 ): LiveFixDraft {
+  if (element && Object.prototype.hasOwnProperty.call(CSS_RULE_PATCHERS, issue.ruleId)) {
+    const cssPatch = CSS_RULE_PATCHERS[issue.ruleId](element, issue.selector);
+    if (cssPatch) {
+      return { kind: 'css', draft: cssPatch, confidence: 'auto' };
+    }
+  }
+
   const after = issue.fixExample?.after?.trim();
   if (after && isCssCodeInput(after)) {
     return {

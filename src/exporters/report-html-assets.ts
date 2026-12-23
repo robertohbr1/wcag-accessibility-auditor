@@ -39,18 +39,33 @@ export const REPORT_HTML_STYLE =
   '.disability-bar-seg{display:block;height:100%}.seg-blocks{background:#dc2626}.seg-hinders{background:#d97706}.seg-inc{background:#0284c7}' +
   '.disability-chart-meta{font-size:12px;color:#475569}' +
   '.flt-select{background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}' +
-  '[hidden]{display:none!important}@media print{.filter-controls{display:none!important}body{background:#fff;padding:0}.container{box-shadow:none;padding:0}}';
+  '.flt-search{background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:999px;padding:4px 12px;font-size:12px;min-width:220px}' +
+  '.report-mode-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 18px;padding:10px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px}' +
+  '.ticket-action-wrap{margin-top:6px}' +
+  '.copy-ticket-btn{background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer}' +
+  '.copy-ticket-btn:hover{background:#e2e8f0}' +
+  'body.executive-mode .exec-hide{display:none!important}' +
+  '[hidden]{display:none!important}@media print{.filter-controls,.report-mode-bar,.copy-ticket-btn{display:none!important}body{background:#fff;padding:0}.container{box-shadow:none;padding:0}body.executive-mode .exec-hide{display:none!important}}';
 
 export const REPORT_INTERACTIVE_SCRIPT =
   '(function(){' +
-  'var sev="all",cat="all",dis="all",cStatus="all",lStatus="all",langKind="all",covFilter="all",grouped=false;' +
+  'var sev="all",cat="all",dis="all",cStatus="all",lStatus="all",langKind="all",covFilter="all",grouped=false,persona="all",searchQuery="",execMode=false;' +
+  'function norm(s){return String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim();}' +
   'function setPressed(sel,attr,val){document.querySelectorAll(sel).forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute(attr)===val?"true":"false");});}' +
-  'function applyIssueFilters(){document.querySelectorAll("#issues-detailed-body tr[data-severity]").forEach(function(r){' +
+  'function syncGroupedUi(){var gBtn=document.getElementById("toggle-group-btn");if(gBtn)gBtn.setAttribute("aria-pressed",String(grouped));' +
+  'var d=document.getElementById("issues-detailed-wrap"),g=document.getElementById("issues-grouped-wrap");' +
+  'if(d&&g){d.hidden=grouped;g.hidden=!grouped;}}' +
+  'function syncExecUi(){document.body.classList.toggle("executive-mode",execMode);' +
+  'var eBtn=document.getElementById("toggle-executive-btn");if(eBtn)eBtn.setAttribute("aria-pressed",String(execMode));}' +
+  'function applyIssueFilters(){var q=norm(searchQuery);document.querySelectorAll("#issues-detailed-body tr[data-severity]").forEach(function(r){' +
   'var okS=sev==="all"||r.getAttribute("data-severity")===sev;' +
   'var okC=cat==="all"||r.getAttribute("data-category")===cat;' +
   'var dList=(r.getAttribute("data-disabilities")||"").split(",");' +
   'var okD=dis==="all"||dList.indexOf(dis)!==-1;' +
-  'r.hidden=!(okS&&okC&&okD);});}' +
+  'var okP=persona!=="content"||r.getAttribute("data-content-editor")==="true";' +
+  'var hay=r.getAttribute("data-search-text")||norm(r.textContent);' +
+  'var okQ=!q||hay.indexOf(q)!==-1;' +
+  'r.hidden=!(okS&&okC&&okD&&okP&&okQ);});}' +
   'function applyContrastFilters(){document.querySelectorAll("#contrast-body tr[data-status]").forEach(function(r){' +
   'r.hidden=!(cStatus==="all"||r.getAttribute("data-status")===cStatus);});}' +
   'function applyLinearFilters(){document.querySelectorAll("#linear-flow-body tr[data-linear-status]").forEach(function(r){' +
@@ -76,7 +91,21 @@ export const REPORT_INTERACTIVE_SCRIPT =
   'document.querySelectorAll("[data-cov-filter]").forEach(function(btn){btn.addEventListener("click",function(){' +
   'covFilter=btn.getAttribute("data-cov-filter")||"all";setPressed("[data-cov-filter]","data-cov-filter",covFilter);applyCoverageFilters();});});' +
   'var gBtn=document.getElementById("toggle-group-btn");' +
-  'if(gBtn){gBtn.addEventListener("click",function(){grouped=!grouped;gBtn.setAttribute("aria-pressed",String(grouped));' +
-  'var d=document.getElementById("issues-detailed-wrap"),g=document.getElementById("issues-grouped-wrap");' +
-  'if(d&&g){d.hidden=grouped;g.hidden=!grouped;}});}' +
+  'if(gBtn){gBtn.addEventListener("click",function(){grouped=!grouped;syncGroupedUi();});}' +
+  'var sInput=document.getElementById("issue-search-input");' +
+  'if(sInput){sInput.addEventListener("input",function(){searchQuery=sInput.value||"";applyIssueFilters();});}' +
+  'var eBtn=document.getElementById("toggle-executive-btn");' +
+  'if(eBtn){eBtn.addEventListener("click",function(){execMode=!execMode;syncExecUi();});}' +
+  'document.querySelectorAll("[data-report-persona]").forEach(function(btn){btn.addEventListener("click",function(){' +
+  'persona=btn.getAttribute("data-report-persona")||"all";setPressed("[data-report-persona]","data-report-persona",persona);' +
+  'if(persona==="dev"){grouped=true;execMode=false;}' +
+  'else if(persona==="content"){grouped=false;execMode=false;}' +
+  'else if(persona==="manager"){grouped=false;execMode=true;}' +
+  'else{grouped=false;execMode=false;}' +
+  'syncGroupedUi();syncExecUi();applyIssueFilters();});});' +
+  'document.querySelectorAll(".copy-ticket-btn").forEach(function(btn){btn.addEventListener("click",function(){' +
+  'var text=btn.getAttribute("data-ticket")||"";var done=function(){var prev=btn.textContent;btn.textContent="✓ Copiado!";setTimeout(function(){btn.textContent=prev;},1800);};' +
+  'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){});}else{' +
+  'var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){}document.body.removeChild(ta);}' +
+  '});});' +
   '})();';

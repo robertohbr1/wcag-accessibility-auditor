@@ -288,6 +288,17 @@ export class VisualOverlayRenderer {
   }
 
   /**
+   * Oculta ou reexibe todas as camadas visuais do overlay instantaneamente para comparação
+   * Antes × Depois sem recalcular ou perder o estado das marcações.
+   */
+  public setComparisonCleanView(active: boolean): void {
+    this.viewport.style.visibility = active ? 'hidden' : '';
+    if (active) {
+      this.closePopover(false);
+    }
+  }
+
+  /**
    * Configura callbacks para interação bidirecional entre marcadores de erro na página e o painel.
    */
   public setIssueOverlayCallbacks(callbacks: IssueOverlayCallbacks): void {

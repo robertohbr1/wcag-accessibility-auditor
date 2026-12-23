@@ -427,17 +427,14 @@ describe('panel-accessibility & persistence', () => {
     expect(shadow.activeElement?.getAttribute('data-focus-key')).toBe('toggle-triage-section');
     expect(shadow.textContent).toContain('urgente(s)');
 
-    // 4. Botão rápido restaura todas quando todas estão ocultas e oculta todas no próximo clique
-    const expandBtn = shadow.querySelector(
-      '[data-focus-key="toggle-expand-errors"]',
-    ) as HTMLButtonElement;
-    expect(expandBtn.getAttribute('aria-pressed')).toBe('true');
-    expandBtn.click();
+    // 4. Botão redundante "Ampliar erros / Mostrar filtros" foi removido; alternância continua disponível via método público
+    expect(shadow.querySelector('[data-focus-key="toggle-expand-errors"]')).toBeNull();
+    panel.toggleExpandErrorsView();
     expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
     expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(false);
     expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(false);
 
-    (shadow.querySelector('[data-focus-key="toggle-expand-errors"]') as HTMLButtonElement).click();
+    panel.toggleExpandErrorsView();
     expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(true);
     expect((shadow.getElementById('wcag-filter-region') as HTMLElement).hidden).toBe(true);
     expect((shadow.getElementById('wcag-triage-region') as HTMLElement).hidden).toBe(true);
@@ -491,7 +488,7 @@ describe('panel-accessibility & persistence', () => {
       'filter-lvl-AAA',
       'filter-group-rule',
       'filter-disability',
-      'toggle-expand-errors',
+      'toggle-toolbar-section',
     ];
 
     for (const key of technicalKeys) {

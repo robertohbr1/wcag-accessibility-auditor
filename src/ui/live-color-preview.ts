@@ -4,6 +4,7 @@ interface ActivePreviewRecord {
   element: Element;
   ruleId: string;
   restore: () => void;
+  reapply: () => void;
 }
 
 /**
@@ -16,6 +17,7 @@ export class LiveColorPreviewController {
   private readonly activeList = new Set<ActivePreviewRecord>();
   private readonly placeholderRules = new Map<string, string>();
   private placeholderCounter = 0;
+  private suspendedForComparison = false;
 
   constructor(doc: Document) {
     this.doc = doc;
@@ -48,9 +50,12 @@ export class LiveColorPreviewController {
       this.placeholderCounter += 1;
       const token = String(this.placeholderCounter);
       const prevToken = element.getAttribute('data-wcag-ph-preview');
-      element.setAttribute('data-wcag-ph-preview', token);
-      this.placeholderRules.set(token, suggestedHex);
-      this.syncPlaceholderStyleTag();
+      const reapply = (): void => {
+        element.setAttribute('data-wcag-ph-preview', token);
+        this.placeholderRules.set(token, suggestedHex);
+        this.syncPlaceholderStyleTag();
+      };
+      reapply();
 
       return {
         element,
@@ -64,6 +69,7 @@ export class LiveColorPreviewController {
           }
           this.syncPlaceholderStyleTag();
         },
+        reapply,
       };
     }
 
@@ -76,7 +82,10 @@ export class LiveColorPreviewController {
           : 'color';
     const prevVal = styled.style.getPropertyValue(cssProp);
     const prevPriority = styled.style.getPropertyPriority(cssProp);
-    styled.style.setProperty(cssProp, suggestedHex, 'important');
+    const reapply = (): void => {
+      styled.style.setProperty(cssProp, suggestedHex, 'important');
+    };
+    reapply();
 
     return {
       element,
@@ -88,6 +97,7 @@ export class LiveColorPreviewController {
           styled.style.removeProperty(cssProp);
         }
       },
+      reapply,
     };
   }
 
@@ -105,6 +115,9 @@ export class LiveColorPreviewController {
    * Alterna a aplicação da cor sugerida no elemento e retorna `true` se ficou ativa ou `false` se restaurada.
    */
   public togglePreview(element: Element, ruleId: string, suggestedHex: string): boolean {
+    if (this.suspendedForComparison) {
+      this.resumeSuspendedPreviews();
+    }
     const mapForEl = this.activeByElement.get(element) || new Map<string, ActivePreviewRecord>();
     const existing = mapForEl.get(ruleId);
     if (existing) {
@@ -122,9 +135,36 @@ export class LiveColorPreviewController {
   }
 
   /**
+   * Suspende temporariamente as prévias de cor para comparação visual Antes × Depois.
+   */
+  public suspendAllForComparison(): void {
+    if (this.suspendedForComparison || this.activeList.size === 0) {
+      return;
+    }
+    for (const record of this.activeList) {
+      record.restore();
+    }
+    this.suspendedForComparison = true;
+  }
+
+  /**
+   * Reaplica as prévias de cor suspensas por `suspendAllForComparison()`.
+   */
+  public resumeSuspendedPreviews(): void {
+    if (!this.suspendedForComparison) {
+      return;
+    }
+    for (const record of this.activeList) {
+      record.reapply();
+    }
+    this.suspendedForComparison = false;
+  }
+
+  /**
    * Restaura todas as cores originalmente aplicadas aos elementos da página.
    */
   public restoreAll(): void {
+    this.suspendedForComparison = false;
     for (const record of Array.from(this.activeList)) {
       record.restore();
       this.activeByElement.get(record.element)?.delete(record.ruleId);

@@ -201,24 +201,71 @@
     return form;
   }
 
-  function renderStructureView(resultsEl, report, onInspectSelector, onNarrateSelector) {
+  function renderStructureView(resultsEl, report, onInspectSelector, onNarrateSelector, stateOpts) {
     resultsEl.innerHTML = '';
+    const opts = stateOpts || {};
+    const norm = (v) =>
+      String(v || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+    if (opts.onQueryChange || opts.onToggleOnlyProblems) {
+      const controls = document.createElement('div');
+      controls.className = 'structure-controls-row';
+      if (opts.onQueryChange) {
+        const searchInput = document.createElement('input');
+        searchInput.type = 'search';
+        searchInput.value = opts.query || '';
+        searchInput.placeholder = 'Buscar na estrutura (texto, role ou seletor)...';
+        searchInput.setAttribute('aria-label', 'Buscar na estrutura');
+        searchInput.addEventListener('input', () => opts.onQueryChange(searchInput.value));
+        controls.appendChild(searchInput);
+      }
+      if (opts.onToggleOnlyProblems) {
+        const probBtn = document.createElement('button');
+        probBtn.type = 'button';
+        probBtn.className = `btn-sec ${opts.onlyProblems ? 'btn-active' : ''}`;
+        probBtn.setAttribute('aria-pressed', String(Boolean(opts.onlyProblems)));
+        probBtn.textContent = '⚠ Só com problema';
+        probBtn.addEventListener('click', () => opts.onToggleOnlyProblems());
+        controls.appendChild(probBtn);
+      }
+      resultsEl.appendChild(controls);
+    }
+
     const items = report.screenReaderItems || [];
     const relevant = items.filter((i) =>
       ['landmark', 'heading', 'link', 'button'].includes(i.category),
     );
     if (relevant.length === 0) {
-      resultsEl.textContent = 'Nenhum landmark, cabeçalho, link ou botão encontrado.';
+      const empty = document.createElement('div');
+      empty.textContent = 'Nenhum landmark, cabeçalho, link ou botão encontrado.';
+      resultsEl.appendChild(empty);
       return;
     }
 
+    const q = norm(opts.query || '');
     let prevLevel = 0;
+    let rendered = 0;
     for (const item of relevant) {
       const isHeading = item.category === 'heading';
       const level = isHeading ? item.headingLevel || 2 : 0;
       const fromLevel = prevLevel;
       const skipped = isHeading && fromLevel > 0 && level > fromLevel + 1;
       if (isHeading) prevLevel = level;
+
+      if (opts.onlyProblems && !item.hasIssue && !skipped) {
+        continue;
+      }
+      if (q) {
+        const hay = norm(
+          `${item.accessibleName || ''} ${item.announcementPreview || ''} ${item.role || ''} ${item.selector || ''}`,
+        );
+        if (!hay.includes(q)) continue;
+      }
+      rendered += 1;
 
       const row = document.createElement('div');
       row.className = `structure-row ${item.hasIssue || skipped ? 'structure-row-warn' : ''}`;
@@ -258,6 +305,11 @@
       actions.append(inspectBtn, narrateBtn);
       row.append(main, actions);
       resultsEl.appendChild(row);
+    }
+    if (rendered === 0) {
+      const empty = document.createElement('div');
+      empty.textContent = 'Nenhum item da estrutura corresponde ao filtro atual.';
+      resultsEl.appendChild(empty);
     }
   }
 

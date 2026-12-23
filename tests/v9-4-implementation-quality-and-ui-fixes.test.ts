@@ -98,7 +98,7 @@ describe('v9.4 bug fixes, UX improvements, and implementation quality rules', ()
 
   it('keeps all portal demo-section blocks as flat siblings and includes copy-loader feedback', () => {
     const html = buildPortalHtml('console.log(1)', 'javascript:void(0)', 'javascript:void(0)', 100);
-    expect(html).toContain('v9.5');
+    expect(html).toContain('v9.6');
     expect(html).toContain('id="copy-loader-feedback"');
     const parsed = new DOMParser().parseFromString(html, 'text/html');
     const demoZone = parsed.querySelector('.demo-zone')!;
@@ -106,7 +106,7 @@ describe('v9.4 bug fixes, UX improvements, and implementation quality rules', ()
     const directSections = Array.from(demoZone.children).filter((el) =>
       el.classList.contains('demo-section'),
     );
-    expect(allSections.length).toBe(6);
+    expect(allSections.length).toBe(7);
     expect(directSections.length).toBe(allSections.length);
   });
 

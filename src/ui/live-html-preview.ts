@@ -163,9 +163,155 @@ function syncElementAttributes(
 export class LiveHtmlPreviewController {
   private readonly doc: Document;
   private readonly edits = new Map<string, ActiveHtmlEditRecord>();
+  private suspendedForComparison = false;
+  private suspendedSnapshots = new Map<
+    string,
+    {
+      appliedAttributes?: Map<string, string | null>;
+      appliedHeadTitleText?: string;
+      insertedNodePositions?: Array<{ node: Node; parent: Node; nextSibling: Node | null }>;
+      styleWasDisabled?: boolean;
+      replaceAnchor?: { parent: Node; nextSibling: Node | null };
+    }
+  >();
 
   constructor(doc: Document) {
     this.doc = doc;
+  }
+
+  public isSuspendedForComparison(): boolean {
+    return this.suspendedForComparison;
+  }
+
+  /**
+   * Suspende temporariamente todas as edições aplicadas para permitir comparação instantânea
+   * Antes × Depois sem descartar os registros nem o estado de rascunho.
+   */
+  public suspendAllForComparison(): void {
+    if (this.suspendedForComparison || this.edits.size === 0) {
+      return;
+    }
+    this.suspendedSnapshots.clear();
+    const list = Array.from(this.edits.values()).reverse();
+    for (const record of list) {
+      if (record.kind === 'style') {
+        const styleWasDisabled = Boolean(record.styleElement?.disabled);
+        if (record.styleElement) {
+          record.styleElement.disabled = true;
+        }
+        this.suspendedSnapshots.set(record.issueId, { styleWasDisabled });
+        continue;
+      }
+
+      if (record.kind === 'attributes') {
+        const appliedAttributes = new Map<string, string | null>();
+        if (record.previousAttributes) {
+          for (const [name, prevVal] of record.previousAttributes.entries()) {
+            appliedAttributes.set(name, record.originalElement.getAttribute(name));
+            if (prevVal === null) {
+              record.originalElement.removeAttribute(name);
+            } else {
+              record.originalElement.setAttribute(name, prevVal);
+            }
+          }
+        }
+        let appliedHeadTitleText: string | undefined;
+        if (record.previousHeadTitle) {
+          appliedHeadTitleText = record.previousHeadTitle.element.textContent ?? '';
+          record.previousHeadTitle.element.textContent = record.previousHeadTitle.text;
+        }
+        const insertedNodePositions: Array<{ node: Node; parent: Node; nextSibling: Node | null }> =
+          [];
+        if (record.insertedChildNodes) {
+          for (const node of record.insertedChildNodes) {
+            if (node.parentNode) {
+              insertedNodePositions.push({
+                node,
+                parent: node.parentNode,
+                nextSibling: node.nextSibling,
+              });
+              node.parentNode.removeChild(node);
+            }
+          }
+        }
+        this.suspendedSnapshots.set(record.issueId, {
+          appliedAttributes,
+          ...(appliedHeadTitleText !== undefined ? { appliedHeadTitleText } : {}),
+          insertedNodePositions,
+        });
+        continue;
+      }
+
+      const firstLive = record.replacementNodes.find((n) => n.parentNode);
+      if (firstLive && firstLive.parentNode) {
+        const parent = firstLive.parentNode;
+        const lastLive = [...record.replacementNodes].reverse().find((n) => n.parentNode);
+        parent.insertBefore(record.originalElement, firstLive);
+        const nextSibling = lastLive ? lastLive.nextSibling : null;
+        for (const node of record.replacementNodes) {
+          node.parentNode?.removeChild(node);
+        }
+        this.suspendedSnapshots.set(record.issueId, {
+          replaceAnchor: { parent, nextSibling },
+        });
+      }
+    }
+    this.suspendedForComparison = true;
+  }
+
+  /**
+   * Reaplica imediatamente todas as edições que foram suspensas por `suspendAllForComparison()`.
+   */
+  public resumeSuspendedEdits(): void {
+    if (!this.suspendedForComparison) {
+      return;
+    }
+    for (const record of this.edits.values()) {
+      const snap = this.suspendedSnapshots.get(record.issueId);
+      if (!snap) {
+        continue;
+      }
+      if (record.kind === 'style') {
+        if (record.styleElement) {
+          record.styleElement.disabled = Boolean(snap.styleWasDisabled);
+        }
+        continue;
+      }
+      if (record.kind === 'attributes') {
+        if (snap.appliedAttributes) {
+          for (const [name, appliedVal] of snap.appliedAttributes.entries()) {
+            if (appliedVal === null) {
+              record.originalElement.removeAttribute(name);
+            } else {
+              record.originalElement.setAttribute(name, appliedVal);
+            }
+          }
+        }
+        if (record.previousHeadTitle && snap.appliedHeadTitleText !== undefined) {
+          record.previousHeadTitle.element.textContent = snap.appliedHeadTitleText;
+        }
+        if (snap.insertedNodePositions) {
+          for (const pos of snap.insertedNodePositions) {
+            pos.parent.insertBefore(pos.node, pos.nextSibling);
+          }
+        }
+        continue;
+      }
+      if (record.originalElement.parentNode) {
+        const parent = record.originalElement.parentNode;
+        const anchor = record.originalElement;
+        for (const node of record.replacementNodes) {
+          parent.insertBefore(node, anchor);
+        }
+        parent.removeChild(record.originalElement);
+      } else if (snap.replaceAnchor) {
+        for (const node of record.replacementNodes) {
+          snap.replaceAnchor.parent.insertBefore(node, snap.replaceAnchor.nextSibling);
+        }
+      }
+    }
+    this.suspendedSnapshots.clear();
+    this.suspendedForComparison = false;
   }
 
   private findLiveRecordForElement(targetElement: Element): ActiveHtmlEditRecord | undefined {
@@ -361,6 +507,9 @@ export class LiveHtmlPreviewController {
     editedHtml: string,
     fallbackSelector?: string,
   ): ApplyHtmlEditResult {
+    if (this.suspendedForComparison) {
+      this.resumeSuspendedEdits();
+    }
     const trimmed = editedHtml.trim();
     if (!trimmed) {
       return { ok: false, error: 'Informe um trecho HTML ou CSS válido antes de aplicar.' };
@@ -471,6 +620,9 @@ export class LiveHtmlPreviewController {
   }
 
   public restoreEdit(issueId: string): boolean {
+    if (this.suspendedForComparison) {
+      this.resumeSuspendedEdits();
+    }
     const record = this.edits.get(issueId);
     if (!record) {
       return false;
@@ -533,6 +685,9 @@ export class LiveHtmlPreviewController {
   }
 
   public restoreAll(): void {
+    if (this.suspendedForComparison) {
+      this.resumeSuspendedEdits();
+    }
     for (const issueId of Array.from(this.edits.keys())) {
       this.restoreEdit(issueId);
     }

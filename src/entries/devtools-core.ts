@@ -23,7 +23,13 @@ export {
   buildHtmlFromQuickFieldValue,
   getQuickFieldSpecForRule,
   readQuickFieldValue,
+  resolveQuickFieldSuggestions,
 } from '../ui/live-quick-fields';
+export {
+  buildDeadButtonIssues,
+  isPotentiallyDeadButtonElement,
+} from '../analyzers/dead-button-analyzer';
+export { detectVisualVsDomOrderMismatches } from '../ui/structure-visual-order';
 export {
   adjustHexLightness,
   buildContrastCssRule,

@@ -12,6 +12,7 @@ import {
   buildHtmlFromQuickFieldValue,
   getQuickFieldSpecForRule,
   readQuickFieldValue,
+  resolveQuickFieldSuggestions,
 } from './live-quick-fields';
 import type { LiveRuleVerificationResult } from './live-rule-verifier';
 import { createUiElement } from './panel-filter-bar';
@@ -139,9 +140,23 @@ export function appendCardQuickFieldControl(
   controlsWrap.append(input, feedback);
   row.append(label, controlsWrap);
 
-  if (spec.suggestions && spec.suggestions.length > 0) {
+  const resolvedSuggestions = resolveQuickFieldSuggestions(element, spec);
+  if (resolvedSuggestions.length > 0 && spec.dynamicSuggestionsKind) {
+    const listId = `quick-datalist-${issue.id}`;
+    const datalist = createUiElement(doc, 'datalist');
+    datalist.id = listId;
+    for (const suggestion of resolvedSuggestions) {
+      const opt = createUiElement(doc, 'option');
+      opt.value = suggestion;
+      datalist.appendChild(opt);
+    }
+    input.setAttribute('list', listId);
+    controlsWrap.appendChild(datalist);
+  }
+
+  if (resolvedSuggestions.length > 0) {
     const chipsRow = createUiElement(doc, 'div', 'quick-field-chips');
-    for (const suggestion of spec.suggestions) {
+    for (const suggestion of resolvedSuggestions.slice(0, 8)) {
       const chipLabel = suggestion === '' ? 'Decorativa (alt="")' : suggestion;
       const chip = createUiElement(doc, 'button', 'selector-chip', chipLabel);
       chip.type = 'button';

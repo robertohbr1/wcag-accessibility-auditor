@@ -166,14 +166,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.5'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.6'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 233 regras · A/AA/AAA · eMAG · RGAA · Runtime',
+      'EN 301 549 4.2 · 242 regras · A/AA/AAA · eMAG · RGAA · Runtime',
     ),
   );
 

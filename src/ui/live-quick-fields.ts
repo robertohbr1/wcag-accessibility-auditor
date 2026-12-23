@@ -1,11 +1,16 @@
+import { isInsideAuditorHost } from '../dom/element-inspector';
+
+export type QuickFieldDynamicSuggestionsKind = 'form-control-ids' | 'section-anchor-ids';
+
 export interface QuickFieldSpec {
   fieldId: string;
   label: string;
   placeholder: string;
-  kind: 'attribute' | 'text' | 'head-title' | 'label-for';
+  kind: 'attribute' | 'text' | 'head-title' | 'label-for' | 'describedby-hint';
   attrName?: string;
   allowEmpty?: boolean;
   suggestions?: readonly string[];
+  dynamicSuggestionsKind?: QuickFieldDynamicSuggestionsKind;
 }
 
 const IMG_ALT_SPEC: QuickFieldSpec = {
@@ -84,7 +89,94 @@ const QUICK_FIELD_SPECS: Readonly<Record<string, QuickFieldSpec>> = {
     placeholder: 'Ex.: CPF, Nome completo, E-mail',
     kind: 'label-for',
   },
+  'usability-label-for-broken': {
+    fieldId: 'label-for-target',
+    label: 'Campo de destino (for):',
+    placeholder: 'Escolha ou digite o id do campo',
+    kind: 'attribute',
+    attrName: 'for',
+    dynamicSuggestionsKind: 'form-control-ids',
+  },
+  'usability-broken-internal-anchor': {
+    fieldId: 'anchor-href',
+    label: 'Âncora de destino (#id):',
+    placeholder: 'Ex.: #conteudo-principal',
+    kind: 'attribute',
+    attrName: 'href',
+    dynamicSuggestionsKind: 'section-anchor-ids',
+  },
+  'mobile-input-missing-inputmode': {
+    fieldId: 'input-mode',
+    label: 'Teclado mobile (inputmode):',
+    placeholder: 'numeric, tel, email...',
+    kind: 'attribute',
+    attrName: 'inputmode',
+    suggestions: ['numeric', 'tel', 'email', 'decimal', 'url', 'search'],
+  },
+  'usability-generic-error-message': {
+    fieldId: 'generic-error-text',
+    label: 'Mensagem de erro específica:',
+    placeholder: 'Ex.: Informe um CPF válido com 11 dígitos',
+    kind: 'text',
+  },
+  'usability-formatted-input-missing-hint': {
+    fieldId: 'formatted-input-hint',
+    label: 'Dica de formato (aria-describedby):',
+    placeholder: 'Ex.: Formato: 000.000.000-00',
+    kind: 'describedby-hint',
+    suggestions: [
+      'Formato: 000.000.000-00',
+      'Formato: dd/mm/aaaa',
+      'Formato: (00) 00000-0000',
+      'Formato: 00000-000',
+    ],
+  },
 };
+
+/**
+ * Resolve sugestões estáticas ou dinâmicas (IDs reais de campos e seções do documento)
+ * para alimentar chips clicáveis e `<datalist>` nos campos rápidos.
+ */
+export function resolveQuickFieldSuggestions(element: Element, spec: QuickFieldSpec): string[] {
+  if (!spec.dynamicSuggestionsKind) {
+    return spec.suggestions ? [...spec.suggestions] : [];
+  }
+  const ownerDoc = element.ownerDocument;
+  const seen = new Set<string>();
+  const results: string[] = [];
+
+  if (spec.dynamicSuggestionsKind === 'form-control-ids') {
+    const controls = ownerDoc.querySelectorAll(
+      'input:not([type="hidden"])[id], select[id], textarea[id], button[id]',
+    );
+    for (const ctrl of Array.from(controls)) {
+      if (results.length >= 12 || isInsideAuditorHost(ctrl)) {
+        continue;
+      }
+      const id = ctrl.id.trim();
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        results.push(id);
+      }
+    }
+    return results;
+  }
+
+  const prioritized = ownerDoc.querySelectorAll(
+    'main[id], section[id], article[id], h1[id], h2[id], h3[id], [id]',
+  );
+  for (const node of Array.from(prioritized)) {
+    if (results.length >= 12 || isInsideAuditorHost(node)) {
+      continue;
+    }
+    const id = node.id.trim();
+    if (id && !seen.has(id)) {
+      seen.add(id);
+      results.push(`#${id}`);
+    }
+  }
+  return results;
+}
 
 function escapeHtmlText(raw: string): string {
   return raw
@@ -169,6 +261,18 @@ export function readQuickFieldValue(
     }
     return extractAttrFromDraft(suggestedDraft, spec.attrName) ?? '';
   }
+  if (spec.kind === 'describedby-hint') {
+    const describedBy = (element.getAttribute('aria-describedby') || '').trim();
+    if (describedBy) {
+      const firstId = describedBy.split(/\s+/)[0];
+      const existing = element.ownerDocument.getElementById(firstId);
+      const text = existing?.textContent?.trim();
+      if (text) {
+        return text;
+      }
+    }
+    return extractTagInnerText(suggestedDraft, 'small') || '';
+  }
   if (spec.kind === 'label-for') {
     const id = element.id;
     if (id) {
@@ -226,6 +330,20 @@ export function buildHtmlFromQuickFieldValue(
   if (spec.kind === 'label-for') {
     const id = ensureControlId(clone, ruleId);
     return `<label for="${escapeHtmlText(id)}">${escapeHtmlText(value)}</label>\n${clone.outerHTML}`;
+  }
+
+  if (spec.kind === 'describedby-hint') {
+    const id = ensureControlId(clone, ruleId);
+    const hintId = `${id}-hint`;
+    const tokens = new Set(
+      (clone.getAttribute('aria-describedby') || '')
+        .split(/\s+/)
+        .map((t) => t.trim())
+        .filter(Boolean),
+    );
+    tokens.add(hintId);
+    clone.setAttribute('aria-describedby', Array.from(tokens).join(' '));
+    return `${clone.outerHTML}\n<small id="${escapeHtmlText(hintId)}">${escapeHtmlText(value)}</small>`;
   }
 
   clone.textContent = value;

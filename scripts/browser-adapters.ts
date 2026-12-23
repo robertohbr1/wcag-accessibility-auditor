@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { DeadButtonCandidateInput } from '../src/analyzers/dead-button-analyzer';
 import { AuditGateOptions, AuditGateResult } from '../src/analyzers/ci-gate';
 import {
   AuditReport,
@@ -35,6 +36,7 @@ export interface RealBrowserPageHandle {
   click?: (selector: string) => Promise<void>;
   waitForSelector?: (selector: string, timeoutMs?: number) => Promise<void>;
   captureAxTree?: () => Promise<AxTreeNodeLike[]>;
+  detectDeadButtonsViaCdp?: () => Promise<DeadButtonCandidateInput[]>;
   getRuntimeDiagnostics?: () => BrowserRuntimeDiagnostics;
   screenshot: () => Promise<Uint8Array>;
   close: () => Promise<void>;
@@ -104,7 +106,10 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
     launch: (opts?: Record<string, unknown>) => Promise<{
       newContext: (opts?: Record<string, unknown>) => Promise<{
         newCDPSession?: (page: unknown) => Promise<{
-          send: (method: string) => Promise<{ nodes?: AxTreeNodeLike[] }>;
+          send: (
+            method: string,
+            params?: Record<string, unknown>,
+          ) => Promise<Record<string, unknown>>;
         }>;
         newPage: () => Promise<{
           goto: (url: string, opts?: Record<string, unknown>) => Promise<unknown>;
@@ -233,7 +238,104 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
           }
           const cdp = await context.newCDPSession(page);
           const resp = await cdp.send('Accessibility.getFullAXTree');
-          return resp.nodes ?? [];
+          return (resp.nodes as AxTreeNodeLike[] | undefined) ?? [];
+        },
+        detectDeadButtonsViaCdp: async () => {
+          if (typeof context.newCDPSession !== 'function') {
+            return [];
+          }
+          const cdp = await context.newCDPSession(page);
+          const collectResp = await cdp.send('Runtime.evaluate', {
+            expression: `(function(){
+              var attrs=['onclick','onkeydown','onkeyup','onmousedown','onpointerdown','popovertarget','commandfor','data-bs-toggle','data-toggle','data-modal-target','data-target','data-dismiss','data-bs-dismiss','aria-controls','aria-expanded','aria-haspopup','form'];
+              var out=[];
+              var els=document.querySelectorAll('button,[role="button"]');
+              for(var i=0;i<els.length&&out.length<40;i++){
+                var el=els[i];
+                if(el.closest('#wcag-auditor-host,a[href],label,summary'))continue;
+                if(el.disabled||el.getAttribute('aria-disabled')==='true')continue;
+                var st=getComputedStyle(el);
+                if(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0)continue;
+                var tag=el.tagName.toLowerCase();
+                if(tag==='button'){
+                  var t=(el.getAttribute('type')||'').trim().toLowerCase();
+                  if(el.closest('form')&&t!=='button')continue;
+                  if(t==='submit'||t==='reset')continue;
+                }
+                var skip=false;
+                for(var a=0;a<attrs.length;a++){if(el.hasAttribute(attrs[a])){skip=true;break;}}
+                if(skip)continue;
+                var keys=Object.keys(el);
+                for(var k=0;k<keys.length;k++){
+                  var kn=keys[k];
+                  if(kn.indexOf('__reactProps')===0||kn.indexOf('__reactFiber')===0||kn.indexOf('__vue')===0||kn==='_vei'||kn.indexOf('__ngContext')===0){skip=true;break;}
+                }
+                if(skip)continue;
+                out.push(el);
+              }
+              return out;
+            })()`,
+            returnByValue: false,
+          });
+          const resultObj = collectResp.result as { objectId?: string } | undefined;
+          if (!resultObj?.objectId) {
+            return [];
+          }
+          const propsResp = await cdp.send('Runtime.getProperties', {
+            objectId: resultObj.objectId,
+            ownProperties: true,
+          });
+          const props =
+            (propsResp.result as Array<{ name: string; value?: { objectId?: string } }>) ?? [];
+          const actionTypes = new Set([
+            'click',
+            'mousedown',
+            'pointerdown',
+            'mouseup',
+            'keydown',
+            'keyup',
+            'touchstart',
+          ]);
+          const dead: DeadButtonCandidateInput[] = [];
+          for (const prop of props) {
+            if (!/^\d+$/.test(prop.name) || !prop.value?.objectId) {
+              continue;
+            }
+            const listenersResp = await cdp.send('DOMDebugger.getEventListeners', {
+              objectId: prop.value.objectId,
+            });
+            const listeners =
+              (listenersResp.listeners as Array<{ type?: string }> | undefined) ?? [];
+            const hasAction = listeners.some((l) => l.type && actionTypes.has(l.type));
+            if (hasAction) {
+              continue;
+            }
+            const infoResp = await cdp.send('Runtime.callFunctionOn', {
+              objectId: prop.value.objectId,
+              functionDeclaration: `function(){
+                var r=this.getBoundingClientRect();
+                var sel=this.id?('#'+this.id):this.tagName.toLowerCase();
+                if(!this.id&&this.className&&typeof this.className==='string'){
+                  var c=this.className.trim().split(/\\s+/)[0];
+                  if(c)sel+='.'+c;
+                }
+                return {
+                  selector: sel,
+                  snippet: (this.outerHTML||'').slice(0,200),
+                  text: (this.textContent||'').replace(/\\s+/g,' ').trim().slice(0,80),
+                  tagName: this.tagName.toLowerCase(),
+                  box: { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }
+                };
+              }`,
+              returnByValue: true,
+            });
+            const info = (infoResp.result as { value?: DeadButtonCandidateInput } | undefined)
+              ?.value;
+            if (info) {
+              dead.push(info);
+            }
+          }
+          return dead;
         },
         getRuntimeDiagnostics: () => ({
           consoleErrors: [...diagnostics.consoleErrors],

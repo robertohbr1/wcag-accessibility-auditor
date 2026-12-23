@@ -26,6 +26,10 @@ let journeyAccumulating = false;
 const journeyScreensByUrl = new Map();
 const runtimeNetworkAlerts = [];
 let savedFilterPresets = [];
+let cleanPageViewActive = false;
+const unmarkedIssueIds = new Set();
+let structureSearchQuery = '';
+let structureOnlyProblems = false;
 try {
   const initPrefs = window.DevtoolsStorageHelper?.loadDevtoolsPrefs?.() || {};
   if (initPrefs.uiMode === 'advanced' || initPrefs.uiMode === 'simple') uiMode = initPrefs.uiMode;
@@ -416,11 +420,35 @@ function buildReadOuterHtmlInPageScript(issueId, selector) {
   return `(function(){try{${RESOLVE_ELEMENT_FN}var map=window.__wcagHtmlPreviewBackups||{};var rec=map[${keyJson}];var el=(rec&&rec.nodes&&rec.nodes.find(function(n){return n.nodeType===1;}))||__wcagResolveEl(${selJson});return el?{ok:true,html:el.outerHTML}:{ok:false,error:"Elemento não encontrado."};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
 }
 
-async function focusSelectorInInspectedTab(selector) {
+function buildSuspendAllHtmlInPageScript() {
+  return `(function(){try{var map=window.__wcagHtmlPreviewBackups||{};if(window.__wcagHtmlCompareSuspended)return {ok:true};window.__wcagHtmlCompareSuspended=true;var snaps={};Object.keys(map).forEach(function(k){var rec=map[k];if(!rec)return;if(rec.kind==="style"){snaps[k]={styleDisabled:Boolean(rec.styleEl&&rec.styleEl.disabled)};if(rec.styleEl)rec.styleEl.disabled=true;return;}if(rec.kind==="attributes"){var appAttrs={};if(rec.prevAttrs){Object.keys(rec.prevAttrs).forEach(function(a){appAttrs[a]=rec.orig.getAttribute(a);if(rec.prevAttrs[a]===null)rec.orig.removeAttribute(a);else rec.orig.setAttribute(a,rec.prevAttrs[a]);});}var appTitle=rec.prevTitle&&rec.prevTitle.el?rec.prevTitle.el.textContent:undefined;if(rec.prevTitle&&rec.prevTitle.el)rec.prevTitle.el.textContent=rec.prevTitle.text;var addedPos=[];if(rec.added){rec.added.forEach(function(n){if(n.parentNode){addedPos.push({node:n,parent:n.parentNode,next:n.nextSibling});n.parentNode.removeChild(n);}});}snaps[k]={appAttrs:appAttrs,appTitle:appTitle,addedPos:addedPos};return;}var first=rec.nodes&&rec.nodes.find(function(n){return n.parentNode;});if(first&&first.parentNode){var parent=first.parentNode;var last=[].concat(rec.nodes).reverse().find(function(n){return n.parentNode;});parent.insertBefore(rec.orig,first);var next=last?last.nextSibling:null;rec.nodes.forEach(function(n){n.parentNode&&n.parentNode.removeChild(n);});snaps[k]={parent:parent,next:next};}});window.__wcagHtmlCompareSnaps=snaps;return {ok:true};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+function buildResumeAllHtmlInPageScript() {
+  return `(function(){try{if(!window.__wcagHtmlCompareSuspended)return {ok:true};var map=window.__wcagHtmlPreviewBackups||{};var snaps=window.__wcagHtmlCompareSnaps||{};Object.keys(map).forEach(function(k){var rec=map[k];var s=snaps[k];if(!rec||!s)return;if(rec.kind==="style"){if(rec.styleEl)rec.styleEl.disabled=Boolean(s.styleDisabled);return;}if(rec.kind==="attributes"){if(s.appAttrs){Object.keys(s.appAttrs).forEach(function(a){if(s.appAttrs[a]===null)rec.orig.removeAttribute(a);else rec.orig.setAttribute(a,s.appAttrs[a]);});}if(rec.prevTitle&&rec.prevTitle.el&&s.appTitle!==undefined)rec.prevTitle.el.textContent=s.appTitle;if(s.addedPos){s.addedPos.forEach(function(p){p.parent.insertBefore(p.node,p.next);});}return;}if(rec.orig.parentNode){var parent=rec.orig.parentNode;rec.nodes.forEach(function(n){parent.insertBefore(n,rec.orig);});parent.removeChild(rec.orig);}else if(s.parent){rec.nodes.forEach(function(n){s.parent.insertBefore(n,s.next);});}});window.__wcagHtmlCompareSnaps={};window.__wcagHtmlCompareSuspended=false;return {ok:true};}catch(err){return {ok:false,error:(err&&err.message)||String(err)};}})()`;
+}
+
+async function clearHighlightInInspectedTab() {
+  await evalInPage(
+    `(function(){if(window.__wcagActiveHighlightEl){window.__wcagActiveHighlightEl.style.outline=window.__wcagActiveHighlightPrevOutline||'';window.__wcagActiveHighlightEl.style.outlineOffset=window.__wcagActiveHighlightPrevOffset||'';window.__wcagActiveHighlightEl=null;}return true;})()`,
+  );
+}
+
+async function highlightSelectorInInspectedTab(selector) {
+  const selJson = JSON.stringify(selector);
+  await evalInPage(
+    `(function(){${RESOLVE_ELEMENT_FN}if(window.__wcagActiveHighlightEl){window.__wcagActiveHighlightEl.style.outline=window.__wcagActiveHighlightPrevOutline||'';window.__wcagActiveHighlightEl.style.outlineOffset=window.__wcagActiveHighlightPrevOffset||'';window.__wcagActiveHighlightEl=null;}var el=__wcagResolveEl(${selJson});if(!el)return false;window.__wcagActiveHighlightEl=el;window.__wcagActiveHighlightPrevOutline=el.style.outline||'';window.__wcagActiveHighlightPrevOffset=el.style.outlineOffset||'';el.style.outline='3px solid #2563eb';el.style.outlineOffset='2px';return true;})()`,
+  );
+}
+
+async function focusSelectorInInspectedTab(selector, applyHighlight = true) {
   const selJson = JSON.stringify(selector);
   await evalInPage(
     `(function(){${RESOLVE_ELEMENT_FN}var el=__wcagResolveEl(${selJson});if(!el)return false;el.scrollIntoView({behavior:'smooth',block:'center'});if(!el.hasAttribute('tabindex')&&!['A','BUTTON','INPUT','SELECT','TEXTAREA','SUMMARY'].includes(el.tagName)){el.setAttribute('tabindex','-1');el.addEventListener('blur',function(){el.removeAttribute('tabindex');},{once:true});}el.focus({preventScroll:true});return true;})()`,
   );
+  if (applyHighlight && !cleanPageViewActive) {
+    await highlightSelectorInInspectedTab(selector);
+  }
 }
 
 async function captureIssueEvidencePng(selector) {
@@ -505,7 +533,7 @@ async function runDevtoolsAudit() {
     await ensureCoreLibInjected();
     const optsJson = JSON.stringify({ includeAAA, profile });
     const rawPayload = await evalInPage(
-      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; qfMeta[i.id] = { spec: s, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
+      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); if (typeof getEventListeners === 'function' && window.WcagAuditorCore.isPotentiallyDeadButtonElement && window.WcagAuditorCore.buildDeadButtonIssues) { var deadCands = []; var actionTypes = { click:1, mousedown:1, pointerdown:1, mouseup:1, keydown:1, keyup:1, touchstart:1 }; var btns = document.querySelectorAll('button, [role="button"]'); for (var bi = 0; bi < btns.length && deadCands.length < 40; bi++) { var bEl = btns[bi]; if (!window.WcagAuditorCore.isPotentiallyDeadButtonElement(bEl, window)) continue; var ls = getEventListeners(bEl) || {}; var hasAct = Object.keys(ls).some(function(k){ return actionTypes[k] && Array.isArray(ls[k]) && ls[k].length > 0; }); if (!hasAct) { var br = bEl.getBoundingClientRect(); var bSel = bEl.id ? ('#' + bEl.id) : bEl.tagName.toLowerCase(); if (!bEl.id && bEl.className && typeof bEl.className === 'string') { var bc = bEl.className.trim().split(/\\s+/)[0]; if (bc) bSel += '.' + bc; } deadCands.push({ selector: bSel, snippet: (bEl.outerHTML || '').slice(0, 200), text: (bEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80), tagName: bEl.tagName.toLowerCase(), box: { x: Math.round(br.left), y: Math.round(br.top), width: Math.round(br.width), height: Math.round(br.height) } }); } } if (deadCands.length > 0) { var deadIssues = window.WcagAuditorCore.buildDeadButtonIssues(deadCands, r.issues.length + 1); r.issues = r.issues.concat(deadIssues); r.summary.totalIssues = r.issues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + deadIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; var resolvedSugg = (i.elementRef && window.WcagAuditorCore.resolveQuickFieldSuggestions) ? window.WcagAuditorCore.resolveQuickFieldSuggestions(i.elementRef, s) : (s.suggestions || []); var clonedSpec = Object.assign({}, s, { suggestions: resolvedSugg }); qfMeta[i.id] = { spec: clonedSpec, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
     );
     const parsed = JSON.parse(rawPayload);
     latestReport = parsed.report;
@@ -573,6 +601,8 @@ function renderLiveFixesBar() {
   const copyBtn = document.getElementById('btn-copy-live-fixes');
   const diffBtn = document.getElementById('btn-copy-live-diff');
   const jsonBtn = document.getElementById('btn-download-live-json');
+  const holdBtn = document.getElementById('btn-hold-original-fixes');
+  const cleanBtn = document.getElementById('btn-toggle-clean-page');
   const restoreBtn = document.getElementById('btn-restore-all-fixes');
   if (!bar || !summary || !applyAllBtn || !copyBtn || !restoreBtn) return;
 
@@ -594,6 +624,13 @@ function renderLiveFixesBar() {
   copyBtn.hidden = activeCount === 0;
   if (diffBtn) diffBtn.hidden = activeCount === 0;
   if (jsonBtn) jsonBtn.hidden = activeCount === 0;
+  if (holdBtn) holdBtn.hidden = activeCount === 0;
+  if (cleanBtn) {
+    cleanBtn.hidden = activeCount === 0;
+    cleanBtn.textContent = cleanPageViewActive ? '🎯 Mostrar marcações' : '👁️ Ver página limpa';
+    cleanBtn.setAttribute('aria-pressed', String(cleanPageViewActive));
+    cleanBtn.classList.toggle('btn-active', cleanPageViewActive);
+  }
   restoreBtn.hidden = activeCount === 0;
 }
 
@@ -846,6 +883,18 @@ function renderReport() {
           }
         })();
       },
+      {
+        query: structureSearchQuery,
+        onlyProblems: structureOnlyProblems,
+        onQueryChange: (q) => {
+          structureSearchQuery = q;
+          renderReport();
+        },
+        onToggleOnlyProblems: () => {
+          structureOnlyProblems = !structureOnlyProblems;
+          renderReport();
+        },
+      },
     );
     return;
   }
@@ -972,6 +1021,108 @@ function renderReport() {
     return;
   }
 
+  if (groupByRule && filtered.length > 0) {
+    const groups = new Map();
+    for (const issue of filtered) {
+      const list = groups.get(issue.ruleId) || [];
+      list.push(issue);
+      groups.set(issue.ruleId, list);
+    }
+    for (const [ruleId, bucket] of groups.entries()) {
+      const sample = bucket[0];
+      const card = document.createElement('article');
+      card.className = `card ${sample.severity === 'warning' ? 'warning' : ''}`;
+      const meta = document.createElement('div');
+      meta.className = 'card-meta';
+      const sevPill = document.createElement('span');
+      sevPill.className = 'pill';
+      sevPill.textContent = sample.severity === 'error' ? 'ERRO' : 'AVISO';
+      const countPill = document.createElement('span');
+      countPill.className = 'pill';
+      countPill.textContent = `${bucket.length}×`;
+      meta.append(
+        sevPill,
+        countPill,
+        document.createTextNode(`${sample.wcagCriterion} (${sample.wcagLevel}) · ${ruleId}`),
+      );
+      const titleBtn = document.createElement('button');
+      titleBtn.type = 'button';
+      titleBtn.className = 'card-title card-title-btn';
+      titleBtn.textContent = sample.title;
+      titleBtn.addEventListener('click', () => {
+        void focusSelectorInInspectedTab(sample.selector, !unmarkedIssueIds.has(sample.id));
+      });
+      const desc = document.createElement('div');
+      desc.className = 'card-desc';
+      desc.textContent = `Ação: ${sample.recommendation}`;
+      const chips = document.createElement('div');
+      chips.className = 'selector-chips';
+      for (const item of bucket) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'selector-chip';
+        chip.textContent = item.selector;
+        chip.addEventListener('click', () => {
+          void focusSelectorInInspectedTab(item.selector, !unmarkedIssueIds.has(item.id));
+        });
+        chips.appendChild(chip);
+      }
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+      const fixable = bucket.filter(
+        (i) => autoFixableIssueIds.has(i.id) && !activeLiveFixIds.has(i.id),
+      );
+      const applied = bucket.filter((i) => activeLiveFixIds.has(i.id));
+      if (fixable.length > 0) {
+        const batchFixBtn = document.createElement('button');
+        batchFixBtn.type = 'button';
+        batchFixBtn.className = 'btn-sec';
+        batchFixBtn.textContent = `⚡ Corrigir todas (${fixable.length}×)`;
+        batchFixBtn.addEventListener('click', () => {
+          void (async () => {
+            batchFixBtn.disabled = true;
+            await ensureCoreLibInjected();
+            for (const item of fixable) {
+              const draftRes = await evalInPage(buildReadSuggestedDraftInPageScript(item));
+              const draftCode =
+                (draftRes && draftRes.ok && draftRes.info && draftRes.info.draft) ||
+                (item.fixExample && item.fixExample.after) ||
+                '';
+              if (!draftCode) continue;
+              const applyRes = await evalInPage(
+                buildApplyHtmlInPageScript(item.id, item.selector, draftCode, true),
+              );
+              if (applyRes && applyRes.ok) activeLiveFixIds.add(item.id);
+            }
+            renderLiveFixesBar();
+            renderReport();
+          })();
+        });
+        actions.appendChild(batchFixBtn);
+      }
+      if (applied.length > 0) {
+        const batchUndoBtn = document.createElement('button');
+        batchUndoBtn.type = 'button';
+        batchUndoBtn.className = 'btn-sec';
+        batchUndoBtn.textContent = `↩ Desfazer (${applied.length}×)`;
+        batchUndoBtn.addEventListener('click', () => {
+          void (async () => {
+            for (const item of applied) {
+              const res = await evalInPage(buildRestoreHtmlInPageScript(item.id));
+              if (res && res.ok) activeLiveFixIds.delete(item.id);
+            }
+            renderLiveFixesBar();
+            renderReport();
+          })();
+        });
+        actions.appendChild(batchUndoBtn);
+      }
+      card.append(meta, titleBtn, desc, chips, actions);
+      resultsEl.appendChild(card);
+    }
+    return;
+  }
+
   if (!groupByRule && filtered.length > 0) {
     activeStepIndex = Math.min(Math.max(0, activeStepIndex), filtered.length - 1);
     const currentStep = filtered[activeStepIndex];
@@ -1054,9 +1205,14 @@ function renderReport() {
     meta.appendChild(document.createTextNode(`${issue.wcagCriterion} (${issue.wcagLevel})`));
     if (refText) meta.appendChild(document.createTextNode(` · ${refText}`));
 
-    const title = document.createElement('div');
-    title.className = 'card-title';
+    const title = document.createElement('button');
+    title.type = 'button';
+    title.className = 'card-title card-title-btn';
     title.textContent = issue.title;
+    title.addEventListener('click', () => {
+      activeStepIssueId = issue.id;
+      void focusSelectorInInspectedTab(issue.selector, !unmarkedIssueIds.has(issue.id));
+    });
     const desc = document.createElement('div');
     desc.className = 'card-desc';
     desc.textContent = `${issue.description} Ação: ${issue.recommendation}`;
@@ -1413,6 +1569,29 @@ function renderReport() {
         })();
       });
       actions.appendChild(tunerBtn);
+    }
+    if (
+      activeLiveFixIds.has(issue.id) ||
+      unmarkedIssueIds.has(issue.id) ||
+      activeStepIssueId === issue.id
+    ) {
+      const isUnmarked = unmarkedIssueIds.has(issue.id);
+      const toggleMarkBtn = document.createElement('button');
+      toggleMarkBtn.type = 'button';
+      toggleMarkBtn.className = `btn-sec ${isUnmarked ? '' : 'btn-active'}`;
+      toggleMarkBtn.textContent = isUnmarked ? '🎯 Destacar' : '👁️ Desmarcar';
+      toggleMarkBtn.setAttribute('aria-pressed', String(!isUnmarked));
+      toggleMarkBtn.addEventListener('click', () => {
+        if (unmarkedIssueIds.has(issue.id)) {
+          unmarkedIssueIds.delete(issue.id);
+          void focusSelectorInInspectedTab(issue.selector, true);
+        } else {
+          unmarkedIssueIds.add(issue.id);
+          void clearHighlightInInspectedTab();
+        }
+        renderReport();
+      });
+      actions.appendChild(toggleMarkBtn);
     }
     footer.append(code, actions);
     card.append(footer);
@@ -1931,6 +2110,48 @@ document.getElementById('btn-toggle-attachments')?.addEventListener('click', () 
     }
   })();
 });
+document.getElementById('btn-toggle-clean-page')?.addEventListener('click', () => {
+  cleanPageViewActive = !cleanPageViewActive;
+  if (cleanPageViewActive) {
+    void clearHighlightInInspectedTab();
+  }
+  renderLiveFixesBar();
+  renderReport();
+});
+(function bindHoldOriginalButton() {
+  const holdBtn = document.getElementById('btn-hold-original-fixes');
+  if (!holdBtn) return;
+  let holding = false;
+  const setHolding = (next) => {
+    if (holding === next) return;
+    holding = next;
+    holdBtn.classList.toggle('btn-active', holding);
+    holdBtn.setAttribute('aria-pressed', String(holding));
+    if (holding) {
+      void evalInPage(buildSuspendAllHtmlInPageScript());
+      void clearHighlightInInspectedTab();
+    } else {
+      void evalInPage(buildResumeAllHtmlInPageScript());
+    }
+  };
+  holdBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    setHolding(true);
+  });
+  holdBtn.addEventListener('pointerup', () => setHolding(false));
+  holdBtn.addEventListener('pointerleave', () => setHolding(false));
+  holdBtn.addEventListener('pointercancel', () => setHolding(false));
+  holdBtn.addEventListener('blur', () => setHolding(false));
+  holdBtn.addEventListener('keydown', (e) => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      setHolding(true);
+    }
+  });
+  holdBtn.addEventListener('keyup', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') setHolding(false);
+  });
+})();
 document.getElementById('btn-restore-all-fixes')?.addEventListener('click', () => {
   void (async () => {
     const summaryBar = document.getElementById('summary-bar');

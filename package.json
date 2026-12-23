@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "9.5.0",
-  "description": "Validador completo de acessibilidade web e usabilidade para Portais Públicos e Intranets (233 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Personas, Raio-X ao Vivo, Diff de Simuladores, Smoke Test de Teclado, Jornada Multi-Tela, Saúde de Runtime, Barra eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e Extensão Chrome DevTools)",
+  "version": "9.6.0",
+  "description": "Validador completo de acessibilidade web e usabilidade para Portais Públicos e Intranets (242 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Auto-fix 1-clique, Segurar p/ original, Sandbox HTML, Personas, Raio-X ao Vivo, Diff de Simuladores, Smoke Test de Teclado, Jornada Multi-Tela, Saúde de Runtime, Barra eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e Extensão Chrome DevTools)",
   "private": true,
   "type": "module",
   "scripts": {

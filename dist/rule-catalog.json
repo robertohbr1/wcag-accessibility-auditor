@@ -7720,5 +7720,294 @@
       "voice-control"
     ],
     "howItAffects": "Um atributo for/htmlFor órfão quebra o vínculo acessível entre rótulo e campo já no código-fonte."
+  },
+  {
+    "ruleId": "usability-duplicate-form-field-name",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Atributo name duplicado em campos do mesmo <form>",
+    "recommendation": "Atribua nomes únicos ou use sufixo [] quando múltiplos valores forem esperados.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Campos com name duplicado sobrescrevem silenciosamente os dados enviados, gerando falhas difíceis de diagnosticar."
+  },
+  {
+    "ruleId": "usability-broken-svg-zero-size",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Ícone <svg> em controle sem texto renderizado com 0×0 ou sem viewBox",
+    "recommendation": "Defina viewBox, width e height positivos ou adicione texto visível ao controle.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Um controle sem texto cujo ícone <svg> colapsa para 0×0 fica completamente invisível e sem affordance visual."
+  },
+  {
+    "ruleId": "usability-password-no-visibility-toggle",
+    "wcagCriterion": "3.3.3 Sugestão de Erro",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo de senha sem botão para mostrar/ocultar senha",
+    "recommendation": "Adicione um botão acessível para alternar a visibilidade da senha digitada.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.3 Error suggestion",
+    "rgaaCriterion": "RGAA 11.11 Suggestion de correction d’erreur",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem botão de mostrar/ocultar senha, usuários não conseguem conferir erros de digitação antes de enviar o formulário."
+  },
+  {
+    "ruleId": "usability-input-generic-text-type",
+    "wcagCriterion": "1.3.5 Identificar o Propósito da Entrada",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo de e-mail, telefone, URL, busca ou data usando type=\"text\" genérico",
+    "recommendation": "Use type=\"email\", \"tel\", \"url\", \"search\" ou \"date\" conforme o dado esperado.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html",
+    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
+    "en301549Clause": "EN 301 549 9.1.3.5 Identify input purpose",
+    "rgaaCriterion": "RGAA 11.13 Finalité de saisie (autocomplete)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Usar type=\"text\" para e-mail, telefone ou data remove o teclado otimizado e a validação nativa do navegador."
+  },
+  {
+    "ruleId": "usability-tiny-font-size",
+    "wcagCriterion": "1.4.4 Redimensionar Texto",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Texto renderizado com fonte menor que 12px",
+    "recommendation": "Use no mínimo 12px para legendas e 14px–16px para corpo de texto.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Textos menores que 12px forçam zoom constante e dificultam a leitura em telas compactas ou para quem tem baixa visão."
+  },
+  {
+    "ruleId": "usability-long-all-caps-text",
+    "wcagCriterion": "3.1.5 Nível de Leitura",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Bloco longo de texto inteiramente em caixa alta",
+    "recommendation": "Evite text-transform: uppercase ou MAIÚSCULAS em textos extensos.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
+    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
+    "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Blocos extensos em caixa alta reduzem a velocidade de leitura e podem ser soletrados como siglas por leitores de tela."
+  },
+  {
+    "ruleId": "usability-infinite-css-animation",
+    "wcagCriterion": "2.2.2 Pausar, Parar, Ocultar",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Animação CSS infinita sem controle de pausa",
+    "recommendation": "Adicione controle de Pausar/Parar ou limite a animação.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html",
+    "emagRecommendation": "2.7 Assegurar o controle do usuário sobre alterações temporais do conteúdo",
+    "en301549Clause": "EN 301 549 9.2.2.2 Pause, stop, hide",
+    "rgaaCriterion": "RGAA 13.8 Contenu en mouvement contrôlable",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "photosensitive-vestibular",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.9"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reduced-motion-os",
+      "reading-assistant"
+    ],
+    "howItAffects": "Animações infinitas sem botão de pausa desviam continuamente o foco visual e causam desconforto cognitivo ou vestibular."
+  },
+  {
+    "ruleId": "usability-modal-missing-background-inert",
+    "wcagCriterion": "2.4.3 Ordem do Foco",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Modal aberto sem bloquear o conteúdo de fundo (inert / aria-hidden)",
+    "recommendation": "Use <dialog>.showModal() ou marque os irmãos do <body> com inert/aria-hidden.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html",
+    "emagRecommendation": "1.4 Ordenar de forma lógica e intuitiva a leitura e tabulação",
+    "en301549Clause": "EN 301 549 9.2.4.3 Focus order",
+    "rgaaCriterion": "RGAA 12.8 Ordre de tabulation cohérent",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Sem inert ou aria-hidden no fundo, foco de teclado e leitores de tela vazam para trás do modal aberto."
+  },
+  {
+    "ruleId": "usability-dead-button-no-listener",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Botão visível e habilitado sem listener de clique ou teclado detectado",
+    "recommendation": "Conecte o handler de ação ou remova o controle inoperante.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Um botão clicável sem nenhum handler ativo frustra a interação e passa a falsa impressão de que o sistema travou."
   }
 ]

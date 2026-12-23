@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { calculateUsabilityScore } from '../src/analyzers/audit-score';
 import { crossCheckWithAxeResults } from '../src/analyzers/axe-bridge';
 import { crossCheckWithAxTree } from '../src/analyzers/axtree-bridge';
 import { evaluateAuditGate } from '../src/analyzers/ci-gate';
+import { buildDeadButtonIssues } from '../src/analyzers/dead-button-analyzer';
 import { VISUAL_REGRESSION_STATES } from '../src/analyzers/visual-regression';
 import {
   AuditReport,
@@ -151,6 +153,26 @@ export async function runRealBrowserAudit(
     if (options.captureAxTree && typeof page.captureAxTree === 'function') {
       const axNodes = await page.captureAxTree();
       axTreeCrossCheck = crossCheckWithAxTree(report, axNodes);
+    }
+
+    if (typeof page.detectDeadButtonsViaCdp === 'function') {
+      const deadCandidates = await page.detectDeadButtonsViaCdp();
+      if (deadCandidates.length > 0) {
+        const existingSelectors = new Set(
+          report.issues
+            .filter((i) => i.ruleId === 'usability-dead-button-no-listener')
+            .map((i) => i.selector),
+        );
+        const freshCandidates = deadCandidates.filter((c) => !existingSelectors.has(c.selector));
+        if (freshCandidates.length > 0) {
+          const deadIssues = buildDeadButtonIssues(freshCandidates, report.issues.length + 1);
+          report.issues.push(...deadIssues);
+          report.summary.totalIssues = report.issues.length;
+          report.summary.usabilityIssuesCount =
+            (report.summary.usabilityIssuesCount ?? 0) + deadIssues.length;
+          report.summary.usabilityScore = calculateUsabilityScore(report.issues);
+        }
+      }
     }
 
     let webVitals: BrowserWebVitalsMetrics | undefined;

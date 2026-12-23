@@ -13,6 +13,7 @@ import {
 } from '../dom/element-inspector';
 import { AuditIssue } from '../types/audit';
 import { analyzeExtraImplementationQualityRules } from './implementation-quality-extra-rules';
+import { analyzeV96ImplementationQualityRules } from './implementation-quality-v96-rules';
 import { findOverlappingSiblingElements } from './layout-overlap-detector';
 
 const INTERACTIVE_HIT_TEST_SELECTOR =
@@ -435,7 +436,7 @@ function checkDisabledSubmitWithoutExplanation(
 }
 
 /**
- * Executa as 16 regras de qualidade de implementação e usabilidade prática (7 da v9.4 + 9 da v9.5).
+ * Executa as 23 regras de qualidade de implementação e usabilidade prática (7 da v9.4 + 9 da v9.5 + 7 da v9.6).
  */
 export function analyzeImplementationQualityRules(
   doc: Document,
@@ -469,5 +470,9 @@ export function analyzeImplementationQualityRules(
     );
   }
 
-  return [...issues, ...analyzeExtraImplementationQualityRules(doc, win, elements, issueCounter)];
+  return [
+    ...issues,
+    ...analyzeExtraImplementationQualityRules(doc, win, elements, issueCounter),
+    ...analyzeV96ImplementationQualityRules(doc, win, elements, issueCounter),
+  ];
 }

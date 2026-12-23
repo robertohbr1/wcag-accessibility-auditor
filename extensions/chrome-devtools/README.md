@@ -1,10 +1,11 @@
-# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.5
+# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.6
 
 Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 
 ## Recursos principais
 
-- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`233` regras catalogadas).
+- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`242` regras catalogadas).
+- **Novidades v9.6**: detecção real de **botão morto** (`usability-dead-button-no-listener`) via `getEventListeners` na aba inspecionada (com proteção contra falsos positivos de React/Vue/Angular), botão **`👁️ Segurar p/ original`** para comparar Antes × Depois, **`👁️ Ver página limpa` / `👁️ Desmarcar`**, títulos clicáveis em modo agrupado (`Dev`), busca + **`⚠ Só com problema`** na aba `Estrutura` e chips dinâmicos de `id`s reais nos campos rápidos.
 - **Interface v9.5 simplificada**: seletor de **Persona** (`Padrão`, `Dev`, `QA`, `Conteúdo`, `Gestor`), cabeçalho enxuto com `⚡ Pacotes ▾` e `⋯ Mais ▾`, `Filtros avançados (N)` recolhível, menu único `⬇ Exportar ▾`, alternância `Simples` / `Avançado`, stepper `Erro X de Y`, busca com negação `-` e prefixos (`wcag:`, `regra:`, `nivel:`, `tag:`, `autofix:`, `regiao:`, `tipo:`, `impacto:`, `confianca:`, `seletor:`), chips rápidos, filtros salvos, jornada multi-tela, **Saúde de Runtime (HTTP 4xx/5xx)** e **Paleta Rápida (`Ctrl+K`)**.
 - **Modo Editor de Conteúdo (`✍️ Editor de Conteúdo`)** usando a lista canônica `getContentEditorRuleIds()` do núcleo (sem regex duplicada) e filtro dedicado por categoria **Usabilidade** para facilitar triagem entre equipe editorial/CMS e desenvolvimento.
 - Exibição de **deficiências afetadas (EN 301 549 Cláusula 4.2)** com intensidade (`Bloqueia` / `Dificulta` / `Incomoda`), **tecnologias assistivas** e explicação **"Como isso afeta"** em cada ocorrência, além de filtro dedicado por deficiência.

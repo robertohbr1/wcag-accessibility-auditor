@@ -38,7 +38,6 @@ import {
   restoreFocusSnapshot,
 } from './panel-filter-bar';
 import {
-  applyControlHint,
   HINT_DISPLAY_MODE_LABELS,
   loadPersistedHintMode,
   PanelHintKey,
@@ -71,6 +70,7 @@ import {
   buildStructureFilterBar,
   StructureViewFilter,
 } from './panel-structure-renderer';
+import { detectVisualVsDomOrderMismatches } from './structure-visual-order';
 import {
   applyOverlayShortcutKey,
   buildPanelToolbar,
@@ -144,6 +144,7 @@ export interface PanelCallbacks {
   onApplyHtmlEdit?: ApplyHtmlEditHandler;
   onRestoreHtmlEdit?: (issueId: string) => void;
   onRestoreAllHtmlEdits?: () => void;
+  onHoldCompareOriginal?: (holding: boolean) => void;
   isHtmlEditActive?: (issueId: string) => boolean;
   getActiveHtmlEditsCount?: () => number;
   getActiveHtmlEdits?: () => ActiveHtmlEditRecord[];
@@ -218,6 +219,10 @@ export class AuditorPanelRenderer {
   private activeTab: PanelTab = 'issues';
   private linearFlowFilter: LinearFlowFilter = 'components';
   private structureFilter: StructureViewFilter = 'outline';
+  private structureQuery = '';
+  private structureOnlyProblems = false;
+  private isHoldingAltCompare = false;
+  private cleanupAltCompareListeners?: () => void;
   private openHtmlEditorIssueId: string | null = null;
   private openContrastTunerIssueId: string | null = null;
   private readonly htmlDraftByIssueId = new Map<string, string>();
@@ -400,6 +405,53 @@ export class AuditorPanelRenderer {
     });
     shadowRoot.appendChild(this.panelEl);
     syncHudStackDockPosition(this.shadowRoot, this.dockPosition);
+
+    const win = doc.defaultView;
+    if (win) {
+      const onWinKeyDown = (event: KeyboardEvent): void => {
+        if (
+          event.key === 'Alt' &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.repeat &&
+          !this.isHoldingAltCompare &&
+          (this.callbacks.getActiveHtmlEditsCount?.() ?? 0) > 0 &&
+          !this.isEditableTarget(event.target)
+        ) {
+          this.isHoldingAltCompare = true;
+          this.callbacks.onHoldCompareOriginal?.(true);
+        }
+      };
+      const onWinKeyUp = (event: KeyboardEvent): void => {
+        if (event.key === 'Alt' && this.isHoldingAltCompare) {
+          this.isHoldingAltCompare = false;
+          this.callbacks.onHoldCompareOriginal?.(false);
+        }
+      };
+      const onWinBlur = (): void => {
+        if (this.isHoldingAltCompare) {
+          this.isHoldingAltCompare = false;
+          this.callbacks.onHoldCompareOriginal?.(false);
+        }
+      };
+      win.addEventListener('keydown', onWinKeyDown);
+      win.addEventListener('keyup', onWinKeyUp);
+      win.addEventListener('blur', onWinBlur);
+      this.cleanupAltCompareListeners = () => {
+        win.removeEventListener('keydown', onWinKeyDown);
+        win.removeEventListener('keyup', onWinKeyUp);
+        win.removeEventListener('blur', onWinBlur);
+      };
+    }
+  }
+
+  private isEditableTarget(target: EventTarget | null): boolean {
+    if (!target || typeof (target as Element).tagName !== 'string') {
+      return false;
+    }
+    const tag = (target as Element).tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select';
   }
 
   private resolveStorage(): Storage | undefined {
@@ -1552,6 +1604,7 @@ export class AuditorPanelRenderer {
               );
               if (this.currentReport) this.render(this.currentReport);
             },
+            onHoldCompareOriginal: this.callbacks.onHoldCompareOriginal,
             onApplyAll: () => this.applyAllAutoFixes(pendingAutoFixIssues),
             onRestoreAll: () => {
               this.htmlStatusByIssueId.clear();
@@ -1651,22 +1704,6 @@ export class AuditorPanelRenderer {
       onAnnounce: (msg) => this.announce(msg),
     });
 
-    const allCollapsed =
-      this.isToolbarCollapsed &&
-      this.isFilterBarCollapsed &&
-      (!this.hasVisibleTriageStrip() || this.isTriageCollapsed);
-    const expandErrorsBtn = createUiElement(
-      this.doc,
-      'button',
-      `expand-errors-btn ${allCollapsed ? 'active' : ''}`,
-      allCollapsed ? '⤡ Mostrar filtros' : '⤢ Ampliar erros',
-    );
-    expandErrorsBtn.type = 'button';
-    expandErrorsBtn.setAttribute('aria-pressed', String(allCollapsed));
-    expandErrorsBtn.setAttribute('data-focus-key', 'toggle-expand-errors');
-    applyControlHint(expandErrorsBtn, 'toggle-expand-errors');
-    expandErrorsBtn.addEventListener('click', () => this.toggleExpandErrorsView());
-
     const toolbarEl = buildPanelToolbar(
       this.doc,
       this.toolbarState,
@@ -1683,7 +1720,6 @@ export class AuditorPanelRenderer {
         expandedLabel: 'Ocultar ferramentas e simuladores',
         collapsedLabel: 'Mostrar ferramentas e simuladores',
         hintKey: 'toggle-toolbar-section',
-        rightAction: expandErrorsBtn,
         onToggle: () => this.setToolbarCollapsed(!this.isToolbarCollapsed),
       }),
     );
@@ -1759,6 +1795,20 @@ export class AuditorPanelRenderer {
       activeTab: this.activeTab,
       linearFlowFilter: this.linearFlowFilter,
       structureFilter: this.structureFilter,
+      structureQuery: this.structureQuery,
+      structureOnlyProblems: this.structureOnlyProblems,
+      onStructureQueryChange: (q) => {
+        this.structureQuery = q;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      onToggleStructureOnlyProblems: () => {
+        this.structureOnlyProblems = !this.structureOnlyProblems;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+      visualOrderMismatches:
+        this.activeTab === 'structure' && this.doc.defaultView
+          ? detectVisualVsDomOrderMismatches(this.doc, this.doc.defaultView)
+          : [],
       plainLanguageFilter: this.plainLanguageFilter,
       coverageFilter: this.coverageFilter,
       issueFilters: this.issueFilters,
@@ -2091,6 +2141,9 @@ export class AuditorPanelRenderer {
       });
     } else if (this.activeTab === 'structure') {
       const structSummary = buildPageStructureSummary(report);
+      const visualMismatchCount = this.doc.defaultView
+        ? detectVisualVsDomOrderMismatches(this.doc, this.doc.defaultView).length
+        : 0;
       summaryText = `${structSummary.landmarks.length} landmark(s) · ${structSummary.headings.length} título(s)`;
       filterBarEl = buildStructureFilterBar(
         this.doc,
@@ -2100,6 +2153,7 @@ export class AuditorPanelRenderer {
           this.structureFilter = next;
           if (this.currentReport) this.render(this.currentReport);
         },
+        visualMismatchCount,
       );
     } else if (this.activeTab === 'language') {
       const findings = report.plainLanguageFindings || [];
@@ -2386,6 +2440,11 @@ export class AuditorPanelRenderer {
 
   private buildActiveLiveFixesMarkdown(): string {
     return formatLiveFixesAsMarkdown(this.buildActiveLiveFixEntries());
+  }
+
+  public dispose(): void {
+    this.cleanupAltCompareListeners?.();
+    this.cleanupAltCompareListeners = undefined;
   }
 
   private updateManualItem(

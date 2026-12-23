@@ -2,6 +2,26 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.6.0] - 2026-12-23
+
+### Adicionado
+
+- **9 novas regras de usabilidade e erros de implementação (`242` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **7 regras DOM/CSS (`src/analyzers/implementation-quality-v96-rules.ts`)**: `usability-duplicate-form-field-name`, `usability-broken-svg-zero-size`, `usability-password-no-visibility-toggle`, `usability-input-generic-text-type`, `usability-tiny-font-size`, `usability-long-all-caps-text` e `usability-infinite-css-animation`.
+  - **1 regra comportamental (`src/analyzers/dynamic-state-auditor.ts`)**: `usability-modal-missing-background-inert`.
+  - **1 regra de "botão morto" (`src/analyzers/dead-button-analyzer.ts`)**: `usability-dead-button-no-listener` via CDP `DOMDebugger.getEventListeners` no runner Playwright (`scripts/browser-adapters.ts`, `scripts/browser-audit-runner.ts`) e via `getEventListeners(el)` na extensão Chrome DevTools.
+- **13 novos patchers de auto-fix em 1 clique** (`src/ui/live-fix-draft-builder.ts`) cobrindo regras v9.4/v9.5/v9.6 (HTML e CSS).
+- **5 novos Campos Rápidos e sugestões dinâmicas reais do DOM** (`src/ui/live-quick-fields.ts`, `src/ui/panel-card-quick-tools.ts`): `<datalist>` e chips com `id`s de campos/seções reais para `usability-label-for-broken` e `usability-broken-internal-anchor`, `inputmode`, mensagem de erro específica e dica `aria-describedby` (`usability-formatted-input-missing-hint`).
+- **Comparador "Segurar p/ original (Alt)"**: `suspendAllForComparison`/`resumeSuspendedEdits` em `LiveHtmlPreviewController`, `suspendAllForComparison`/`resumeSuspendedPreviews` em `LiveColorPreviewController`, `setComparisonCleanView` em `VisualOverlayRenderer`, botão `👁️ Segurar p/ original` em `panel-banners.ts` e atalho de teclado `Alt` em `panel-renderer.ts`.
+- **Aba `Estrutura` interativa** (`src/ui/panel-structure-renderer.ts`, `src/ui/structure-visual-order.ts`): busca sem acentos, filtro `⚠ Só com problema`, correção rápida inline (`⚡ Virar H{N}` e `✏️ Nomear`) e visão `🔀 Visual × DOM`.
+- **Portal `dist/index.html` v9.6 (`scripts/portal-template.ts`)**: guia "Qual modo usar?", gerador de comando CLI, Sandbox "Cole seu HTML e audite agora" com sanitização e Seção 7 (`Implementação`).
+
+### Melhorado
+
+- **Relatório HTML exportado (`src/exporters/report-html-template.ts`, `src/exporters/report-html-assets.ts`)**: busca sem acentos, filtros por Persona (`Todos`, `Dev`, `Conteúdo`, `Gestor`), modo `📄 Resumo Executivo (1 pág.)` para impressão/PDF e botão `📋 Copiar tarefa` (Markdown) por ocorrência.
+- **Extensão Chrome DevTools v9.6 (`extensions/chrome-devtools/`)**: paridade de `👁️ Segurar p/ original`, `👁️ Ver página limpa` / `👁️ Desmarcar`, modo agrupado real (`Dev`) com títulos clicáveis e ações em lote, detecção de botão morto via `getEventListeners`, sugestões dinâmicas nos campos rápidos e busca/`Só com problema` na aba `Estrutura`.
+- **UI mais limpa (`src/ui/panel-renderer.ts`)**: removido o botão redundante `⤢ Ampliar erros` / `⤡ Mostrar filtros` da primeira barra de alternância (mantendo o controle direto dentro da área de ferramentas/filtros).
+
 ## [9.5.0] - 2026-12-22
 
 ### Adicionado

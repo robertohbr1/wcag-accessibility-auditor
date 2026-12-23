@@ -125,6 +125,10 @@ export type PanelHintKey =
   | 'structure-filter-headings'
   | 'structure-filter-links'
   | 'structure-filter-buttons'
+  | 'structure-filter-visual-order'
+  | 'structure-search'
+  | 'structure-only-problems'
+  | 'structure-quick-fix'
   | 'banner-restore-html-edits'
   | 'card-live-fix-quick'
   | 'banner-apply-all-fixes'
@@ -159,7 +163,8 @@ export type PanelHintKey =
   | 'banner-filter-element'
   | 'banner-export-before-after'
   | 'card-toggle-unmark'
-  | 'banner-toggle-clean-view';
+  | 'banner-toggle-clean-view'
+  | 'banner-hold-original';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -725,6 +730,25 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Filtrar Botões',
     description: 'Lista os botões da página e destaca aqueles sem nome acessível.',
   },
+  'structure-filter-visual-order': {
+    title: 'Ordem Visual × DOM',
+    description:
+      'Destaca elementos onde flex-direction reverse ou CSS order fazem a ordem visual divergir da ordem de leitura/Tab no DOM.',
+  },
+  'structure-search': {
+    title: 'Buscar na estrutura',
+    description:
+      'Filtra landmarks, cabeçalhos, links e botões por texto, role ou seletor (sem diferenciar acentos).',
+  },
+  'structure-only-problems': {
+    title: 'Filtrar só com problema',
+    description: 'Mostra apenas itens com salto de heading, nome vazio ou outra falha estrutural.',
+  },
+  'structure-quick-fix': {
+    title: 'Correção rápida na árvore',
+    description:
+      'Permite ajustar o nível de um título ou definir aria-label em link/botão sem sair da aba Estrutura.',
+  },
   'banner-restore-html-edits': {
     title: 'Restaurar todas as prévias HTML',
     description:
@@ -922,5 +946,10 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Ver página limpa sem marcações',
     description:
       'Oculta temporariamente os destaques dos itens corrigidos e o anel de foco para conferir o visual final na página.',
+  },
+  'banner-hold-original': {
+    title: 'Segurar para ver original (Alt)',
+    description:
+      'Enquanto pressionado (ou ao segurar a tecla Alt), suspende temporariamente as correções e marcações para comparar Antes × Depois sem perder seus rascunhos.',
   },
 };

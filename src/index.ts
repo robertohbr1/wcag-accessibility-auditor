@@ -251,6 +251,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     textZoom.dispose();
     spaWatcher.dispose();
     spaRouteMonitor.dispose();
+    panel.dispose();
     win.removeEventListener('scroll', onScroll, true);
     win.removeEventListener('resize', onResize);
     if (resizeTimer) {
@@ -525,6 +526,23 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
           panel.render(latestReport);
         }
         panel.announce('Todas as prévias HTML foram restauradas ao original.');
+      } finally {
+        if (wasWatching) spaWatcher.setEnabled(true);
+      }
+    },
+    onHoldCompareOriginal: (holding) => {
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      try {
+        if (holding) {
+          htmlPreview.suspendAllForComparison();
+          colorPreview.suspendAllForComparison();
+          overlay.setComparisonCleanView(true);
+        } else {
+          htmlPreview.resumeSuspendedEdits();
+          colorPreview.resumeSuspendedPreviews();
+          overlay.setComparisonCleanView(false);
+        }
       } finally {
         if (wasWatching) spaWatcher.setEnabled(true);
       }

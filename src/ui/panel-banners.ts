@@ -237,6 +237,7 @@ export interface LiveFixesBannerContext {
   onToggleHidePassedFixes?: () => void;
   cleanPageViewActive?: boolean;
   onToggleCleanPageView?: () => void;
+  onHoldCompareOriginal?: (holding: boolean) => void;
   onApplyAll?: () => void;
   onRestoreAll?: () => void;
   onExportBeforeAfterHtml?: () => void;
@@ -388,6 +389,39 @@ export function buildLiveFixesBanner(
     applyControlHint(cleanBtn, 'banner-toggle-clean-view');
     cleanBtn.addEventListener('click', () => ctx.onToggleCleanPageView?.());
     banner.appendChild(cleanBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.onHoldCompareOriginal) {
+    const holdBtn = createUiElement(doc, 'button', 'copy-btn', '👁️ Segurar p/ original');
+    holdBtn.type = 'button';
+    holdBtn.setAttribute('data-focus-key', 'banner-hold-original');
+    applyControlHint(holdBtn, 'banner-hold-original');
+    const setHolding = (holding: boolean): void => {
+      holdBtn.classList.toggle('active-preview-btn', holding);
+      holdBtn.setAttribute('aria-pressed', String(holding));
+      ctx.onHoldCompareOriginal?.(holding);
+    };
+    holdBtn.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      setHolding(true);
+    });
+    holdBtn.addEventListener('pointerup', () => setHolding(false));
+    holdBtn.addEventListener('pointerleave', () => setHolding(false));
+    holdBtn.addEventListener('pointercancel', () => setHolding(false));
+    holdBtn.addEventListener('blur', () => setHolding(false));
+    holdBtn.addEventListener('keydown', (event) => {
+      if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+        event.preventDefault();
+        setHolding(true);
+      }
+    });
+    holdBtn.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        setHolding(false);
+      }
+    });
+    banner.appendChild(holdBtn);
   }
 
   if (ctx.activeCount > 0 && ctx.onRestoreAll) {

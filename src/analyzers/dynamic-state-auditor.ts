@@ -473,6 +473,52 @@ export function runDynamicStateAudit(
             notes.push('Aviso: modal recortado por container ancestral.');
           }
 
+          let isNativeTopLayerModal = false;
+          if (openedDialog.tagName.toLowerCase() === 'dialog') {
+            try {
+              isNativeTopLayerModal = openedDialog.matches(':modal');
+            } catch {
+              isNativeTopLayerModal = false;
+            }
+          }
+          if (!isNativeTopLayerModal && doc.body) {
+            const unblockedSibling = Array.from(doc.body.children).find((sib) => {
+              if (
+                sib === openedDialog ||
+                sib.contains(openedDialog) ||
+                isInsideAuditorHost(sib) ||
+                !isElementVisible(sib, win)
+              ) {
+                return false;
+              }
+              if (sib.hasAttribute('inert') || sib.getAttribute('aria-hidden') === 'true') {
+                return false;
+              }
+              return Boolean(
+                sib.querySelector('a[href], button, input, select, textarea, [tabindex]'),
+              );
+            });
+            if (unblockedSibling) {
+              behavioralCountForState += 1;
+              behavioralIssues.push(
+                createBehavioralIssue(
+                  win,
+                  behavioralCounter,
+                  'usability-modal-missing-background-inert',
+                  '2.4.3 Ordem do Foco',
+                  'A',
+                  'warning',
+                  'Modal aberto sem bloquear o conteúdo de fundo (inert ou aria-hidden)',
+                  `Ao abrir o modal acionado por "${candidate.label}", o bloco "${buildUniqueSelector(unblockedSibling)}" permaneceu interativo e exposto a leitores de tela atrás do diálogo.`,
+                  'Use <dialog>.showModal() nativo ou aplique inert e aria-hidden="true" nos irmãos diretos do <body> enquanto o modal estiver aberto.',
+                  openedDialog,
+                  'usability',
+                ),
+              );
+              notes.push('Aviso: fundo do modal não está bloqueado com inert/aria-hidden.');
+            }
+          }
+
           newIssuesForState = collectDeltaIssues(
             doc,
             win,

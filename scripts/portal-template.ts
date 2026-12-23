@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.5 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.6 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (242 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -87,8 +87,8 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade e Usabilidade v9.5</h1>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
+      <h1>Validador de Acessibilidade e Usabilidade v9.6</h1>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>242 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -122,8 +122,46 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v9.5 no ambiente de demonstração logo abaixo para experimentar Personas, cards compactos, Raio-X ao vivo, busca com negação, paleta <code>Ctrl+K</code> e pacotes de teste.</p>
+        <p>Execute o painel interativo v9.6 no ambiente de demonstração logo abaixo para experimentar Personas, cards compactos, Raio-X ao vivo, busca com negação, <strong>Segurar p/ original (Alt)</strong>, paleta <code>Ctrl+K</code> e pacotes de teste.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="guide-title">
+        <h2 id="guide-title">Qual modo usar?</h2>
+        <ul style="margin: 8px 0 12px; padding-left: 18px; font-size: 13px;">
+          <li><strong>Bookmarklet Completo</strong>: auditoria rápida em qualquer site sem instalar nada.</li>
+          <li><strong>Bookmarklet Lite</strong>: sincronização leve na barra de favoritos (foco técnico WCAG + eMAG).</li>
+          <li><strong>Extensão Chrome/Edge DevTools</strong>: intranets com CSP restritiva, rede/runtime e detecção de <em>botão morto</em> via <code>getEventListeners</code>.</li>
+          <li><strong>CLI / CI</strong>: automação em repositório, crawler, Playwright CDP e bloqueio em pull requests.</li>
+        </ul>
+        <label for="cli-mode-select">Gerar comando CLI pronto:</label>
+        <div class="demo-row" style="margin-top: 6px;">
+          <select id="cli-mode-select" style="flex: 1; min-width: 180px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
+            <option value="npm run audit:file -- pagina.html --out-html relatorio.html">Auditar arquivo HTML</option>
+            <option value="npm run audit:browser -- https://portal.gov.local --run-states --out-html relatorio.html">Auditar URL em navegador real (Playwright)</option>
+            <option value="npm run audit:crawl -- https://portal.gov.local --max-pages 20 --out-json crawl.json">Crawler multi-página</option>
+            <option value="npm run audit:lint -- src/">Linter estático (JSX/TSX/Vue/CSS)</option>
+          </select>
+          <button id="copy-cli-btn" type="button" class="btn">Copiar comando CLI</button>
+          <span id="copy-cli-feedback" class="feedback" aria-live="polite"></span>
+        </div>
+        <code id="cli-command-preview" style="display: block; margin-top: 8px; padding: 8px; background: #f1f5f9; border-radius: 6px; font-size: 12px; word-break: break-all;">npm run audit:file -- pagina.html --out-html relatorio.html</code>
+      </section>
+
+      <section class="card" id="html-sandbox-section" aria-labelledby="sandbox-title">
+        <h2 id="sandbox-title">Sandbox: Cole seu HTML e audite agora</h2>
+        <p style="font-size: 13px; color: #475569; margin: 0 0 6px;">Cole qualquer fragmento HTML para inspecionar falhas sem instalar bookmarklet nem CLI (scripts e eventos inline são sanitizados automaticamente):</p>
+        <label for="html-sandbox-input">Trecho HTML para testar:</label>
+        <textarea id="html-sandbox-input" placeholder="<form><label for='nao-existe'>CPF</label><button>Enviar</button></form>"></textarea>
+        <div class="demo-row" style="margin-top: 8px;">
+          <button id="sandbox-audit-btn" type="button" class="btn btn-primary">Auditar trecho colado</button>
+          <button id="sandbox-sample-btn" type="button" class="btn">Carregar exemplo</button>
+          <button id="sandbox-clear-btn" type="button" class="btn">Limpar</button>
+          <span id="sandbox-status" class="feedback" aria-live="polite"></span>
+        </div>
+        <div id="html-sandbox-preview" class="shadow-demo-box" hidden aria-label="Prévia isolada do HTML colado"></div>
       </section>
     </div>
 
@@ -155,7 +193,7 @@ export function buildPortalHtml(
     </details>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v9.5)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v9.6)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -164,6 +202,7 @@ export function buildPortalHtml(
         <button type="button" class="demo-filter-btn" data-demo-filter="aria" aria-pressed="false">Leitor / ARIA</button>
         <button type="button" class="demo-filter-btn" data-demo-filter="language" aria-pressed="false">Linguagem</button>
         <button type="button" class="demo-filter-btn" data-demo-filter="widgets" aria-pressed="false">Widgets</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="implementation" aria-pressed="false">Implementação</button>
       </div>
 
       <div class="demo-section" data-demo-category="keyboard">
@@ -291,6 +330,26 @@ export function buildPortalHtml(
         <div class="spinner" style="padding: 6px; background: #f1f5f9; border-radius: 4px;">Carregando registros (sem role="status" / aria-live)...</div>
       </div>
       </div>
+
+      <div class="demo-section" data-demo-category="implementation">
+      <h3>7. Erros de Implementação e Usabilidade v9.5 / v9.6</h3>
+      <div class="demo-row" style="display: grid; gap: 10px;">
+        <label for="campo-que-nao-existe">Label quebrado (for aponta para id inexistente)</label>
+        <form class="demo-row" onsubmit="return false;">
+          <button class="btn">Fechar sem type</button>
+          <input type="text" name="protocolo" placeholder="Protocolo A (name duplicado)">
+          <input type="text" name="protocolo" placeholder="Protocolo B (name duplicado)">
+          <input type="text" placeholder="000.000.000-00" maxlength="11">
+          <input type="password" id="demo-senha-v96" placeholder="Senha sem mostrar/ocultar">
+          <input type="text" name="email_servidor" placeholder="servidor@orgao.gov.br">
+        </form>
+        <div style="cursor: pointer; padding: 6px 10px; border: 1px dashed #94a3b8;">Card com cursor: pointer sem ação real (falsa affordance)</div>
+        <a href="https://example.org" target="_blank">Link externo sem rel="noopener"</a>
+        <button type="button" aria-label="Ação com ícone invisível"><svg width="0" height="0"></svg></button>
+        <p style="font-size: 10px; margin: 0;">Texto minúsculo abaixo de 12px para validação de legibilidade.</p>
+        <p style="text-transform: uppercase; margin: 0;">Este parágrafo propositalmente longo em caixa alta demonstra como blocos extensos integralmente em maiúsculas prejudicam a velocidade de leitura e a interpretação por leitores de tela em portais públicos.</p>
+      </div>
+      </div>
     </section>
   </main>
 
@@ -355,6 +414,78 @@ export function buildPortalHtml(
       scriptEl.textContent = bundleCode;
       document.body.appendChild(scriptEl);
       scriptEl.remove();
+    });
+    const cliSelect = document.getElementById('cli-mode-select');
+    const cliPreview = document.getElementById('cli-command-preview');
+    cliSelect.addEventListener('change', () => {
+      cliPreview.textContent = cliSelect.value;
+    });
+    document.getElementById('copy-cli-btn').addEventListener('click', async () => {
+      const feedback = document.getElementById('copy-cli-feedback');
+      const cmd = cliSelect.value;
+      try {
+        await navigator.clipboard.writeText(cmd);
+        feedback.textContent = 'Comando copiado!';
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = cmd;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        feedback.textContent = 'Comando copiado!';
+      }
+    });
+    function sanitizeSandboxHtml(rawHtml) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = String(rawHtml || '');
+      tpl.content.querySelectorAll('script').forEach((n) => n.remove());
+      tpl.content.querySelectorAll('*').forEach((el) => {
+        Array.from(el.attributes).forEach((attr) => {
+          const name = attr.name.toLowerCase();
+          if (name.startsWith('on')) el.removeAttribute(attr.name);
+          if ((name === 'href' || name === 'src') && /^\\s*javascript:/i.test(attr.value)) {
+            el.removeAttribute(attr.name);
+          }
+        });
+      });
+      return tpl.content;
+    }
+    const sandboxInput = document.getElementById('html-sandbox-input');
+    const sandboxPreview = document.getElementById('html-sandbox-preview');
+    const sandboxStatus = document.getElementById('sandbox-status');
+    document.getElementById('sandbox-sample-btn').addEventListener('click', () => {
+      sandboxInput.value = '<form>\\n  <label for="id-ausente">Nome</label>\\n  <input type="text" name="email_contato" placeholder="voce@orgao.gov.br">\\n  <button>Cancelar</button>\\n  <a href="https://example.org" target="_blank">Portal externo</a>\\n</form>';
+      sandboxStatus.textContent = 'Exemplo carregado.';
+    });
+    document.getElementById('sandbox-clear-btn').addEventListener('click', () => {
+      sandboxInput.value = '';
+      sandboxPreview.innerHTML = '';
+      sandboxPreview.hidden = true;
+      sandboxStatus.textContent = 'Sandbox limpo.';
+    });
+    document.getElementById('sandbox-audit-btn').addEventListener('click', () => {
+      const raw = sandboxInput.value.trim();
+      if (!raw) {
+        sandboxStatus.textContent = 'Cole um trecho HTML antes de auditar.';
+        sandboxInput.focus();
+        return;
+      }
+      sandboxPreview.innerHTML = '';
+      sandboxPreview.appendChild(sanitizeSandboxHtml(raw));
+      sandboxPreview.hidden = false;
+      if (window.__wcagAuditorHandle && typeof window.__wcagAuditorHandle.revalidate === 'function') {
+        void window.__wcagAuditorHandle.revalidate();
+        sandboxStatus.textContent = 'Trecho renderizado e revalidado no painel!';
+      } else {
+        const scriptEl = document.createElement('script');
+        scriptEl.textContent = bundleCode;
+        document.body.appendChild(scriptEl);
+        scriptEl.remove();
+        sandboxStatus.textContent = 'Trecho renderizado e painel aberto para auditoria!';
+      }
     });
     const shadowHost = document.getElementById('demo-shadow-widget');
     if (shadowHost && typeof shadowHost.attachShadow === 'function') {

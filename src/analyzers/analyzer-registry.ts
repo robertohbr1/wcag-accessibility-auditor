@@ -418,6 +418,13 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
       'usability-sticky-header-excessive-height',
       'usability-horizontal-overflow-culprits',
       'usability-unsafe-blank-or-mixed-content',
+      'usability-duplicate-form-field-name',
+      'usability-broken-svg-zero-size',
+      'usability-password-no-visibility-toggle',
+      'usability-input-generic-text-type',
+      'usability-tiny-font-size',
+      'usability-long-all-caps-text',
+      'usability-infinite-css-animation',
     ],
     run: (ctx) =>
       analyzeImplementationQualityRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),

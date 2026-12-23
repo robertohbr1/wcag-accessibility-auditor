@@ -1,4 +1,6 @@
+import { formatIssueAsMarkdownTicket } from '../analyzers/action-plan-builder';
 import { formatProfileReference } from '../analyzers/compliance-profiles';
+import { isContentEditorRule } from '../analyzers/content-editor-rules';
 import {
   ALL_DISABILITY_GROUPS,
   DISABILITY_GROUP_METADATA,
@@ -155,13 +157,21 @@ function renderDetailedIssuesRows(
         issue.assistiveTechnologies,
         issue.userImpactSummary,
       );
+      const isContent = isContentEditorRule(issue.ruleId);
+      const searchText =
+        `${issue.title} ${issue.description} ${issue.ruleId} ${issue.wcagCriterion} ${issue.selector}`
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase();
+      const ticketMd = formatIssueAsMarkdownTicket(issue);
+      const copyTicketBtn = `<button type="button" class="copy-ticket-btn" data-ticket="${escapeHtml(ticketMd)}">📋 Copiar tarefa</button>`;
       return (
-        `<tr data-severity="${escapeHtml(issue.severity)}" data-category="${escapeHtml(issue.category)}" data-disabilities="${escapeHtml(impact.groupKeys.join(','))}">` +
+        `<tr data-severity="${escapeHtml(issue.severity)}" data-category="${escapeHtml(issue.category)}" data-rule-id="${escapeHtml(issue.ruleId)}" data-content-editor="${isContent ? 'true' : 'false'}" data-search-text="${escapeHtml(searchText)}" data-disabilities="${escapeHtml(impact.groupKeys.join(','))}">` +
         `<td><span class="badge badge-${escapeHtml(issue.severity)}">${issue.severity === 'error' ? escapeHtml(strings.sevError) : escapeHtml(strings.sevWarning)}</span></td>` +
         `<td>${escapeHtml(issue.category)}</td>` +
         `<td>${renderCriterionCell(issue.wcagCriterion, issue.wcagLevel, issue.wcagUrl, profileRef)}</td>` +
         `<td><strong>${escapeHtml(issue.title)}</strong><br><small>${escapeHtml(issue.description)}</small>${impact.howHtml}${snippetBlock}</td>` +
-        `<td>${renderIssueSolutionCell(issue, strings)}</td>` +
+        `<td>${renderIssueSolutionCell(issue, strings)}<div class="ticket-action-wrap">${copyTicketBtn}</div></td>` +
         `<td><code>${escapeHtml(issue.selector)}</code></td></tr>`
       );
     })
@@ -570,8 +580,18 @@ export function buildInteractiveHtmlReport(
     `<div class="card"><div class="card-num">${report.summary.totalFocusableElements}</div><div class="card-label">${escapeHtml(strings.cardKeyboard)}</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.passedContrastChecks}/${report.summary.totalContrastChecks}</div><div class="card-label">${escapeHtml(strings.cardContrast)}</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.totalScreenReaderItems}</div><div class="card-label">${escapeHtml(strings.cardScreenReader)}</div></div></div>` +
+    `<div class="report-mode-bar">` +
+    `<div class="filter-group">Persona: ` +
+    `<button type="button" class="flt-btn" data-report-persona="all" aria-pressed="true">Todos</button>` +
+    `<button type="button" class="flt-btn" data-report-persona="dev" aria-pressed="false">Dev</button>` +
+    `<button type="button" class="flt-btn" data-report-persona="content" aria-pressed="false">Conteúdo</button>` +
+    `<button type="button" class="flt-btn" data-report-persona="manager" aria-pressed="false">Gestor</button></div>` +
+    `<button type="button" id="toggle-executive-btn" class="flt-btn" aria-pressed="false">📄 Resumo Executivo (1 pág.)</button>` +
+    `</div>` +
+    `<div class="exec-hide">` +
     `<h2>${escapeHtml(strings.secIssues(report.issues.length))}</h2>` +
     `<div class="filter-controls">` +
+    `<div class="filter-group"><input type="search" id="issue-search-input" class="flt-search" placeholder="Buscar texto, regra, WCAG ou seletor..." aria-label="Buscar ocorrências"></div>` +
     `<div class="filter-group">${escapeHtml(strings.filterSeverity)} ` +
     `<button type="button" class="flt-btn" data-issue-sev="all" aria-pressed="true">${escapeHtml(strings.filterAll)}</button>` +
     `<button type="button" class="flt-btn" data-issue-sev="error" aria-pressed="false">${escapeHtml(strings.filterErrors)}</button>` +
@@ -614,11 +634,14 @@ export function buildInteractiveHtmlReport(
     `<table><thead><tr><th>${escapeHtml(strings.colOrder)}</th><th>${escapeHtml(strings.colType)}</th><th>${escapeHtml(strings.colExpectedAnnouncement)}</th><th>${escapeHtml(strings.colStatus)}</th><th>${escapeHtml(strings.colSelector)}</th></tr></thead>` +
     `<tbody>${srRows}</tbody></table>` +
     linearHtml +
+    `</div>` +
     renderDisabilityImpactChartSection(report, strings) +
     renderImpactPrioritySection(report, strings.locale) +
+    `<div class="exec-hide">` +
     renderCoverageMatrixSection(report, strings, options) +
     renderManualChecklistSection(report, strings) +
     renderPlainLanguageSection(report, strings) +
+    `</div>` +
     `<script>${REPORT_INTERACTIVE_SCRIPT}</script>` +
     `</div></body></html>`
   );
