@@ -164,7 +164,14 @@ export type PanelHintKey =
   | 'banner-export-before-after'
   | 'card-toggle-unmark'
   | 'banner-toggle-clean-view'
-  | 'banner-hold-original';
+  | 'banner-hold-original'
+  | 'quick-region-scope'
+  | 'stepper-focus-mode'
+  | 'toolbar-form-validation-test'
+  | 'toggle-search-operators'
+  | 'toggle-more-tabs'
+  | 'live-fixes-undo'
+  | 'live-fixes-redo';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -951,5 +958,38 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Segurar para ver original (Alt)',
     description:
       'Enquanto pressionado (ou ao segurar a tecla Alt), suspende temporariamente as correções e marcações para comparar Antes × Depois sem perder seus rascunhos.',
+  },
+  'quick-region-scope': {
+    title: 'Escopo rápido por região',
+    description:
+      'Restringe a auditoria a um landmark, formulário ou modal visível em 1 clique, sem ruído do restante da página.',
+  },
+  'stepper-focus-mode': {
+    title: 'Modo Foco (1 erro por vez)',
+    description:
+      'Oculta filtros e a lista longa para validar um problema por vez com botões diretos de correção, falso positivo e avanço.',
+  },
+  'toolbar-form-validation-test': {
+    title: 'Testar validação de formulários',
+    description:
+      'Intercepta o submit (sem enviar dados reais) e verifica foco, aria-invalid e anúncio de erro em envio vazio e formato inválido.',
+  },
+  'toggle-search-operators': {
+    title: 'Operadores de busca',
+    description:
+      'Mostra ou oculta os atalhos de filtro rápido como autofix:sim, tipo:erro, regiao:cabecalho e exclusões com hífen.',
+  },
+  'toggle-more-tabs': {
+    title: 'Mais abas de análise',
+    description:
+      'Expande ou recolhe as abas secundárias (Contraste, Leitor, Linguagem e Cobertura) mantendo todas acessíveis via teclado.',
+  },
+  'live-fixes-undo': {
+    title: 'Desfazer última alteração (Ctrl+Z)',
+    description: 'Reverte a edição HTML/CSS ao vivo mais recente.',
+  },
+  'live-fixes-redo': {
+    title: 'Refazer alteração (Ctrl+Y)',
+    description: 'Reaplica a edição HTML/CSS ao vivo desfeita anteriormente.',
   },
 };

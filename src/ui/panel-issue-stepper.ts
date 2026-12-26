@@ -8,6 +8,8 @@ export interface IssueStepperCallbacks {
   onQuickFix?: (issue: AuditIssue) => void;
   canQuickFix?: (issue: AuditIssue) => boolean;
   isFixed?: (issueId: string) => boolean;
+  focusModeActive?: boolean;
+  onToggleFocusMode?: () => void;
 }
 
 function truncateTitle(title: string, maxLen: number = 46): string {
@@ -94,6 +96,21 @@ export function buildIssueStepperBar(
     applyControlHint(fixBtn, 'stepper-fix');
     fixBtn.addEventListener('click', () => callbacks.onQuickFix?.(current));
     actions.appendChild(fixBtn);
+  }
+
+  if (callbacks.onToggleFocusMode) {
+    const modeBtn = createUiElement(
+      doc,
+      'button',
+      `copy-btn ${callbacks.focusModeActive ? 'active-preview-btn' : ''}`,
+      callbacks.focusModeActive ? '↩ Ver lista' : '🎯 Modo Foco',
+    );
+    modeBtn.type = 'button';
+    modeBtn.setAttribute('aria-pressed', String(Boolean(callbacks.focusModeActive)));
+    modeBtn.setAttribute('data-focus-key', 'stepper-focus-mode');
+    applyControlHint(modeBtn, 'stepper-focus-mode');
+    modeBtn.addEventListener('click', () => callbacks.onToggleFocusMode?.());
+    actions.appendChild(modeBtn);
   }
 
   bar.append(info, actions);

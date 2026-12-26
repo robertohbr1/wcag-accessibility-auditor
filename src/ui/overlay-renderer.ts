@@ -136,6 +136,30 @@ function renderKeyboardTrack(doc: Document, canvas: HTMLElement, report: AuditRe
     badge.style.top = `${stop.box.top + 4}px`;
     canvas.appendChild(badge);
   }
+
+  // Destaca zonas clicáveis que ficam fora da sequência de Tab como marcadores tracejados roxos.
+  const deadZoneRules = new Set([
+    'clickable-element-not-focusable',
+    'interactive-role-not-focusable',
+    'anchor-without-href',
+    'usability-false-affordance-pointer',
+  ]);
+  for (const issue of report.issues) {
+    if (!deadZoneRules.has(issue.ruleId) || !issue.box) {
+      continue;
+    }
+    if (issue.box.width <= 0 && issue.box.height <= 0) {
+      continue;
+    }
+    const deadEl = createOverlayElement(doc, 'div', 'kb-dead-zone-box');
+    deadEl.style.left = `${issue.box.left}px`;
+    deadEl.style.top = `${issue.box.top}px`;
+    deadEl.style.width = `${Math.max(issue.box.width, 20)}px`;
+    deadEl.style.height = `${Math.max(issue.box.height, 20)}px`;
+    deadEl.title = `Zona morta de teclado: ${issue.title}`;
+    deadEl.appendChild(createOverlayElement(doc, 'span', 'kb-dead-zone-tag', '⌨ Sem Tab'));
+    canvas.appendChild(deadEl);
+  }
 }
 
 function renderIssueBoxes(

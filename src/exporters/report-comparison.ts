@@ -1,3 +1,4 @@
+import { computeResilientIssueFingerprint } from '../analyzers/issue-fingerprint';
 import { AuditComparisonResult, AuditIssue, AuditReport, GroupedIssueBucket } from '../types/audit';
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -80,9 +81,12 @@ export function compareAuditReports(
   const newIssues: AuditIssue[] = [];
   const persistingIssues: AuditIssue[] = [];
 
+  const unmatchedBase: AuditIssue[] = [];
+  const unmatchedCurr: AuditIssue[] = [];
+
   for (const [key, baseIssue] of baselineIndexed.entries()) {
     if (!currentIndexed.has(key)) {
-      resolvedIssues.push(baseIssue);
+      unmatchedBase.push(baseIssue);
     }
   }
 
@@ -90,7 +94,35 @@ export function compareAuditReports(
     if (baselineIndexed.has(key)) {
       persistingIssues.push(currIssue);
     } else {
+      unmatchedCurr.push(currIssue);
+    }
+  }
+
+  // Fallback resiliente por assinatura semântica para evitar falsos "novos/resolvidos" em SPAs
+  const baseByFingerprint = new Map<string, AuditIssue[]>();
+  for (const baseIssue of unmatchedBase) {
+    const fp = baseIssue.fingerprint || computeResilientIssueFingerprint(baseIssue);
+    const list = baseByFingerprint.get(fp) ?? [];
+    list.push(baseIssue);
+    baseByFingerprint.set(fp, list);
+  }
+
+  const matchedBaseRefs = new Set<AuditIssue>();
+  for (const currIssue of unmatchedCurr) {
+    const fp = currIssue.fingerprint || computeResilientIssueFingerprint(currIssue);
+    const candidates = baseByFingerprint.get(fp);
+    if (candidates && candidates.length > 0) {
+      const paired = candidates.shift()!;
+      matchedBaseRefs.add(paired);
+      persistingIssues.push(currIssue);
+    } else {
       newIssues.push(currIssue);
+    }
+  }
+
+  for (const baseIssue of unmatchedBase) {
+    if (!matchedBaseRefs.has(baseIssue)) {
+      resolvedIssues.push(baseIssue);
     }
   }
 

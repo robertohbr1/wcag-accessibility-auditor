@@ -8009,5 +8009,335 @@
       "keyboard-only"
     ],
     "howItAffects": "Um botão clicável sem nenhum handler ativo frustra a interação e passa a falsa impressão de que o sistema travou."
+  },
+  {
+    "ruleId": "usability-unrendered-template-or-i18n-key",
+    "wcagCriterion": "3.1.1 Idioma da Página",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Possível template ou chave i18n não renderizada visível na interface",
+    "recommendation": "Verifique a interpolação, tradução ausente ou substitua textos provisórios (Lorem ipsum).",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html",
+    "emagRecommendation": "3.1 Identificar o idioma principal da página",
+    "en301549Clause": "EN 301 549 9.3.1.1 Language of page",
+    "rgaaCriterion": "RGAA 8.3 Langue par défaut définie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Chaves técnicas ou variáveis não renderizadas tornam instruções incompreensíveis para pessoas usuárias e leitores de tela."
+  },
+  {
+    "ruleId": "usability-hidden-required-blocks-submit",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "error",
+    "title": "Campo obrigatório oculto pode travar o envio do formulário",
+    "recommendation": "Desabilite campos em etapas ocultas (disabled), remova required ou use novalidate com validação acessível.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Um campo obrigatório oculto trava silenciosamente o envio do formulário sem permitir focar ou corrigir o erro."
+  },
+  {
+    "ruleId": "usability-orphan-submit-or-broken-form-attr",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "error",
+    "title": "Botão type=\"submit\" fora de <form> ou com atributo form=\"id\" inexistente",
+    "recommendation": "Envolva no <form> correto, corrija form=\"id\" ou altere para type=\"button\" se for ação JS.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "O botão de envio fora de um formulário válido não executa a ação esperada, impedindo concluir a tarefa."
+  },
+  {
+    "ruleId": "usability-body-scroll-locked-no-modal",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Rolagem da página travada (overflow: hidden / position: fixed) sem modal aberto",
+    "recommendation": "Restaure overflow: auto / position: static ao fechar modais e menus mobile.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "A rolagem travada impede alcançar o restante do conteúdo, formulários e botões abaixo da dobra."
+  },
+  {
+    "ruleId": "usability-number-input-for-identifier",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo identificador/documento usa input type=\"number\"",
+    "recommendation": "Use type=\"text\" inputmode=\"numeric\" para preservar zeros à esquerda e evitar alterações no scroll.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Campos de documentos em type=\"number\" apagam zeros à esquerda e alteram dígitos acidentalmente com o scroll."
+  },
+  {
+    "ruleId": "usability-malformed-link-href",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "error",
+    "title": "Link com href malformado (undefined/null/NaN, mailto/tel inválido ou localhost)",
+    "recommendation": "Corrija a URL gerada antes de renderizar o link para o usuário final.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links com URLs quebradas levam a páginas de erro ou falham ao abrir clientes de e-mail e discador."
+  },
+  {
+    "ruleId": "usability-placeholder-as-only-label",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo usa apenas placeholder sem <label> visível associado",
+    "recommendation": "Adicione um <label for=\"...\"> visível e reserve placeholder apenas para exemplos curtos.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-magnifier",
+      "screen-reader"
+    ],
+    "howItAffects": "Sem rótulo visível, a identificação do campo some ao digitar ou usar autopreenchimento, aumentando erros."
+  },
+  {
+    "ruleId": "usability-unbreakable-text-overflow",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Texto longo sem quebra causa estouro horizontal no container",
+    "recommendation": "Aplique overflow-wrap: anywhere ou overflow-x: auto para evitar corte ou sobreposição.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier"
+    ],
+    "howItAffects": "Tokens longos sem quebra ultrapassam a borda do card ou tabela, ocultando parte da informação ou sobrepondo colunas."
+  },
+  {
+    "ruleId": "usability-clipped-scrollable-container",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Container com overflow: hidden corta conteúdo verticalmente",
+    "recommendation": "Remova a altura fixa, use overflow-y: auto ou adicione botão \"Ver mais\".",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Containers com overflow: hidden recortam textos ou botões internos sem forma de rolar ou expandir."
+  },
+  {
+    "ruleId": "usability-broken-css-or-font-asset",
+    "wcagCriterion": "1.4.11 Contraste Não Textual",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Recurso CSS, imagem de fundo ou fonte web falhou ao carregar (HTTP 4xx/5xx)",
+    "recommendation": "Corrija a URL/CORS do recurso ou configure fallback de cor e tipografia/SVG inline.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.11 Non-text contrast",
+    "rgaaCriterion": "RGAA 3.3 Contraste des composants graphiques",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Estilos, imagens CSS ou fontes com erro 404 degradam contraste, foco visível e reconhecimento de ícones."
   }
 ]

@@ -25,11 +25,13 @@ import {
   InspectedElementSummary,
   ReportExportOptions,
 } from '../types/audit';
+import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import {
   buildAttachmentsAuditBanner,
   buildComparisonBanner,
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
+  buildFormValidationBanner,
   buildInspectorBanner,
   buildJourneyAccumulatorBanner,
   buildKeyboardRecorderBanner,
@@ -47,6 +49,7 @@ import { applyControlHint } from './panel-hints';
 import type { PanelPersonaId, PanelUiMode } from './panel-layout-preferences';
 import { computeLiveScoreProjection } from './panel-live-projection';
 import { PANEL_PERSONAS } from './panel-persona';
+import { evaluatePageReadiness } from './panel-readiness';
 import type { SimulatorDiffResult } from './panel-simulator-diff';
 import type { RuntimeHealthSnapshot } from './runtime-health-monitor';
 import type { JourneySummary } from './session-journey-accumulator';
@@ -166,14 +169,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.6'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.7'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 242 regras · A/AA/AAA · eMAG · RGAA · Runtime',
+      'EN 301 549 4.2 · 252 regras · A/AA/AAA · eMAG · RGAA · Runtime',
     ),
   );
 
@@ -276,6 +279,16 @@ export function buildPanelStatusStrip(
       ? computeLiveScoreProjection(report, passedLiveFixIds)
       : null;
 
+  const readiness = evaluatePageReadiness(report, passedLiveFixIds);
+  const readinessBadge = createUiElement(
+    doc,
+    'span',
+    `score-badge readiness-badge readiness-${readiness.status}`,
+    readiness.badgeText,
+  );
+  readinessBadge.title = readiness.reason;
+  strip.appendChild(readinessBadge);
+
   if (summary.accessibilityScore) {
     const wcagText =
       projection && projection.wcagDelta !== 0
@@ -324,6 +337,7 @@ export interface TopBannersContext {
   comparisonError: string | null;
   dynamicFocusResult?: DynamicFocusAuditResult | null;
   dynamicStateResult?: DynamicStateAuditReport | null;
+  formValidationResult?: FormValidationTestReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onFilterByInspectedElement?: (selector: string) => void;
@@ -331,6 +345,7 @@ export interface TopBannersContext {
   onClearComparison: () => void;
   onClearDynamicFocus?: () => void;
   onClearDynamicState?: () => void;
+  onClearFormValidation?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
@@ -377,6 +392,7 @@ export function appendPanelTopBanners(
         onClear: ctx.onClearInspected,
         onSpeakElement: ctx.onSpeakElement,
         onPrepareWindowsNarrator: ctx.onPrepareWindowsNarrator,
+        reportForSrPreview: ctx.report,
         onAnnounce: ctx.onAnnounce,
       }),
     );
@@ -423,6 +439,11 @@ export function appendPanelTopBanners(
   if (ctx.dynamicStateResult && ctx.onClearDynamicState) {
     priorityBanners.push(
       buildDynamicStateBanner(doc, ctx.dynamicStateResult, ctx.onClearDynamicState),
+    );
+  }
+  if (ctx.formValidationResult && ctx.onClearFormValidation) {
+    priorityBanners.push(
+      buildFormValidationBanner(doc, ctx.formValidationResult, ctx.onClearFormValidation),
     );
   }
 

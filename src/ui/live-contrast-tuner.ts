@@ -1,6 +1,7 @@
 import { evaluateApcaContrast } from '../analyzers/apca-contrast';
 import { resolveEffectiveBackground } from '../analyzers/background-resolver';
 import {
+  blendColors,
   computeContrastRatio,
   getRequiredContrastRatio,
   isLargeScaleText,
@@ -14,6 +15,7 @@ import { suggestAccessibleForegroundColor } from '../analyzers/color-suggestions
 export const CONTRAST_TUNER_RULE_IDS: readonly string[] = [
   'color-contrast-minimum',
   'color-contrast-placeholder',
+  'color-contrast-image-manual',
   'contrast-enhanced-aaa',
   'non-text-contrast-border',
   'non-text-contrast-icon',
@@ -188,4 +190,34 @@ export function buildContrastCssRule(
   return bgHex
     ? `${safeSel} {\n  color: ${fgHex};\n  background-color: ${bgHex};\n}`
     : `${safeSel} {\n  color: ${fgHex};\n}`;
+}
+
+/**
+ * Avalia o contraste de texto sobre fundo escurecido por um scrim/overlay preto semitransparente.
+ */
+export function evaluateScrimContrast(
+  fgHex: string,
+  bgHex: string,
+  scrimOpacity: number,
+  fontSizePx = 16,
+  fontWeight = 400,
+): LiveContrastMetrics {
+  const clampedAlpha = Math.max(0, Math.min(0.95, scrimOpacity));
+  const baseBg = parseCssColor(bgHex);
+  const effectiveBg = blendColors({ r: 0, g: 0, b: 0, a: clampedAlpha }, baseBg);
+  return evaluateLiveContrastPair(fgHex, rgbaToHex(effectiveBg), fontSizePx, fontWeight);
+}
+
+/**
+ * Gera regra CSS aplicando um scrim escuro via `linear-gradient` + `background-blend-mode: darken`
+ * para melhorar legibilidade de texto sobre `background-image`.
+ */
+export function buildScrimCssRule(selector: string, scrimOpacity: number, fgHex?: string): string {
+  const safeSel = selector.trim() || '*';
+  const alpha = Math.max(0, Math.min(0.95, scrimOpacity)).toFixed(2);
+  const lines = [`background-color: rgba(0, 0, 0, ${alpha});`, 'background-blend-mode: darken;'];
+  if (fgHex) {
+    lines.unshift(`color: ${fgHex};`);
+  }
+  return `${safeSel} {\n  ${lines.join('\n  ')}\n}`;
 }

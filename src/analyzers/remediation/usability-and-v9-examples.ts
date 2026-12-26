@@ -251,4 +251,45 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     before: fallbackSnippet(issue, '<button type="button">Salvar rascunho</button>'),
     after: '<button type="button" onclick="salvarRascunho()">Salvar rascunho</button>',
   }),
+  'usability-unrendered-template-or-i18n-key': (issue) => ({
+    before: fallbackSnippet(issue, '<p>Olá, {{usuario.nome}} — common.buttons.save</p>'),
+    after: '<p>Olá, Maria — Salvar</p>',
+  }),
+  'usability-hidden-required-blocks-submit': (issue) => ({
+    before: fallbackSnippet(issue, '<input name="doc" required style="display:none">'),
+    after: '<input name="doc" required disabled style="display:none">',
+  }),
+  'usability-orphan-submit-or-broken-form-attr': (issue) => ({
+    before: fallbackSnippet(issue, '<button type="submit" form="inexistente">Enviar</button>'),
+    after: '<button type="submit" form="form-principal">Enviar</button>',
+  }),
+  'usability-body-scroll-locked-no-modal': (issue) => ({
+    before: fallbackSnippet(issue, '<body style="overflow:hidden">...</body>'),
+    after: 'body {\n  overflow: auto;\n  position: static;\n}',
+  }),
+  'usability-number-input-for-identifier': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="number" name="cpf" placeholder="000.000.000-00">'),
+    after: '<input type="text" inputmode="numeric" name="cpf" placeholder="000.000.000-00">',
+  }),
+  'usability-malformed-link-href': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/processo/undefined">Abrir processo</a>'),
+    after: '<a href="/processo/12345">Abrir processo</a>',
+  }),
+  'usability-placeholder-as-only-label': (issue) => ({
+    before: fallbackSnippet(issue, '<input id="email" placeholder="Digite seu e-mail">'),
+    after:
+      '<label for="email">Digite seu e-mail</label><input id="email" placeholder="nome@exemplo.gov.br">',
+  }),
+  'usability-unbreakable-text-overflow': (issue) => ({
+    before: fallbackSnippet(issue, '<td>https://portal.gov.br/protocolo/0000111122223333</td>'),
+    after: 'overflow-wrap: anywhere;\nword-break: break-word;',
+  }),
+  'usability-clipped-scrollable-container': (issue) => ({
+    before: fallbackSnippet(issue, '<div style="height:80px;overflow:hidden">...</div>'),
+    after: 'overflow-y: auto;\nmax-height: none;',
+  }),
+  'usability-broken-css-or-font-asset': (issue) => ({
+    before: fallbackSnippet(issue, '<link rel="stylesheet" href="/css/tema-404.css">'),
+    after: '<link rel="stylesheet" href="/css/tema.css">',
+  }),
 };

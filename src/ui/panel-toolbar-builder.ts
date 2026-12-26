@@ -95,6 +95,7 @@ export interface ToolbarCallbacks {
   onAuditAttachments?: () => void;
   onRunDynamicFocusTest: () => void;
   onRunDynamicStateAudit?: () => void;
+  onRunFormValidationTest?: () => void;
   onToggleFocusTracker: () => void;
   onToggleTextSpacing: () => void;
   onToggleReducedMotion: () => void;
@@ -171,6 +172,15 @@ function buildSimulatorsToolbarGroup(
     applyControlHint(stateTestBtn, 'toolbar-dynamic-states-test');
     stateTestBtn.addEventListener('click', callbacks.onRunDynamicStateAudit);
     rowSim.appendChild(stateTestBtn);
+  }
+
+  if (callbacks.onRunFormValidationTest) {
+    const formTestBtn = createUiElement(doc, 'button', 'secondary-btn', '🧪 Testar Form');
+    formTestBtn.type = 'button';
+    formTestBtn.setAttribute('data-focus-key', 'toolbar-form-validation-test');
+    applyControlHint(formTestBtn, 'toolbar-form-validation-test');
+    formTestBtn.addEventListener('click', callbacks.onRunFormValidationTest);
+    rowSim.appendChild(formTestBtn);
   }
 
   const spacingLabel =

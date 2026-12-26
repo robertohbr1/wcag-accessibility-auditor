@@ -77,13 +77,15 @@ function sortFilteredIssues(
 export interface IssuesTabExtraOptions {
   passedLiveFixIds?: ReadonlySet<string>;
   stepIndex?: number;
+  focusModeActive?: boolean;
+  onToggleFocusMode?: () => void;
   onStepChange?: (nextIndex: number, issue: AuditIssue) => void;
   onQuickFixIssue?: (issue: AuditIssue) => void;
   canQuickFixIssue?: (issue: AuditIssue) => boolean;
 }
 
 /**
- * Renderiza a lista filtrável (detalhada, agrupada por regra ou Plano de Ação) de problemas encontrados.
+ * Renderiza a lista filtrável (detalhada, agrupada por regra, Modo Foco ou Plano de Ação) de problemas encontrados.
  */
 export function renderIssuesTabContent(
   doc: Document,
@@ -111,6 +113,80 @@ export function renderIssuesTabContent(
     return;
   }
 
+  if (extras?.focusModeActive && extras.onStepChange) {
+    const safeIdx = Math.min(Math.max(0, extras.stepIndex ?? 0), filtered.length - 1);
+    const current = filtered[safeIdx];
+    const workspace = createUiElement(doc, 'div', 'focus-triage-workspace');
+    const hdr = createUiElement(doc, 'div', 'focus-triage-header');
+    hdr.appendChild(
+      createUiElement(
+        doc,
+        'strong',
+        '',
+        `🎯 Triagem em Foco — Passo ${safeIdx + 1} de ${filtered.length}`,
+      ),
+    );
+    if (extras.onToggleFocusMode) {
+      const exitBtn = createUiElement(doc, 'button', 'copy-btn', '↩ Sair do Modo Foco');
+      exitBtn.type = 'button';
+      exitBtn.setAttribute('data-focus-key', 'stepper-focus-mode');
+      exitBtn.addEventListener('click', () => extras.onToggleFocusMode?.());
+      hdr.appendChild(exitBtn);
+    }
+    workspace.appendChild(hdr);
+
+    renderDetailedIssuesList(
+      doc,
+      workspace,
+      [current],
+      { ...callbacks, uiMode: 'advanced' },
+      actionPlan?.issueMetaById,
+    );
+
+    const footer = createUiElement(doc, 'div', 'focus-triage-actions');
+    const prevBtn = createUiElement(doc, 'button', 'secondary-btn', '← Anterior');
+    prevBtn.type = 'button';
+    prevBtn.disabled = safeIdx === 0;
+    prevBtn.addEventListener('click', () => {
+      const next = Math.max(0, safeIdx - 1);
+      extras.onStepChange?.(next, filtered[next]);
+    });
+    footer.appendChild(prevBtn);
+
+    if (callbacks.onSuppressIssue) {
+      const fpBtn = createUiElement(doc, 'button', 'secondary-btn', '⊘ Falso positivo');
+      fpBtn.type = 'button';
+      fpBtn.addEventListener('click', () => {
+        callbacks.onSuppressIssue?.({
+          ruleId: current.ruleId,
+          selector: current.selector,
+          reason: 'Descartado no Modo Foco',
+        });
+      });
+      footer.appendChild(fpBtn);
+    }
+
+    const nextBtn = createUiElement(
+      doc,
+      'button',
+      'action-btn',
+      safeIdx >= filtered.length - 1 ? '✓ Concluir' : '✓ Próximo →',
+    );
+    nextBtn.type = 'button';
+    nextBtn.addEventListener('click', () => {
+      if (safeIdx >= filtered.length - 1) {
+        extras.onToggleFocusMode?.();
+        return;
+      }
+      const next = safeIdx + 1;
+      extras.onStepChange?.(next, filtered[next]);
+    });
+    footer.appendChild(nextBtn);
+    workspace.appendChild(footer);
+    container.appendChild(workspace);
+    return;
+  }
+
   const viewMode = filterState.viewMode ?? (filterState.groupByRule ? 'grouped' : 'detailed');
   if (viewMode === 'action-plan' && actionPlan) {
     renderActionPlanView(doc, container, filtered, actionPlan, callbacks);
@@ -127,6 +203,8 @@ export function renderIssuesTabContent(
       onQuickFix: extras.onQuickFixIssue,
       canQuickFix: extras.canQuickFixIssue,
       isFixed: callbacks.isHtmlEditActive,
+      focusModeActive: extras.focusModeActive,
+      onToggleFocusMode: extras.onToggleFocusMode,
     });
     if (stepperEl) {
       container.appendChild(stepperEl);
@@ -359,6 +437,8 @@ export interface PanelTabBodyParams {
   uiMode?: PanelUiMode;
   activeIssueId?: string | null;
   activeIssueStepIndex?: number;
+  focusModeActive?: boolean;
+  onToggleFocusMode?: () => void;
   onStepIssueChange?: (nextIndex: number, issue: AuditIssue) => void;
   onQuickFixIssue?: (issue: AuditIssue) => void;
   canQuickFixIssue?: (issue: AuditIssue) => boolean;
@@ -459,6 +539,8 @@ export function renderActivePanelTabContent(
       {
         passedLiveFixIds: params.passedLiveFixIds,
         stepIndex: params.activeIssueStepIndex,
+        focusModeActive: params.focusModeActive,
+        onToggleFocusMode: params.onToggleFocusMode,
         onStepChange: params.onStepIssueChange,
         onQuickFixIssue: params.onQuickFixIssue,
         canQuickFixIssue: params.canQuickFixIssue,

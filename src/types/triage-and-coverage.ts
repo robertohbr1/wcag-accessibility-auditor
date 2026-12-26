@@ -137,6 +137,7 @@ export interface LocalSuppressionEntry extends GovernedSuppressionEntry {
   createdAtIso: string;
   pageUrl: string;
   owner?: string;
+  fingerprint?: string;
 }
 
 export interface SessionBaselineSnapshot {

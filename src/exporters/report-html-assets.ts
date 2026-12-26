@@ -7,6 +7,8 @@ export const REPORT_HTML_STYLE =
   'h1,h2{color:#0f172a;margin-top:0}h2{margin-top:28px;border-bottom:2px solid #e2e8f0;padding-bottom:6px;font-size:18px}' +
   '.meta{color:#475569;font-size:14px;margin-bottom:18px}.status-banner{padding:12px 16px;border-radius:8px;font-weight:700;margin-bottom:14px}' +
   '.status-pass{background:#dcfce7;color:#166534;border:1px solid #86efac}.status-fail{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}' +
+  '.readiness-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800;border:1px solid transparent}' +
+  '.readiness-blocked{background:#fee2e2;color:#991b1b;border-color:#f87171}.readiness-caution{background:#fef3c7;color:#92400e;border-color:#f59e0b}.readiness-ready{background:#dcfce7;color:#166534;border-color:#86efac}.readiness-reason{font-weight:500}' +
   '.iframe-alert{background:#fffbeb;color:#92400e;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:13px}' +
   '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}' +
   '.card{background:#f1f5f9;border-radius:8px;padding:14px;border:1px solid #e2e8f0}.card-num{font-size:24px;font-weight:800;color:#0f172a}.card-label{font-size:13px;color:#475569}' +

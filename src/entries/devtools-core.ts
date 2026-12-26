@@ -29,6 +29,17 @@ export {
   buildDeadButtonIssues,
   isPotentiallyDeadButtonElement,
 } from '../analyzers/dead-button-analyzer';
+export { buildBrokenAssetIssues } from '../analyzers/broken-asset-analyzer';
+export { runFormValidationAccessibilityTest } from '../analyzers/form-validation-tester';
+export { computeResilientIssueFingerprint } from '../analyzers/issue-fingerprint';
+export {
+  buildScreenReaderPreviewFromElement,
+  inspectElementInteractiveStates,
+} from '../ui/element-state-inspector';
+export { evaluatePageReadiness } from '../ui/panel-readiness';
+export { discoverAuditableRegions } from '../ui/panel-region-scope';
+export { buildScrimCssRule, evaluateScrimContrast } from '../ui/live-contrast-tuner';
+export { computeInlineHtmlDiffTokens } from '../ui/live-html-preview';
 export { detectVisualVsDomOrderMismatches } from '../ui/structure-visual-order';
 export {
   adjustHexLightness,

@@ -1,4 +1,5 @@
 import { AuditIssue, GovernedSuppressionEntry, LocalSuppressionEntry } from '../types/audit';
+import { computeResilientIssueFingerprint } from './issue-fingerprint';
 
 const STORAGE_KEY_PREFIX = 'wcag-a11y-local-suppressions::';
 
@@ -87,6 +88,9 @@ export function loadLocalSuppressions(url: string, storage?: Storage): LocalSupp
       ...(typeof rec.expiresAt === 'string' && rec.expiresAt.trim()
         ? { expiresAt: rec.expiresAt.trim() }
         : {}),
+      ...(typeof rec.fingerprint === 'string' && rec.fingerprint.trim()
+        ? { fingerprint: rec.fingerprint.trim() }
+        : {}),
     });
   }
   return entries;
@@ -117,6 +121,7 @@ export interface AddLocalSuppressionInput {
   reason: string;
   owner?: string;
   expiresAt?: string;
+  fingerprint?: string;
   pageUrl: string;
 }
 
@@ -136,6 +141,7 @@ export function addLocalSuppression(
 
   const normalizedOwner = input.owner?.trim();
   const normalizedExpiresAt = input.expiresAt?.trim();
+  const normalizedFingerprint = input.fingerprint?.trim();
   const filtered = entries.filter(
     (entry) => !(entry.ruleId === ruleId && (entry.selector || '') === selector),
   );
@@ -146,6 +152,7 @@ export function addLocalSuppression(
     reason,
     ...(normalizedOwner ? { owner: normalizedOwner } : {}),
     ...(normalizedExpiresAt ? { expiresAt: normalizedExpiresAt } : {}),
+    ...(normalizedFingerprint ? { fingerprint: normalizedFingerprint } : {}),
     createdAtIso: new Date().toISOString(),
     pageUrl: input.pageUrl,
   };
@@ -163,13 +170,18 @@ export function removeLocalSuppression(
 }
 
 /**
- * Retorna a primeira supressão local ativa (não expirada) que corresponde ao `AuditIssue`.
+ * Retorna a primeira supressão local ativa (não expirada) que corresponde ao `AuditIssue`,
+ * usando match por `selector` exato e fallback resiliente por `fingerprint` (SPAs).
  */
 export function findMatchingLocalSuppression(
-  issue: Pick<AuditIssue, 'ruleId' | 'selector'>,
+  issue: Pick<AuditIssue, 'ruleId' | 'selector'> &
+    Partial<Pick<AuditIssue, 'snippet' | 'elementRef' | 'fingerprint'>>,
   entries: LocalSuppressionEntry[],
   nowMs: number = Date.now(),
 ): LocalSuppressionEntry | undefined {
+  let issueFingerprint: string | undefined;
+  let fingerprintFallbackMatch: LocalSuppressionEntry | undefined;
+
   for (const sup of entries) {
     if (sup.ruleId !== issue.ruleId) {
       continue;
@@ -183,8 +195,23 @@ export function findMatchingLocalSuppression(
     if (!sup.selector || issue.selector === sup.selector) {
       return sup;
     }
+    if (!fingerprintFallbackMatch && sup.fingerprint) {
+      if (issueFingerprint === undefined) {
+        issueFingerprint =
+          issue.fingerprint ||
+          computeResilientIssueFingerprint({
+            ruleId: issue.ruleId,
+            selector: issue.selector,
+            snippet: issue.snippet || '',
+            elementRef: issue.elementRef,
+          });
+      }
+      if (sup.fingerprint === issueFingerprint) {
+        fingerprintFallbackMatch = sup;
+      }
+    }
   }
-  return undefined;
+  return fingerprintFallbackMatch;
 }
 
 /**

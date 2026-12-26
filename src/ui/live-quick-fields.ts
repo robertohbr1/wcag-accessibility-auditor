@@ -1,6 +1,7 @@
 import { isInsideAuditorHost } from '../dom/element-inspector';
 
-export type QuickFieldDynamicSuggestionsKind = 'form-control-ids' | 'section-anchor-ids';
+export type QuickFieldDynamicSuggestionsKind =
+  'form-control-ids' | 'section-anchor-ids' | 'form-ids';
 
 export interface QuickFieldSpec {
   fieldId: string;
@@ -131,6 +132,27 @@ const QUICK_FIELD_SPECS: Readonly<Record<string, QuickFieldSpec>> = {
       'Formato: 00000-000',
     ],
   },
+  'usability-malformed-link-href': {
+    fieldId: 'malformed-link-href',
+    label: 'URL corrigida (href):',
+    placeholder: 'Ex.: /processo/12345 ou https://...',
+    kind: 'attribute',
+    attrName: 'href',
+  },
+  'usability-orphan-submit-or-broken-form-attr': {
+    fieldId: 'orphan-submit-form',
+    label: 'ID do formulário (form):',
+    placeholder: 'Escolha ou digite o id do <form>',
+    kind: 'attribute',
+    attrName: 'form',
+    dynamicSuggestionsKind: 'form-ids',
+  },
+  'usability-placeholder-as-only-label': {
+    fieldId: 'placeholder-visible-label',
+    label: 'Rótulo visível (<label>):',
+    placeholder: 'Ex.: E-mail institucional',
+    kind: 'label-for',
+  },
 };
 
 /**
@@ -154,6 +176,21 @@ export function resolveQuickFieldSuggestions(element: Element, spec: QuickFieldS
         continue;
       }
       const id = ctrl.id.trim();
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        results.push(id);
+      }
+    }
+    return results;
+  }
+
+  if (spec.dynamicSuggestionsKind === 'form-ids') {
+    const forms = ownerDoc.querySelectorAll('form[id]');
+    for (const form of Array.from(forms)) {
+      if (results.length >= 12 || isInsideAuditorHost(form)) {
+        continue;
+      }
+      const id = form.id.trim();
       if (id && !seen.has(id)) {
         seen.add(id);
         results.push(id);

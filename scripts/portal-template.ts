@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.6 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (242 regras)</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.7 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (252 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -87,8 +87,8 @@ export function buildPortalHtml(
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade e Usabilidade v9.6</h1>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>242 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
+      <h1>Validador de Acessibilidade e Usabilidade v9.7</h1>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>252 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -122,7 +122,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v9.6 no ambiente de demonstração logo abaixo para experimentar Personas, cards compactos, Raio-X ao vivo, busca com negação, <strong>Segurar p/ original (Alt)</strong>, paleta <code>Ctrl+K</code> e pacotes de teste.</p>
+        <p>Execute o painel interativo v9.7 no ambiente de demonstração logo abaixo para experimentar Semáforo de Prontidão, Modo Foco, Escopo por Região, Testador de Form, Personas, Raio-X de Estados, <strong>Segurar p/ original (Alt)</strong>, Undo/Redo e pacotes de teste.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -151,10 +151,19 @@ export function buildPortalHtml(
       </section>
 
       <section class="card" id="html-sandbox-section" aria-labelledby="sandbox-title">
-        <h2 id="sandbox-title">Sandbox: Cole seu HTML e audite agora</h2>
-        <p style="font-size: 13px; color: #475569; margin: 0 0 6px;">Cole qualquer fragmento HTML para inspecionar falhas sem instalar bookmarklet nem CLI (scripts e eventos inline são sanitizados automaticamente):</p>
+        <h2 id="sandbox-title">Sandbox: Cole seu HTML e CSS e audite agora</h2>
+        <p style="font-size: 13px; color: #475569; margin: 0 0 6px;">Cole qualquer fragmento HTML (e CSS opcional) ou escolha um preset pronto para testar sem instalar bookmarklet nem CLI:</p>
+        <div class="demo-filters" aria-label="Exemplos prontos para o sandbox" style="margin: 6px 0 8px;">
+          <button type="button" class="demo-filter-btn" data-sandbox-preset="form">Formulário</button>
+          <button type="button" class="demo-filter-btn" data-sandbox-preset="modal">Modal</button>
+          <button type="button" class="demo-filter-btn" data-sandbox-preset="table">Tabela</button>
+          <button type="button" class="demo-filter-btn" data-sandbox-preset="controls">Botões/Links</button>
+          <button type="button" class="demo-filter-btn" data-sandbox-preset="overflow">Overflow</button>
+        </div>
         <label for="html-sandbox-input">Trecho HTML para testar:</label>
         <textarea id="html-sandbox-input" placeholder="<form><label for='nao-existe'>CPF</label><button>Enviar</button></form>"></textarea>
+        <label for="html-sandbox-css" style="margin-top: 8px;">CSS opcional do trecho:</label>
+        <textarea id="html-sandbox-css" style="height: 68px;" placeholder="/* CSS opcional (ex.: .box { overflow: hidden; height: 60px; }) */"></textarea>
         <div class="demo-row" style="margin-top: 8px;">
           <button id="sandbox-audit-btn" type="button" class="btn btn-primary">Auditar trecho colado</button>
           <button id="sandbox-sample-btn" type="button" class="btn">Carregar exemplo</button>
@@ -332,7 +341,7 @@ export function buildPortalHtml(
       </div>
 
       <div class="demo-section" data-demo-category="implementation">
-      <h3>7. Erros de Implementação e Usabilidade v9.5 / v9.6</h3>
+      <h3>7. Erros de Implementação e Usabilidade v9.5 / v9.6 / v9.7</h3>
       <div class="demo-row" style="display: grid; gap: 10px;">
         <label for="campo-que-nao-existe">Label quebrado (for aponta para id inexistente)</label>
         <form class="demo-row" onsubmit="return false;">
@@ -340,9 +349,13 @@ export function buildPortalHtml(
           <input type="text" name="protocolo" placeholder="Protocolo A (name duplicado)">
           <input type="text" name="protocolo" placeholder="Protocolo B (name duplicado)">
           <input type="text" placeholder="000.000.000-00" maxlength="11">
+          <input type="number" name="cpf_demo" placeholder="CPF em type=number (v9.7)">
           <input type="password" id="demo-senha-v96" placeholder="Senha sem mostrar/ocultar">
           <input type="text" name="email_servidor" placeholder="servidor@orgao.gov.br">
         </form>
+        <p style="margin: 0;">Olá, {{usuario.nome}} — chave i18n: common.buttons.save (v9.7)</p>
+        <a href="/processo/undefined">Abrir processo (URL com undefined — v9.7)</a>
+        <button type="submit" form="form-inexistente-v97" class="btn">Submit órfão (v9.7)</button>
         <div style="cursor: pointer; padding: 6px 10px; border: 1px dashed #94a3b8;">Card com cursor: pointer sem ação real (falsa affordance)</div>
         <a href="https://example.org" target="_blank">Link externo sem rel="noopener"</a>
         <button type="button" aria-label="Ação com ícone invisível"><svg width="0" height="0"></svg></button>
@@ -453,15 +466,56 @@ export function buildPortalHtml(
       });
       return tpl.content;
     }
+    function sanitizeSandboxCss(rawCss) {
+      return String(rawCss || '')
+        .replace(/@import[^;]*;?/gi, '')
+        .replace(/expression\\s*\\(/gi, '')
+        .replace(/javascript\\s*:/gi, '');
+    }
+    const sandboxPresets = {
+      form: {
+        html: '<form>\\n  <label for="id-ausente">Nome</label>\\n  <input type="number" name="cpf" placeholder="CPF">\\n  <input type="text" name="email_contato" placeholder="voce@orgao.gov.br">\\n  <button>Cancelar</button>\\n</form>',
+        css: '',
+      },
+      modal: {
+        html: '<div role="dialog" style="padding:12px;border:1px solid #334155;background:#fff;">\\n  <p>Confirmar envio?</p>\\n  <button type="button">OK</button>\\n</div>',
+        css: '',
+      },
+      table: {
+        html: '<table><tr><td>Nome</td><td>Protocolo</td></tr><tr><td>Ana</td><td>https://portal.gov.br/protocolo/00001111222233334444</td></tr></table>',
+        css: 'table td { max-width: 120px; border: 1px solid #cbd5e1; padding: 4px; }',
+      },
+      controls: {
+        html: '<div><a href="/item/undefined">Abrir item</a> <a href="https://example.org" target="_blank">Externo</a> <button type="submit" form="inexistente">Enviar</button></div>',
+        css: '',
+      },
+      overflow: {
+        html: '<div class="sb-clip-box"><p>Texto extenso que será cortado verticalmente pelo container com altura fixa e overflow hidden sem botão para expandir nem barra de rolagem.</p><button type="button">Confirmar</button></div>',
+        css: '.sb-clip-box { height: 52px; overflow: hidden; border: 1px solid #dc2626; padding: 6px; }',
+      },
+    };
     const sandboxInput = document.getElementById('html-sandbox-input');
+    const sandboxCssInput = document.getElementById('html-sandbox-css');
     const sandboxPreview = document.getElementById('html-sandbox-preview');
     const sandboxStatus = document.getElementById('sandbox-status');
+    document.querySelectorAll('[data-sandbox-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-sandbox-preset');
+        const preset = key && sandboxPresets[key];
+        if (!preset) return;
+        sandboxInput.value = preset.html;
+        sandboxCssInput.value = preset.css;
+        sandboxStatus.textContent = 'Preset "' + btn.textContent + '" carregado.';
+      });
+    });
     document.getElementById('sandbox-sample-btn').addEventListener('click', () => {
-      sandboxInput.value = '<form>\\n  <label for="id-ausente">Nome</label>\\n  <input type="text" name="email_contato" placeholder="voce@orgao.gov.br">\\n  <button>Cancelar</button>\\n  <a href="https://example.org" target="_blank">Portal externo</a>\\n</form>';
+      sandboxInput.value = sandboxPresets.form.html;
+      sandboxCssInput.value = sandboxPresets.form.css;
       sandboxStatus.textContent = 'Exemplo carregado.';
     });
     document.getElementById('sandbox-clear-btn').addEventListener('click', () => {
       sandboxInput.value = '';
+      sandboxCssInput.value = '';
       sandboxPreview.innerHTML = '';
       sandboxPreview.hidden = true;
       sandboxStatus.textContent = 'Sandbox limpo.';
@@ -474,6 +528,12 @@ export function buildPortalHtml(
         return;
       }
       sandboxPreview.innerHTML = '';
+      const rawCss = sanitizeSandboxCss(sandboxCssInput.value.trim());
+      if (rawCss) {
+        const styleEl = document.createElement('style');
+        styleEl.textContent = rawCss;
+        sandboxPreview.appendChild(styleEl);
+      }
       sandboxPreview.appendChild(sanitizeSandboxHtml(raw));
       sandboxPreview.hidden = false;
       if (window.__wcagAuditorHandle && typeof window.__wcagAuditorHandle.revalidate === 'function') {

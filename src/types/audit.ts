@@ -111,6 +111,7 @@ export interface AuditIssue {
   suggestedColorHex?: string;
   screenshotDataUrl?: string;
   selector: string;
+  fingerprint?: string;
   snippet: string;
   box?: BoundingBox;
   elementRef?: Element;

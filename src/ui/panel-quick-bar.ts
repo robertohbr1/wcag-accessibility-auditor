@@ -2,12 +2,16 @@ import type { ReportExportFormat } from './panel-chrome';
 import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 import type { ValidationPresetId } from './panel-layout-preferences';
+import type { AuditableRegionOption } from './panel-region-scope';
 import type { ToolbarState } from './panel-toolbar-builder';
 import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
 
 export interface QuickActionBarOptions {
   pickerActive: boolean;
+  regions?: AuditableRegionOption[];
+  activeScopeSelector?: string;
+  onSelectRegionScope?: (element: Element | null) => void;
   onRevalidate: () => void;
   onTogglePicker: () => void;
   onExport: (format: ReportExportFormat) => void;
@@ -168,6 +172,34 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
   paletteBtn.addEventListener('click', opts.onOpenCommandPalette);
 
   bar.append(revalBtn, pickerBtn, exportDetails, presetDetails, paletteBtn);
+
+  if (opts.onSelectRegionScope && opts.regions && opts.regions.length > 0) {
+    const scopeSelect = createUiElement(doc, 'select', 'region-scope-select');
+    scopeSelect.setAttribute('aria-label', 'Escopo rápido de auditoria por região');
+    scopeSelect.setAttribute('data-focus-key', 'quick-region-scope');
+    applyControlHint(scopeSelect, 'quick-region-scope');
+
+    const allOpt = createUiElement(doc, 'option', '', '📍 Página inteira');
+    allOpt.value = '';
+    allOpt.selected = !opts.activeScopeSelector;
+    scopeSelect.appendChild(allOpt);
+
+    for (const region of opts.regions) {
+      const opt = createUiElement(doc, 'option', '', `📍 ${region.label}`);
+      opt.value = region.id;
+      opt.selected = Boolean(
+        opts.activeScopeSelector && opts.activeScopeSelector === region.selector,
+      );
+      scopeSelect.appendChild(opt);
+    }
+
+    scopeSelect.addEventListener('change', () => {
+      const chosen = opts.regions?.find((r) => r.id === scopeSelect.value);
+      opts.onSelectRegionScope?.(chosen ? chosen.elementRef : null);
+    });
+    bar.appendChild(scopeSelect);
+  }
+
   return bar;
 }
 

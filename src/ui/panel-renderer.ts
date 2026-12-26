@@ -90,8 +90,10 @@ import {
   type ValidationPresetId,
   WIDE_PANEL_WIDTH_PX,
 } from './panel-layout-preferences';
+import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import { buildBeforeAfterSessionReportHtml } from './panel-live-projection';
 import { applyPersonaPreset } from './panel-persona';
+import { discoverAuditableRegions } from './panel-region-scope';
 import type { SimulatorDiffResult } from './panel-simulator-diff';
 import type { RuntimeHealthSnapshot } from './runtime-health-monitor';
 import type { JourneySummary } from './session-journey-accumulator';
@@ -123,6 +125,7 @@ export interface PanelCallbacks {
   onToggleKeyboardOnly?: () => void;
   onRunDynamicFocusTest?: () => void;
   onRunDynamicStateAudit?: () => void;
+  onRunFormValidationTest?: () => void;
   onTogglePicker?: () => void;
   onToggleFocusTracker?: () => void;
   onToggleTextSpacing?: () => void;
@@ -144,6 +147,10 @@ export interface PanelCallbacks {
   onApplyHtmlEdit?: ApplyHtmlEditHandler;
   onRestoreHtmlEdit?: (issueId: string) => void;
   onRestoreAllHtmlEdits?: () => void;
+  onUndoHtmlEdit?: () => boolean;
+  onRedoHtmlEdit?: () => boolean;
+  canUndoHtmlEdit?: () => boolean;
+  canRedoHtmlEdit?: () => boolean;
   onHoldCompareOriginal?: (holding: boolean) => void;
   isHtmlEditActive?: (issueId: string) => boolean;
   getActiveHtmlEditsCount?: () => number;
@@ -248,6 +255,9 @@ export class AuditorPanelRenderer {
   private savedFilterPresets: SavedFilterPreset[] = [];
   private panelWidthPx = DEFAULT_PANEL_WIDTH_PX;
   private activeIssueStepIndex = 0;
+  private focusModeActive = false;
+  private tabsExpandedInSimpleMode = false;
+  private formValidationResult: FormValidationTestReport | null = null;
   private activeIssueId: string | null = null;
   private readonly unmarkedIssueIds = new Set<string>();
   private cleanPageViewActive = false;
@@ -1244,6 +1254,16 @@ export class AuditorPanelRenderer {
     if (result) this.announce(result.summaryMessage);
   }
 
+  public setFormValidationResult(result: FormValidationTestReport | null): void {
+    this.formValidationResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) {
+      this.announce(
+        `Validação de formulário concluída: ${result.testedFormsCount} testado(s), ${result.failedFormsCount} com falha.`,
+      );
+    }
+  }
+
   public renderLoading(): void {
     this.bodyEl.innerHTML = '';
     this.bodyEl.appendChild(
@@ -1326,6 +1346,9 @@ export class AuditorPanelRenderer {
       onRunDynamicFocusTest: () => this.callbacks.onRunDynamicFocusTest?.(),
       ...(this.callbacks.onRunDynamicStateAudit
         ? { onRunDynamicStateAudit: () => this.callbacks.onRunDynamicStateAudit?.() }
+        : {}),
+      ...(this.callbacks.onRunFormValidationTest
+        ? { onRunFormValidationTest: () => this.callbacks.onRunFormValidationTest?.() }
         : {}),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
@@ -1417,6 +1440,13 @@ export class AuditorPanelRenderer {
     this.bodyEl.appendChild(
       buildQuickActionBar(this.doc, {
         pickerActive: this.toolbarState.pickerActive,
+        regions: this.doc.defaultView
+          ? discoverAuditableRegions(this.doc, this.doc.defaultView)
+          : [],
+        activeScopeSelector: report.scopedSelector,
+        onSelectRegionScope: this.callbacks.onScopeChange
+          ? (el) => this.callbacks.onScopeChange?.(el)
+          : undefined,
         onRevalidate: () => this.callbacks.onRevalidate(),
         onTogglePicker: () => this.callbacks.onTogglePicker?.(),
         onExport: (format) => this.triggerExport(report, format),
@@ -1568,6 +1598,7 @@ export class AuditorPanelRenderer {
       comparisonError: this.comparisonError,
       dynamicFocusResult: this.dynamicFocusResult,
       dynamicStateResult: this.dynamicStateResult,
+      formValidationResult: this.formValidationResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onFilterByInspectedElement: (selector) => {
@@ -1577,6 +1608,7 @@ export class AuditorPanelRenderer {
       onClearInspected: () => this.setInspectedElement(null),
       onClearDynamicFocus: () => this.setDynamicFocusResult(null),
       onClearDynamicState: () => this.setDynamicStateResult(null),
+      onClearFormValidation: () => this.setFormValidationResult(null),
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       liveFixes: this.callbacks.onApplyHtmlEdit
@@ -1605,6 +1637,24 @@ export class AuditorPanelRenderer {
               if (this.currentReport) this.render(this.currentReport);
             },
             onHoldCompareOriginal: this.callbacks.onHoldCompareOriginal,
+            canUndo: Boolean(this.callbacks.canUndoHtmlEdit?.()),
+            canRedo: Boolean(this.callbacks.canRedoHtmlEdit?.()),
+            onUndo: this.callbacks.onUndoHtmlEdit
+              ? () => {
+                  if (this.callbacks.onUndoHtmlEdit?.()) {
+                    this.announce('Última edição desfeita.');
+                    if (this.currentReport) this.render(this.currentReport);
+                  }
+                }
+              : undefined,
+            onRedo: this.callbacks.onRedoHtmlEdit
+              ? () => {
+                  if (this.callbacks.onRedoHtmlEdit?.()) {
+                    this.announce('Edição refeita.');
+                    if (this.currentReport) this.render(this.currentReport);
+                  }
+                }
+              : undefined,
             onApplyAll: () => this.applyAllAutoFixes(pendingAutoFixIssues),
             onRestoreAll: () => {
               this.htmlStatusByIssueId.clear();
@@ -1742,9 +1792,12 @@ export class AuditorPanelRenderer {
         hiddenIssueIds: hiddenIds,
       });
     }
-    this.appendActiveFilterBar(report, actionPlan, newIssueIds);
+    const isFocusTriage = this.activeTab === 'issues' && this.focusModeActive;
+    if (!isFocusTriage) {
+      this.appendActiveFilterBar(report, actionPlan, newIssueIds);
+    }
 
-    if (this.activeTab === 'issues') {
+    if (this.activeTab === 'issues' && !isFocusTriage) {
       const triageStrip = buildTriageSummaryStrip(this.doc, report, actionPlan, this.issueFilters, {
         onPriorityFocusChange: (priorityFocus) => this.updateIssueFilters({ priorityFocus }),
         onToggleActionPlanView: () => {
@@ -1823,6 +1876,14 @@ export class AuditorPanelRenderer {
       uiMode: this.uiMode,
       activeIssueId: this.activeIssueId,
       activeIssueStepIndex: this.activeIssueStepIndex,
+      focusModeActive: this.focusModeActive,
+      onToggleFocusMode: () => {
+        this.focusModeActive = !this.focusModeActive;
+        this.announce(
+          this.focusModeActive ? 'Modo Foco ativado: 1 problema por vez.' : 'Modo Foco encerrado.',
+        );
+        if (this.currentReport) this.render(this.currentReport);
+      },
       onStepIssueChange: (nextIndex, issue) => {
         this.activeIssueStepIndex = nextIndex;
         this.activeIssueId = issue.id;
@@ -2254,11 +2315,13 @@ export class AuditorPanelRenderer {
         id: 'contrast',
         label: `Contraste (${report.summary.totalContrastChecks})`,
         hintKey: 'tab-contrast',
+        secondaryInSimpleMode: true,
       },
       {
         id: 'screen-reader',
         label: `Leitor (${report.summary.totalScreenReaderItems})`,
         hintKey: 'tab-screen-reader',
+        secondaryInSimpleMode: true,
       },
       {
         id: 'structure',
@@ -2269,11 +2332,13 @@ export class AuditorPanelRenderer {
         id: 'language',
         label: `Linguagem (${report.plainLanguageFindings?.length || 0})`,
         hintKey: 'tab-language',
+        secondaryInSimpleMode: true,
       },
       {
         id: 'coverage',
         label: coverageCount > 0 ? `Cobertura (${coverageCount})` : 'Cobertura',
         hintKey: 'tab-coverage',
+        secondaryInSimpleMode: true,
       },
       {
         id: 'manual',
@@ -2281,11 +2346,39 @@ export class AuditorPanelRenderer {
         hintKey: 'tab-manual',
       },
     ];
-    return buildPanelTablist(this.doc, definitions, this.activeTab, (nextTab, moveFocus) => {
-      this.activeTab = nextTab;
-      if (moveFocus) this.pendingFocusKey = `tab-${nextTab}`;
+    const tablistEl = buildPanelTablist(
+      this.doc,
+      definitions,
+      this.activeTab,
+      (nextTab, moveFocus) => {
+        this.activeTab = nextTab;
+        if (moveFocus) this.pendingFocusKey = `tab-${nextTab}`;
+        if (this.currentReport) this.render(this.currentReport);
+      },
+    );
+    if (this.uiMode !== 'simple') {
+      return tablistEl;
+    }
+    const tabsRow = createUiElement(
+      this.doc,
+      'div',
+      `tabs-row tabs-compact-simple ${this.tabsExpandedInSimpleMode ? 'tabs-expanded' : ''}`,
+    );
+    const moreTabsBtn = createUiElement(
+      this.doc,
+      'button',
+      'copy-btn tabs-more-btn',
+      this.tabsExpandedInSimpleMode ? 'Menos ▴' : 'Mais (4) ▾',
+    );
+    moreTabsBtn.type = 'button';
+    moreTabsBtn.setAttribute('aria-expanded', String(this.tabsExpandedInSimpleMode));
+    moreTabsBtn.setAttribute('data-focus-key', 'toggle-more-tabs');
+    moreTabsBtn.addEventListener('click', () => {
+      this.tabsExpandedInSimpleMode = !this.tabsExpandedInSimpleMode;
       if (this.currentReport) this.render(this.currentReport);
     });
+    tabsRow.append(tablistEl, moreTabsBtn);
+    return tabsRow;
   }
 
   private handlePanelKeyDown(event: KeyboardEvent): void {
@@ -2298,6 +2391,24 @@ export class AuditorPanelRenderer {
     const activeTag = (this.shadowRoot.activeElement as HTMLElement | null)?.tagName?.toLowerCase();
     const isTypingField =
       activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+    if ((event.ctrlKey || event.metaKey) && !isTypingField) {
+      const lower = event.key.toLowerCase();
+      if (lower === 'z' && !event.shiftKey && this.callbacks.onUndoHtmlEdit?.()) {
+        event.preventDefault();
+        this.announce('Última edição desfeita.');
+        if (this.currentReport) this.render(this.currentReport);
+        return;
+      }
+      if (
+        (lower === 'y' || (lower === 'z' && event.shiftKey)) &&
+        this.callbacks.onRedoHtmlEdit?.()
+      ) {
+        event.preventDefault();
+        this.announce('Edição refeita.');
+        if (this.currentReport) this.render(this.currentReport);
+        return;
+      }
+    }
     if (event.key === '?' && !isTypingField && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       this.toggleShortcutsHelp();

@@ -450,6 +450,55 @@ const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
     ctx.clone.setAttribute('type', inferred.suggestedType);
     return ctx.clone.outerHTML;
   },
+  'usability-number-input-for-identifier': (ctx) => {
+    if (ctx.tag !== 'input') {
+      return null;
+    }
+    ctx.clone.setAttribute('type', 'text');
+    ctx.clone.setAttribute('inputmode', 'numeric');
+    return ctx.clone.outerHTML;
+  },
+  'usability-hidden-required-blocks-submit': (ctx) => {
+    if (ctx.tag !== 'input' && ctx.tag !== 'select' && ctx.tag !== 'textarea') {
+      return null;
+    }
+    ctx.clone.setAttribute('disabled', '');
+    return ctx.clone.outerHTML;
+  },
+  'usability-orphan-submit-or-broken-form-attr': (ctx) => {
+    if (ctx.tag !== 'button' && ctx.tag !== 'input') {
+      return null;
+    }
+    const existingForm = ctx.ownerDoc.querySelector('form[id]');
+    if (existingForm?.id) {
+      ctx.clone.setAttribute('form', existingForm.id);
+      return ctx.clone.outerHTML;
+    }
+    if (ctx.tag === 'button') {
+      ctx.clone.setAttribute('type', 'button');
+      ctx.clone.removeAttribute('form');
+      return ctx.clone.outerHTML;
+    }
+    return null;
+  },
+  'usability-placeholder-as-only-label': (ctx) => {
+    if (ctx.tag !== 'input' && ctx.tag !== 'textarea') {
+      return null;
+    }
+    const labelText = (
+      ctx.element.getAttribute('aria-label') ||
+      ctx.element.getAttribute('placeholder') ||
+      ctx.element.getAttribute('name') ||
+      'Campo'
+    ).trim();
+    const id =
+      ctx.clone.getAttribute('id') ||
+      `wcag-${(ctx.clone.getAttribute('name') || 'campo').toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`;
+    ctx.clone.setAttribute('id', id);
+    const safeText = labelText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const safeId = id.replace(/"/g, '&quot;');
+    return `<label for="${safeId}">${safeText}</label>\n${ctx.clone.outerHTML}`;
+  },
 };
 
 type CssRulePatcher = (element: Element, selector: string) => string | null;
@@ -476,6 +525,12 @@ const CSS_RULE_PATCHERS: Readonly<Record<string, CssRulePatcher>> = {
     `${selector} { text-transform: none !important; }`,
   'usability-infinite-css-animation': (_el, selector) =>
     `${selector} { animation-iteration-count: 1 !important; animation-play-state: paused !important; }`,
+  'usability-body-scroll-locked-no-modal': (_el, selector) =>
+    `${selector} { overflow: auto !important; overflow-y: auto !important; position: static !important; }`,
+  'usability-unbreakable-text-overflow': (_el, selector) =>
+    `${selector} { overflow-wrap: anywhere !important; word-break: break-word !important; }`,
+  'usability-clipped-scrollable-container': (_el, selector) =>
+    `${selector} { overflow-y: auto !important; max-height: none !important; }`,
 };
 
 function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): string | null {

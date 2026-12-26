@@ -191,6 +191,23 @@ export async function runRealBrowserAudit(
     const runtimeDiagnostics =
       typeof page.getRuntimeDiagnostics === 'function' ? page.getRuntimeDiagnostics() : undefined;
 
+    if (runtimeDiagnostics && runtimeDiagnostics.failedRequests.length > 0) {
+      const failedPayload = JSON.stringify(
+        runtimeDiagnostics.failedRequests.map((r) => ({ url: r.url, status: r.status })),
+      );
+      const assetIssues = await page.evaluate<AuditReport['issues']>(
+        `window.WcagAuditor && typeof window.WcagAuditor.buildBrokenAssetIssues === "function" ? window.WcagAuditor.buildBrokenAssetIssues(document, window, ${failedPayload}) : []`,
+      );
+      if (Array.isArray(assetIssues) && assetIssues.length > 0) {
+        report.issues.push(...assetIssues);
+        report.summary.totalIssues = report.issues.length;
+        report.summary.warningCount += assetIssues.filter((i) => i.severity === 'warning').length;
+        report.summary.usabilityIssuesCount =
+          (report.summary.usabilityIssuesCount ?? 0) + assetIssues.length;
+        report.summary.usabilityScore = calculateUsabilityScore(report.issues);
+      }
+    }
+
     const gate = evaluateAuditGate(report, options.gateOptions);
 
     return {

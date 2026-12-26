@@ -18,6 +18,7 @@ import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { buildWcagCoverageMatrix } from '../analyzers/wcag-coverage-matrix';
 import { getReportI18n, ReportI18nStrings } from '../i18n/report-i18n';
 import { isSafeEvidenceImageDataUrl } from '../ui/evidence-capture';
+import { evaluatePageReadiness } from '../ui/panel-readiness';
 import {
   AssistiveTechnologyId,
   AuditCategory,
@@ -566,7 +567,10 @@ export function buildInteractiveHtmlReport(
     `<div class="meta"><div><strong>${escapeHtml(strings.pageLabel)}:</strong> ${escapeHtml(report.pageTitle)}</div>` +
     `<div><strong>${escapeHtml(strings.urlLabel)}:</strong> ${escapeHtml(report.url)}</div>` +
     `<div><strong>${escapeHtml(strings.langLabel)}:</strong> ${escapeHtml(report.documentLang)} | <strong>${escapeHtml(strings.dateLabel)}:</strong> ${escapeHtml(report.auditedAtIso)} | <strong>${escapeHtml(strings.profileLabel)}:</strong> ${escapeHtml(profile)}${durationSuffix}</div></div>` +
-    `<div class="status-banner ${statusClass}">${escapeHtml(statusText)}</div>` +
+    (() => {
+      const readiness = evaluatePageReadiness(report);
+      return `<div class="status-banner ${statusClass}">${escapeHtml(statusText)} <span class="readiness-badge readiness-${escapeHtml(readiness.status)}" title="${escapeHtml(readiness.reason)}">${escapeHtml(readiness.badgeText)}</span><small class="readiness-reason"> — ${escapeHtml(readiness.reason)}</small></div>`;
+    })() +
     renderSkippedIframesAlert(report, strings) +
     `<div class="cards">` +
     (report.summary.accessibilityScore

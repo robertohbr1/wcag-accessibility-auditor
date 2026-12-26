@@ -2,6 +2,26 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.7.0] - 2026-12-25
+
+### Adicionado
+
+- **10 novas regras de usabilidade e erros reais de implementação (`252` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **9 regras DOM/CSS (`src/analyzers/implementation-quality-v97-rules.ts`)**: `usability-unrendered-template-or-i18n-key`, `usability-hidden-required-blocks-submit`, `usability-orphan-submit-or-broken-form-attr`, `usability-body-scroll-locked-no-modal`, `usability-number-input-for-identifier`, `usability-malformed-link-href`, `usability-placeholder-as-only-label`, `usability-unbreakable-text-overflow` e `usability-clipped-scrollable-container`.
+  - **1 regra de runtime (`src/analyzers/broken-asset-analyzer.ts`)**: `usability-broken-css-or-font-asset` cruzando falhas HTTP `4xx/5xx` contra `background-image`, `<link rel="stylesheet">` e fontes web (no painel, Playwright e extensão Chrome DevTools).
+- **7 novos auto-fixes 1-clique e 3 novos campos rápidos** (`src/ui/live-fix-draft-builder.ts`, `src/ui/live-quick-fields.ts`) com sugestões dinâmicas de `<form id>` reais da página.
+- **Testador Interativo de Validação de Formulário (`src/analyzers/form-validation-tester.ts`)**: botão **`🧪 Testar Form`** que intercepta o `submit` sem enviar dados reais, testa envio vazio e formato inválido, verifica foco, `aria-invalid` e anúncio/vínculo de erro e restaura todos os valores.
+- **Inspetor de Estados Interativos (`src/ui/element-state-inspector.ts`)**: compara contraste WCAG/APCA e indicador de foco em **`Repouso × :hover × :focus-visible`** dentro do banner do inspetor, além de **`📋 Prévia fala (5)`** em texto silencioso.
+- **Camada visual de Zonas Mortas de Teclado** (`.kb-dead-zone-box` / `⌨ Sem Tab`) no overlay `Ordem Tab` (`src/ui/overlay-renderer.ts`).
+- **Auto-fix de Scrim/Gradiente escuro** no sintonizador de contraste (`src/ui/live-contrast-tuner.ts`, `src/ui/panel-card-quick-tools.ts`) para texto sobre `background-image`.
+- **Assinatura resiliente para SPAs (`src/analyzers/issue-fingerprint.ts`)**: fallback por `data-testid`/`id`/semântica em `local-suppressions.ts` e `compareAuditReports`.
+- **Semáforo de Prontidão (`src/ui/panel-readiness.ts`)**: badge `🔴 Bloqueada` / `🟡 Com ressalvas` / `🟢 Pronta` no painel, relatório HTML e extensão Chrome DevTools.
+- **Escopo rápido por região (`src/ui/panel-region-scope.ts`)**: dropdown `📍 Página inteira` na `QuickActionBar` para auditar landmarks, modais e formulários em 1 clique.
+- **Modo Triagem em Foco (`1 card por vez`)** no stepper (`src/ui/panel-issue-stepper.ts`, `src/ui/panel-list-renderer.ts`, extensão DevTools).
+- **Histórico `Ctrl+Z` / `Ctrl+Y` e Diff colorido inline** nas correções ao vivo (`src/ui/live-html-preview.ts`, `src/ui/panel-card-interactive-tools.ts`, `src/ui/panel-banners.ts`).
+- **Densidade reduzida no modo `Simples`**: chips de operadores sob demanda (`Operadores ▾` / foco na busca) e botão `Mais (4) ▾` fora do `role="tablist"` preservando todas as 8 abas ARIA.
+- **Portal `dist/index.html` v9.7 (`scripts/portal-template.ts`)**: Sandbox com campo **CSS opcional** sanitizado e 5 presets clicáveis (`Formulário`, `Modal`, `Tabela`, `Botões/Links`, `Overflow`), além de exemplos v9.7 na Seção 7.
+
 ## [9.6.0] - 2026-12-23
 
 ### Adicionado

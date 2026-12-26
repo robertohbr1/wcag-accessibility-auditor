@@ -436,7 +436,7 @@ describe('v9.5 rules, advanced search, personas, live validation & DevTools pari
       resolve(process.cwd(), 'extensions/chrome-devtools/panel.html'),
       'utf8',
     );
-    expect(html).toContain('v9.6');
+    expect(html).toContain('v9.7');
     expect(html).toContain('id="opt-persona"');
     expect(html).toContain('id="devtools-advanced-filters"');
     expect(html).toContain('id="runtime-health-bar"');

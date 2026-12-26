@@ -1,5 +1,8 @@
 import { runAccessibilityAuditAsync } from './analyzers/audit-runner';
+import { calculateUsabilityScore } from './analyzers/audit-score';
+import { buildBrokenAssetIssues } from './analyzers/broken-asset-analyzer';
 import { runDynamicStateAudit } from './analyzers/dynamic-state-auditor';
+import { runFormValidationAccessibilityTest } from './analyzers/form-validation-tester';
 import { SpaRouteTransitionMonitor } from './analyzers/spa-route-auditor';
 import {
   AUDITOR_HOST_ID,
@@ -181,7 +184,20 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       const summary = journeyAccumulator.addScreen(report);
       panel.setJourneySummary(summary);
     }
-    panel.setRuntimeHealthSnapshot(runtimeMonitor.scanDomAndResources());
+    const rtSnapshot = runtimeMonitor.scanDomAndResources();
+    const failedUrls = runtimeMonitor.getFailedResourceUrls();
+    if (failedUrls.length > 0) {
+      const brokenAssets = buildBrokenAssetIssues(doc, win, failedUrls);
+      if (brokenAssets.length > 0) {
+        report.issues.push(...brokenAssets);
+        report.summary.totalIssues = report.issues.length;
+        report.summary.warningCount += brokenAssets.length;
+        report.summary.usabilityIssuesCount =
+          (report.summary.usabilityIssuesCount ?? 0) + brokenAssets.length;
+        report.summary.usabilityScore = calculateUsabilityScore(report.issues);
+      }
+    }
+    panel.setRuntimeHealthSnapshot(rtSnapshot);
     const linearElements = (report.linearReadingFlow || [])
       .map((node) => node.elementRef)
       .filter((el): el is Element => Boolean(el));
@@ -309,6 +325,10 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         profile: activeProfile,
       });
       panel.setDynamicStateResult(result);
+    },
+    onRunFormValidationTest: () => {
+      const result = runFormValidationAccessibilityTest(doc, win);
+      panel.setFormValidationResult(result);
     },
     onTogglePicker: () => {
       if (elementPicker.isActive()) {
@@ -526,6 +546,26 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
           panel.render(latestReport);
         }
         panel.announce('Todas as prévias HTML foram restauradas ao original.');
+      } finally {
+        if (wasWatching) spaWatcher.setEnabled(true);
+      }
+    },
+    canUndoHtmlEdit: () => htmlPreview.canUndo(),
+    canRedoHtmlEdit: () => htmlPreview.canRedo(),
+    onUndoHtmlEdit: () => {
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      try {
+        return htmlPreview.undoLastEdit();
+      } finally {
+        if (wasWatching) spaWatcher.setEnabled(true);
+      }
+    },
+    onRedoHtmlEdit: () => {
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      try {
+        return htmlPreview.redoLastEdit();
       } finally {
         if (wasWatching) spaWatcher.setEnabled(true);
       }

@@ -132,6 +132,7 @@ export function buildIssueFilterBar(
   const bar = createUiElement(doc, 'div', 'filter-bar');
 
   const searchRow = createUiElement(doc, 'div', 'search-row');
+  const searchInputLine = createUiElement(doc, 'div', 'search-input-line');
   const searchInput = createUiElement(doc, 'input', 'search-input');
   searchInput.type = 'search';
   searchInput.value = state.query;
@@ -142,10 +143,41 @@ export function buildIssueFilterBar(
   );
   searchInput.setAttribute('data-focus-key', 'issue-search');
   searchInput.addEventListener('input', () => callbacks.onQueryChange(searchInput.value));
-  searchRow.appendChild(searchInput);
 
-  const chipRow = createUiElement(doc, 'div', 'search-operator-chips');
+  const shouldStartChipsCollapsed = extras?.uiMode === 'simple' && state.query.trim().length === 0;
+  const chipRow = createUiElement(
+    doc,
+    'div',
+    `search-operator-chips ${shouldStartChipsCollapsed ? 'collapsed' : ''}`,
+  );
   chipRow.setAttribute('aria-label', 'Atalhos de operadores de busca');
+
+  const opToggleBtn = createUiElement(
+    doc,
+    'button',
+    'copy-btn search-op-toggle',
+    shouldStartChipsCollapsed ? 'Operadores ▾' : 'Operadores ▴',
+  );
+  opToggleBtn.type = 'button';
+  opToggleBtn.setAttribute('aria-expanded', String(!shouldStartChipsCollapsed));
+  opToggleBtn.setAttribute('data-focus-key', 'toggle-search-operators');
+  applyControlHint(opToggleBtn, 'toggle-search-operators');
+  const setChipsExpanded = (expanded: boolean): void => {
+    chipRow.classList.toggle('collapsed', !expanded);
+    opToggleBtn.setAttribute('aria-expanded', String(expanded));
+    opToggleBtn.textContent = expanded ? 'Operadores ▴' : 'Operadores ▾';
+  };
+  opToggleBtn.addEventListener('click', () => {
+    setChipsExpanded(chipRow.classList.contains('collapsed'));
+  });
+  searchInput.addEventListener('focus', () => {
+    if (chipRow.classList.contains('collapsed')) {
+      setChipsExpanded(true);
+    }
+  });
+  searchInputLine.append(searchInput, opToggleBtn);
+  searchRow.appendChild(searchInputLine);
+
   const queryTokensLower = new Set(state.query.trim().toLowerCase().split(/\s+/).filter(Boolean));
   for (const op of SEARCH_OPERATOR_CHIPS) {
     const active = queryTokensLower.has(op.token.toLowerCase());
@@ -607,6 +639,7 @@ export interface PanelTabDefinition<T extends string> {
   id: T;
   label: string;
   hintKey?: PanelHintKey;
+  secondaryInSimpleMode?: boolean;
 }
 
 /**
@@ -623,7 +656,13 @@ export function buildPanelTablist<T extends string>(
 
   definitions.forEach((def, idx) => {
     const isSelected = activeTab === def.id;
-    const btn = createUiElement(doc, 'button', `tab-btn ${isSelected ? 'active' : ''}`, def.label);
+    const secondaryCls = def.secondaryInSimpleMode ? 'tab-btn-secondary' : '';
+    const btn = createUiElement(
+      doc,
+      'button',
+      `tab-btn ${secondaryCls} ${isSelected ? 'active' : ''}`.trim(),
+      def.label,
+    );
     btn.type = 'button';
     btn.id = `wcag-tab-${def.id}`;
     btn.setAttribute('role', 'tab');

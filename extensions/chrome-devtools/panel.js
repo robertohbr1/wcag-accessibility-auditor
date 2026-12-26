@@ -22,6 +22,7 @@ let winNarratorRunning = false;
 let uiMode = 'simple';
 let activeStepIndex = 0;
 let activeStepIssueId = null;
+let focusModeActive = false;
 let journeyAccumulating = false;
 const journeyScreensByUrl = new Map();
 const runtimeNetworkAlerts = [];
@@ -532,8 +533,13 @@ async function runDevtoolsAudit() {
   try {
     await ensureCoreLibInjected();
     const optsJson = JSON.stringify({ includeAAA, profile });
+    const failedAssetsJson = JSON.stringify(
+      runtimeNetworkAlerts
+        .filter((a) => typeof a.status === 'number' && a.status >= 400 && a.url)
+        .map((a) => ({ url: a.url, status: a.status })),
+    );
     const rawPayload = await evalInPage(
-      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); if (typeof getEventListeners === 'function' && window.WcagAuditorCore.isPotentiallyDeadButtonElement && window.WcagAuditorCore.buildDeadButtonIssues) { var deadCands = []; var actionTypes = { click:1, mousedown:1, pointerdown:1, mouseup:1, keydown:1, keyup:1, touchstart:1 }; var btns = document.querySelectorAll('button, [role="button"]'); for (var bi = 0; bi < btns.length && deadCands.length < 40; bi++) { var bEl = btns[bi]; if (!window.WcagAuditorCore.isPotentiallyDeadButtonElement(bEl, window)) continue; var ls = getEventListeners(bEl) || {}; var hasAct = Object.keys(ls).some(function(k){ return actionTypes[k] && Array.isArray(ls[k]) && ls[k].length > 0; }); if (!hasAct) { var br = bEl.getBoundingClientRect(); var bSel = bEl.id ? ('#' + bEl.id) : bEl.tagName.toLowerCase(); if (!bEl.id && bEl.className && typeof bEl.className === 'string') { var bc = bEl.className.trim().split(/\\s+/)[0]; if (bc) bSel += '.' + bc; } deadCands.push({ selector: bSel, snippet: (bEl.outerHTML || '').slice(0, 200), text: (bEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80), tagName: bEl.tagName.toLowerCase(), box: { x: Math.round(br.left), y: Math.round(br.top), width: Math.round(br.width), height: Math.round(br.height) } }); } } if (deadCands.length > 0) { var deadIssues = window.WcagAuditorCore.buildDeadButtonIssues(deadCands, r.issues.length + 1); r.issues = r.issues.concat(deadIssues); r.summary.totalIssues = r.issues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + deadIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; var resolvedSugg = (i.elementRef && window.WcagAuditorCore.resolveQuickFieldSuggestions) ? window.WcagAuditorCore.resolveQuickFieldSuggestions(i.elementRef, s) : (s.suggestions || []); var clonedSpec = Object.assign({}, s, { suggestions: resolvedSugg }); qfMeta[i.id] = { spec: clonedSpec, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
+      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var failedAssets = ${failedAssetsJson}; if (failedAssets.length > 0 && window.WcagAuditorCore.buildBrokenAssetIssues) { var assetIssues = window.WcagAuditorCore.buildBrokenAssetIssues(document, window, failedAssets); if (assetIssues.length > 0) { r.issues = r.issues.concat(assetIssues); r.summary.totalIssues = r.issues.length; r.summary.warningCount += assetIssues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + assetIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } if (typeof getEventListeners === 'function' && window.WcagAuditorCore.isPotentiallyDeadButtonElement && window.WcagAuditorCore.buildDeadButtonIssues) { var deadCands = []; var actionTypes = { click:1, mousedown:1, pointerdown:1, mouseup:1, keydown:1, keyup:1, touchstart:1 }; var btns = document.querySelectorAll('button, [role="button"]'); for (var bi = 0; bi < btns.length && deadCands.length < 40; bi++) { var bEl = btns[bi]; if (!window.WcagAuditorCore.isPotentiallyDeadButtonElement(bEl, window)) continue; var ls = getEventListeners(bEl) || {}; var hasAct = Object.keys(ls).some(function(k){ return actionTypes[k] && Array.isArray(ls[k]) && ls[k].length > 0; }); if (!hasAct) { var br = bEl.getBoundingClientRect(); var bSel = bEl.id ? ('#' + bEl.id) : bEl.tagName.toLowerCase(); if (!bEl.id && bEl.className && typeof bEl.className === 'string') { var bc = bEl.className.trim().split(/\\s+/)[0]; if (bc) bSel += '.' + bc; } deadCands.push({ selector: bSel, snippet: (bEl.outerHTML || '').slice(0, 200), text: (bEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80), tagName: bEl.tagName.toLowerCase(), box: { x: Math.round(br.left), y: Math.round(br.top), width: Math.round(br.width), height: Math.round(br.height) } }); } } if (deadCands.length > 0) { var deadIssues = window.WcagAuditorCore.buildDeadButtonIssues(deadCands, r.issues.length + 1); r.issues = r.issues.concat(deadIssues); r.summary.totalIssues = r.issues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + deadIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; var resolvedSugg = (i.elementRef && window.WcagAuditorCore.resolveQuickFieldSuggestions) ? window.WcagAuditorCore.resolveQuickFieldSuggestions(i.elementRef, s) : (s.suggestions || []); var clonedSpec = Object.assign({}, s, { suggestions: resolvedSugg }); qfMeta[i.id] = { spec: clonedSpec, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
     );
     const parsed = JSON.parse(rawPayload);
     latestReport = parsed.report;
@@ -828,6 +834,23 @@ function renderReport() {
   summaryBar.textContent =
     `${latestReport.pageTitle} — ${latestReport.summary.errorCount} erro(s), ` +
     `${latestReport.summary.warningCount} aviso(s)${scoreLabel}${uxLabel}${iframeWarn}`;
+  const remErrors = latestReport.issues.filter(
+    (i) => i.severity === 'error' && !activeLiveFixIds.has(i.id),
+  ).length;
+  const remWarnings = latestReport.issues.filter(
+    (i) => i.severity === 'warning' && !activeLiveFixIds.has(i.id),
+  ).length;
+  const verdictStatus = remErrors > 0 ? 'blocked' : remWarnings > 0 ? 'caution' : 'ready';
+  const verdictText =
+    verdictStatus === 'blocked'
+      ? '🔴 Bloqueada'
+      : verdictStatus === 'caution'
+        ? '🟡 Com ressalvas'
+        : '🟢 Pronta';
+  const verdictBadge = document.createElement('span');
+  verdictBadge.className = `readiness-badge readiness-${verdictStatus}`;
+  verdictBadge.textContent = verdictText;
+  summaryBar.appendChild(verdictBadge);
 
   for (const id of [
     'exp-html',
@@ -1165,12 +1188,27 @@ function renderReport() {
       'click',
       () => void focusSelectorInInspectedTab(currentStep.selector),
     );
-    btns.append(prevBtn, nextBtn, focusStepBtn);
+    const focusModeBtn = document.createElement('button');
+    focusModeBtn.id = 'btn-focus-mode';
+    focusModeBtn.type = 'button';
+    focusModeBtn.className = 'btn-sec';
+    focusModeBtn.setAttribute('aria-pressed', String(focusModeActive));
+    focusModeBtn.textContent = focusModeActive ? '↩ Ver lista' : '🎯 Modo Foco';
+    focusModeBtn.addEventListener('click', () => {
+      focusModeActive = !focusModeActive;
+      renderReport();
+    });
+    btns.append(prevBtn, nextBtn, focusStepBtn, focusModeBtn);
     stepper.append(info, btns);
     resultsEl.appendChild(stepper);
   }
 
-  for (const issue of filtered) {
+  const issuesToRender =
+    !groupByRule && focusModeActive && filtered.length > 0
+      ? [filtered[Math.min(Math.max(0, activeStepIndex), filtered.length - 1)]]
+      : filtered;
+
+  for (const issue of issuesToRender) {
     const card = document.createElement('article');
     card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}${activeStepIssueId === issue.id ? ' card-active' : ''}`;
     const priorityMeta = metaMap[issue.id];
@@ -2376,6 +2414,29 @@ if (typeof chrome !== 'undefined' && chrome.devtools?.network?.onRequestFinished
 }
 document.getElementById('btn-command-palette')?.addEventListener('click', () => {
   openDevtoolsCommandPalette();
+});
+document.getElementById('btn-test-form-validation')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  if (summaryBar) {
+    summaryBar.className = 'summary';
+    summaryBar.textContent = 'Testando validação de formulários...';
+  }
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ var res = window.WcagAuditorCore.runFormValidationAccessibilityTest(document, window); return JSON.stringify({ tested: res.testedFormsCount, passed: res.passedFormsCount, failed: res.failedFormsCount }); })()',
+    );
+    const parsed = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${parsed.failed > 0 ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `Validação de formulário: ${parsed.tested || 0} testado(s) · ${parsed.passed || 0} OK · ${parsed.failed || 0} com falha.`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao testar formulário: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
 });
 document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

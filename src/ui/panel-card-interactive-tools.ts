@@ -5,7 +5,7 @@ import {
   isSafeEvidenceImageDataUrl,
 } from './evidence-capture';
 import { buildSuggestedLiveDraft, hasAutoFixCandidate } from './live-fix-draft-builder';
-import type { ApplyHtmlEditResult } from './live-html-preview';
+import { computeInlineHtmlDiffTokens, type ApplyHtmlEditResult } from './live-html-preview';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 import type { IssueCardActionCallbacks } from './panel-issue-card';
@@ -202,6 +202,33 @@ export function appendCardLiveHtmlEditorControls(
     paintStatus(statusEl, persistedStatus.ok, persistedStatus.message);
   }
 
+  const diffPreview = createUiElement(doc, 'div', 'inline-diff-preview');
+  diffPreview.setAttribute('aria-label', 'Prévia colorida das diferenças');
+  const renderInlineDiff = (currentDraft: string): void => {
+    diffPreview.textContent = '';
+    const tokens = computeInlineHtmlDiffTokens(element.outerHTML, currentDraft);
+    const hasDiff = tokens.some((t) => t.kind !== 'same');
+    if (!hasDiff) {
+      diffPreview.hidden = true;
+      return;
+    }
+    diffPreview.hidden = false;
+    for (const token of tokens.slice(0, 80)) {
+      const node = createUiElement(
+        doc,
+        token.kind === 'added' ? 'ins' : token.kind === 'removed' ? 'del' : 'span',
+        token.kind === 'added'
+          ? 'diff-tok-added'
+          : token.kind === 'removed'
+            ? 'diff-tok-removed'
+            : 'diff-tok-same',
+        `${token.text} `,
+      );
+      diffPreview.appendChild(node);
+    }
+  };
+  renderInlineDiff(textarea.value);
+
   let pendingTimer: ReturnType<typeof setTimeout> | undefined;
   const cancelPendingApply = (): void => {
     if (pendingTimer !== undefined) {
@@ -229,6 +256,7 @@ export function appendCardLiveHtmlEditorControls(
 
   textarea.addEventListener('input', () => {
     callbacks.onSetHtmlEditDraft?.(issue.id, textarea.value);
+    renderInlineDiff(textarea.value);
     cancelPendingApply();
     if (textarea.value.trim()) {
       paintStatus(statusEl, true, 'Aplicando alteração...');
@@ -293,7 +321,7 @@ export function appendCardLiveHtmlEditorControls(
     btnRow.appendChild(speakBtn);
   }
   btnRow.appendChild(copyBtn);
-  editor.append(help, textarea, btnRow, statusEl);
+  editor.append(help, textarea, diffPreview, btnRow, statusEl);
   card.appendChild(editor);
 }
 

@@ -131,6 +131,21 @@ export class RuntimeHealthMonitor {
     return this.getSnapshot();
   }
 
+  public getFailedResourceUrls(): Array<{ url: string; status?: number }> {
+    const results: Array<{ url: string; status?: number }> = [];
+    for (const alert of this.alerts) {
+      if (alert.kind !== 'resource-4xx-5xx' || !alert.source) {
+        continue;
+      }
+      const statusMatch = alert.message.match(/HTTP\s+(\d{3})/i);
+      results.push({
+        url: alert.source,
+        ...(statusMatch ? { status: Number(statusMatch[1]) } : {}),
+      });
+    }
+    return results;
+  }
+
   public getSnapshot(): RuntimeHealthSnapshot {
     let jsErrorCount = 0;
     let resourceErrorCount = 0;

@@ -431,4 +431,88 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-reader', 'keyboard-only'],
     'Um botão clicável sem nenhum handler ativo frustra a interação e passa a falsa impressão de que o sistema travou.',
   ),
+  'usability-unrendered-template-or-i18n-key': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Chaves técnicas ou variáveis não renderizadas tornam instruções incompreensíveis para pessoas usuárias e leitores de tela.',
+  ),
+  'usability-hidden-required-blocks-submit': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+      ['cognitive-dyslexia', 'blocks'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Um campo obrigatório oculto trava silenciosamente o envio do formulário sem permitir focar ou corrigir o erro.',
+  ),
+  'usability-orphan-submit-or-broken-form-attr': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'O botão de envio fora de um formulário válido não executa a ação esperada, impedindo concluir a tarefa.',
+  ),
+  'usability-body-scroll-locked-no-modal': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'A rolagem travada impede alcançar o restante do conteúdo, formulários e botões abaixo da dobra.',
+  ),
+  'usability-number-input-for-identifier': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'reading-assistant'],
+    'Campos de documentos em type="number" apagam zeros à esquerda e alteram dígitos acidentalmente com o scroll.',
+  ),
+  'usability-malformed-link-href': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links com URLs quebradas levam a páginas de erro ou falham ao abrir clientes de e-mail e discador.',
+  ),
+  'usability-placeholder-as-only-label': makeImpact(
+    [
+      ['cognitive-dyslexia', 'blocks'],
+      ['low-vision', 'hinders'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['reading-assistant', 'screen-magnifier', 'screen-reader'],
+    'Sem rótulo visível, a identificação do campo some ao digitar ou usar autopreenchimento, aumentando erros.',
+  ),
+  'usability-unbreakable-text-overflow': makeImpact(
+    [
+      ['low-vision', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier'],
+    'Tokens longos sem quebra ultrapassam a borda do card ou tabela, ocultando parte da informação ou sobrepondo colunas.',
+  ),
+  'usability-clipped-scrollable-container': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'Containers com overflow: hidden recortam textos ou botões internos sem forma de rolar ou expandir.',
+  ),
+  'usability-broken-css-or-font-asset': makeImpact(
+    [
+      ['low-vision', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-magnifier', 'high-contrast-mode'],
+    'Estilos, imagens CSS ou fontes com erro 404 degradam contraste, foco visível e reconhecimento de ícones.',
+  ),
 };

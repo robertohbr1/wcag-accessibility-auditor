@@ -1,6 +1,25 @@
-# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.6)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.7)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v9.7 (Semáforo de Prontidão, Modo Foco, Escopo por Região, Testador de Form, Raio-X de Estados, Undo/Redo & 10 Novas Regras)
+
+- **10 novas regras de usabilidade e erros reais de implementação (`252` regras catalogadas)**:
+  - **9 regras DOM/CSS** (`src/analyzers/implementation-quality-v97-rules.ts`): `usability-unrendered-template-or-i18n-key`, `usability-hidden-required-blocks-submit`, `usability-orphan-submit-or-broken-form-attr`, `usability-body-scroll-locked-no-modal`, `usability-number-input-for-identifier`, `usability-malformed-link-href`, `usability-placeholder-as-only-label`, `usability-unbreakable-text-overflow` e `usability-clipped-scrollable-container`.
+  - **1 regra de runtime** (`src/analyzers/broken-asset-analyzer.ts`): `usability-broken-css-or-font-asset`, cruzando erros HTTP `4xx/5xx` contra `background-image`, folhas `<link rel="stylesheet">` e fontes web (no painel, Playwright e extensão Chrome DevTools).
+- **Simplicidade de uso e triagem acelerada**:
+  - **Semáforo de Prontidão** (`🔴 Bloqueada` / `🟡 Com ressalvas` / `🟢 Pronta`) em tempo real no painel, no relatório HTML exportado e na extensão Chrome DevTools (`src/ui/panel-readiness.ts`).
+  - **Modo Triagem em Foco (1 card por vez)** no stepper com navegação direta, correção e descarte de falso positivo.
+  - **Escopo rápido por região** (`📍 Página inteira ▾`) na mini-barra fixa para isolar landmarks, formulários ou modais em 1 clique (`src/ui/panel-region-scope.ts`).
+  - **Densidade reduzida no modo `Simples`**: operadores de busca sob demanda (`Operadores ▾` / foco na busca) e abas secundárias recolhíveis (`Mais (4) ▾`) preservando todas as 8 abas ARIA.
+  - **Histórico `Ctrl+Z` / `Ctrl+Y` e Diff colorido inline** nas edições HTML/CSS ao vivo (`src/ui/live-html-preview.ts`, `src/ui/panel-card-interactive-tools.ts`).
+- **Validação prática de acessibilidade**:
+  - **Testador Interativo de Validação de Formulário (`🧪 Testar Form`)** sem envio HTTP real (`src/analyzers/form-validation-tester.ts`).
+  - **Raio-X de Estados (`Repouso × :hover × :focus-visible`)** + **`📋 Prévia fala (5)`** silenciosa no banner do inspetor (`src/ui/element-state-inspector.ts`).
+  - **Zonas Mortas de Teclado** (`⌨ Sem Tab` tracejado roxo) na camada `Ordem Tab` (`src/ui/overlay-renderer.ts`).
+  - **Slider de Scrim/Gradiente escuro** no sintonizador de contraste para texto sobre imagens (`src/ui/live-contrast-tuner.ts`).
+  - **Assinatura resiliente para SPAs** (`src/analyzers/issue-fingerprint.ts`) em supressões e comparações de relatórios.
+- **Auto-fixes 1-clique, Sandbox HTML+CSS e Extensão DevTools v9.7**: 7 novos patchers automáticos, 3 novos campos rápidos (com chips de `<form id>`), Sandbox com CSS sanitizado + 5 presets em `dist/index.html` e paridade no Chrome DevTools.
 
 ## O que há de novo na v9.6 (Auto-Fix 1-Clique, Segurar p/ Original, Sandbox HTML, Relatórios com Personas, Estrutura Interativa & 9 Novas Regras)
 

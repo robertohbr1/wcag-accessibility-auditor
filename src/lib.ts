@@ -17,6 +17,28 @@ export {
   inferIssuePageRegion,
   isTemplateShellRegion,
 } from './analyzers/action-plan-builder';
+export { buildBrokenAssetIssues, type FailedAssetEntry } from './analyzers/broken-asset-analyzer';
+export {
+  runFormValidationAccessibilityTest,
+  type FormValidationFormSummary,
+  type FormValidationScenarioKind,
+  type FormValidationScenarioResult,
+  type FormValidationTestReport,
+} from './analyzers/form-validation-tester';
+export { computeResilientIssueFingerprint } from './analyzers/issue-fingerprint';
+export {
+  buildScreenReaderPreviewFromElement,
+  inspectElementInteractiveStates,
+  type ElementInteractiveStateComparison,
+  type InteractiveStateSnapshot,
+  type ScreenReaderPreviewEntry,
+} from './ui/element-state-inspector';
+export {
+  evaluatePageReadiness,
+  type PageReadinessStatus,
+  type PageReadinessVerdict,
+} from './ui/panel-readiness';
+export { discoverAuditableRegions, type AuditableRegionOption } from './ui/panel-region-scope';
 export {
   analyzeAmbiguousText,
   type AmbiguousTextAnalysisResult,

@@ -2,7 +2,9 @@ import { AuditIssue } from '../types/audit';
 import {
   adjustHexLightness,
   buildContrastCssRule,
+  buildScrimCssRule,
   evaluateLiveContrastPair,
+  evaluateScrimContrast,
   isContrastTunerRule,
   readElementInitialContrastState,
   suggestTunedColorForLevel,
@@ -315,5 +317,39 @@ export function appendCardContrastTunerControl(
 
   updateAndApply(false);
   box.append(metricsEl, pickersRow, sliderLabel, autoRow);
+
+  const computedBgImage = win.getComputedStyle(element).backgroundImage || '';
+  const hasBgImage =
+    issue.ruleId === 'color-contrast-image-manual' ||
+    (computedBgImage !== '' && computedBgImage !== 'none' && computedBgImage.includes('url('));
+  if (hasBgImage) {
+    const scrimSlider = createUiElement(doc, 'input');
+    scrimSlider.type = 'range';
+    scrimSlider.min = '0';
+    scrimSlider.max = '85';
+    scrimSlider.value = '0';
+    scrimSlider.setAttribute('aria-label', `Escurecer fundo (scrim) para ${issue.selector}`);
+    scrimSlider.setAttribute('data-focus-key', `contrast-scrim-${issue.id}`);
+    const scrimValueEl = createUiElement(doc, 'span', '', ' 0%');
+    scrimSlider.addEventListener('input', () => {
+      const alpha = Number(scrimSlider.value) / 100;
+      scrimValueEl.textContent = ` ${scrimSlider.value}%`;
+      const scrimMetrics = evaluateScrimContrast(
+        fgHex,
+        bgHex,
+        alpha,
+        initial.fontSizePx,
+        initial.fontWeight,
+      );
+      metricsEl.textContent = `Com scrim ${scrimSlider.value}%: ${scrimMetrics.ratio.toFixed(2)}:1 · AA ${scrimMetrics.passesAa ? '✓' : '✗'} · AAA ${scrimMetrics.passesAaa ? '✓' : '✗'} · APCA Lc ${scrimMetrics.apcaLc}`;
+      applyEdit(issue.id, element, buildScrimCssRule(issue.selector, alpha, fgHex), {
+        silent: true,
+      });
+    });
+    const scrimLabel = createUiElement(doc, 'label', 'toggle-label', 'Scrim escuro:');
+    scrimLabel.append(scrimSlider, scrimValueEl);
+    box.appendChild(scrimLabel);
+  }
+
   card.appendChild(box);
 }

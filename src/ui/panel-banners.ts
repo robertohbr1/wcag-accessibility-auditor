@@ -1,10 +1,16 @@
 import {
   AuditComparisonResult,
+  AuditReport,
   DynamicFocusAuditResult,
   DynamicStateAuditReport,
   InspectedElementSummary,
   SkippedIframeInfo,
 } from '../types/audit';
+import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
+import {
+  buildScreenReaderPreviewFromElement,
+  inspectElementInteractiveStates,
+} from './element-state-inspector';
 import { copyTextWithFeedback, createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 
@@ -18,6 +24,7 @@ export interface InspectorBannerCallbacks {
   onClear: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
+  reportForSrPreview?: AuditReport;
   onAnnounce?: (message: string) => void;
 }
 
@@ -173,6 +180,55 @@ export function buildInspectorBanner(
     banner.appendChild(createUiElement(doc, 'div', 'card-desc', `ARIA: ${ariaText}`));
   }
 
+  const win = doc.defaultView ?? window;
+  try {
+    const states = inspectElementInteractiveStates(summary.elementRef, doc, win);
+    const stateTable = createUiElement(doc, 'div', 'inspector-state-table');
+    for (const s of [states.rest, states.hover, states.focus]) {
+      const row = createUiElement(doc, 'div', 'inspector-state-row');
+      row.appendChild(createUiElement(doc, 'strong', '', s.label));
+      row.appendChild(
+        createUiElement(
+          doc,
+          'span',
+          '',
+          `${s.contrastRatio.toFixed(2)}:1 · Lc ${s.apcaLc} · Foco ${s.hasFocusIndicator ? '✓' : '—'}${s.state !== 'rest' && !s.matchedCssRule ? ' (base)' : ''}`,
+        ),
+      );
+      stateTable.appendChild(row);
+    }
+    banner.appendChild(stateTable);
+  } catch {
+    // Elemento desconectado ou sem suporte a CSSStyleSheet
+  }
+
+  let srPreviewPanel: HTMLElement | null = null;
+  if (callbacks.reportForSrPreview) {
+    srPreviewPanel = createUiElement(doc, 'div', 'inspector-sr-preview');
+    srPreviewPanel.hidden = true;
+    const entries = buildScreenReaderPreviewFromElement(
+      summary.elementRef,
+      callbacks.reportForSrPreview,
+      5,
+    );
+    if (entries.length === 0) {
+      srPreviewPanel.appendChild(
+        createUiElement(doc, 'div', 'card-desc', 'Nenhum anúncio de leitor de tela mapeado.'),
+      );
+    } else {
+      for (const item of entries) {
+        srPreviewPanel.appendChild(
+          createUiElement(
+            doc,
+            'div',
+            `inspector-sr-item ${item.isCurrent ? 'current' : ''}`,
+            `${item.isCurrent ? '▸ ' : ''}[${item.role}] ${item.text}`,
+          ),
+        );
+      }
+    }
+  }
+
   const actions = createUiElement(doc, 'div', 'toolbar-row');
   const scopeBtn = createUiElement(doc, 'button', 'copy-btn', 'Auditar só este bloco');
   scopeBtn.type = 'button';
@@ -222,7 +278,21 @@ export function buildInspectorBanner(
     );
     actions.appendChild(winBtn);
   }
+  if (srPreviewPanel) {
+    const srPrevBtn = createUiElement(doc, 'button', 'copy-btn', '📋 Prévia fala (5)');
+    srPrevBtn.type = 'button';
+    srPrevBtn.setAttribute('aria-expanded', 'false');
+    srPrevBtn.setAttribute('data-focus-key', 'inspector-sr-preview-toggle');
+    srPrevBtn.addEventListener('click', () => {
+      srPreviewPanel!.hidden = !srPreviewPanel!.hidden;
+      srPrevBtn.setAttribute('aria-expanded', String(!srPreviewPanel!.hidden));
+    });
+    actions.appendChild(srPrevBtn);
+  }
   banner.appendChild(actions);
+  if (srPreviewPanel) {
+    banner.appendChild(srPreviewPanel);
+  }
 
   return banner;
 }
@@ -240,6 +310,10 @@ export interface LiveFixesBannerContext {
   onHoldCompareOriginal?: (holding: boolean) => void;
   onApplyAll?: () => void;
   onRestoreAll?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
   onExportBeforeAfterHtml?: () => void;
   getExportMarkdown?: () => string;
   getExportDiff?: () => string;
@@ -431,6 +505,75 @@ export function buildLiveFixesBanner(
     applyControlHint(restoreBtn, 'banner-restore-html-edits');
     restoreBtn.addEventListener('click', () => ctx.onRestoreAll?.());
     banner.appendChild(restoreBtn);
+  }
+  if (ctx.onUndo && ctx.canUndo) {
+    const undoBtn = createUiElement(doc, 'button', 'copy-btn', '↶ Desfazer');
+    undoBtn.type = 'button';
+    undoBtn.setAttribute('data-focus-key', 'live-fixes-undo');
+    applyControlHint(undoBtn, 'live-fixes-undo');
+    undoBtn.addEventListener('click', () => ctx.onUndo?.());
+    banner.appendChild(undoBtn);
+  }
+  if (ctx.onRedo && ctx.canRedo) {
+    const redoBtn = createUiElement(doc, 'button', 'copy-btn', '↷ Refazer');
+    redoBtn.type = 'button';
+    redoBtn.setAttribute('data-focus-key', 'live-fixes-redo');
+    applyControlHint(redoBtn, 'live-fixes-redo');
+    redoBtn.addEventListener('click', () => ctx.onRedo?.());
+    banner.appendChild(redoBtn);
+  }
+  return banner;
+}
+
+/**
+ * Constrói o banner de resultado do Testador Interativo de Validação de Formulário.
+ */
+export function buildFormValidationBanner(
+  doc: Document,
+  result: FormValidationTestReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${result.failedFormsCount > 0 ? 'comparison-error' : ''}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `Validação de formulário: ${result.testedFormsCount} testado(s) (${result.passedFormsCount} OK · ${result.failedFormsCount} com falha)`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado do teste de formulário');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  if (result.testedFormsCount === 0) {
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        'Nenhum formulário visível com campos validáveis (required/email/url/pattern) foi encontrado.',
+      ),
+    );
+    return banner;
+  }
+
+  for (const formSum of result.scenarios) {
+    for (const sc of formSum.results) {
+      const label = sc.scenario === 'empty-submit' ? 'Envio vazio' : 'Formato inválido';
+      const status = sc.notes.length === 0 ? '✓ OK' : `✗ ${sc.notes.join(' ')}`;
+      banner.appendChild(
+        createUiElement(doc, 'div', 'card-desc', `${formSum.formSelector} [${label}]: ${status}`),
+      );
+    }
   }
   return banner;
 }

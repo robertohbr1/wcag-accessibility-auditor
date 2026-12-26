@@ -155,14 +155,81 @@ function syncElementAttributes(
   }
 }
 
+export interface InlineDiffToken {
+  kind: 'same' | 'added' | 'removed';
+  text: string;
+}
+
+/**
+ * Gera tokens de diff simples por atributo/palavra para exibição colorida inline no editor ao vivo.
+ */
+export function computeInlineHtmlDiffTokens(before: string, after: string): InlineDiffToken[] {
+  const splitTokens = (raw: string): string[] =>
+    raw.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const a = splitTokens(before);
+  const b = splitTokens(after);
+  const result: InlineDiffToken[] = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      result.push({ kind: 'same', text: a[i] });
+      i += 1;
+      j += 1;
+      continue;
+    }
+    const nextInB = b.indexOf(a[i], j + 1);
+    const nextInA = a.indexOf(b[j], i + 1);
+    if (nextInB !== -1 && (nextInA === -1 || nextInB - j <= nextInA - i)) {
+      while (j < nextInB) {
+        result.push({ kind: 'added', text: b[j] });
+        j += 1;
+      }
+      continue;
+    }
+    if (nextInA !== -1) {
+      while (i < nextInA) {
+        result.push({ kind: 'removed', text: a[i] });
+        i += 1;
+      }
+      continue;
+    }
+    result.push({ kind: 'removed', text: a[i] });
+    result.push({ kind: 'added', text: b[j] });
+    i += 1;
+    j += 1;
+  }
+  while (i < a.length) {
+    result.push({ kind: 'removed', text: a[i] });
+    i += 1;
+  }
+  while (j < b.length) {
+    result.push({ kind: 'added', text: b[j] });
+    j += 1;
+  }
+  return result;
+}
+
+interface EditHistoryEntry {
+  issueId: string;
+  element: Element;
+  previousHtml: string | null;
+  nextHtml: string | null;
+  fallbackSelector?: string;
+}
+
 /**
  * Controla edições temporárias de HTML sugerido diretamente no DOM da página auditada,
  * preservando a referência ao nó original para restauração com ouvintes intactos.
- * Suporta elementos comuns, `<html>`, `<head>`, `<body>`, Shadow DOM, iframes e Trusted Types.
+ * Suporta elementos comuns, `<html>`, `<head>`, `<body>`, Shadow DOM, iframes, Trusted Types e Undo/Redo.
  */
 export class LiveHtmlPreviewController {
   private readonly doc: Document;
   private readonly edits = new Map<string, ActiveHtmlEditRecord>();
+  private undoStack: EditHistoryEntry[] = [];
+  private redoStack: EditHistoryEntry[] = [];
+  private replayingHistory = false;
   private suspendedForComparison = false;
   private suspendedSnapshots = new Map<
     string,
@@ -517,15 +584,36 @@ export class LiveHtmlPreviewController {
 
     const ownerDoc = targetElement.ownerDocument || this.doc;
     const targetTag = targetElement.tagName.toLowerCase();
+    const prevRecordBeforeApply = this.edits.get(issueId);
+    const previousHtmlForHistory = prevRecordBeforeApply?.appliedHtml ?? null;
+
+    const recordApplyHistory = (res: ApplyHtmlEditResult): ApplyHtmlEditResult => {
+      if (res.ok && !this.replayingHistory && previousHtmlForHistory !== trimmed) {
+        this.undoStack.push({
+          issueId,
+          element: targetElement,
+          previousHtml: previousHtmlForHistory,
+          nextHtml: trimmed,
+          fallbackSelector,
+        });
+        if (this.undoStack.length > 50) {
+          this.undoStack.shift();
+        }
+        this.redoStack = [];
+      }
+      return res;
+    };
 
     try {
       if (isCssCodeInput(trimmed)) {
-        return this.applyStyleEdit(issueId, targetElement, trimmed, ownerDoc, fallbackSelector);
+        return recordApplyHistory(
+          this.applyStyleEdit(issueId, targetElement, trimmed, ownerDoc, fallbackSelector),
+        );
       }
 
       const prevEdit = this.edits.get(issueId);
       if (prevEdit?.kind === 'style') {
-        this.restoreEdit(issueId);
+        this.restoreEditInternal(issueId);
       }
 
       if (targetTag === 'html' || targetTag === 'head' || targetTag === 'body') {
@@ -536,7 +624,7 @@ export class LiveHtmlPreviewController {
           trimmed,
           ownerDoc,
         );
-        return res.ok ? { ...res, mode: 'html' } : res;
+        return recordApplyHistory(res.ok ? { ...res, mode: 'html' } : res);
       }
 
       const parsed = parseSanitizedFragment(ownerDoc, trimmed);
@@ -612,14 +700,83 @@ export class LiveHtmlPreviewController {
         sharedRecord.primaryElement = primaryElement;
       }
 
-      return { ok: true, primaryElement, mode: 'html' };
+      return recordApplyHistory({ ok: true, primaryElement, mode: 'html' });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       return { ok: false, error: `Não foi possível aplicar a alteração no DOM: ${msg}` };
     }
   }
 
+  public canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+
+  public canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
+
+  public undoLastEdit(): boolean {
+    const entry = this.undoStack.pop();
+    if (!entry) {
+      return false;
+    }
+    this.replayingHistory = true;
+    try {
+      if (entry.previousHtml === null) {
+        this.restoreEditInternal(entry.issueId);
+      } else {
+        this.applyHtmlEdit(
+          entry.issueId,
+          entry.element,
+          entry.previousHtml,
+          entry.fallbackSelector,
+        );
+      }
+      this.redoStack.push(entry);
+      return true;
+    } finally {
+      this.replayingHistory = false;
+    }
+  }
+
+  public redoLastEdit(): boolean {
+    const entry = this.redoStack.pop();
+    if (!entry) {
+      return false;
+    }
+    this.replayingHistory = true;
+    try {
+      if (entry.nextHtml === null) {
+        this.restoreEditInternal(entry.issueId);
+      } else {
+        this.applyHtmlEdit(entry.issueId, entry.element, entry.nextHtml, entry.fallbackSelector);
+      }
+      this.undoStack.push(entry);
+      return true;
+    } finally {
+      this.replayingHistory = false;
+    }
+  }
+
   public restoreEdit(issueId: string): boolean {
+    const existing = this.edits.get(issueId);
+    const restored = this.restoreEditInternal(issueId);
+    if (restored && existing && !this.replayingHistory) {
+      this.undoStack.push({
+        issueId,
+        element: existing.originalElement,
+        previousHtml: existing.appliedHtml,
+        nextHtml: null,
+      });
+      if (this.undoStack.length > 50) {
+        this.undoStack.shift();
+      }
+      this.redoStack = [];
+    }
+    return restored;
+  }
+
+  private restoreEditInternal(issueId: string): boolean {
     if (this.suspendedForComparison) {
       this.resumeSuspendedEdits();
     }
@@ -689,8 +846,10 @@ export class LiveHtmlPreviewController {
       this.resumeSuspendedEdits();
     }
     for (const issueId of Array.from(this.edits.keys())) {
-      this.restoreEdit(issueId);
+      this.restoreEditInternal(issueId);
     }
+    this.undoStack = [];
+    this.redoStack = [];
   }
 
   public dispose(): void {
