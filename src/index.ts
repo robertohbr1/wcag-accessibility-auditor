@@ -3,6 +3,9 @@ import { calculateUsabilityScore } from './analyzers/audit-score';
 import { buildBrokenAssetIssues } from './analyzers/broken-asset-analyzer';
 import { runDynamicStateAudit } from './analyzers/dynamic-state-auditor';
 import { runFormValidationAccessibilityTest } from './analyzers/form-validation-tester';
+import { auditPrintMediaStyles } from './analyzers/print-media-auditor';
+import { NoCssSimulatorController } from './ui/no-css-simulator';
+import { runQuickPreferenceMatrix } from './ui/quick-matrix-runner';
 import { SpaRouteTransitionMonitor } from './analyzers/spa-route-auditor';
 import {
   AUDITOR_HOST_ID,
@@ -103,6 +106,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     },
   );
   const textSpacing = new TextSpacingSimulatorController(doc, win);
+  const noCssSimulator = new NoCssSimulatorController(doc);
   const elementPicker = new ElementPickerController(
     doc,
     win,
@@ -252,6 +256,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     viewportSimulator.dispose();
     focusTracker.dispose();
     textSpacing.dispose();
+    noCssSimulator.dispose();
     elementPicker.dispose();
     keyboardSmoke.dispose();
     runtimeMonitor.dispose();
@@ -329,6 +334,61 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     onRunFormValidationTest: () => {
       const result = runFormValidationAccessibilityTest(doc, win);
       panel.setFormValidationResult(result);
+    },
+    onRunPrintAudit: () => {
+      const result = auditPrintMediaStyles(doc, win);
+      panel.setPrintAuditResult(result);
+    },
+    onToggleNoCss: () => {
+      const next = !noCssSimulator.isEnabled();
+      noCssSimulator.setEnabled(next);
+      panel.setToolbarState({ noCssEnabled: next });
+      panel.announce(
+        next
+          ? 'Simulador Sem CSS ativado (ordem semântica pura).'
+          : 'Estilos CSS restaurados na página.',
+      );
+    },
+    onRunQuickMatrix: () => {
+      if (!latestReport) return;
+      const base = baselineUnSimulatedReport ?? latestReport;
+      const wasWatching = spaWatcher.isEnabled();
+      if (wasWatching) spaWatcher.setEnabled(false);
+      panel.announce('Executando matriz rápida (320px, 200%, 1.4.12, Alto Contraste)...');
+      void runQuickPreferenceMatrix(
+        base,
+        async (modeId) => {
+          viewportSimulator.apply('none');
+          textZoom.reset();
+          textSpacing.reset();
+          visionSimulator.apply('none');
+          if (modeId === 'mobile-320') {
+            viewportSimulator.apply('mobile-320');
+          } else if (modeId === 'text-200') {
+            textZoom.apply();
+          } else if (modeId === 'spacing-1412') {
+            textSpacing.apply();
+          } else if (modeId === 'forced-colors') {
+            visionSimulator.apply('high-contrast');
+          }
+          return runAccessibilityAuditAsync(doc, win, {
+            includeAAA,
+            profile: activeProfile,
+            scopeRoot: activeScopeRoot,
+          });
+        },
+        () => {
+          viewportSimulator.apply('none');
+          textZoom.reset();
+          textSpacing.reset();
+          visionSimulator.apply('none');
+          if (wasWatching) spaWatcher.setEnabled(true);
+        },
+      ).then((matrixReport) => {
+        if (!isDisposed) {
+          panel.setQuickMatrixResult(matrixReport);
+        }
+      });
     },
     onTogglePicker: () => {
       if (elementPicker.isActive()) {
@@ -705,6 +765,8 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       void revalidate();
     },
     onResetAllSimulators: () => {
+      noCssSimulator.setEnabled(false);
+      panel.setToolbarState({ noCssEnabled: false });
       resetSimulatorsState(false);
     },
     onApplyValidationPreset: (presetId) => {

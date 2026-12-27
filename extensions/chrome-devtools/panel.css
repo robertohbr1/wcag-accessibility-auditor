@@ -810,3 +810,35 @@ code {
   gap: 8px;
   flex-wrap: wrap;
 }
+body.theme-dark {
+  background: #0f172a;
+  color: #f8fafc;
+}
+body.theme-dark .hdr,
+body.theme-dark .filters,
+body.theme-dark .toggle-strip,
+body.theme-dark .triage-bar,
+body.theme-dark .results,
+body.theme-dark .card,
+body.theme-dark .exports-menu {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}
+body.theme-dark .btn-sec,
+body.theme-dark select,
+body.theme-dark input[type='search'],
+body.theme-dark input[type='text'] {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+body.theme-dark .card-meta,
+body.theme-dark .card-desc,
+body.theme-dark .subtitle {
+  color: #cbd5e1;
+}
+body.theme-dark code {
+  background: #0f172a;
+  color: #e2e8f0;
+}

@@ -271,6 +271,7 @@ export interface InspectedElementSummary {
   snippet: string;
   tagName: string;
   accessibleName: string;
+  accessibleNameBreakdown?: import('../dom/accessible-name').AccessibleNameBreakdown;
   role: string;
   ariaAttributes: Array<{ name: string; value: string }>;
   tabIndex: number | null;

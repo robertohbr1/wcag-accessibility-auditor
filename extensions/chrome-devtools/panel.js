@@ -1379,6 +1379,22 @@ function renderReport() {
       ),
     );
 
+    const aiPromptBtn = document.createElement('button');
+    aiPromptBtn.type = 'button';
+    aiPromptBtn.className = 'btn-sec';
+    aiPromptBtn.textContent = '🤖 Prompt IA';
+    aiPromptBtn.addEventListener('click', () => {
+      const prompt = [
+        'Corrija o problema de acessibilidade/usabilidade preservando comportamento e ARIA:',
+        `- Regra: ${issue.ruleId} (${issue.severity})`,
+        `- Critério: ${issue.wcagCriterion} (${issue.wcagLevel})`,
+        `- Seletor: ${issue.selector}`,
+        `- Recomendação: ${issue.recommendation}`,
+        issue.snippet ? `\nHTML:\n${issue.snippet}` : '',
+      ].join('\n');
+      copyTextToClipboard(prompt, aiPromptBtn, '🤖 Prompt IA');
+    });
+
     const inspectBtn = document.createElement('button');
     inspectBtn.type = 'button';
     inspectBtn.className = 'btn-sec';
@@ -1553,7 +1569,16 @@ function renderReport() {
       card.appendChild(openHtmlEditor);
     });
 
-    actions.append(fpBtn, ticketBtn, inspectBtn, narrateBtn, evidenceBtn, quickFixBtn, adjustBtn);
+    actions.append(
+      fpBtn,
+      ticketBtn,
+      aiPromptBtn,
+      inspectBtn,
+      narrateBtn,
+      evidenceBtn,
+      quickFixBtn,
+      adjustBtn,
+    );
     if (
       contrastTunerRuleIds.has(issue.ruleId) &&
       window.DevtoolsRendererHelper.buildContrastTunerControl
@@ -2436,6 +2461,53 @@ document.getElementById('btn-test-form-validation')?.addEventListener('click', a
       summaryBar.className = 'summary fail';
       summaryBar.textContent = `Erro ao testar formulário: ${err instanceof Error ? err.message : String(err)}`;
     }
+  }
+});
+document.getElementById('btn-print-audit')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ return JSON.stringify(window.WcagAuditorCore.auditPrintMediaStyles(document, window)); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${(res.findings || []).some((f) => f.severity === 'error') ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `🖨️ ${res.summary || 'Verificação de impressão concluída.'}`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao verificar impressão: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-copy-short-summary')?.addEventListener('click', () => {
+  if (!latestReport) return;
+  const score = latestReport.summary.accessibilityScore;
+  const ux = latestReport.summary.usabilityScore;
+  const lines = [
+    `Auditoria de Acessibilidade — ${latestReport.pageTitle || ''}`,
+    `URL: ${latestReport.url || ''}`,
+    `WCAG: ${score ? `${score.score}/100 (${score.grade})` : 'N/A'} | UX: ${ux ? `${ux.score}/100 (${ux.grade})` : 'N/A'} | Erros: ${latestReport.summary.errorCount} | Avisos: ${latestReport.summary.warningCount}`,
+    ...latestReport.issues
+      .slice(0, 3)
+      .map((i) => `- [${i.wcagCriterion}] ${i.title} (${i.selector})`),
+  ].join('\n');
+  copyTextToClipboard(lines, document.getElementById('btn-copy-short-summary'), '📤 Resumo curto');
+});
+const initDark =
+  (typeof chrome !== 'undefined' && chrome.devtools?.panels?.themeName === 'dark') ||
+  window.matchMedia?.('(prefers-color-scheme: dark)')?.matches;
+if (initDark) {
+  document.body.classList.add('theme-dark');
+}
+document.getElementById('btn-theme-toggle')?.addEventListener('click', () => {
+  const isDark = document.body.classList.toggle('theme-dark');
+  const btn = document.getElementById('btn-theme-toggle');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(isDark));
+    btn.textContent = isDark ? '☀️ Claro' : '🌙 Escuro';
   }
 });
 document.addEventListener('keydown', (event) => {

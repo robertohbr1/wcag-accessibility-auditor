@@ -515,4 +515,78 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-magnifier', 'high-contrast-mode'],
     'Estilos, imagens CSS ou fontes com erro 404 degradam contraste, foco visível e reconhecimento de ícones.',
   ),
+  'usability-serialization-glitch-value': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Datas ou valores exibidos como Invalid Date ou R$ NaN confundem a leitura e passam falta de confiabilidade na informação.',
+  ),
+  'usability-invalid-input-constraints': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+      ['cognitive-dyslexia', 'blocks'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Regras de validação impossíveis ou corrompidas impedem concluir o envio mesmo quando os dados estão corretos.',
+  ),
+  'usability-invisible-click-blocker-overlay': makeImpact(
+    [
+      ['keyboard-motor', 'blocks'],
+      ['low-vision', 'blocks'],
+      ['cognitive-dyslexia', 'blocks'],
+    ],
+    ['screen-magnifier', 'switch-control'],
+    'Um overlay invisível com pointer-events ativo intercepta cliques e toques, fazendo a página parecer travada.',
+  ),
+  'usability-hidden-internal-anchor-target': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links internos para seções ocultas não movem o foco nem exibem o conteúdo esperado após o acionamento.',
+  ),
+  'usability-crowded-interactive-targets': makeImpact(
+    [
+      ['keyboard-motor', 'hinders'],
+      ['low-vision', 'hinders'],
+    ],
+    ['switch-control', 'screen-magnifier'],
+    'Botões pequenos colados uns nos outros aumentam acionamentos acidentais para quem tem tremor motor ou usa toque.',
+  ),
+  'usability-autocomplete-off-blocks-autofill': makeImpact(
+    [
+      ['keyboard-motor', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['keyboard-only', 'reading-assistant'],
+    'Desabilitar autocomplete impede o uso de gerenciadores de senha e obriga digitar dados extensos repetidamente.',
+  ),
+  'usability-fixed-width-unresponsive-embed': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'Vídeos, iframes ou tabelas com largura fixa exigem rolagem bidimensional em telas compactas e zoom 400%.',
+  ),
+  'usability-download-link-missing-hint': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['cognitive-dyslexia', 'inconveniences'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Sem aviso de download ou quando cross-origin ignora o atributo, o usuário não sabe se vai abrir uma página ou baixar um arquivo.',
+  ),
+  'usability-duplicate-interactive-id': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'IDs duplicados quebram vínculos de rótulos, scripts de acessibilidade e foco de âncoras na página.',
+  ),
 };

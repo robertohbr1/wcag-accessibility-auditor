@@ -40,6 +40,36 @@ export {
 } from './ui/panel-readiness';
 export { discoverAuditableRegions, type AuditableRegionOption } from './ui/panel-region-scope';
 export {
+  computeAccessibleNameBreakdown,
+  type AccessibleNameBreakdown,
+  type AccessibleNameSource,
+} from './dom/accessible-name';
+export {
+  auditPrintMediaStyles,
+  type PrintMediaAuditReport,
+  type PrintMediaFinding,
+} from './analyzers/print-media-auditor';
+export {
+  buildMiniSparklineSvg,
+  computeRouteHistoryDelta,
+  loadRouteAuditHistory,
+  recordRouteAuditHistory,
+  type RouteAuditHistoryDelta,
+  type RouteAuditHistoryEntry,
+} from './analyzers/route-audit-history';
+export {
+  formatIssueAsAiFixPrompt,
+  formatShortShareSummary,
+} from './exporters/quick-share-exporter';
+export { NoCssSimulatorController } from './ui/no-css-simulator';
+export {
+  runQuickPreferenceMatrix,
+  type QuickMatrixModeId,
+  type QuickMatrixModeResult,
+  type QuickMatrixReport,
+} from './ui/quick-matrix-runner';
+export { buildRegionHeatmapBuckets, type RegionHeatmapBucket } from './ui/panel-region-heatmap';
+export {
   analyzeAmbiguousText,
   type AmbiguousTextAnalysisResult,
 } from './analyzers/ambiguous-text-rules';

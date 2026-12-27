@@ -13,11 +13,13 @@ import {
 } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 import { IssueCardActionCallbacks } from './panel-issue-card';
+import { buildRegionHeatmapBuckets, renderRegionHeatmapStrip } from './panel-region-heatmap';
 
 export interface TriageStripCallbacks {
   onPriorityFocusChange: (next: PriorityFocusFilter) => void;
   onToggleActionPlanView: () => void;
   onSortChange: (next: IssueSortMode) => void;
+  onSelectRegionToken?: (token: string) => void;
   onClose?: () => void;
   onAnnounce: (msg: string) => void;
 }
@@ -176,6 +178,19 @@ export function buildTriageSummaryStrip(
   sortLabel.appendChild(sortSelect);
   controls.appendChild(sortLabel);
   strip.appendChild(controls);
+
+  if (callbacks.onSelectRegionToken) {
+    const heatmapBuckets = buildRegionHeatmapBuckets(report.issues, plan);
+    const heatmapEl = renderRegionHeatmapStrip(
+      doc,
+      heatmapBuckets,
+      state.query,
+      callbacks.onSelectRegionToken,
+    );
+    if (heatmapEl) {
+      strip.appendChild(heatmapEl);
+    }
+  }
 
   return strip;
 }

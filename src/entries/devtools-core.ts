@@ -41,6 +41,21 @@ export { discoverAuditableRegions } from '../ui/panel-region-scope';
 export { buildScrimCssRule, evaluateScrimContrast } from '../ui/live-contrast-tuner';
 export { computeInlineHtmlDiffTokens } from '../ui/live-html-preview';
 export { detectVisualVsDomOrderMismatches } from '../ui/structure-visual-order';
+export { computeAccessibleNameBreakdown } from '../dom/accessible-name';
+export { auditPrintMediaStyles } from '../analyzers/print-media-auditor';
+export {
+  formatIssueAsAiFixPrompt,
+  formatShortShareSummary,
+} from '../exporters/quick-share-exporter';
+export { buildRegionHeatmapBuckets } from '../ui/panel-region-heatmap';
+export {
+  buildMiniSparklineSvg,
+  computeRouteHistoryDelta,
+  loadRouteAuditHistory,
+  recordRouteAuditHistory,
+} from '../analyzers/route-audit-history';
+export { NoCssSimulatorController } from '../ui/no-css-simulator';
+export { runQuickPreferenceMatrix } from '../ui/quick-matrix-runner';
 export {
   adjustHexLightness,
   buildContrastCssRule,

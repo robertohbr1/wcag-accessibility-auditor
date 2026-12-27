@@ -292,4 +292,44 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     before: fallbackSnippet(issue, '<link rel="stylesheet" href="/css/tema-404.css">'),
     after: '<link rel="stylesheet" href="/css/tema.css">',
   }),
+  'usability-serialization-glitch-value': (issue) => ({
+    before: fallbackSnippet(issue, '<td>Invalid Date</td>'),
+    after: '<td>Data não informada</td>',
+  }),
+  'usability-invalid-input-constraints': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="number" min="10" max="5">'),
+    after: '<input type="number" min="5" max="10">',
+  }),
+  'usability-invisible-click-blocker-overlay': (issue) => ({
+    before: fallbackSnippet(issue, '<div class="backdrop" style="opacity:0"></div>'),
+    after: 'pointer-events: none;\ndisplay: none;',
+  }),
+  'usability-hidden-internal-anchor-target': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="#detalhes-ocultos">Ver detalhes</a>'),
+    after:
+      '<button type="button" aria-expanded="false" aria-controls="detalhes-ocultos">Ver detalhes</button>',
+  }),
+  'usability-crowded-interactive-targets': (issue) => ({
+    before: fallbackSnippet(issue, '<button>Editar</button><button>Excluir</button>'),
+    after: 'margin: 4px;\nmin-width: 24px;\nmin-height: 24px;',
+  }),
+  'usability-autocomplete-off-blocks-autofill': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="email" autocomplete="off">'),
+    after: '<input type="email" autocomplete="email">',
+  }),
+  'usability-fixed-width-unresponsive-embed': (issue) => ({
+    before: fallbackSnippet(issue, '<iframe width="800" height="450" src="..."></iframe>'),
+    after: 'max-width: 100%;\nheight: auto;',
+  }),
+  'usability-download-link-missing-hint': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="/relatorio.pdf" download>Relatório</a>'),
+    after: '<a href="/relatorio.pdf" download>Baixar relatório (PDF)</a>',
+  }),
+  'usability-duplicate-interactive-id': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<button id="acao">Salvar</button><button id="acao">Enviar</button>',
+    ),
+    after: '<button id="acao">Salvar</button><button id="acao-2">Enviar</button>',
+  }),
 };

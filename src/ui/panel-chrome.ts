@@ -26,6 +26,12 @@ import {
   ReportExportOptions,
 } from '../types/audit';
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
+import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
+import {
+  buildMiniSparklineSvg,
+  computeRouteHistoryDelta,
+  type RouteAuditHistoryEntry,
+} from '../analyzers/route-audit-history';
 import {
   buildAttachmentsAuditBanner,
   buildComparisonBanner,
@@ -36,6 +42,8 @@ import {
   buildJourneyAccumulatorBanner,
   buildKeyboardRecorderBanner,
   buildLiveFixesBanner,
+  buildPrintAuditBanner,
+  buildQuickMatrixBanner,
   buildRuntimeHealthBanner,
   buildScopeBanner,
   buildSimulatorDiffBanner,
@@ -43,10 +51,11 @@ import {
   type KeyboardRecorderBannerContext,
   type LiveFixesBannerContext,
 } from './panel-banners';
+import type { QuickMatrixReport } from './quick-matrix-runner';
 import type { PageAttachmentsAuditSummary } from './page-attachments-auditor';
 import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
-import type { PanelPersonaId, PanelUiMode } from './panel-layout-preferences';
+import type { PanelPersonaId, PanelThemeMode, PanelUiMode } from './panel-layout-preferences';
 import { computeLiveScoreProjection } from './panel-live-projection';
 import { PANEL_PERSONAS } from './panel-persona';
 import { evaluatePageReadiness } from './panel-readiness';
@@ -141,6 +150,7 @@ export interface PanelHeaderElements {
   dockBtn: HTMLButtonElement;
   minimizeBtn: HTMLButtonElement;
   uiModeBtn: HTMLButtonElement;
+  themeBtn?: HTMLButtonElement;
   widthBtn: HTMLButtonElement;
   shortcutsBtn: HTMLButtonElement;
   personaSelect?: HTMLSelectElement;
@@ -148,10 +158,12 @@ export interface PanelHeaderElements {
 
 export interface PanelHeaderOptions {
   uiMode: PanelUiMode;
+  themeMode?: PanelThemeMode;
   isWide: boolean;
   persona?: PanelPersonaId;
   onPersonaChange?: (persona: PanelPersonaId) => void;
   onToggleUiMode: () => void;
+  onCycleThemeMode?: () => void;
   onToggleWidth: () => void;
   onToggleShortcuts: () => void;
 }
@@ -169,14 +181,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.7'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.8'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 252 regras · A/AA/AAA · eMAG · RGAA · Runtime',
+      'EN 301 549 4.2 · 261 regras · A/AA/AAA · eMAG · RGAA · Runtime',
     ),
   );
 
@@ -252,9 +264,34 @@ export function buildPanelHeader(
   applyControlHint(closeBtn, 'panel-close');
   closeBtn.addEventListener('click', onClose);
 
-  actions.append(uiModeBtn, widthBtn, shortcutsBtn, dockBtn, minimizeBtn, closeBtn);
+  let themeBtn: HTMLButtonElement | undefined;
+  if (options?.onCycleThemeMode) {
+    const mode = options.themeMode ?? 'auto';
+    const icon = mode === 'dark' ? '🌙' : mode === 'light' ? '☀️' : '🌓';
+    themeBtn = createUiElement(doc, 'button', 'icon-btn', icon);
+    themeBtn.type = 'button';
+    themeBtn.setAttribute('aria-label', `Tema da interface: ${mode}`);
+    themeBtn.setAttribute('data-focus-key', 'panel-theme-toggle');
+    applyControlHint(themeBtn, 'panel-theme-toggle');
+    themeBtn.addEventListener('click', () => options.onCycleThemeMode?.());
+  }
+
+  actions.append(uiModeBtn);
+  if (themeBtn) {
+    actions.append(themeBtn);
+  }
+  actions.append(widthBtn, shortcutsBtn, dockBtn, minimizeBtn, closeBtn);
   headerEl.append(titleGroup, actions);
-  return { headerEl, dockBtn, minimizeBtn, uiModeBtn, widthBtn, shortcutsBtn, personaSelect };
+  return {
+    headerEl,
+    dockBtn,
+    minimizeBtn,
+    uiModeBtn,
+    themeBtn,
+    widthBtn,
+    shortcutsBtn,
+    personaSelect,
+  };
 }
 
 /**
@@ -265,6 +302,7 @@ export function buildPanelStatusStrip(
   report: AuditReport,
   passedLiveFixCount: number = 0,
   passedLiveFixIds?: ReadonlySet<string>,
+  routeHistory?: ReadonlyArray<RouteAuditHistoryEntry>,
 ): HTMLElement {
   const { summary } = report;
   const passed = summary.meetsMinimumWcagAPlusContrast;
@@ -327,6 +365,26 @@ export function buildPanelStatusStrip(
       ),
     );
   }
+  if (routeHistory && routeHistory.length >= 2) {
+    const delta = computeRouteHistoryDelta(routeHistory);
+    if (delta) {
+      const cls =
+        delta.wcagDelta > 0
+          ? 'history-delta-up'
+          : delta.wcagDelta < 0
+            ? 'history-delta-down'
+            : 'history-delta-flat';
+      const deltaBadge = createUiElement(doc, 'span', `score-badge ${cls}`, delta.summaryLabel);
+      deltaBadge.title = `Comparado à auditoria anterior (${delta.previousEntry.auditedAtIso.slice(0, 19).replace('T', ' ')})`;
+      const sparkSvg = buildMiniSparklineSvg(routeHistory);
+      if (sparkSvg) {
+        const sparkWrap = createUiElement(doc, 'span', 'history-sparkline-wrap');
+        sparkWrap.innerHTML = sparkSvg;
+        deltaBadge.appendChild(sparkWrap);
+      }
+      strip.appendChild(deltaBadge);
+    }
+  }
   return strip;
 }
 
@@ -338,6 +396,8 @@ export interface TopBannersContext {
   dynamicFocusResult?: DynamicFocusAuditResult | null;
   dynamicStateResult?: DynamicStateAuditReport | null;
   formValidationResult?: FormValidationTestReport | null;
+  printAuditResult?: PrintMediaAuditReport | null;
+  quickMatrixResult?: QuickMatrixReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onFilterByInspectedElement?: (selector: string) => void;
@@ -346,6 +406,8 @@ export interface TopBannersContext {
   onClearDynamicFocus?: () => void;
   onClearDynamicState?: () => void;
   onClearFormValidation?: () => void;
+  onClearPrintAudit?: () => void;
+  onClearQuickMatrix?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
@@ -444,6 +506,14 @@ export function appendPanelTopBanners(
   if (ctx.formValidationResult && ctx.onClearFormValidation) {
     priorityBanners.push(
       buildFormValidationBanner(doc, ctx.formValidationResult, ctx.onClearFormValidation),
+    );
+  }
+  if (ctx.printAuditResult && ctx.onClearPrintAudit) {
+    priorityBanners.push(buildPrintAuditBanner(doc, ctx.printAuditResult, ctx.onClearPrintAudit));
+  }
+  if (ctx.quickMatrixResult && ctx.onClearQuickMatrix) {
+    priorityBanners.push(
+      buildQuickMatrixBanner(doc, ctx.quickMatrixResult, ctx.onClearQuickMatrix),
     );
   }
 

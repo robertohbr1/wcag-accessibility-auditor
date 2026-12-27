@@ -15,6 +15,7 @@ import { AuditIssue } from '../types/audit';
 import { analyzeExtraImplementationQualityRules } from './implementation-quality-extra-rules';
 import { analyzeV96ImplementationQualityRules } from './implementation-quality-v96-rules';
 import { analyzeV97ImplementationQualityRules } from './implementation-quality-v97-rules';
+import { analyzeV98ImplementationQualityRules } from './implementation-quality-v98-rules';
 import { findOverlappingSiblingElements } from './layout-overlap-detector';
 
 const INTERACTIVE_HIT_TEST_SELECTOR =
@@ -437,8 +438,8 @@ function checkDisabledSubmitWithoutExplanation(
 }
 
 /**
- * Executa as 32 regras DOM/CSS de qualidade de implementação e usabilidade prática
- * (7 da v9.4 + 9 da v9.5 + 7 da v9.6 + 9 da v9.7).
+ * Executa as 41 regras DOM/CSS de qualidade de implementação e usabilidade prática
+ * (7 da v9.4 + 9 da v9.5 + 7 da v9.6 + 9 da v9.7 + 9 da v9.8).
  */
 export function analyzeImplementationQualityRules(
   doc: Document,
@@ -477,5 +478,6 @@ export function analyzeImplementationQualityRules(
     ...analyzeExtraImplementationQualityRules(doc, win, elements, issueCounter),
     ...analyzeV96ImplementationQualityRules(doc, win, elements, issueCounter),
     ...analyzeV97ImplementationQualityRules(doc, win, elements, issueCounter),
+    ...analyzeV98ImplementationQualityRules(doc, win, elements, issueCounter),
   ];
 }

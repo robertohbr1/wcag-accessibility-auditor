@@ -84,6 +84,7 @@ import {
   DEFAULT_PANEL_WIDTH_PX,
   loadPanelLayoutPreferences,
   type PanelPersonaId,
+  type PanelThemeMode,
   type PanelUiMode,
   type SavedFilterPreset,
   savePanelLayoutPreferences,
@@ -91,6 +92,10 @@ import {
   WIDE_PANEL_WIDTH_PX,
 } from './panel-layout-preferences';
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
+import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
+import { formatShortShareSummary } from '../exporters/quick-share-exporter';
+import { buildGuidedWorkflowBanner } from './panel-guided-workflow';
+import type { QuickMatrixReport } from './quick-matrix-runner';
 import { buildBeforeAfterSessionReportHtml } from './panel-live-projection';
 import { applyPersonaPreset } from './panel-persona';
 import { discoverAuditableRegions } from './panel-region-scope';
@@ -126,6 +131,9 @@ export interface PanelCallbacks {
   onRunDynamicFocusTest?: () => void;
   onRunDynamicStateAudit?: () => void;
   onRunFormValidationTest?: () => void;
+  onRunPrintAudit?: () => void;
+  onRunQuickMatrix?: () => void;
+  onToggleNoCss?: () => void;
   onTogglePicker?: () => void;
   onToggleFocusTracker?: () => void;
   onToggleTextSpacing?: () => void;
@@ -221,6 +229,7 @@ export class AuditorPanelRenderer {
   private minimizeBtn!: HTMLButtonElement;
   private dockBtn!: HTMLButtonElement;
   private uiModeBtn!: HTMLButtonElement;
+  private themeBtn?: HTMLButtonElement;
   private widthBtn!: HTMLButtonElement;
   private personaSelect?: HTMLSelectElement;
   private activeTab: PanelTab = 'issues';
@@ -251,6 +260,13 @@ export class AuditorPanelRenderer {
   private isTriageCollapsed = false;
   private dockPosition: PanelDockPosition = 'right';
   private uiMode: PanelUiMode = 'simple';
+  private themeMode: PanelThemeMode = 'auto';
+  private guidedWorkflowOpen = false;
+  private workflowKeyboardDone = false;
+  private workflowMatrixDone = false;
+  private workflowFormsStatesDone = false;
+  private printAuditResult: PrintMediaAuditReport | null = null;
+  private quickMatrixResult: QuickMatrixReport | null = null;
   private persona: PanelPersonaId = 'default';
   private savedFilterPresets: SavedFilterPreset[] = [];
   private panelWidthPx = DEFAULT_PANEL_WIDTH_PX;
@@ -304,6 +320,7 @@ export class AuditorPanelRenderer {
     const savedLayout = loadPanelLayoutPreferences(resolvedStorage);
     if (savedLayout.dockPosition) this.dockPosition = savedLayout.dockPosition;
     if (savedLayout.uiMode) this.uiMode = savedLayout.uiMode;
+    if (savedLayout.themeMode) this.themeMode = savedLayout.themeMode;
     if (savedLayout.persona) this.persona = savedLayout.persona;
     if (savedLayout.savedFilterPresets) {
       this.savedFilterPresets = savedLayout.savedFilterPresets;
@@ -369,10 +386,12 @@ export class AuditorPanelRenderer {
       () => this.callbacks.onClose(),
       {
         uiMode: this.uiMode,
+        themeMode: this.themeMode,
         isWide: this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20,
         persona: this.persona,
         onPersonaChange: (nextPersona) => this.setPersona(nextPersona),
         onToggleUiMode: () => this.setUiMode(this.uiMode === 'simple' ? 'advanced' : 'simple'),
+        onCycleThemeMode: () => this.cycleThemeMode(),
         onToggleWidth: () =>
           this.setPanelWidth(
             this.panelWidthPx >= WIDE_PANEL_WIDTH_PX - 20
@@ -385,8 +404,10 @@ export class AuditorPanelRenderer {
     this.dockBtn = header.dockBtn;
     this.minimizeBtn = header.minimizeBtn;
     this.uiModeBtn = header.uiModeBtn;
+    this.themeBtn = header.themeBtn;
     this.widthBtn = header.widthBtn;
     this.personaSelect = header.personaSelect;
+    this.applyThemeModeClass();
     this.updateDockButtonLabel();
     this.panelEl.classList.toggle('dock-left', this.dockPosition === 'left');
     this.panelEl.classList.toggle('dock-bottom', this.dockPosition === 'bottom');
@@ -493,6 +514,7 @@ export class AuditorPanelRenderer {
         dockPosition: this.dockPosition,
         widthPx: this.panelWidthPx,
         uiMode: this.uiMode,
+        themeMode: this.themeMode,
         persona: this.persona,
         savedFilterPresets: this.savedFilterPresets,
         isToolbarCollapsed: this.isToolbarCollapsed,
@@ -1250,18 +1272,59 @@ export class AuditorPanelRenderer {
 
   public setDynamicStateResult(result: DynamicStateAuditReport | null): void {
     this.dynamicStateResult = result;
+    if (result) this.workflowFormsStatesDone = true;
     if (this.currentReport) this.render(this.currentReport);
     if (result) this.announce(result.summaryMessage);
   }
 
   public setFormValidationResult(result: FormValidationTestReport | null): void {
     this.formValidationResult = result;
+    if (result) this.workflowFormsStatesDone = true;
     if (this.currentReport) this.render(this.currentReport);
     if (result) {
       this.announce(
         `Validação de formulário concluída: ${result.testedFormsCount} testado(s), ${result.failedFormsCount} com falha.`,
       );
     }
+  }
+
+  public setPrintAuditResult(result: PrintMediaAuditReport | null): void {
+    this.printAuditResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) this.announce(result.summary);
+  }
+
+  public setQuickMatrixResult(result: QuickMatrixReport | null): void {
+    this.quickMatrixResult = result;
+    if (result) this.workflowMatrixDone = true;
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) {
+      this.announce(
+        `Matriz rápida concluída: ${result.totalNewIssues} problema(s) exclusivo(s) nos 4 modos.`,
+      );
+    }
+  }
+
+  private applyThemeModeClass(): void {
+    const win = this.doc.defaultView;
+    const prefersDark = Boolean(win?.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
+    const isDark = this.themeMode === 'dark' || (this.themeMode === 'auto' && prefersDark);
+    this.panelEl.classList.toggle('panel-theme-dark', isDark);
+    this.panelEl.classList.toggle('panel-theme-light', !isDark);
+    if (this.themeBtn) {
+      this.themeBtn.textContent =
+        this.themeMode === 'dark' ? '🌙' : this.themeMode === 'light' ? '☀️' : '🌓';
+      this.themeBtn.setAttribute('aria-label', `Tema da interface: ${this.themeMode}`);
+    }
+  }
+
+  private cycleThemeMode(): void {
+    const order: PanelThemeMode[] = ['auto', 'light', 'dark'];
+    const nextIdx = (order.indexOf(this.themeMode) + 1) % order.length;
+    this.themeMode = order[nextIdx];
+    this.applyThemeModeClass();
+    this.persistLayoutPrefs();
+    this.announce(`Tema alterado para ${this.themeMode}.`);
   }
 
   public renderLoading(): void {
@@ -1350,6 +1413,15 @@ export class AuditorPanelRenderer {
       ...(this.callbacks.onRunFormValidationTest
         ? { onRunFormValidationTest: () => this.callbacks.onRunFormValidationTest?.() }
         : {}),
+      ...(this.callbacks.onRunQuickMatrix
+        ? { onRunQuickMatrix: () => this.callbacks.onRunQuickMatrix?.() }
+        : {}),
+      ...(this.callbacks.onRunPrintAudit
+        ? { onRunPrintAudit: () => this.callbacks.onRunPrintAudit?.() }
+        : {}),
+      ...(this.callbacks.onToggleNoCss
+        ? { onToggleNoCss: () => this.callbacks.onToggleNoCss?.() }
+        : {}),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
@@ -1433,10 +1505,49 @@ export class AuditorPanelRenderer {
       : [];
 
     const passedLiveFixIds = this.getPassedLiveFixIds();
+    const routeHistory = this.sessionStore.recordRouteHistory(report);
     this.bodyEl.innerHTML = '';
     this.bodyEl.appendChild(
-      buildPanelStatusStrip(this.doc, report, passedLiveFixIds.size, passedLiveFixIds),
+      buildPanelStatusStrip(
+        this.doc,
+        report,
+        passedLiveFixIds.size,
+        passedLiveFixIds,
+        routeHistory,
+      ),
     );
+    if (this.guidedWorkflowOpen) {
+      this.bodyEl.appendChild(
+        buildGuidedWorkflowBanner(
+          this.doc,
+          report,
+          {
+            autoDone: true,
+            keyboardDone:
+              this.workflowKeyboardDone || Boolean(this.toolbarState.keyboardSmokeEnabled),
+            zoomMatrixDone: this.workflowMatrixDone,
+            formsStatesDone: this.workflowFormsStatesDone,
+          },
+          {
+            onRunKeyboardSmoke: () => {
+              this.workflowKeyboardDone = true;
+              this.callbacks.onToggleKeyboardSmoke?.();
+            },
+            onRunQuickMatrix: () => this.callbacks.onRunQuickMatrix?.(),
+            onRunFormsAndStates: () => {
+              this.callbacks.onRunFormValidationTest?.();
+              this.callbacks.onRunDynamicStateAudit?.();
+            },
+            onExportFinalHtml: () => this.triggerExport(report, 'html'),
+            onExportFinalZip: () => this.triggerExport(report, 'evidence-zip'),
+            onClose: () => {
+              this.guidedWorkflowOpen = false;
+              if (this.currentReport) this.render(this.currentReport);
+            },
+          },
+        ),
+      );
+    }
     this.bodyEl.appendChild(
       buildQuickActionBar(this.doc, {
         pickerActive: this.toolbarState.pickerActive,
@@ -1450,6 +1561,16 @@ export class AuditorPanelRenderer {
         onRevalidate: () => this.callbacks.onRevalidate(),
         onTogglePicker: () => this.callbacks.onTogglePicker?.(),
         onExport: (format) => this.triggerExport(report, format),
+        onCopyShortSummary: () => {
+          const text = formatShortShareSummary(report, buildActionPlan(report), passedLiveFixIds);
+          void this.doc.defaultView?.navigator?.clipboard?.writeText?.(text);
+          this.announce('Resumo curto copiado para a área de transferência.');
+        },
+        onStartGuidedWorkflow: () => {
+          this.guidedWorkflowOpen = true;
+          this.announce('Trilha de auditoria guiada em 4 passos aberta.');
+          if (this.currentReport) this.render(this.currentReport);
+        },
         onApplyPreset: (presetId) => this.handleApplyPreset(presetId),
         onResetSimulators: () => this.handleResetAllSimulators(),
         onOpenCommandPalette: () => this.openCommandPalette(),
@@ -1599,6 +1720,8 @@ export class AuditorPanelRenderer {
       dynamicFocusResult: this.dynamicFocusResult,
       dynamicStateResult: this.dynamicStateResult,
       formValidationResult: this.formValidationResult,
+      printAuditResult: this.printAuditResult,
+      quickMatrixResult: this.quickMatrixResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onFilterByInspectedElement: (selector) => {
@@ -1609,6 +1732,8 @@ export class AuditorPanelRenderer {
       onClearDynamicFocus: () => this.setDynamicFocusResult(null),
       onClearDynamicState: () => this.setDynamicStateResult(null),
       onClearFormValidation: () => this.setFormValidationResult(null),
+      onClearPrintAudit: () => this.setPrintAuditResult(null),
+      onClearQuickMatrix: () => this.setQuickMatrixResult(null),
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       liveFixes: this.callbacks.onApplyHtmlEdit
@@ -1811,6 +1936,16 @@ export class AuditorPanelRenderer {
           });
         },
         onSortChange: (sortBy) => this.updateIssueFilters({ sortBy }),
+        onSelectRegionToken: (token) => {
+          const cur = this.issueFilters.query.trim();
+          const next = cur.includes(token)
+            ? cur
+                .split(/\s+/)
+                .filter((t) => t !== token)
+                .join(' ')
+            : [cur, token].filter(Boolean).join(' ');
+          this.updateIssueFilters({ query: next });
+        },
         onClose: () => {
           this.pendingFocusKey = 'toggle-triage-section';
           this.setTriageCollapsed(true);

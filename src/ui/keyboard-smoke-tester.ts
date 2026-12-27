@@ -9,6 +9,7 @@ export interface KeyboardSmokeCheckSnapshot {
   notObscuredByFixed: SmokeCheckStatus;
   noFocusLossToBody: SmokeCheckStatus;
   noKeyboardTrap: SmokeCheckStatus;
+  noBlockedNavKeys: SmokeCheckStatus;
   tabPressCount: number;
   notes: string[];
 }
@@ -21,6 +22,7 @@ const SMOKE_LABELS: ReadonlyArray<{
     | 'notObscuredByFixed'
     | 'noFocusLossToBody'
     | 'noKeyboardTrap'
+    | 'noBlockedNavKeys'
   >;
   label: string;
 }> = [
@@ -29,7 +31,12 @@ const SMOKE_LABELS: ReadonlyArray<{
   { key: 'notObscuredByFixed', label: 'Nenhum foco coberto por barra fixa' },
   { key: 'noFocusLossToBody', label: 'Sem perda de foco para <body>' },
   { key: 'noKeyboardTrap', label: 'Sem armadilha de teclado' },
+  { key: 'noBlockedNavKeys', label: 'Teclas de navegação (Espaço/Setas/PageDown) livres' },
 ];
+
+const NAV_KEYS_SET = new Set([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', '/']);
+const COMPOSITE_ROLE_SELECTOR =
+  '[role="listbox"], [role="menu"], [role="menubar"], [role="tablist"], [role="grid"], [role="tree"], [role="slider"]';
 
 const SKIP_TEXT_RE = /\b(pular|ir\s+para|saltar|skip|conte[uú]do|main)\b/i;
 
@@ -62,6 +69,7 @@ export class KeyboardSmokeTesterController {
       notObscuredByFixed: 'pending',
       noFocusLossToBody: 'pending',
       noKeyboardTrap: 'pending',
+      noBlockedNavKeys: 'pending',
       tabPressCount: 0,
       notes: [],
     };
@@ -86,6 +94,7 @@ export class KeyboardSmokeTesterController {
       this.lastPressedKey = null;
       this.mountHud();
       this.doc.addEventListener('keydown', this.handleKeyDown, true);
+      this.doc.addEventListener('keydown', this.handleNavKeyBubble, false);
       this.doc.addEventListener('focusin', this.handleFocusIn, true);
       this.doc.addEventListener('focusout', this.handleFocusOut, true);
       this.renderHud();
@@ -124,6 +133,38 @@ export class KeyboardSmokeTesterController {
       if (this.snapshot.noKeyboardTrap === 'pending' && this.snapshot.tabPressCount >= 5) {
         this.snapshot.noKeyboardTrap = 'pass';
       }
+      this.renderHud();
+    }
+  };
+
+  private readonly handleNavKeyBubble = (event: KeyboardEvent): void => {
+    if (!this.enabled || !NAV_KEYS_SET.has(event.key)) {
+      return;
+    }
+    const target = event.target as Element | null;
+    if (!target || target.nodeType !== 1 || isInsideAuditorHost(target)) {
+      return;
+    }
+    const tag = target.tagName.toLowerCase();
+    const isEditable =
+      tag === 'input' ||
+      tag === 'textarea' ||
+      tag === 'select' ||
+      (target as HTMLElement).isContentEditable ||
+      target.getAttribute('contenteditable') === 'true';
+    if (isEditable || target.closest(COMPOSITE_ROLE_SELECTOR)) {
+      return;
+    }
+    if (event.defaultPrevented) {
+      this.snapshot.noBlockedNavKeys = 'fail';
+      this.recordNote(
+        `Tecla "${event.key === ' ' ? 'Space' : event.key}" teve preventDefault() fora de widget composto.`,
+      );
+      this.renderHud();
+      return;
+    }
+    if (this.snapshot.noBlockedNavKeys === 'pending') {
+      this.snapshot.noBlockedNavKeys = 'pass';
       this.renderHud();
     }
   };
@@ -289,6 +330,7 @@ export class KeyboardSmokeTesterController {
 
   private detachListeners(): void {
     this.doc.removeEventListener('keydown', this.handleKeyDown, true);
+    this.doc.removeEventListener('keydown', this.handleNavKeyBubble, false);
     this.doc.removeEventListener('focusin', this.handleFocusIn, true);
     this.doc.removeEventListener('focusout', this.handleFocusOut, true);
   }

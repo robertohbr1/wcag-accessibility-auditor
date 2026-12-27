@@ -7,6 +7,8 @@ import {
   SkippedIframeInfo,
 } from '../types/audit';
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
+import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
+import type { QuickMatrixReport } from './quick-matrix-runner';
 import {
   buildScreenReaderPreviewFromElement,
   inspectElementInteractiveStates,
@@ -158,6 +160,17 @@ export function buildInspectorBanner(
     `role=${summary.role} · Nome="${summary.accessibleName || '(vazio)'}" · Foco=${summary.isFocusable ? 'Sim' : 'Não'}${summary.tabIndex !== null ? ` (tabindex=${summary.tabIndex})` : ''}`,
   );
   banner.appendChild(details);
+
+  if (summary.accessibleNameBreakdown) {
+    const brk = summary.accessibleNameBreakdown;
+    const originLine = createUiElement(
+      doc,
+      'div',
+      `card-desc ${brk.divergesFromVisibleText ? 'accname-conflict-line' : ''}`,
+      `Origem do nome (AccName 1.2): ${brk.sourceDetail}${brk.divergesFromVisibleText ? ' · ⚠ Diverge do texto visível (WCAG 2.5.3)' : ''}`,
+    );
+    banner.appendChild(originLine);
+  }
 
   if (summary.contrastRatio !== undefined && summary.requiredRatio !== undefined) {
     const contrastOk = summary.contrastRatio >= summary.requiredRatio;
@@ -575,6 +588,86 @@ export function buildFormValidationBanner(
       );
     }
   }
+  return banner;
+}
+
+/**
+ * Constrói o banner de resultado do verificador de impressão (@media print).
+ */
+export function buildPrintAuditBanner(
+  doc: Document,
+  result: PrintMediaAuditReport,
+  onClear: () => void,
+): HTMLElement {
+  const hasError = result.findings.some((f) => f.severity === 'error');
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${hasError ? 'comparison-error' : ''}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(createUiElement(doc, 'strong', '', `🖨️ ${result.summary}`));
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar verificação de impressão');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  for (const f of result.findings.slice(0, 6)) {
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        `${f.severity === 'error' ? '✗' : '⚠'} ${f.title}: ${f.detail}`,
+      ),
+    );
+  }
+  return banner;
+}
+
+/**
+ * Constrói o banner consolidado da Matriz Rápida (320px, Texto 200%, 1.4.12 e Alto Contraste).
+ */
+export function buildQuickMatrixBanner(
+  doc: Document,
+  result: QuickMatrixReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${result.totalNewIssues > 0 ? 'comparison-error' : ''}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `🧪 Matriz Rápida: ${result.totalNewIssues} falha(s) exclusiva(s) nos 4 modos`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado da matriz rápida');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  const row = createUiElement(doc, 'div', 'comparison-metrics');
+  for (const m of result.modes) {
+    row.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${m.newIssuesCount > 0 ? 'pill-error' : 'pill-ok'}`,
+        `${m.label}: ${m.newIssuesCount > 0 ? `+${m.newIssuesCount}` : 'OK'}`,
+      ),
+    );
+  }
+  banner.appendChild(row);
   return banner;
 }
 

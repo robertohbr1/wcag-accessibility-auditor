@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.7 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (252 regras)</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.8 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (261 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -81,14 +81,22 @@ export function buildPortalHtml(
     .weak-input::placeholder { color: #cbd5e1; opacity: 1; }
     .shadow-demo-box { margin-top: 12px; padding: 12px; border: 1px dashed #64748b; border-radius: 8px; background: #f8fafc; }
     .feedback { margin-left: 10px; font-weight: 700; color: #166534; }
+    body.portal-dark { background: #0f172a; color: #f8fafc; }
+    body.portal-dark .card, body.portal-dark .tech-option, body.portal-dark .demo-zone { background: #1e293b; border-color: #334155; color: #f8fafc; }
+    body.portal-dark textarea, body.portal-dark select, body.portal-dark input[type="url"] { background: #0f172a; color: #f8fafc; border-color: #475569; }
+    body.portal-dark .shadow-demo-box { background: #0f172a; border-color: #475569; }
+    body.portal-dark code { background: #0f172a !important; color: #e2e8f0; }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#conteudo-principal">Pular para o conteúdo principal</a>
   <header>
     <div class="wrap">
-      <h1>Validador de Acessibilidade e Usabilidade v9.7</h1>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>252 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h1 style="margin:0;">Validador de Acessibilidade e Usabilidade v9.8</h1>
+        <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
+      </div>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>261 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -122,7 +130,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v9.7 no ambiente de demonstração logo abaixo para experimentar Semáforo de Prontidão, Modo Foco, Escopo por Região, Testador de Form, Personas, Raio-X de Estados, <strong>Segurar p/ original (Alt)</strong>, Undo/Redo e pacotes de teste.</p>
+        <p>Execute o painel interativo v9.8 no ambiente de demonstração logo abaixo para experimentar Trilha 4 Passos, Mapa por Região, Histórico com Delta, Tema Escuro, Simulador <strong>Sem CSS</strong>, <strong>Matriz Rápida</strong>, Verificador <strong>@media print</strong>, Resumo curto/Prompt IA e pacotes de teste.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -341,7 +349,7 @@ export function buildPortalHtml(
       </div>
 
       <div class="demo-section" data-demo-category="implementation">
-      <h3>7. Erros de Implementação e Usabilidade v9.5 / v9.6 / v9.7</h3>
+      <h3>7. Erros de Implementação e Usabilidade v9.5 / v9.6 / v9.7 / v9.8</h3>
       <div class="demo-row" style="display: grid; gap: 10px;">
         <label for="campo-que-nao-existe">Label quebrado (for aponta para id inexistente)</label>
         <form class="demo-row" onsubmit="return false;">
@@ -350,11 +358,16 @@ export function buildPortalHtml(
           <input type="text" name="protocolo" placeholder="Protocolo B (name duplicado)">
           <input type="text" placeholder="000.000.000-00" maxlength="11">
           <input type="number" name="cpf_demo" placeholder="CPF em type=number (v9.7)">
+          <input type="email" name="email_no_ac" autocomplete="off" placeholder="E-mail com autocomplete=off (v9.8)">
           <input type="password" id="demo-senha-v96" placeholder="Senha sem mostrar/ocultar">
           <input type="text" name="email_servidor" placeholder="servidor@orgao.gov.br">
         </form>
         <p style="margin: 0;">Olá, {{usuario.nome}} — chave i18n: common.buttons.save (v9.7)</p>
+        <p style="margin: 0;">Data do protocolo: Invalid Date · Valor: R$ NaN (v9.8)</p>
         <a href="/processo/undefined">Abrir processo (URL com undefined — v9.7)</a>
+        <a href="/documento.pdf" download>Clique aqui (download sem aviso — v9.8)</a>
+        <a href="#secao-oculta-v98">Ir para seção oculta (v9.8)</a>
+        <div id="secao-oculta-v98" hidden>Seção oculta de demonstração v9.8</div>
         <button type="submit" form="form-inexistente-v97" class="btn">Submit órfão (v9.7)</button>
         <div style="cursor: pointer; padding: 6px 10px; border: 1px dashed #94a3b8;">Card com cursor: pointer sem ação real (falsa affordance)</div>
         <a href="https://example.org" target="_blank">Link externo sem rel="noopener"</a>
@@ -368,6 +381,14 @@ export function buildPortalHtml(
 
   <script>
     const bundleCode = ${safeJsonBundle};
+    const portalThemeBtn = document.getElementById('portal-theme-btn');
+    if (portalThemeBtn) {
+      portalThemeBtn.addEventListener('click', () => {
+        const isDark = document.body.classList.toggle('portal-dark');
+        portalThemeBtn.setAttribute('aria-pressed', String(isDark));
+        portalThemeBtn.textContent = isDark ? '☀️ Tema claro' : '🌙 Tema escuro';
+      });
+    }
     const demoFilterBtns = Array.from(document.querySelectorAll('[data-demo-filter]'));
     const demoSections = Array.from(document.querySelectorAll('[data-demo-category]'));
     for (const btn of demoFilterBtns) {

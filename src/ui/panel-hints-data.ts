@@ -171,7 +171,14 @@ export type PanelHintKey =
   | 'toggle-search-operators'
   | 'toggle-more-tabs'
   | 'live-fixes-undo'
-  | 'live-fixes-redo';
+  | 'live-fixes-redo'
+  | 'panel-theme-toggle'
+  | 'sim-no-css'
+  | 'toolbar-quick-matrix'
+  | 'toolbar-print-audit'
+  | 'quick-copy-short-summary'
+  | 'card-copy-ai-prompt'
+  | 'preset-guided-workflow';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -991,5 +998,40 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'live-fixes-redo': {
     title: 'Refazer alteração (Ctrl+Y)',
     description: 'Reaplica a edição HTML/CSS ao vivo desfeita anteriormente.',
+  },
+  'panel-theme-toggle': {
+    title: 'Tema da interface (Auto / Claro / Escuro)',
+    description:
+      'Alterna entre seguir o tema do sistema, modo claro ou modo escuro de alto contraste.',
+  },
+  'sim-no-css': {
+    title: 'Simulador Sem CSS (WCAG 1.3.2 / eMAG 1.1)',
+    description:
+      'Desabilita temporariamente folhas de estilo e estilos inline da página para conferir a ordem semântica pura.',
+  },
+  'toolbar-quick-matrix': {
+    title: 'Matriz Rápida em 1 clique',
+    description:
+      'Executa 320px, Texto 200%, Espaçamento 1.4.12 e Alto Contraste em sequência e mostra apenas os problemas exclusivos de cada modo.',
+  },
+  'toolbar-print-audit': {
+    title: 'Verificar @media print',
+    description:
+      'Analisa se o conteúdo principal fica oculto na impressão e se há barras fixas ou tabelas largas sem ajuste.',
+  },
+  'quick-copy-short-summary': {
+    title: 'Copiar resumo curto',
+    description:
+      'Gera um texto compacto (6–8 linhas) pronto para colar no Teams, Slack, WhatsApp ou despacho SEI.',
+  },
+  'card-copy-ai-prompt': {
+    title: 'Copiar prompt para IA',
+    description:
+      'Copia contexto técnico, seletor, snippet e restrições ARIA para colar diretamente em seu assistente de código.',
+  },
+  'preset-guided-workflow': {
+    title: 'Auditoria Guiada (4 passos)',
+    description:
+      'Exibe uma trilha curta com progresso automático: Automático, Teclado, Refluxo/Zoom e Formulários/Estados.',
   },
 };

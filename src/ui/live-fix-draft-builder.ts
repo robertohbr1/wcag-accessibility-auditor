@@ -499,6 +499,31 @@ const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
     const safeId = id.replace(/"/g, '&quot;');
     return `<label for="${safeId}">${safeText}</label>\n${ctx.clone.outerHTML}`;
   },
+  'usability-autocomplete-off-blocks-autofill': (ctx) => {
+    const type = (ctx.element.getAttribute('type') || '').toLowerCase();
+    const nextVal =
+      ctx.tag === 'input' && type === 'email'
+        ? 'email'
+        : ctx.tag === 'input' && type === 'password'
+          ? 'current-password'
+          : ctx.tag === 'input' && type === 'tel'
+            ? 'tel'
+            : 'on';
+    ctx.clone.setAttribute('autocomplete', nextVal);
+    return ctx.clone.outerHTML;
+  },
+  'usability-duplicate-interactive-id': (ctx) => {
+    const oldId = ctx.clone.getAttribute('id');
+    if (!oldId) {
+      return null;
+    }
+    let suffix = 2;
+    while (ctx.ownerDoc.getElementById(`${oldId}-${suffix}`)) {
+      suffix += 1;
+    }
+    ctx.clone.setAttribute('id', `${oldId}-${suffix}`);
+    return ctx.clone.outerHTML;
+  },
 };
 
 type CssRulePatcher = (element: Element, selector: string) => string | null;
@@ -531,6 +556,12 @@ const CSS_RULE_PATCHERS: Readonly<Record<string, CssRulePatcher>> = {
     `${selector} { overflow-wrap: anywhere !important; word-break: break-word !important; }`,
   'usability-clipped-scrollable-container': (_el, selector) =>
     `${selector} { overflow-y: auto !important; max-height: none !important; }`,
+  'usability-fixed-width-unresponsive-embed': (_el, selector) =>
+    `${selector} { max-width: 100% !important; height: auto !important; }`,
+  'usability-invisible-click-blocker-overlay': (_el, selector) =>
+    `${selector} { pointer-events: none !important; }`,
+  'usability-crowded-interactive-targets': (_el, selector) =>
+    `${selector} { margin: 4px !important; }`,
 };
 
 function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): string | null {

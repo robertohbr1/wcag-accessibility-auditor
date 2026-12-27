@@ -2,6 +2,19 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.8.0] - 2026-12-27
+
+### Adicionado
+
+- **9 novas regras de usabilidade e erros reais de implementação (`261` regras catalogadas)** (`src/analyzers/implementation-quality-v98-rules.ts`) com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança: `usability-serialization-glitch-value`, `usability-invalid-input-constraints`, `usability-invisible-click-blocker-overlay`, `usability-hidden-internal-anchor-target`, `usability-crowded-interactive-targets`, `usability-autocomplete-off-blocks-autofill`, `usability-fixed-width-unresponsive-embed`, `usability-download-link-missing-hint` e `usability-duplicate-interactive-id`.
+- **5 novos auto-fixes 1-clique** (`src/ui/live-fix-draft-builder.ts`) para `autocomplete="off"`, largura fixa em embeds/tabelas, overlay invisível bloqueando cliques, alvos colados e IDs duplicados.
+- **Trilha "Auditoria Completa em 4 Passos"** (`src/ui/panel-guided-workflow.ts`) acessível em `⚡ Pacotes ▾`, com progresso automático (`Automático`, `Teclado`, `Refluxo & Zoom`, `Formulários & Estados`).
+- **Mapa clicável de problemas por região** (`src/ui/panel-region-heatmap.ts`) integrado à faixa `Por onde começar`.
+- **Histórico automático da rota com Delta e sparkline SVG** (`src/analyzers/route-audit-history.ts`, `src/ui/panel-session-store.ts`, `src/ui/panel-chrome.ts`).
+- **Compartilhamento rápido e Prompt para IA** (`src/exporters/quick-share-exporter.ts`): `📤 Copiar resumo curto` (Teams/Slack/WhatsApp/SEI) e `🤖 Prompt IA` nos cards.
+- **Tema Escuro automático / alternável (`Auto / Claro / Escuro`)** no painel, extensão Chrome DevTools e portal `dist/index.html`.
+- **Simulador `🧱 Sem CSS`** (`src/ui/no-css-simulator.ts`), **`🧪 Matriz Rápida`** em 1 clique (`src/ui/quick-matrix-runner.ts`), **Verificador `@media print`** (`src/analyzers/print-media-auditor.ts`), **Origem detalhada do Nome Acessível (AccName 1.2)** (`src/dom/accessible-name.ts`) e detecção de **teclas de navegação bloqueadas** no `KeyboardSmokeTesterController`.
+
 ## [9.7.0] - 2026-12-25
 
 ### Adicionado

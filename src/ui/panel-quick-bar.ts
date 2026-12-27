@@ -15,6 +15,8 @@ export interface QuickActionBarOptions {
   onRevalidate: () => void;
   onTogglePicker: () => void;
   onExport: (format: ReportExportFormat) => void;
+  onCopyShortSummary?: () => void;
+  onStartGuidedWorkflow?: () => void;
   onApplyPreset: (presetId: ValidationPresetId) => void;
   onResetSimulators: () => void;
   onOpenCommandPalette: () => void;
@@ -94,6 +96,23 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     exportMenu.appendChild(btn);
   }
   exportMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+  if (opts.onCopyShortSummary) {
+    const shortBtn = createUiElement(
+      doc,
+      'button',
+      'quick-dropdown-item',
+      '📤 Copiar resumo curto',
+    );
+    shortBtn.type = 'button';
+    shortBtn.setAttribute('data-focus-key', 'quick-copy-short-summary');
+    applyControlHint(shortBtn, 'quick-copy-short-summary');
+    shortBtn.addEventListener('click', () => {
+      exportDetails.open = false;
+      opts.onCopyShortSummary?.();
+    });
+    exportMenu.appendChild(shortBtn);
+    exportMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+  }
   for (const item of ADVANCED_EXPORTS) {
     const btn = createUiElement(doc, 'button', 'quick-dropdown-item', item.label);
     btn.type = 'button';
@@ -117,6 +136,23 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
   applyControlHint(presetSummary, 'quick-presets-toggle');
   const presetMenu = createUiElement(doc, 'div', 'quick-dropdown-menu');
 
+  if (opts.onStartGuidedWorkflow) {
+    const wfBtn = createUiElement(
+      doc,
+      'button',
+      'quick-dropdown-item',
+      '✨ Auditoria Guiada (4 etapas)',
+    );
+    wfBtn.type = 'button';
+    wfBtn.setAttribute('data-focus-key', 'preset-guided-workflow');
+    applyControlHint(wfBtn, 'preset-guided-workflow');
+    wfBtn.addEventListener('click', () => {
+      presetDetails.open = false;
+      opts.onStartGuidedWorkflow?.();
+    });
+    presetMenu.appendChild(wfBtn);
+    presetMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+  }
   for (const preset of PRESET_ENTRIES) {
     const btn = createUiElement(doc, 'button', 'quick-dropdown-item', preset.label);
     btn.type = 'button';
@@ -221,6 +257,7 @@ export interface ActiveSimulatorsResetCallbacks {
   onToggleForcedColors: () => void;
   onToggleKeyboardRecorder: () => void;
   onToggleKeyboardSmoke?: () => void;
+  onToggleNoCss?: () => void;
   onRunSimulatorDiff?: () => void;
   onClearOverlay: (
     key:
@@ -333,6 +370,13 @@ export function buildActiveSimulatorsBar(
       key: 'kb-smoke',
       label: 'Smoke Test 60s',
       onRemove: callbacks.onToggleKeyboardSmoke,
+    });
+  }
+  if (state.noCssEnabled && callbacks.onToggleNoCss) {
+    chips.push({
+      key: 'no-css',
+      label: '🧱 Sem CSS',
+      onRemove: callbacks.onToggleNoCss,
     });
   }
 

@@ -302,3 +302,168 @@ function computeAccessibleNameInternal(
 export function computeAccessibleName(element: Element, doc: Document): string {
   return computeAccessibleNameInternal(element, doc, new Set<Element>(), false);
 }
+
+export type AccessibleNameSource =
+  | 'aria-labelledby'
+  | 'aria-label'
+  | 'label-for'
+  | 'label-wrap'
+  | 'alt'
+  | 'legend'
+  | 'caption'
+  | 'svg-title'
+  | 'subtree-text'
+  | 'title'
+  | 'none';
+
+export interface AccessibleNameBreakdown {
+  name: string;
+  source: AccessibleNameSource;
+  sourceDetail: string;
+  visibleText: string;
+  divergesFromVisibleText: boolean;
+}
+
+function normalizeForLabelComparison(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Explica a origem exata do Nome Acessível calculado (AccName 1.2) e sinaliza
+ * divergências em relação ao texto visível (WCAG 2.5.3 Label in Name).
+ */
+export function computeAccessibleNameBreakdown(
+  element: Element,
+  doc: Document,
+): AccessibleNameBreakdown {
+  const visibleText = (element.textContent || '').replace(/\s+/g, ' ').trim();
+  const buildResult = (
+    name: string,
+    source: AccessibleNameSource,
+    sourceDetail: string,
+  ): AccessibleNameBreakdown => {
+    const normVisible = normalizeForLabelComparison(visibleText);
+    const normName = normalizeForLabelComparison(name);
+    const divergesFromVisibleText = Boolean(
+      normVisible.length >= 2 && normName.length > 0 && !normName.includes(normVisible),
+    );
+    return { name, source, sourceDetail, visibleText, divergesFromVisibleText };
+  };
+
+  const labelledBy = resolveLabelledByText(element, doc, new Set<Element>());
+  if (labelledBy) {
+    const ids = (element.getAttribute('aria-labelledby') || '').trim();
+    return buildResult(labelledBy, 'aria-labelledby', `aria-labelledby="${ids}"`);
+  }
+
+  const ariaLabel = element.getAttribute('aria-label');
+  if (ariaLabel && ariaLabel.trim()) {
+    return buildResult(ariaLabel.replace(/\s+/g, ' ').trim(), 'aria-label', 'atributo aria-label');
+  }
+
+  const tag = element.tagName.toLowerCase();
+  if (
+    tag === 'input' ||
+    tag === 'select' ||
+    tag === 'textarea' ||
+    tag === 'meter' ||
+    tag === 'output' ||
+    tag === 'progress'
+  ) {
+    if (element.id) {
+      const rootNode = element.getRootNode();
+      const queryRoot =
+        rootNode && 'querySelectorAll' in rootNode
+          ? (rootNode as Document | ShadowRoot)
+          : element.ownerDocument || doc;
+      const explicitLabels = Array.from(queryRoot.querySelectorAll('label[for]')).filter(
+        (label) => label.getAttribute('for') === element.id,
+      );
+      if (explicitLabels.length > 0) {
+        const joined = explicitLabels
+          .map((l) => collectSubtreeText(l, doc, new Set<Element>()).replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .join(' ');
+        if (joined) {
+          return buildResult(joined, 'label-for', `<label for="${element.id}">`);
+        }
+      }
+    }
+    const wrappingLabel = element.closest('label');
+    if (wrappingLabel) {
+      const wrapped = resolveNativeFormLabel(element, doc, new Set<Element>());
+      if (wrapped) {
+        return buildResult(wrapped, 'label-wrap', '<label> envolvente');
+      }
+    }
+    const fallbackForm = resolveNativeFormLabel(element, doc, new Set<Element>());
+    if (fallbackForm) {
+      return buildResult(fallbackForm, 'subtree-text', 'valor/atributo nativo do campo');
+    }
+    const titleFallback = (element.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+    if (titleFallback) {
+      return buildResult(titleFallback, 'title', 'atributo title (fallback)');
+    }
+    return buildResult('', 'none', 'ausente (sem rótulo programático)');
+  }
+
+  if (tag === 'img' || tag === 'area') {
+    const alt = element.getAttribute('alt');
+    if (alt !== null) {
+      const trimmed = alt.replace(/\s+/g, ' ').trim();
+      return buildResult(trimmed, 'alt', trimmed === '' ? 'alt="" (decorativa)' : 'atributo alt');
+    }
+    const imgTitle = (element.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+    if (imgTitle) {
+      return buildResult(imgTitle, 'title', 'atributo title (fallback)');
+    }
+    return buildResult('', 'none', 'ausente (sem alt)');
+  }
+
+  if (tag === 'fieldset') {
+    const legend = element.querySelector(':scope > legend');
+    if (legend) {
+      const text = collectSubtreeText(legend, doc, new Set<Element>()).replace(/\s+/g, ' ').trim();
+      if (text) return buildResult(text, 'legend', '<legend>');
+    }
+  }
+
+  if (tag === 'table') {
+    const caption = element.querySelector(':scope > caption');
+    if (caption) {
+      const text = collectSubtreeText(caption, doc, new Set<Element>()).replace(/\s+/g, ' ').trim();
+      if (text) return buildResult(text, 'caption', '<caption>');
+    }
+  }
+
+  if (tag === 'svg') {
+    const svgTitle = element.querySelector(':scope > title');
+    if (svgTitle?.textContent?.trim()) {
+      return buildResult(
+        svgTitle.textContent.replace(/\s+/g, ' ').trim(),
+        'svg-title',
+        '<title> dentro do <svg>',
+      );
+    }
+  }
+
+  const subtreeText = collectSubtreeText(element, doc, new Set<Element>())
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (subtreeText) {
+    return buildResult(subtreeText, 'subtree-text', 'texto interno');
+  }
+
+  const titleAttr = (element.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+  if (titleAttr) {
+    return buildResult(titleAttr, 'title', 'atributo title (fallback)');
+  }
+
+  return buildResult('', 'none', 'ausente');
+}

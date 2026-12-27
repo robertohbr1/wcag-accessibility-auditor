@@ -11,7 +11,11 @@ import {
   rgbaToHex,
   tryParseCssColor,
 } from '../analyzers/color-math';
-import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
+import {
+  computeAccessibleName,
+  computeAccessibleNameBreakdown,
+  computeAccessibleRole,
+} from '../dom/accessible-name';
 import { getOwnerWindow, isInertElement } from '../dom/dom-traverser';
 import {
   buildElementSnippet,
@@ -78,6 +82,7 @@ export function inspectElementDetails(
     snippet: buildElementSnippet(element),
     tagName: element.tagName.toLowerCase(),
     accessibleName: computeAccessibleName(element, ownerDoc),
+    accessibleNameBreakdown: computeAccessibleNameBreakdown(element, ownerDoc),
     role: computeAccessibleRole(element),
     ariaAttributes,
     tabIndex,

@@ -2,6 +2,8 @@ import type { PanelDockPosition } from '../types/audit';
 
 export type PanelUiMode = 'simple' | 'advanced';
 
+export type PanelThemeMode = 'auto' | 'light' | 'dark';
+
 export type ValidationPresetId = 'keyboard' | 'low-vision' | 'screen-reader' | 'content';
 
 export type PanelPersonaId = 'default' | 'dev' | 'qa' | 'content' | 'manager';
@@ -28,6 +30,7 @@ export interface PanelLayoutPreferences {
   dockPosition?: PanelDockPosition;
   widthPx?: number;
   uiMode?: PanelUiMode;
+  themeMode?: PanelThemeMode;
   persona?: PanelPersonaId;
   savedFilterPresets?: SavedFilterPreset[];
   isToolbarCollapsed?: boolean;
@@ -91,6 +94,10 @@ function isValidUiMode(value: unknown): value is PanelUiMode {
   return value === 'simple' || value === 'advanced';
 }
 
+function isValidThemeMode(value: unknown): value is PanelThemeMode {
+  return value === 'auto' || value === 'light' || value === 'dark';
+}
+
 /**
  * Restringe a largura do painel aos limites utilizáveis dentro da viewport atual.
  */
@@ -127,6 +134,9 @@ export function loadPanelLayoutPreferences(storage?: Storage): PanelLayoutPrefer
     }
     if (isValidUiMode(record.uiMode)) {
       prefs.uiMode = record.uiMode;
+    }
+    if (isValidThemeMode(record.themeMode)) {
+      prefs.themeMode = record.themeMode;
     }
     if (isValidPersonaId(record.persona)) {
       prefs.persona = record.persona;

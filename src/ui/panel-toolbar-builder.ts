@@ -47,6 +47,7 @@ export interface ToolbarState {
   visionMode: VisionSimulationMode;
   viewportMode: ViewportSimulationMode;
   keyboardOnlyEnabled: boolean;
+  noCssEnabled?: boolean;
   keyboardRecorderEnabled?: boolean;
   keyboardSmokeEnabled?: boolean;
   journeyAccumulating?: boolean;
@@ -89,6 +90,9 @@ export interface ToolbarCallbacks {
   onVisionModeChange: (mode: VisionSimulationMode) => void;
   onViewportModeChange: (mode: ViewportSimulationMode) => void;
   onToggleKeyboardOnly: () => void;
+  onToggleNoCss?: () => void;
+  onRunPrintAudit?: () => void;
+  onRunQuickMatrix?: () => void;
   onToggleKeyboardRecorder?: () => void;
   onToggleKeyboardSmoke?: () => void;
   onToggleJourneyAccumulator?: () => void;
@@ -181,6 +185,37 @@ function buildSimulatorsToolbarGroup(
     applyControlHint(formTestBtn, 'toolbar-form-validation-test');
     formTestBtn.addEventListener('click', callbacks.onRunFormValidationTest);
     rowSim.appendChild(formTestBtn);
+  }
+
+  if (callbacks.onRunQuickMatrix) {
+    const matrixBtn = createUiElement(doc, 'button', 'secondary-btn', '🧪 Matriz Rápida');
+    matrixBtn.type = 'button';
+    matrixBtn.setAttribute('data-focus-key', 'toolbar-quick-matrix');
+    applyControlHint(matrixBtn, 'toolbar-quick-matrix');
+    matrixBtn.addEventListener('click', callbacks.onRunQuickMatrix);
+    rowSim.appendChild(matrixBtn);
+  }
+
+  if (callbacks.onRunPrintAudit) {
+    const printBtn = createUiElement(doc, 'button', 'secondary-btn', '🖨️ Impressão');
+    printBtn.type = 'button';
+    printBtn.setAttribute('data-focus-key', 'toolbar-print-audit');
+    applyControlHint(printBtn, 'toolbar-print-audit');
+    printBtn.addEventListener('click', callbacks.onRunPrintAudit);
+    rowSim.appendChild(printBtn);
+  }
+
+  if (callbacks.onToggleNoCss) {
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        '🧱 Sem CSS',
+        Boolean(state.noCssEnabled),
+        'sim-no-css',
+        'sim-no-css',
+        callbacks.onToggleNoCss,
+      ),
+    );
   }
 
   const spacingLabel =

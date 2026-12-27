@@ -1,4 +1,5 @@
 import { formatIssueAsMarkdownTicket } from '../analyzers/action-plan-builder';
+import { formatIssueAsAiFixPrompt } from '../exporters/quick-share-exporter';
 import {
   DISABILITY_GROUP_METADATA,
   formatAssistiveTechLabel,
@@ -569,6 +570,22 @@ export function renderDetailedIssuesList(
       ),
     );
     secondaryActions.appendChild(copyTicketBtn);
+
+    const aiPromptBtn = createUiElement(doc, 'button', 'copy-btn', '🤖 Prompt IA');
+    aiPromptBtn.type = 'button';
+    aiPromptBtn.setAttribute('data-focus-key', `card-copy-ai-prompt-${issue.id}`);
+    applyControlHint(aiPromptBtn, 'card-copy-ai-prompt');
+    aiPromptBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        aiPromptBtn,
+        formatIssueAsAiFixPrompt(issue),
+        '🤖 Prompt IA',
+        'Prompt pronto para IA copiado para a área de transferência.',
+        callbacks.onAnnounce,
+      ),
+    );
+    secondaryActions.appendChild(aiPromptBtn);
 
     const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
     copyBtn.type = 'button';

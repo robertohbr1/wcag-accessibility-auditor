@@ -15,6 +15,11 @@ import {
   saveSessionBaseline,
 } from '../analyzers/session-baseline';
 import {
+  loadRouteAuditHistory,
+  recordRouteAuditHistory,
+  type RouteAuditHistoryEntry,
+} from '../analyzers/route-audit-history';
+import {
   AuditReport,
   LocalSuppressionEntry,
   ManualCheckItem,
@@ -35,12 +40,23 @@ export class PanelSessionStore {
   private localSuppressions: LocalSuppressionEntry[];
   private sessionBaseline: SessionBaselineSnapshot | null = null;
   private initializedBaselineUrl: string | null = null;
+  private routeHistory: RouteAuditHistoryEntry[] = [];
 
   constructor(pageUrl: string, storage?: Storage) {
     this.pageUrl = pageUrl;
     this.storage = storage;
     this.manualChecklist = loadPersistedManualChecklist(pageUrl, storage);
     this.localSuppressions = loadLocalSuppressions(pageUrl, storage);
+    this.routeHistory = loadRouteAuditHistory(pageUrl, storage);
+  }
+
+  public getRouteHistory(): RouteAuditHistoryEntry[] {
+    return [...this.routeHistory];
+  }
+
+  public recordRouteHistory(report: AuditReport): RouteAuditHistoryEntry[] {
+    this.routeHistory = recordRouteAuditHistory(report, this.storage);
+    return [...this.routeHistory];
   }
 
   public getManualChecklist(): ManualCheckItem[] {
