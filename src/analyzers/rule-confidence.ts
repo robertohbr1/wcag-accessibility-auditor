@@ -68,6 +68,15 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'usability-autocomplete-off-blocks-autofill',
   'usability-fixed-width-unresponsive-embed',
   'usability-download-link-missing-hint',
+  'ui-state-color-only-distinction',
+  'usability-reset-button-near-submit',
+  'usability-readonly-styled-as-editable',
+  'usability-select-single-or-huge-unsearchable',
+  'usability-form-missing-submit-control',
+  'usability-sticky-footer-obscures-controls',
+  'src-autocomplete-off',
+  'src-number-input-identifier',
+  'src-fixed-width-embed',
 ]);
 
 /**

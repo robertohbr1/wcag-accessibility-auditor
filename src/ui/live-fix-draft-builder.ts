@@ -524,6 +524,32 @@ const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
     ctx.clone.setAttribute('id', `${oldId}-${suffix}`);
     return ctx.clone.outerHTML;
   },
+  'usability-negative-tabindex-on-visible-cta': (ctx) => removeAttrAndSerialize(ctx, 'tabindex'),
+  'usability-empty-or-self-reload-link': (ctx) => {
+    const rawHref = (ctx.clone.getAttribute('href') || '').trim();
+    if (rawHref === '') {
+      ctx.clone.setAttribute('href', '#conteudo');
+    } else {
+      ctx.clone.setAttribute('aria-current', 'page');
+    }
+    return ctx.clone.outerHTML;
+  },
+  'usability-clickable-table-row-no-keyboard': (ctx) => {
+    if (!ctx.clone.hasAttribute('tabindex')) {
+      ctx.clone.setAttribute('tabindex', '0');
+    }
+    if (!ctx.clone.hasAttribute('role')) {
+      ctx.clone.setAttribute('role', 'button');
+    }
+    return ctx.clone.outerHTML;
+  },
+  'usability-readonly-styled-as-editable': (ctx) => {
+    ctx.clone.setAttribute('aria-readonly', 'true');
+    if (!ctx.clone.hasAttribute('title')) {
+      ctx.clone.setAttribute('title', 'Campo somente leitura');
+    }
+    return ctx.clone.outerHTML;
+  },
 };
 
 type CssRulePatcher = (element: Element, selector: string) => string | null;

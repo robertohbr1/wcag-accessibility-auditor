@@ -178,7 +178,11 @@ export type PanelHintKey =
   | 'toolbar-print-audit'
   | 'quick-copy-short-summary'
   | 'card-copy-ai-prompt'
-  | 'preset-guided-workflow';
+  | 'preset-guided-workflow'
+  | 'toolbar-skip-link-check'
+  | 'sim-text-expansion-rtl'
+  | 'toolbar-media-gallery'
+  | 'toolbar-palette-matrix';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -1033,5 +1037,25 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Auditoria Guiada (4 passos)',
     description:
       'Exibe uma trilha curta com progresso automático: Automático, Teclado, Refluxo/Zoom e Formulários/Estados.',
+  },
+  'toolbar-skip-link-check': {
+    title: 'Testar Skip-Link real',
+    description:
+      'Foca os links "Pular para o conteúdo", confirma visibilidade no :focus e verifica se o foco move para o alvo.',
+  },
+  'sim-text-expansion-rtl': {
+    title: 'Simulador +35% Texto / RTL',
+    description:
+      'Alonga textos em 35% (pseudo-localização) ou ativa dir="rtl" para revelar botões e abas que cortam ou estouram.',
+  },
+  'toolbar-media-gallery': {
+    title: 'Galeria Visual de Mídias & Alt Texts',
+    description:
+      'Exibe imagens, SVGs e vídeos em grade com edição inline de alt e marcação decorativa em 1 clique.',
+  },
+  'toolbar-palette-matrix': {
+    title: 'Matriz Visual da Paleta (WCAG + APCA)',
+    description:
+      'Cruza as cores reais de texto e fundo da página mostrando aprovações AA, AAA e valores APCA Lc.',
   },
 };

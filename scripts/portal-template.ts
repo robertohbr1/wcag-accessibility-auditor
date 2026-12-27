@@ -32,7 +32,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v9.8 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (261 regras)</title>
+  <title>Validador de Acessibilidade e Usabilidade v9.9 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (277 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -93,10 +93,10 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade e Usabilidade v9.8</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade e Usabilidade v9.9</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>261 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>277 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>

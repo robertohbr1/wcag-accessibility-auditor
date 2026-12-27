@@ -93,7 +93,19 @@ import {
 } from './panel-layout-preferences';
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
-import { formatShortShareSummary } from '../exporters/quick-share-exporter';
+import {
+  verifySkipLinksLive,
+  type SkipLinkVerificationReport,
+} from '../analyzers/skip-link-verifier';
+import { buildPagePaletteMatrix } from '../analyzers/page-palette-matrix';
+import {
+  formatIssueAsAiFixPrompt,
+  formatShortShareSummary,
+} from '../exporters/quick-share-exporter';
+import { buildMinimizedPillBar } from './panel-chrome';
+import { buildMediaGalleryModal, collectPageMediaItems } from './panel-media-gallery';
+import { buildPaletteMatrixModal } from './panel-palette-matrix';
+import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
 import { buildGuidedWorkflowBanner } from './panel-guided-workflow';
 import type { QuickMatrixReport } from './quick-matrix-runner';
 import { buildBeforeAfterSessionReportHtml } from './panel-live-projection';
@@ -134,6 +146,8 @@ export interface PanelCallbacks {
   onRunPrintAudit?: () => void;
   onRunQuickMatrix?: () => void;
   onToggleNoCss?: () => void;
+  onRunSkipLinkCheck?: () => void;
+  onCycleTextExpansionRtl?: () => void;
   onTogglePicker?: () => void;
   onToggleFocusTracker?: () => void;
   onToggleTextSpacing?: () => void;
@@ -267,6 +281,8 @@ export class AuditorPanelRenderer {
   private workflowFormsStatesDone = false;
   private printAuditResult: PrintMediaAuditReport | null = null;
   private quickMatrixResult: QuickMatrixReport | null = null;
+  private skipLinkResult: SkipLinkVerificationReport | null = null;
+  private minimizedPillEl: HTMLElement | null = null;
   private persona: PanelPersonaId = 'default';
   private savedFilterPresets: SavedFilterPreset[] = [];
   private panelWidthPx = DEFAULT_PANEL_WIDTH_PX;
@@ -648,7 +664,30 @@ export class AuditorPanelRenderer {
     this.minimizeBtn.setAttribute('aria-expanded', String(!minimized));
     this.bodyEl.style.display = minimized ? 'none' : 'flex';
     this.panelEl.classList.toggle('minimized', minimized);
+    this.syncMinimizedPill();
     this.announce(minimized ? 'Painel minimizado.' : 'Painel expandido.');
+  }
+
+  private syncMinimizedPill(): void {
+    this.minimizedPillEl?.remove();
+    this.minimizedPillEl = null;
+    if (!this.isMinimized) {
+      return;
+    }
+    const pill = buildMinimizedPillBar(
+      this.doc,
+      this.currentReport,
+      this.toolbarState.pickerActive,
+      {
+        onExpand: () => this.setMinimized(false),
+        onRevalidate: () => this.callbacks.onRevalidate(),
+        onTogglePicker: this.callbacks.onTogglePicker
+          ? () => this.callbacks.onTogglePicker?.()
+          : undefined,
+      },
+    );
+    this.minimizedPillEl = pill;
+    this.panelEl.appendChild(pill);
   }
 
   public setToolbarCollapsed(collapsed: boolean): void {
@@ -1305,6 +1344,111 @@ export class AuditorPanelRenderer {
     }
   }
 
+  public setSkipLinkResult(result: SkipLinkVerificationReport | null): void {
+    this.skipLinkResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) this.announce(result.summary);
+  }
+
+  public openMediaGallery(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const items = collectPageMediaItems(this.doc, win);
+    const modal = buildMediaGalleryModal(
+      this.doc,
+      items,
+      {
+        onApplyHtmlEdit: this.callbacks.onApplyHtmlEdit,
+        onHighlightElement: (el) => {
+          this.overlay.focusElement(el);
+        },
+        onAnnounce: (msg) => this.announce(msg),
+      },
+      () => this.closeActiveModal(),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('[data-focus-key="media-gallery-close"]') as HTMLElement | null)?.focus();
+  }
+
+  public openPaletteMatrix(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const matrix = buildPagePaletteMatrix(this.doc, win);
+    const modal = buildPaletteMatrixModal(this.doc, matrix, () => this.closeActiveModal());
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('[data-focus-key="palette-matrix-close"]') as HTMLElement | null)?.focus();
+  }
+
+  public exportTeamConfigJson(): string {
+    return serializeTeamConfigPreset({
+      layoutPrefs: {
+        dockPosition: this.dockPosition,
+        widthPx: this.panelWidthPx,
+        uiMode: this.uiMode,
+        themeMode: this.themeMode,
+        persona: this.persona,
+        savedFilterPresets: this.savedFilterPresets,
+        isToolbarCollapsed: this.isToolbarCollapsed,
+        isFilterBarCollapsed: this.isFilterBarCollapsed,
+        isTriageCollapsed: this.isTriageCollapsed,
+        hidePassedFixes: Boolean(this.issueFilters.hidePassedFixes),
+      },
+      complianceProfile: this.toolbarState.complianceProfile ?? 'emag-3.1',
+      includeAAA: Boolean(this.toolbarState.includeAAA),
+      exportLocale: this.toolbarState.exportLocale ?? 'pt-BR',
+      suppressions: this.sessionStore.getLocalSuppressions(),
+    });
+  }
+
+  public importTeamConfigJson(rawJson: string): { ok: boolean; message: string } {
+    const parsed = parseTeamConfigPreset(rawJson);
+    if (!parsed.ok) {
+      this.announce(`Erro ao importar preset: ${parsed.error}`);
+      return { ok: false, message: parsed.error };
+    }
+    const { preset } = parsed;
+    if (preset.layoutPrefs.dockPosition) {
+      this.dockPosition = preset.layoutPrefs.dockPosition;
+    }
+    if (preset.layoutPrefs.widthPx) {
+      this.panelWidthPx = clampPanelWidth(
+        preset.layoutPrefs.widthPx,
+        this.doc.defaultView?.innerWidth ?? 1280,
+      );
+    }
+    if (preset.layoutPrefs.uiMode) {
+      this.uiMode = preset.layoutPrefs.uiMode;
+    }
+    if (preset.layoutPrefs.themeMode) {
+      this.themeMode = preset.layoutPrefs.themeMode;
+      this.applyThemeModeClass();
+    }
+    if (preset.layoutPrefs.persona) {
+      this.persona = preset.layoutPrefs.persona;
+    }
+    if (preset.layoutPrefs.savedFilterPresets) {
+      this.savedFilterPresets = preset.layoutPrefs.savedFilterPresets;
+    }
+    this.toolbarState.complianceProfile = preset.complianceProfile;
+    this.toolbarState.includeAAA = preset.includeAAA;
+    this.toolbarState.exportLocale = preset.exportLocale;
+    this.sessionStore.mergeSuppressions(preset.suppressions);
+    this.persistLayoutPrefs();
+    this.syncHeaderModeButtons();
+    if (this.currentReport) this.render(this.currentReport);
+    const msg = `Preset importado: perfil ${preset.complianceProfile}, ${preset.suppressions.length} supressão(ões) mesclada(s).`;
+    this.announce(msg);
+    return { ok: true, message: msg };
+  }
+
   private applyThemeModeClass(): void {
     const win = this.doc.defaultView;
     const prefersDark = Boolean(win?.matchMedia?.('(prefers-color-scheme: dark)')?.matches);
@@ -1422,6 +1566,19 @@ export class AuditorPanelRenderer {
       ...(this.callbacks.onToggleNoCss
         ? { onToggleNoCss: () => this.callbacks.onToggleNoCss?.() }
         : {}),
+      onRunSkipLinkCheck: () => {
+        if (this.callbacks.onRunSkipLinkCheck) {
+          this.callbacks.onRunSkipLinkCheck();
+          return;
+        }
+        const win = this.doc.defaultView;
+        if (win) this.setSkipLinkResult(verifySkipLinksLive(this.doc, win));
+      },
+      ...(this.callbacks.onCycleTextExpansionRtl
+        ? { onCycleTextExpansionRtl: () => this.callbacks.onCycleTextExpansionRtl?.() }
+        : {}),
+      onOpenMediaGallery: () => this.openMediaGallery(),
+      onOpenPaletteMatrix: () => this.openPaletteMatrix(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
@@ -1506,6 +1663,9 @@ export class AuditorPanelRenderer {
 
     const passedLiveFixIds = this.getPassedLiveFixIds();
     const routeHistory = this.sessionStore.recordRouteHistory(report);
+    if (this.isMinimized) {
+      this.syncMinimizedPill();
+    }
     this.bodyEl.innerHTML = '';
     this.bodyEl.appendChild(
       buildPanelStatusStrip(
@@ -1565,6 +1725,21 @@ export class AuditorPanelRenderer {
           const text = formatShortShareSummary(report, buildActionPlan(report), passedLiveFixIds);
           void this.doc.defaultView?.navigator?.clipboard?.writeText?.(text);
           this.announce('Resumo curto copiado para a área de transferência.');
+        },
+        onExportTeamConfig: () => {
+          const json = this.exportTeamConfigJson();
+          triggerReportDownload(
+            'a11y-team-preset.json',
+            json,
+            'application/json;charset=utf-8',
+            this.doc,
+          );
+          this.announce('Configuração da equipe exportada (a11y-team-preset.json).');
+        },
+        onImportTeamConfig: (file) => {
+          void file.text().then((raw) => {
+            this.importTeamConfigJson(raw);
+          });
         },
         onStartGuidedWorkflow: () => {
           this.guidedWorkflowOpen = true;
@@ -1703,6 +1878,12 @@ export class AuditorPanelRenderer {
       onToggleKeyboardSmoke: this.callbacks.onToggleKeyboardSmoke
         ? () => this.callbacks.onToggleKeyboardSmoke?.()
         : undefined,
+      onToggleNoCss: this.callbacks.onToggleNoCss
+        ? () => this.callbacks.onToggleNoCss?.()
+        : undefined,
+      onClearTextExpansionRtl: this.callbacks.onCycleTextExpansionRtl
+        ? () => this.callbacks.onCycleTextExpansionRtl?.()
+        : undefined,
       onRunSimulatorDiff: this.callbacks.onRunSimulatorDiff
         ? () => this.callbacks.onRunSimulatorDiff?.()
         : undefined,
@@ -1722,6 +1903,7 @@ export class AuditorPanelRenderer {
       formValidationResult: this.formValidationResult,
       printAuditResult: this.printAuditResult,
       quickMatrixResult: this.quickMatrixResult,
+      skipLinkResult: this.skipLinkResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onFilterByInspectedElement: (selector) => {
@@ -1734,6 +1916,7 @@ export class AuditorPanelRenderer {
       onClearFormValidation: () => this.setFormValidationResult(null),
       onClearPrintAudit: () => this.setPrintAuditResult(null),
       onClearQuickMatrix: () => this.setQuickMatrixResult(null),
+      onClearSkipLinkResult: () => this.setSkipLinkResult(null),
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       liveFixes: this.callbacks.onApplyHtmlEdit
@@ -2575,7 +2758,64 @@ export class AuditorPanelRenderer {
       return;
     }
 
-    if (!event.altKey) return;
+    if (!event.altKey) {
+      // Atalhos rápidos no Modo Foco de Triagem (1 card por vez)
+      if (
+        this.activeTab === 'issues' &&
+        this.focusModeActive &&
+        !isTypingField &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !this.activeModalEl &&
+        this.currentReport
+      ) {
+        const lower = event.key.toLowerCase();
+        const plan = buildActionPlan(this.currentReport);
+        const list = this.getCurrentFilteredIssues(this.currentReport, plan);
+        const idx = Math.min(Math.max(0, this.activeIssueStepIndex), Math.max(0, list.length - 1));
+        const current = list[idx];
+        if (lower === 'j') {
+          event.preventDefault();
+          this.stepIssue(1);
+          return;
+        }
+        if (lower === 'k') {
+          event.preventDefault();
+          this.stepIssue(-1);
+          return;
+        }
+        if (current && lower === 'h') {
+          event.preventDefault();
+          this.overlay.focusElement(current.elementRef, current.box);
+          this.announce(`Destacando: ${current.title}`);
+          return;
+        }
+        if (current && lower === 'f' && hasAutoFixCandidate(current)) {
+          event.preventDefault();
+          this.handleQuickFixIssue(current);
+          return;
+        }
+        if (current && lower === 'x') {
+          event.preventDefault();
+          this.sessionStore.addSuppression({
+            ruleId: current.ruleId,
+            selector: current.selector,
+            reason: 'Falso positivo (triagem rápida)',
+          });
+          this.announce(`Suprimido como falso positivo: ${current.title}`);
+          this.render(this.currentReport);
+          return;
+        }
+        if (current && lower === 'c') {
+          event.preventDefault();
+          const prompt = formatIssueAsAiFixPrompt(current);
+          void this.doc.defaultView?.navigator?.clipboard?.writeText?.(prompt);
+          this.announce('Prompt de correção IA copiado para a área de transferência.');
+          return;
+        }
+      }
+      return;
+    }
     if (event.key === 'ArrowRight' && this.activeTab === 'issues') {
       event.preventDefault();
       this.stepIssue(1);

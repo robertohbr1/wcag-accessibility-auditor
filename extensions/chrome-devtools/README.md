@@ -1,10 +1,11 @@
-# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.8
+# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v9.9
 
 Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 
 ## Recursos principais
 
-- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`261` regras catalogadas).
+- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`277` regras catalogadas).
+- **Novidades v9.9**: **Verificador real de Skip-Link (`⏭ Skip-Link`)**, **Matriz Visual da Paleta (`🎨 Paleta`, WCAG + APCA)**, **Galeria Visual de Mídias & Alt Texts**, **Pílula Flutuante Minimizada**, **Atalhos `J/K/H/F/X/C` no Modo Foco**, **Exportar/Importar Preset da Equipe**, **Simulador +35% Texto / RTL**, **Laboratório interativo de `aria-live`**, **WCAG 1.4.1 em controles de UI** e **paridade estática (+6 regras `src-*`)** + 9 novas regras DOM v9.9.
 - **Novidades v9.8**: **Tema Escuro automático/alternável**, **`🖨️ Impressão (@media print)`**, **`📤 Resumo curto`** (Teams/Slack/SEI), **`🤖 Prompt IA`** em cada card e suporte às 9 novas regras v9.8.
 - **Novidades v9.7**: **Semáforo de Prontidão** (`🔴 Bloqueada` / `🟡 Com ressalvas` / `🟢 Pronta`), **Modo Foco (1 erro por vez)**, **`🧪 Testar Form`** (validação simulada de formulários sem envio real), correlação automática de erros de rede `4xx/5xx` com `background-image`/CSS/fontes (`usability-broken-css-or-font-asset`) e suporte às 10 novas regras v9.7.
 - **Novidades v9.6**: detecção real de **botão morto** (`usability-dead-button-no-listener`) via `getEventListeners` na aba inspecionada (com proteção contra falsos positivos de React/Vue/Angular), botão **`👁️ Segurar p/ original`** para comparar Antes × Depois, **`👁️ Ver página limpa` / `👁️ Desmarcar`**, títulos clicáveis em modo agrupado (`Dev`), busca + **`⚠ Só com problema`** na aba `Estrutura` e chips dinâmicos de `id`s reais nos campos rápidos.

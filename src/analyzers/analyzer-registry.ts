@@ -21,6 +21,7 @@ import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules
 import { analyzeSemanticStructureRules } from './semantic-structure-rules';
 import { analyzeTextSpacingAndLiveMediaRules } from './text-spacing-and-media-rules';
 import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
+import { analyzeUiColorOnlyDistinction } from './ui-color-distinction-rule';
 import { analyzeUsabilityHeuristicsRules } from './usability-heuristics-rules';
 import { analyzeUsabilityNavigationRules } from './usability-navigation-rules';
 import { analyzeWcagAaaRules } from './wcag-aaa-rules';
@@ -443,9 +444,26 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
       'usability-fixed-width-unresponsive-embed',
       'usability-download-link-missing-hint',
       'usability-duplicate-interactive-id',
+      'usability-clickable-table-row-no-keyboard',
+      'usability-reset-button-near-submit',
+      'usability-negative-tabindex-on-visible-cta',
+      'usability-empty-or-self-reload-link',
+      'usability-readonly-styled-as-editable',
+      'usability-select-single-or-huge-unsearchable',
+      'usability-form-missing-submit-control',
+      'usability-modal-behind-fixed-header',
+      'usability-sticky-footer-obscures-controls',
     ],
     run: (ctx) =>
       analyzeImplementationQualityRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'ui-color-distinction',
+    category: 'contrast',
+    isFastModeEligible: true,
+    ruleIds: ['ui-state-color-only-distinction'],
+    run: (ctx) =>
+      analyzeUiColorOnlyDistinction(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
   },
   {
     id: 'wcag-aaa',

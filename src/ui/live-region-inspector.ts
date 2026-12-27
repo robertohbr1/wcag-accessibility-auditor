@@ -11,6 +11,26 @@ import {
   LiveRegionLogEntry,
   LiveRegionPoliteness,
 } from '../types/audit';
+
+export interface DiscoveredLiveRegionInfo {
+  selector: string;
+  tagName: string;
+  politeness: LiveRegionPoliteness;
+  atomic: boolean;
+  relevant: string;
+  element: Element;
+}
+
+export interface LiveRegionSimulationResult {
+  selector: string;
+  politeness: LiveRegionPoliteness;
+  atomic: boolean;
+  relevant: string;
+  text: string;
+  interruptsSpeech: boolean;
+  effectiveAnnouncement: string;
+  warning?: string;
+}
 import { getOrCreateHudStack } from './hud-stack';
 
 const LIVE_SELECTOR = '[aria-live], [role="alert"], [role="status"], [role="log"]';
@@ -93,6 +113,101 @@ export class LiveRegionInspectorController {
     this.assertiveTimestamps = [];
     this.renderHud();
     this.onUpdate?.(this.getSummary());
+  }
+
+  /**
+   * Lista todas as regiões vivas (`aria-live`, `role="status"`, `role="alert"`, `role="log"`) presentes na página.
+   */
+  public discoverLiveRegions(): DiscoveredLiveRegionInfo[] {
+    const regions: DiscoveredLiveRegionInfo[] = [];
+    for (const el of Array.from(this.doc.querySelectorAll(LIVE_SELECTOR))) {
+      if (isInsideAuditorHost(el)) {
+        continue;
+      }
+      const politeness = resolvePoliteness(el);
+      const atomic =
+        el.getAttribute('aria-atomic') === 'true' || el.getAttribute('role') === 'alert';
+      const relevant = el.getAttribute('aria-relevant') || 'additions text';
+      regions.push({
+        selector: buildUniqueSelector(el),
+        tagName: el.tagName.toLowerCase(),
+        politeness,
+        atomic,
+        relevant,
+        element: el,
+      });
+    }
+    return regions;
+  }
+
+  /**
+   * Simula um anúncio em uma região `aria-live` real (ou virtual `polite`/`assertive`),
+   * registrando na fila do inspetor e retornando o comportamento esperado do leitor de tela.
+   */
+  public simulateAnnouncement(
+    target: Element | 'virtual-polite' | 'virtual-assertive' | null,
+    text: string,
+  ): LiveRegionSimulationResult {
+    const cleanText = text.replace(/\s+/g, ' ').trim() || 'Mensagem de teste de acessibilidade';
+    const isVirtualAssertive = target === 'virtual-assertive';
+    const isVirtual = !target || target === 'virtual-polite' || isVirtualAssertive;
+
+    const politeness: LiveRegionPoliteness = isVirtual
+      ? isVirtualAssertive
+        ? 'assertive'
+        : 'polite'
+      : resolvePoliteness(target);
+    const atomic = isVirtual
+      ? isVirtualAssertive
+      : target.getAttribute('aria-atomic') === 'true' || target.getAttribute('role') === 'alert';
+    const relevant = isVirtual
+      ? 'additions text'
+      : target.getAttribute('aria-relevant') || 'additions text';
+    const selector = isVirtual ? `[simulado:${politeness}]` : buildUniqueSelector(target);
+
+    const existingText = isVirtual ? '' : (target.textContent || '').replace(/\s+/g, ' ').trim();
+    const effectiveAnnouncement =
+      atomic && existingText && !existingText.includes(cleanText)
+        ? `${existingText} ${cleanText}`
+        : cleanText;
+    const interruptsSpeech = politeness === 'assertive';
+    const warning =
+      politeness === 'off'
+        ? 'aria-live="off": leitores de tela não anunciarão alterações.'
+        : interruptsSpeech
+          ? 'Modo assertive interrompe imediatamente a fala atual do leitor de tela.'
+          : undefined;
+
+    if (!isVirtual) {
+      this.recordAnnouncement(target, effectiveAnnouncement, false);
+    } else {
+      this.counter += 1;
+      this.entries.push({
+        id: `live-sim-${this.counter}`,
+        timestampIso: new Date().toISOString(),
+        politeness,
+        selector,
+        text: effectiveAnnouncement.slice(0, 140),
+        status: interruptsSpeech ? 'anti-pattern' : 'announced',
+        ...(warning ? { note: warning } : {}),
+      });
+      if (this.entries.length > 40) {
+        this.entries = this.entries.slice(-40);
+      }
+      this.renderHud();
+      this.onUpdate?.(this.getSummary());
+    }
+
+    return {
+      selector,
+      politeness,
+      atomic,
+      relevant,
+      text: cleanText,
+      interruptsSpeech,
+      effectiveAnnouncement,
+      ...(warning ? { warning } : {}),
+    };
   }
 
   private recordAnnouncement(region: Element, text: string, injectedWithContent: boolean): void {
@@ -218,6 +333,55 @@ export class LiveRegionInspectorController {
       list.appendChild(li);
     }
     this.hudEl.appendChild(list);
+
+    this.appendSimulationLabForm(this.hudEl);
+  }
+
+  private appendSimulationLabForm(container: HTMLElement): void {
+    const lab = this.doc.createElement('div');
+    lab.className = 'live-hud-lab';
+
+    const select = this.doc.createElement('select');
+    select.className = 'live-hud-select';
+    select.setAttribute('aria-label', 'Região aria-live alvo');
+    const discovered = this.discoverLiveRegions();
+    discovered.forEach((reg, idx) => {
+      const opt = this.doc.createElement('option');
+      opt.value = `real:${idx}`;
+      opt.textContent = `${reg.selector} (${reg.politeness})`;
+      select.appendChild(opt);
+    });
+    const politeOpt = this.doc.createElement('option');
+    politeOpt.value = 'virtual-polite';
+    politeOpt.textContent = 'Simular polite';
+    const assertiveOpt = this.doc.createElement('option');
+    assertiveOpt.value = 'virtual-assertive';
+    assertiveOpt.textContent = 'Simular assertive';
+    select.append(politeOpt, assertiveOpt);
+
+    const input = this.doc.createElement('input');
+    input.type = 'text';
+    input.className = 'live-hud-input';
+    input.placeholder = 'Texto de teste...';
+    input.setAttribute('aria-label', 'Texto do anúncio simulado');
+
+    const fireBtn = this.doc.createElement('button');
+    fireBtn.type = 'button';
+    fireBtn.className = 'copy-btn';
+    fireBtn.textContent = 'Testar anúncio';
+    fireBtn.addEventListener('click', () => {
+      const val = select.value;
+      if (val.startsWith('real:')) {
+        const idx = parseInt(val.slice(5), 10);
+        const reg = discovered[idx];
+        this.simulateAnnouncement(reg?.element ?? 'virtual-polite', input.value);
+      } else {
+        this.simulateAnnouncement(val as 'virtual-polite' | 'virtual-assertive', input.value);
+      }
+    });
+
+    lab.append(select, input, fireBtn);
+    container.appendChild(lab);
   }
 
   public setEnabled(enabled: boolean): void {

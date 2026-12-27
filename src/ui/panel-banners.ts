@@ -8,6 +8,7 @@ import {
 } from '../types/audit';
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
+import type { SkipLinkVerificationReport } from '../analyzers/skip-link-verifier';
 import type { QuickMatrixReport } from './quick-matrix-runner';
 import {
   buildScreenReaderPreviewFromElement,
@@ -1062,5 +1063,54 @@ export function buildRuntimeHealthBanner(
   }
   details.appendChild(list);
   banner.appendChild(details);
+  return banner;
+}
+
+/**
+ * Constrói o banner de resultado do verificador real de Skip-Link.
+ */
+export function buildSkipLinkVerificationBanner(
+  doc: Document,
+  result: SkipLinkVerificationReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${result.passed ? '' : 'comparison-error'}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `${result.passed ? '✓' : '⚠'} Teste de Skip-Link (${result.testedCount})`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado de skip-link');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  banner.appendChild(createUiElement(doc, 'div', 'card-desc', result.summary));
+  if (result.items.length > 0) {
+    const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+    for (const item of result.items) {
+      const status = item.passed ? '✓' : '✗';
+      const detail = item.notes.length > 0 ? ` — ${item.notes.join(' ')}` : ' — OK';
+      list.appendChild(
+        createUiElement(
+          doc,
+          'li',
+          '',
+          `${status} "${item.text || item.href}" → ${item.href}${detail}`,
+        ),
+      );
+    }
+    banner.appendChild(list);
+  }
   return banner;
 }

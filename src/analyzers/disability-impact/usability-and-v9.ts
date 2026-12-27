@@ -589,4 +589,135 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-reader', 'keyboard-only'],
     'IDs duplicados quebram vínculos de rótulos, scripts de acessibilidade e foco de âncoras na página.',
   ),
+  'usability-clickable-table-row-no-keyboard': makeImpact(
+    [
+      ['keyboard-motor', 'blocks'],
+      ['blind-screen-reader', 'blocks'],
+    ],
+    ['keyboard-only', 'screen-reader'],
+    'Linhas de tabela clicáveis sem suporte de teclado impedem acessar detalhes de registros sem usar o mouse.',
+  ),
+  'usability-reset-button-near-submit': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+      ['low-vision', 'hinders'],
+    ],
+    ['keyboard-only', 'switch-control'],
+    'Acionar reset por engano próximo ao Enviar apaga todo o progresso digitado sem chance de recuperação.',
+  ),
+  'usability-negative-tabindex-on-visible-cta': makeImpact(
+    [
+      ['keyboard-motor', 'blocks'],
+      ['blind-screen-reader', 'blocks'],
+    ],
+    ['keyboard-only', 'screen-reader'],
+    'Um botão ou link visível com tabindex="-1" fica invisível para navegação por Tab e inacessível sem mouse.',
+  ),
+  'usability-empty-or-self-reload-link': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['cognitive-dyslexia', 'inconveniences'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links que recarregam a própria página sem indicar aria-current="page" fazem perder foco e confundem a navegação.',
+  ),
+  'usability-readonly-styled-as-editable': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['blind-screen-reader', 'inconveniences'],
+    ],
+    ['reading-assistant', 'screen-reader'],
+    'Campos readonly idênticos a campos editáveis levam o usuário a tentar digitar sem entender por que nada acontece.',
+  ),
+  'usability-select-single-or-huge-unsearchable': makeImpact(
+    [
+      ['keyboard-motor', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['keyboard-only', 'switch-control'],
+    'Listas suspensas com opção única desperdiçam interação, e listas enormes sem busca cansam a navegação por teclado.',
+  ),
+  'usability-form-missing-submit-control': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['cognitive-dyslexia', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Sem botão de envio visível, o usuário não sabe como concluir nem enviar os dados preenchidos no formulário.',
+  ),
+  'usability-modal-behind-fixed-header': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+      ['cognitive-dyslexia', 'blocks'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'Um diálogo atrás do cabeçalho fixo esconde o título e o botão Fechar, impedindo concluir ou sair da tarefa.',
+  ),
+  'usability-sticky-footer-obscures-controls': makeImpact(
+    [
+      ['keyboard-motor', 'blocks'],
+      ['low-vision', 'hinders'],
+    ],
+    ['keyboard-only', 'screen-magnifier'],
+    'Barras fixas inferiores cobrem controles focados ou reduzem demais a área útil de leitura da página.',
+  ),
+  'ui-state-color-only-distinction': makeImpact(
+    [
+      ['color-blind', 'blocks'],
+      ['low-vision', 'hinders'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Estados de aba, erro ou status diferenciados apenas por cor ficam invisíveis para daltônicos e usuários em alto contraste.',
+  ),
+  'src-autocomplete-off': makeImpact(
+    [
+      ['keyboard-motor', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['keyboard-only', 'reading-assistant'],
+    'Desabilitar autocomplete no código-fonte bloqueia gerenciadores de senha e obriga redigitar dados pessoais.',
+  ),
+  'src-number-input-identifier': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'screen-reader'],
+    'Campos type="number" para CPF/CEP/telefone removem zeros à esquerda e alteram o valor ao rolar a página.',
+  ),
+  'src-malformed-href': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links com URLs malformadas no código-fonte levam a páginas de erro ou falham ao abrir e-mail/telefone.',
+  ),
+  'src-invalid-input-constraints': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['keyboard-motor', 'blocks'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Restrições impossíveis ou regex inválida no código-fonte bloqueiam o envio válido do formulário em produção.',
+  ),
+  'src-unsafe-target-blank': makeImpact(
+    [
+      ['cognitive-dyslexia', 'inconveniences'],
+      ['blind-screen-reader', 'inconveniences'],
+    ],
+    ['screen-reader', 'keyboard-only'],
+    'Links externos em nova aba sem noopener expõem a sessão anterior a manipulação maliciosa de contexto.',
+  ),
+  'src-fixed-width-embed': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-magnifier', 'keyboard-only'],
+    'Conteúdos incorporados com largura fixa forçam rolagem horizontal em telas menores e zoom de ampliação.',
+  ),
 };

@@ -114,5 +114,14 @@ export function buildIssueStepperBar(
   }
 
   bar.append(info, actions);
+  if (callbacks.focusModeActive) {
+    const legend = createUiElement(
+      doc,
+      'div',
+      'stepper-hotkey-legend',
+      'Atalhos: J/K navegar · H destacar · F corrigir · X falso positivo · C copiar IA',
+    );
+    bar.appendChild(legend);
+  }
   return bar;
 }

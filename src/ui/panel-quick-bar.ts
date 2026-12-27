@@ -6,6 +6,7 @@ import type { AuditableRegionOption } from './panel-region-scope';
 import type { ToolbarState } from './panel-toolbar-builder';
 import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
+import { TEXT_EXPANSION_RTL_LABELS } from './text-expansion-rtl-simulator';
 
 export interface QuickActionBarOptions {
   pickerActive: boolean;
@@ -16,6 +17,8 @@ export interface QuickActionBarOptions {
   onTogglePicker: () => void;
   onExport: (format: ReportExportFormat) => void;
   onCopyShortSummary?: () => void;
+  onExportTeamConfig?: () => void;
+  onImportTeamConfig?: (file: File) => void;
   onStartGuidedWorkflow?: () => void;
   onApplyPreset: (presetId: ValidationPresetId) => void;
   onResetSimulators: () => void;
@@ -122,6 +125,50 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
       opts.onExport(item.format);
     });
     exportMenu.appendChild(btn);
+  }
+  if (opts.onExportTeamConfig || opts.onImportTeamConfig) {
+    exportMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+  }
+  if (opts.onExportTeamConfig) {
+    const expCfg = createUiElement(
+      doc,
+      'button',
+      'quick-dropdown-item',
+      '⚙️ Exportar config da equipe',
+    );
+    expCfg.type = 'button';
+    expCfg.setAttribute('data-focus-key', 'quick-export-team-config');
+    expCfg.addEventListener('click', () => {
+      exportDetails.open = false;
+      opts.onExportTeamConfig?.();
+    });
+    exportMenu.appendChild(expCfg);
+  }
+  if (opts.onImportTeamConfig) {
+    const fileInput = doc.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.json,application/json';
+    fileInput.style.display = 'none';
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (file) {
+        opts.onImportTeamConfig?.(file);
+        fileInput.value = '';
+      }
+    });
+    const impCfg = createUiElement(
+      doc,
+      'button',
+      'quick-dropdown-item',
+      '📥 Importar config da equipe',
+    );
+    impCfg.type = 'button';
+    impCfg.setAttribute('data-focus-key', 'quick-import-team-config');
+    impCfg.addEventListener('click', () => {
+      exportDetails.open = false;
+      fileInput.click();
+    });
+    exportMenu.append(impCfg, fileInput);
   }
   exportDetails.append(exportSummary, exportMenu);
 
@@ -258,6 +305,7 @@ export interface ActiveSimulatorsResetCallbacks {
   onToggleKeyboardRecorder: () => void;
   onToggleKeyboardSmoke?: () => void;
   onToggleNoCss?: () => void;
+  onClearTextExpansionRtl?: () => void;
   onRunSimulatorDiff?: () => void;
   onClearOverlay: (
     key:
@@ -377,6 +425,17 @@ export function buildActiveSimulatorsBar(
       key: 'no-css',
       label: '🧱 Sem CSS',
       onRemove: callbacks.onToggleNoCss,
+    });
+  }
+  if (
+    state.textExpansionRtlMode &&
+    state.textExpansionRtlMode !== 'off' &&
+    callbacks.onClearTextExpansionRtl
+  ) {
+    chips.push({
+      key: 'text-expansion-rtl',
+      label: `↔ ${TEXT_EXPANSION_RTL_LABELS[state.textExpansionRtlMode]}`,
+      onRemove: callbacks.onClearTextExpansionRtl,
     });
   }
 

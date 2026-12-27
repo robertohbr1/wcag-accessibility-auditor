@@ -8628,5 +8628,516 @@
       "keyboard-only"
     ],
     "howItAffects": "IDs duplicados quebram vínculos de rótulos, scripts de acessibilidade e foco de âncoras na página."
+  },
+  {
+    "ruleId": "usability-clickable-table-row-no-keyboard",
+    "wcagCriterion": "2.1.1 Teclado",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Linha de tabela clicável (<tr>) sem suporte de teclado nem controle interno",
+    "recommendation": "Adicione link/botão dentro da linha ou configure tabindex=\"0\", role e handler de Enter/Espaço.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Linhas de tabela clicáveis sem suporte de teclado impedem acessar detalhes de registros sem usar o mouse."
+  },
+  {
+    "ruleId": "usability-reset-button-near-submit",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Botão type=\"reset\" em formulário sem confirmação nem separação segura",
+    "recommendation": "Remova o botão reset se não for essencial, separe-o visualmente ou exija confirmação antes de limpar.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "switch-control"
+    ],
+    "howItAffects": "Acionar reset por engano próximo ao Enviar apaga todo o progresso digitado sem chance de recuperação."
+  },
+  {
+    "ruleId": "usability-negative-tabindex-on-visible-cta",
+    "wcagCriterion": "2.1.1 Teclado",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "error",
+    "title": "Controle visível (<button>/<a>) removido do Tab com tabindex=\"-1\"",
+    "recommendation": "Remova tabindex=\"-1\" ou altere para tabindex=\"0\" fora de widgets com roving tabindex.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html",
+    "emagRecommendation": "2.1 Disponibilizar todas as funções da página via teclado",
+    "en301549Clause": "EN 301 549 9.2.1.1 Keyboard",
+    "rgaaCriterion": "RGAA 7.3 Contrôle au clavier",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Um botão ou link visível com tabindex=\"-1\" fica invisível para navegação por Tab e inacessível sem mouse."
+  },
+  {
+    "ruleId": "usability-empty-or-self-reload-link",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link com href=\"\" ou apontando para a própria página sem aria-current=\"page\"",
+    "recommendation": "Forneça uma URL válida, use <button type=\"button\"> para ações locais ou marque aria-current=\"page\".",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links que recarregam a própria página sem indicar aria-current=\"page\" fazem perder foco e confundem a navegação."
+  },
+  {
+    "ruleId": "usability-readonly-styled-as-editable",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo readonly com aparência visual idêntica a um campo editável",
+    "recommendation": "Diferencie fundo/cursor (ex.: cursor: default) e inclua dica \"Somente leitura\" no rótulo ou ajuda.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Campos readonly idênticos a campos editáveis levam o usuário a tentar digitar sem entender por que nada acontece."
+  },
+  {
+    "ruleId": "usability-select-single-or-huge-unsearchable",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo <select> com apenas 1 opção ou mais de 40 opções sem busca/optgroup",
+    "recommendation": "Exiba valor único como texto informativo ou agrupe listas extensas com <optgroup>/busca.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "switch-control"
+    ],
+    "howItAffects": "Listas suspensas com opção única desperdiçam interação, e listas enormes sem busca cansam a navegação por teclado."
+  },
+  {
+    "ruleId": "usability-form-missing-submit-control",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Formulário visível com múltiplos campos sem botão de envio (submit)",
+    "recommendation": "Inclua um <button type=\"submit\"> visível ou indique salvamento automático no formulário.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Sem botão de envio visível, o usuário não sabe como concluir nem enviar os dados preenchidos no formulário."
+  },
+  {
+    "ruleId": "usability-modal-behind-fixed-header",
+    "wcagCriterion": "2.4.11 Foco Não Obscurecido (Mínimo)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "error",
+    "title": "Modal/diálogo aberto renderizado atrás de elemento fixo (z-index inferior)",
+    "recommendation": "Eleve o z-index do modal acima das barras fixas ou utilize <dialog>.showModal().",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
+    "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
+    "en301549Clause": "EN 301 549 9.2.4.11 Focus not obscured (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 10.7+ Focus non masqué (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Um diálogo atrás do cabeçalho fixo esconde o título e o botão Fechar, impedindo concluir ou sair da tarefa."
+  },
+  {
+    "ruleId": "usability-sticky-footer-obscures-controls",
+    "wcagCriterion": "2.4.11 Foco Não Obscurecido (Mínimo)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Barra ou widget fixo inferior cobre controles ou >20% da viewport",
+    "recommendation": "Reduza a altura do elemento fixo e adicione padding-bottom/scroll-padding-bottom ao conteúdo.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html",
+    "emagRecommendation": "4.4 Possibilitar que o elemento com foco seja visualmente evidente",
+    "en301549Clause": "EN 301 549 9.2.4.11 Focus not obscured (WCAG 2.2)",
+    "rgaaCriterion": "RGAA 10.7+ Focus non masqué (WCAG 2.2)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Barras fixas inferiores cobrem controles focados ou reduzem demais a área útil de leitura da página."
+  },
+  {
+    "ruleId": "ui-state-color-only-distinction",
+    "wcagCriterion": "1.4.1 Uso de Cor",
+    "wcagLevel": "A",
+    "category": "contrast",
+    "severity": "warning",
+    "title": "Estado visual de controle de UI diferenciado apenas por cor (WCAG 1.4.1)",
+    "recommendation": "Combine cor com indicador não cromático: borda, sublinhado, peso tipográfico, ícone ou mensagem.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
+    "emagRecommendation": "4.2 Não utilizar apenas cor ou outras características sensoriais para diferenciar elementos",
+    "en301549Clause": "EN 301 549 9.1.4.1 Use of colour",
+    "rgaaCriterion": "RGAA 3.1 Information par la couleur",
+    "affectedUsers": [
+      {
+        "group": "color-blind",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.3"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Estados de aba, erro ou status diferenciados apenas por cor ficam invisíveis para daltônicos e usuários em alto contraste."
+  },
+  {
+    "ruleId": "src-autocomplete-off",
+    "wcagCriterion": "1.3.5 Identificar o Propósito da Entrada",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo pessoal com autocomplete=\"off\" no código-fonte",
+    "recommendation": "Substitua por token semântico (email, tel, name, current-password).",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html",
+    "emagRecommendation": "6.5 Fornecer instruções claras para entrada de dados",
+    "en301549Clause": "EN 301 549 9.1.3.5 Identify input purpose",
+    "rgaaCriterion": "RGAA 11.13 Finalité de saisie (autocomplete)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "reading-assistant"
+    ],
+    "howItAffects": "Desabilitar autocomplete no código-fonte bloqueia gerenciadores de senha e obriga redigitar dados pessoais."
+  },
+  {
+    "ruleId": "src-number-input-identifier",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "<input type=\"number\"> usado para identificador/código no código-fonte",
+    "recommendation": "Use <input type=\"text\" inputmode=\"numeric\"> para preservar zeros à esquerda.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Campos type=\"number\" para CPF/CEP/telefone removem zeros à esquerda e alteram o valor ao rolar a página."
+  },
+  {
+    "ruleId": "src-malformed-href",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "URL possivelmente malformada em <a href> no código-fonte",
+    "recommendation": "Corrija o esquema, espaços não codificados ou formato de mailto:/tel:.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links com URLs malformadas no código-fonte levam a páginas de erro ou falham ao abrir e-mail/telefone."
+  },
+  {
+    "ruleId": "src-invalid-input-constraints",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Restrição inválida (min > max, minLength > maxLength ou regex) no código-fonte",
+    "recommendation": "Corrija os limites ou a expressão regular em pattern.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Restrições impossíveis ou regex inválida no código-fonte bloqueiam o envio válido do formulário em produção."
+  },
+  {
+    "ruleId": "src-unsafe-target-blank",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link externo com target=\"_blank\" sem rel=\"noopener noreferrer\" no código-fonte",
+    "recommendation": "Adicione rel=\"noopener noreferrer\" aos links externos em nova aba.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Links externos em nova aba sem noopener expõem a sessão anterior a manipulação maliciosa de contexto."
+  },
+  {
+    "ruleId": "src-fixed-width-embed",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Embed, vídeo ou tabela com largura fixa > 420px sem max-width no código-fonte",
+    "recommendation": "Defina max-width: 100% ou use container com overflow-x: auto.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "keyboard-only"
+    ],
+    "howItAffects": "Conteúdos incorporados com largura fixa forçam rolagem horizontal em telas menores e zoom de ampliação."
   }
 ]

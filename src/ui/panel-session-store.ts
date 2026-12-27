@@ -95,6 +95,21 @@ export class PanelSessionStore {
     return this.localSuppressions;
   }
 
+  public mergeSuppressions(incoming: LocalSuppressionEntry[]): LocalSuppressionEntry[] {
+    let next = [...this.localSuppressions];
+    for (const item of incoming) {
+      const exists = next.some(
+        (cur) => cur.ruleId === item.ruleId && (cur.selector || '') === (item.selector || ''),
+      );
+      if (!exists) {
+        next = [...next, { ...item, pageUrl: item.pageUrl || this.pageUrl }];
+      }
+    }
+    this.localSuppressions = next;
+    saveLocalSuppressions(this.pageUrl, this.localSuppressions, this.storage);
+    return this.localSuppressions;
+  }
+
   public evaluateSessionBaseline(report: AuditReport): SessionBaselineDiff {
     const targetUrl = report.url || this.pageUrl;
     if (!this.pageUrl && targetUrl) {

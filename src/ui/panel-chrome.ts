@@ -27,6 +27,7 @@ import {
 } from '../types/audit';
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
+import type { SkipLinkVerificationReport } from '../analyzers/skip-link-verifier';
 import {
   buildMiniSparklineSvg,
   computeRouteHistoryDelta,
@@ -47,6 +48,7 @@ import {
   buildRuntimeHealthBanner,
   buildScopeBanner,
   buildSimulatorDiffBanner,
+  buildSkipLinkVerificationBanner,
   buildSkippedIframesBanner,
   type KeyboardRecorderBannerContext,
   type LiveFixesBannerContext,
@@ -181,14 +183,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.8'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.9'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 261 regras · A/AA/AAA · eMAG · RGAA · Runtime',
+      'EN 301 549 4.2 · 277 regras · A/AA/AAA · eMAG · RGAA · Runtime',
     ),
   );
 
@@ -398,6 +400,7 @@ export interface TopBannersContext {
   formValidationResult?: FormValidationTestReport | null;
   printAuditResult?: PrintMediaAuditReport | null;
   quickMatrixResult?: QuickMatrixReport | null;
+  skipLinkResult?: SkipLinkVerificationReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onFilterByInspectedElement?: (selector: string) => void;
@@ -408,6 +411,7 @@ export interface TopBannersContext {
   onClearFormValidation?: () => void;
   onClearPrintAudit?: () => void;
   onClearQuickMatrix?: () => void;
+  onClearSkipLinkResult?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
@@ -516,6 +520,11 @@ export function appendPanelTopBanners(
       buildQuickMatrixBanner(doc, ctx.quickMatrixResult, ctx.onClearQuickMatrix),
     );
   }
+  if (ctx.skipLinkResult && ctx.onClearSkipLinkResult) {
+    priorityBanners.push(
+      buildSkipLinkVerificationBanner(doc, ctx.skipLinkResult, ctx.onClearSkipLinkResult),
+    );
+  }
 
   for (const banner of priorityBanners) {
     bodyEl.appendChild(banner);
@@ -576,4 +585,76 @@ export function appendPanelTopBanners(
   for (const banner of passiveBanners) {
     bodyEl.appendChild(banner);
   }
+}
+
+export interface MinimizedPillCallbacks {
+  onExpand: () => void;
+  onRevalidate: () => void;
+  onTogglePicker?: () => void;
+}
+
+/**
+ * Constrói a pílula HUD compacta exibida quando o painel está minimizado,
+ * mantendo o semáforo de prontidão, nota e atalhos rápidos acessíveis em 1 clique.
+ */
+export function buildMinimizedPillBar(
+  doc: Document,
+  report: AuditReport | null,
+  pickerActive: boolean,
+  callbacks: MinimizedPillCallbacks,
+): HTMLElement {
+  const pill = createUiElement(doc, 'div', 'minimized-pill-bar');
+  pill.setAttribute('aria-label', 'Resumo compacto do validador minimizado');
+
+  if (report) {
+    const readiness = evaluatePageReadiness(report);
+    const dot = createUiElement(
+      doc,
+      'span',
+      `minimized-pill-dot readiness-${readiness.status}`,
+      '',
+    );
+    dot.setAttribute('aria-hidden', 'true');
+    const score = report.summary.accessibilityScore?.score;
+    const labelText =
+      score !== undefined
+        ? `${score}/100 · ${report.summary.errorCount} erro(s)`
+        : `${report.summary.errorCount} erro(s)`;
+    const label = createUiElement(doc, 'span', 'minimized-pill-label', labelText);
+    label.title = readiness.reason;
+    pill.append(dot, label);
+  } else {
+    pill.appendChild(createUiElement(doc, 'span', 'minimized-pill-label', 'WCAG v9.9'));
+  }
+
+  const actions = createUiElement(doc, 'div', 'minimized-pill-actions');
+  if (callbacks.onTogglePicker) {
+    const pickBtn = createUiElement(
+      doc,
+      'button',
+      `copy-btn ${pickerActive ? 'active-preview-btn' : ''}`,
+      '⌖',
+    );
+    pickBtn.type = 'button';
+    pickBtn.title = pickerActive ? 'Cancelar inspetor' : 'Inspecionar elemento';
+    pickBtn.setAttribute('aria-label', pickBtn.title);
+    pickBtn.setAttribute('data-focus-key', 'pill-picker');
+    pickBtn.addEventListener('click', callbacks.onTogglePicker);
+    actions.appendChild(pickBtn);
+  }
+  const revalBtn = createUiElement(doc, 'button', 'copy-btn', '↻');
+  revalBtn.type = 'button';
+  revalBtn.title = 'Revalidar página';
+  revalBtn.setAttribute('aria-label', 'Revalidar página');
+  revalBtn.setAttribute('data-focus-key', 'pill-revalidate');
+  revalBtn.addEventListener('click', callbacks.onRevalidate);
+
+  const expandBtn = createUiElement(doc, 'button', 'copy-btn', 'Expandir');
+  expandBtn.type = 'button';
+  expandBtn.setAttribute('data-focus-key', 'pill-expand');
+  expandBtn.addEventListener('click', callbacks.onExpand);
+
+  actions.append(revalBtn, expandBtn);
+  pill.appendChild(actions);
+  return pill;
 }

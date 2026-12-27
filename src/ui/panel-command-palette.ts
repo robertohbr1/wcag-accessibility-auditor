@@ -211,6 +211,11 @@ const KEYBOARD_SHORTCUTS: ReadonlyArray<{ keys: string; description: string }> =
     description: 'Alternar camadas visuais (Tab, Erros, Leitor, Landmarks, Alvos)',
   },
   { keys: 'Alt+← / Alt+→', description: 'Navegar para o erro anterior ou próximo na lista' },
+  {
+    keys: 'J / K / H / F / X / C',
+    description:
+      'No Modo Foco: próximo/anterior (J/K), destacar (H), corrigir (F), suprimir (X), copiar IA (C)',
+  },
   { keys: 'Ctrl+Enter', description: 'Aplicar imediatamente no editor HTML/CSS ao vivo' },
 ];
 

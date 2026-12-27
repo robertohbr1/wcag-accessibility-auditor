@@ -6,6 +6,12 @@ import { runFormValidationAccessibilityTest } from './analyzers/form-validation-
 import { auditPrintMediaStyles } from './analyzers/print-media-auditor';
 import { NoCssSimulatorController } from './ui/no-css-simulator';
 import { runQuickPreferenceMatrix } from './ui/quick-matrix-runner';
+import { verifySkipLinksLive } from './analyzers/skip-link-verifier';
+import {
+  TEXT_EXPANSION_RTL_LABELS,
+  TextExpansionRtlSimulatorController,
+  type TextExpansionRtlMode,
+} from './ui/text-expansion-rtl-simulator';
 import { SpaRouteTransitionMonitor } from './analyzers/spa-route-auditor';
 import {
   AUDITOR_HOST_ID,
@@ -107,6 +113,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   );
   const textSpacing = new TextSpacingSimulatorController(doc, win);
   const noCssSimulator = new NoCssSimulatorController(doc);
+  const textExpansionRtl = new TextExpansionRtlSimulatorController(doc, win);
   const elementPicker = new ElementPickerController(
     doc,
     win,
@@ -257,6 +264,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     focusTracker.dispose();
     textSpacing.dispose();
     noCssSimulator.dispose();
+    textExpansionRtl.dispose();
     elementPicker.dispose();
     keyboardSmoke.dispose();
     runtimeMonitor.dispose();
@@ -348,6 +356,22 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
           ? 'Simulador Sem CSS ativado (ordem semântica pura).'
           : 'Estilos CSS restaurados na página.',
       );
+    },
+    onRunSkipLinkCheck: () => {
+      panel.setSkipLinkResult(verifySkipLinksLive(doc, win));
+    },
+    onCycleTextExpansionRtl: () => {
+      const cycle: TextExpansionRtlMode[] = ['off', 'expand-35', 'rtl', 'both'];
+      const currentIdx = cycle.indexOf(textExpansionRtl.getMode());
+      const nextMode = cycle[(currentIdx + 1) % cycle.length];
+      const result = textExpansionRtl.apply(nextMode);
+      panel.setToolbarState({ textExpansionRtlMode: nextMode });
+      panel.announce(
+        nextMode === 'off'
+          ? 'Simulador +35% / RTL desativado.'
+          : `${TEXT_EXPANSION_RTL_LABELS[nextMode]} ativo (${result.modifiedTextNodes} texto(s) expandido(s), ${result.overflowElements.length} possível(is) corte(s)).`,
+      );
+      if (latestReport) panel.render(latestReport);
     },
     onRunQuickMatrix: () => {
       if (!latestReport) return;
@@ -766,7 +790,8 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     },
     onResetAllSimulators: () => {
       noCssSimulator.setEnabled(false);
-      panel.setToolbarState({ noCssEnabled: false });
+      textExpansionRtl.reset();
+      panel.setToolbarState({ noCssEnabled: false, textExpansionRtlMode: 'off' });
       resetSimulatorsState(false);
     },
     onApplyValidationPreset: (presetId) => {

@@ -56,6 +56,11 @@ export {
 } from '../analyzers/route-audit-history';
 export { NoCssSimulatorController } from '../ui/no-css-simulator';
 export { runQuickPreferenceMatrix } from '../ui/quick-matrix-runner';
+export { verifySkipLinksLive } from '../analyzers/skip-link-verifier';
+export { buildPagePaletteMatrix, extractPageColorPalette } from '../analyzers/page-palette-matrix';
+export { TextExpansionRtlSimulatorController } from '../ui/text-expansion-rtl-simulator';
+export { collectPageMediaItems } from '../ui/panel-media-gallery';
+export { parseTeamConfigPreset, serializeTeamConfigPreset } from '../ui/team-config-preset';
 export {
   adjustHexLightness,
   buildContrastCssRule,

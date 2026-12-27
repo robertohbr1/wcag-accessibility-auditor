@@ -69,6 +69,38 @@ export {
   type QuickMatrixReport,
 } from './ui/quick-matrix-runner';
 export { buildRegionHeatmapBuckets, type RegionHeatmapBucket } from './ui/panel-region-heatmap';
+export { analyzeV99ImplementationQualityRules } from './analyzers/implementation-quality-v99-rules';
+export { analyzeUiColorOnlyDistinction } from './analyzers/ui-color-distinction-rule';
+export {
+  verifySkipLinksLive,
+  type SkipLinkVerificationItem,
+  type SkipLinkVerificationReport,
+} from './analyzers/skip-link-verifier';
+export {
+  buildPagePaletteMatrix,
+  extractPageColorPalette,
+  type PagePaletteMatrixReport,
+  type PaletteColorSwatch,
+  type PaletteMatrixCell,
+} from './analyzers/page-palette-matrix';
+export {
+  TEXT_EXPANSION_RTL_LABELS,
+  TextExpansionRtlSimulatorController,
+  type TextExpansionRtlMode,
+  type TextExpansionRtlResult,
+} from './ui/text-expansion-rtl-simulator';
+export {
+  collectPageMediaItems,
+  type MediaItemKind,
+  type MediaItemStatus,
+  type PageMediaGalleryItem,
+} from './ui/panel-media-gallery';
+export {
+  parseTeamConfigPreset,
+  serializeTeamConfigPreset,
+  type ParseTeamConfigResult,
+  type TeamConfigPreset,
+} from './ui/team-config-preset';
 export {
   analyzeAmbiguousText,
   type AmbiguousTextAnalysisResult,

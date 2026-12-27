@@ -24,6 +24,10 @@ import {
 } from './panel-toolbar-groups';
 import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
+import {
+  TEXT_EXPANSION_RTL_LABELS,
+  type TextExpansionRtlMode,
+} from './text-expansion-rtl-simulator';
 
 export {
   buildComparisonBanner,
@@ -48,6 +52,7 @@ export interface ToolbarState {
   viewportMode: ViewportSimulationMode;
   keyboardOnlyEnabled: boolean;
   noCssEnabled?: boolean;
+  textExpansionRtlMode?: TextExpansionRtlMode;
   keyboardRecorderEnabled?: boolean;
   keyboardSmokeEnabled?: boolean;
   journeyAccumulating?: boolean;
@@ -93,6 +98,10 @@ export interface ToolbarCallbacks {
   onToggleNoCss?: () => void;
   onRunPrintAudit?: () => void;
   onRunQuickMatrix?: () => void;
+  onRunSkipLinkCheck?: () => void;
+  onCycleTextExpansionRtl?: () => void;
+  onOpenMediaGallery?: () => void;
+  onOpenPaletteMatrix?: () => void;
   onToggleKeyboardRecorder?: () => void;
   onToggleKeyboardSmoke?: () => void;
   onToggleJourneyAccumulator?: () => void;
@@ -216,6 +225,44 @@ function buildSimulatorsToolbarGroup(
         callbacks.onToggleNoCss,
       ),
     );
+  }
+  if (callbacks.onRunSkipLinkCheck) {
+    const skipBtn = createUiElement(doc, 'button', 'secondary-btn', '⏭ Skip-Link');
+    skipBtn.type = 'button';
+    skipBtn.setAttribute('data-focus-key', 'toolbar-skip-link-check');
+    applyControlHint(skipBtn, 'toolbar-skip-link-check');
+    skipBtn.addEventListener('click', callbacks.onRunSkipLinkCheck);
+    rowSim.appendChild(skipBtn);
+  }
+  if (callbacks.onCycleTextExpansionRtl) {
+    const mode = state.textExpansionRtlMode ?? 'off';
+    const label = mode === 'off' ? '↔ +35% / RTL' : `↔ ${TEXT_EXPANSION_RTL_LABELS[mode]}`;
+    rowSim.appendChild(
+      createToggleActionPill(
+        doc,
+        label,
+        mode !== 'off',
+        'sim-text-expansion-rtl',
+        'sim-text-expansion-rtl',
+        callbacks.onCycleTextExpansionRtl,
+      ),
+    );
+  }
+  if (callbacks.onOpenMediaGallery) {
+    const mediaBtn = createUiElement(doc, 'button', 'secondary-btn', '🖼️ Galeria Alt');
+    mediaBtn.type = 'button';
+    mediaBtn.setAttribute('data-focus-key', 'toolbar-media-gallery');
+    applyControlHint(mediaBtn, 'toolbar-media-gallery');
+    mediaBtn.addEventListener('click', callbacks.onOpenMediaGallery);
+    rowSim.appendChild(mediaBtn);
+  }
+  if (callbacks.onOpenPaletteMatrix) {
+    const palBtn = createUiElement(doc, 'button', 'secondary-btn', '🎨 Matriz Cores');
+    palBtn.type = 'button';
+    palBtn.setAttribute('data-focus-key', 'toolbar-palette-matrix');
+    applyControlHint(palBtn, 'toolbar-palette-matrix');
+    palBtn.addEventListener('click', callbacks.onOpenPaletteMatrix);
+    rowSim.appendChild(palBtn);
   }
 
   const spacingLabel =

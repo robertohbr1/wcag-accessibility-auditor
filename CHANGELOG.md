@@ -2,6 +2,23 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [9.9.0] - 2026-12-27
+
+### Adicionado
+
+- **16 novas regras (`277` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **9 regras DOM/CSS (`src/analyzers/implementation-quality-v99-rules.ts`)**: `usability-clickable-table-row-no-keyboard`, `usability-reset-button-near-submit`, `usability-negative-tabindex-on-visible-cta`, `usability-empty-or-self-reload-link`, `usability-readonly-styled-as-editable`, `usability-select-single-or-huge-unsearchable`, `usability-form-missing-submit-control`, `usability-modal-behind-fixed-header` e `usability-sticky-footer-obscures-controls`.
+  - **1 regra global WCAG 1.4.1 em controles de UI (`src/analyzers/ui-color-distinction-rule.ts`)**: `ui-state-color-only-distinction`.
+  - **6 regras estáticas no linter (`src/analyzers/source-a11y-linter-rules.ts`)**: `src-autocomplete-off`, `src-number-input-identifier`, `src-malformed-href`, `src-invalid-input-constraints`, `src-unsafe-target-blank` e `src-fixed-width-embed`.
+  - **4 novos auto-fixes 1-clique** (`src/ui/live-fix-draft-builder.ts`).
+- **Galeria Visual de Mídias & Alt Texts** (`src/ui/panel-media-gallery.ts`) com edição inline de `alt`/`aria-label` e marcação decorativa em 1 clique.
+- **Matriz Visual da Paleta de Cores (WCAG + APCA)** (`src/analyzers/page-palette-matrix.ts`, `src/ui/panel-palette-matrix.ts`).
+- **Pílula Flutuante Minimizada** (`buildMinimizedPillBar` em `src/ui/panel-chrome.ts`) com semáforo de prontidão, nota e ações rápidas.
+- **Atalhos de teclado no Modo Foco** (`J/K` navegar, `H` destacar, `F` corrigir, `X` falso positivo, `C` copiar prompt IA).
+- **Exportar / Importar Preset da Equipe** em JSON único (`src/ui/team-config-preset.ts`).
+- **Verificador Real de Skip-Link** (`src/analyzers/skip-link-verifier.ts`), **Simulador +35% Texto / RTL** (`src/ui/text-expansion-rtl-simulator.ts`) e **Laboratório interativo de `aria-live`** (`src/ui/live-region-inspector.ts`).
+- Paridade na extensão Chrome DevTools (`⏭ Skip-Link`, `🎨 Paleta`, `v9.9`, `277 regras`) e portal `dist/index.html`.
+
 ## [9.8.0] - 2026-12-27
 
 ### Adicionado

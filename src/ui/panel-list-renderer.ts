@@ -134,6 +134,14 @@ export function renderIssuesTabContent(
       hdr.appendChild(exitBtn);
     }
     workspace.appendChild(hdr);
+    workspace.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'stepper-hotkey-legend',
+        'Atalhos: J/K navegar · H destacar · F corrigir · X falso positivo · C copiar IA',
+      ),
+    );
 
     renderDetailedIssuesList(
       doc,

@@ -2482,6 +2482,44 @@ document.getElementById('btn-print-audit')?.addEventListener('click', async () =
     }
   }
 });
+document.getElementById('btn-skip-link-check')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ return JSON.stringify(window.WcagAuditorCore.verifySkipLinksLive(document, window)); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.passed ? 'pass' : 'fail'}`;
+      summaryBar.textContent = `⏭ ${res.summary || 'Teste de Skip-Link concluído.'}`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao testar skip-link: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-palette-matrix')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ return JSON.stringify(window.WcagAuditorCore.buildPagePaletteMatrix(document, window)); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.failedCount > 0 ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `🎨 Paleta: ${res.totalPairs || 0} pares · ${res.passedAAACount || 0} AAA · ${res.passedAACount || 0} AA+ · ${res.failedCount || 0} reprovados`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao gerar matriz de paleta: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
 document.getElementById('btn-copy-short-summary')?.addEventListener('click', () => {
   if (!latestReport) return;
   const score = latestReport.summary.accessibilityScore;

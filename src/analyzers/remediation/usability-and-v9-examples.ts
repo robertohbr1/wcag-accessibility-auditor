@@ -332,4 +332,80 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     ),
     after: '<button id="acao">Salvar</button><button id="acao-2">Enviar</button>',
   }),
+  'usability-clickable-table-row-no-keyboard': (issue) => ({
+    before: fallbackSnippet(issue, '<tr onclick="abrir(1)"><td>Processo 001</td></tr>'),
+    after: '<tr><td><a href="/processo/1">Processo 001</a></td></tr>',
+  }),
+  'usability-reset-button-near-submit': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<button type="reset">Limpar</button><button type="submit">Enviar</button>',
+    ),
+    after:
+      '<button type="button" data-confirm="Deseja limpar os campos?">Limpar</button>\n<button type="submit">Enviar</button>',
+  }),
+  'usability-negative-tabindex-on-visible-cta': (issue) => ({
+    before: fallbackSnippet(issue, '<button tabindex="-1">Confirmar</button>'),
+    after: '<button>Confirmar</button>',
+  }),
+  'usability-empty-or-self-reload-link': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="">Início</a>'),
+    after: '<a href="/" aria-current="page">Início</a>',
+  }),
+  'usability-readonly-styled-as-editable': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="text" readonly value="ABC-123">'),
+    after:
+      '<input type="text" readonly aria-readonly="true" title="Somente leitura" value="ABC-123" style="background:#f3f4f6;cursor:default">',
+  }),
+  'usability-select-single-or-huge-unsearchable': (issue) => ({
+    before: fallbackSnippet(issue, '<select><option>Brasil</option></select>'),
+    after: '<p><strong>País:</strong> Brasil</p>',
+  }),
+  'usability-form-missing-submit-control': (issue) => ({
+    before: fallbackSnippet(issue, '<form><input name="a"><input name="b"></form>'),
+    after: '<form><input name="a"><input name="b"><button type="submit">Enviar</button></form>',
+  }),
+  'usability-modal-behind-fixed-header': (issue) => ({
+    before: fallbackSnippet(issue, '<div role="dialog" style="z-index:10">...</div>'),
+    after: '<div role="dialog" style="z-index:1000">...</div>',
+  }),
+  'usability-sticky-footer-obscures-controls': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<div class="cookie-bar" style="position:fixed;bottom:0">...</div>',
+    ),
+    after: 'body { padding-bottom: 80px; scroll-padding-bottom: 80px; }',
+  }),
+  'ui-state-color-only-distinction': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<button role="tab" aria-selected="true" style="color:blue">Aba 1</button>',
+    ),
+    after:
+      '<button role="tab" aria-selected="true" style="color:blue;font-weight:700;border-bottom:3px solid currentColor">Aba 1</button>',
+  }),
+  'src-autocomplete-off': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="email" autocomplete="off" />'),
+    after: '<input type="email" autocomplete="email" />',
+  }),
+  'src-number-input-identifier': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="number" name="cpf" />'),
+    after: '<input type="text" inputmode="numeric" name="cpf" />',
+  }),
+  'src-malformed-href': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="www.gov.br">Portal</a>'),
+    after: '<a href="https://www.gov.br">Portal</a>',
+  }),
+  'src-invalid-input-constraints': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="number" min="10" max="2" />'),
+    after: '<input type="number" min="2" max="10" />',
+  }),
+  'src-unsafe-target-blank': (issue) => ({
+    before: fallbackSnippet(issue, '<a href="https://exemplo.gov.br" target="_blank">Externo</a>'),
+    after: '<a href="https://exemplo.gov.br" target="_blank" rel="noopener noreferrer">Externo</a>',
+  }),
+  'src-fixed-width-embed': (issue) => ({
+    before: fallbackSnippet(issue, '<iframe width="800" src="https://exemplo.com"></iframe>'),
+    after: '<iframe width="800" style="max-width:100%" src="https://exemplo.com"></iframe>',
+  }),
 };

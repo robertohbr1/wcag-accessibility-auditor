@@ -471,5 +471,177 @@ export function lintMarkupSource(sourceCode: string, filePath: string): SourceLi
     }
   }
 
+  // Regras v9.9: paridade estática com verificações DOM v9.6–v9.8
+  const personalFieldRe =
+    /(?:^|[^a-z0-9])(?:email|e-?mail|senha|password|telefone|celular|phone|tel|nome|name|cpf|cnpj|cep|endereco|address|postal|zip|login|usuario|user)(?:$|[^a-z0-9])/i;
+  const identifierFieldRe =
+    /(?:^|[^a-z0-9])(?:cpf|cnpj|cep|telefone|celular|phone|zip|postal|cartao|card|cvv|rg|protocolo|matricula|otp|token)(?:$|[^a-z0-9])/i;
+
+  for (const tag of findTagOpenings(
+    sourceCode,
+    /<input\b((?:[^>"']|"[^"]*"|'[^']*'|\{[^}]*\})*)\/?>/gi,
+  )) {
+    const attrs = tag.attrs;
+    const typeMatch = attrs.match(/\btype\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    const inputType = (typeMatch?.[1] ?? typeMatch?.[2] ?? 'text').toLowerCase();
+    const idMatch = attrs.match(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    const nameMatch = attrs.match(/\bname\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    const phMatch = attrs.match(/\bplaceholder\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    const meta = `${inputType} ${idMatch?.[1] ?? idMatch?.[2] ?? ''} ${nameMatch?.[1] ?? nameMatch?.[2] ?? ''} ${phMatch?.[1] ?? phMatch?.[2] ?? ''}`;
+
+    const acMatch = attrs.match(/\bauto[Cc]omplete\s*=\s*(?:"([^"]+)"|'([^']+)')/);
+    const acVal = (acMatch?.[1] ?? acMatch?.[2] ?? '').trim().toLowerCase();
+    if (acVal === 'off' && personalFieldRe.test(meta)) {
+      pushIssue(
+        tag.index,
+        'src-autocomplete-off',
+        '1.3.5 Identificar o Propósito da Entrada',
+        'AA',
+        'usability',
+        'warning',
+        'Campo pessoal com autocomplete="off" bloqueia preenchimento automático',
+        'Use tokens semânticos como autocomplete="email", "tel", "name" ou "current-password".',
+        tag.raw,
+      );
+    }
+
+    if (inputType === 'number' && identifierFieldRe.test(meta)) {
+      pushIssue(
+        tag.index,
+        'src-number-input-identifier',
+        '3.3.2 Rótulos ou Instruções',
+        'A',
+        'usability',
+        'warning',
+        'Uso de <input type="number"> para identificador/código (CPF, CEP, telefone, etc.)',
+        'Troque para <input type="text" inputmode="numeric"> para preservar zeros à esquerda e evitar scroll acidental.',
+        tag.raw,
+      );
+    }
+
+    const minMatch = attrs.match(/\bmin\s*=\s*(?:"(-?\d+(?:\.\d+)?)"|'(-?\d+(?:\.\d+)?)')/i);
+    const maxMatch = attrs.match(/\bmax\s*=\s*(?:"(-?\d+(?:\.\d+)?)"|'(-?\d+(?:\.\d+)?)')/i);
+    const minLenMatch = attrs.match(/\bmin[Ll]ength\s*=\s*(?:"(\d+)"|'([^']+)'|\{\s*(\d+)\s*\})/);
+    const maxLenMatch = attrs.match(/\bmax[Ll]ength\s*=\s*(?:"(\d+)"|'([^']+)'|\{\s*(\d+)\s*\})/);
+    const patternMatch = attrs.match(/\bpattern\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    let invalidReason: string | null = null;
+    if (minMatch && maxMatch) {
+      const minVal = parseFloat(minMatch[1] ?? minMatch[2] ?? '');
+      const maxVal = parseFloat(maxMatch[1] ?? maxMatch[2] ?? '');
+      if (Number.isFinite(minVal) && Number.isFinite(maxVal) && minVal > maxVal) {
+        invalidReason = `min (${minVal}) > max (${maxVal})`;
+      }
+    }
+    if (!invalidReason && minLenMatch && maxLenMatch) {
+      const minL = parseInt(minLenMatch[1] ?? minLenMatch[2] ?? minLenMatch[3] ?? '', 10);
+      const maxL = parseInt(maxLenMatch[1] ?? maxLenMatch[2] ?? maxLenMatch[3] ?? '', 10);
+      if (Number.isFinite(minL) && Number.isFinite(maxL) && minL > maxL) {
+        invalidReason = `minLength (${minL}) > maxLength (${maxL})`;
+      }
+    }
+    if (!invalidReason && patternMatch) {
+      const pat = patternMatch[1] ?? patternMatch[2] ?? '';
+      try {
+        new RegExp(pat);
+      } catch {
+        invalidReason = `regex inválida em pattern="${pat}"`;
+      }
+    }
+    if (invalidReason) {
+      pushIssue(
+        tag.index,
+        'src-invalid-input-constraints',
+        '3.3.2 Rótulos ou Instruções',
+        'A',
+        'usability',
+        'warning',
+        `Restrição de validação inválida no <input>: ${invalidReason}`,
+        'Corrija os limites min/max, minLength/maxLength ou a expressão regular em pattern.',
+        tag.raw,
+      );
+    }
+  }
+
+  for (const tag of findTagOpenings(sourceCode, /<a\b((?:[^>"']|"[^"]*"|'[^']*'|\{[^}]*\})*)>/gi)) {
+    const hrefMatch = tag.attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (!hrefMatch) {
+      continue;
+    }
+    const rawHref = (hrefMatch[1] ?? hrefMatch[2] ?? '').trim();
+    if (!rawHref || rawHref === '#') {
+      continue;
+    }
+    const hasMalformedHref =
+      /^https?:\/[^/]/i.test(rawHref) ||
+      /^www\./i.test(rawHref) ||
+      (/\s/.test(rawHref) && !/^(?:javascript|data):/i.test(rawHref)) ||
+      (/^mailto:/i.test(rawHref) && !rawHref.includes('@')) ||
+      (/^tel:/i.test(rawHref) && !/\d/.test(rawHref));
+    if (hasMalformedHref) {
+      pushIssue(
+        tag.index,
+        'src-malformed-href',
+        '2.4.4 Finalidade do Link (Em Contexto)',
+        'A',
+        'usability',
+        'warning',
+        `URL possivelmente malformada no código-fonte: "${rawHref}"`,
+        'Corrija o esquema (https://), remova espaços não codificados ou valide o endereço de mailto:/tel:.',
+        tag.raw,
+      );
+    }
+
+    const isBlank = /\btarget\s*=\s*(?:"_blank"|'_blank')/i.test(tag.attrs);
+    const isExternal = /^https?:\/\//i.test(rawHref);
+    if (isBlank && isExternal) {
+      const relMatch = tag.attrs.match(/\brel\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      const relVal = (relMatch?.[1] ?? relMatch?.[2] ?? '').toLowerCase();
+      if (!/\bnoopener\b/.test(relVal)) {
+        pushIssue(
+          tag.index,
+          'src-unsafe-target-blank',
+          '2.4.4 Finalidade do Link (Em Contexto)',
+          'A',
+          'usability',
+          'warning',
+          'Link externo com target="_blank" sem rel="noopener noreferrer"',
+          'Adicione rel="noopener noreferrer" ao link externo para evitar riscos de segurança (tabnabbing).',
+          tag.raw,
+        );
+      }
+    }
+  }
+
+  for (const tag of findTagOpenings(
+    sourceCode,
+    /<(?:iframe|video|embed|object|table)\b((?:[^>"']|"[^"]*"|'[^']*'|\{[^}]*\})*)\/?>/gi,
+  )) {
+    const hasMaxWidth = /\bmax-width\s*:/i.test(tag.attrs) || /\bmaxWidth\s*:/i.test(tag.attrs);
+    if (hasMaxWidth) {
+      continue;
+    }
+    const widthAttr = tag.attrs.match(
+      /\bwidth\s*=\s*(?:"(\d+)(?:px)?"|'(\d+)(?:px)?'|\{\s*(\d+)\s*\})/i,
+    );
+    const styleWidth = tag.attrs.match(/\bwidth\s*:\s*(\d+)px\b/i);
+    const px = parseInt(
+      widthAttr?.[1] ?? widthAttr?.[2] ?? widthAttr?.[3] ?? styleWidth?.[1] ?? '0',
+      10,
+    );
+    if (!Number.isNaN(px) && px > 420) {
+      pushIssue(
+        tag.index,
+        'src-fixed-width-embed',
+        '1.4.10 Refluxo',
+        'AA',
+        'usability',
+        'warning',
+        `Elemento incorporado/tabela com largura fixa (${px}px) sem max-width`,
+        'Aplique style="max-width: 100%" ou envolva em container com overflow-x: auto.',
+        tag.raw,
+      );
+    }
+  }
+
   return issues;
 }
