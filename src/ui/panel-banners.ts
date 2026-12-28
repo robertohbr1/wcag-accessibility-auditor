@@ -9,6 +9,8 @@ import {
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
 import type { SkipLinkVerificationReport } from '../analyzers/skip-link-verifier';
+import type { TolerantFormatTestReport } from '../analyzers/tolerant-format-tester';
+import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
 import type { QuickMatrixReport } from './quick-matrix-runner';
 import {
   buildScreenReaderPreviewFromElement,
@@ -1112,5 +1114,92 @@ export function buildSkipLinkVerificationBanner(
     }
     banner.appendChild(list);
   }
+  return banner;
+}
+
+/**
+ * Constrói o banner de resultado do Teste de Formatos Tolerantes.
+ */
+export function buildTolerantFormatBanner(
+  doc: Document,
+  result: TolerantFormatTestReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${result.passed ? '' : 'comparison-error'}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `${result.passed ? '✓' : '⚠'} Formatos Tolerantes (${result.testedFields} campo(s))`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado de formatos tolerantes');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+  banner.appendChild(createUiElement(doc, 'div', 'card-desc', result.summary));
+
+  const rejected = result.cases.filter((c) => !c.accepted);
+  if (rejected.length > 0) {
+    const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+    for (const item of rejected.slice(0, 10)) {
+      list.appendChild(
+        createUiElement(
+          doc,
+          'li',
+          '',
+          `✗ ${item.selector} (${item.fieldKind}) rejeitou "${item.sampleValue}" — ${item.reason || 'inválido'}`,
+        ),
+      );
+    }
+    banner.appendChild(list);
+  }
+  return banner;
+}
+
+/**
+ * Banner alertando sobre timers de sessão em tempo de execução sem aviso/extensão (WCAG 2.2.1).
+ */
+export function buildSessionTimersBanner(
+  doc: Document,
+  snapshot: SessionTimerDetectorSnapshot,
+  onClear: () => void,
+): HTMLElement | null {
+  if (snapshot.timers.length === 0) {
+    return null;
+  }
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${snapshot.unwarnedCount > 0 ? 'comparison-error' : ''}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `⏱ Timers de Sessão (${snapshot.timers.length} · ${snapshot.unwarnedCount} sem aviso)`,
+    ),
+  );
+  const clearBtn = createUiElement(doc, 'button', 'copy-btn', 'Limpar');
+  clearBtn.type = 'button';
+  clearBtn.addEventListener('click', onClear);
+  header.appendChild(clearBtn);
+  banner.appendChild(header);
+
+  const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+  for (const timer of snapshot.timers.slice(0, 6)) {
+    list.appendChild(createUiElement(doc, 'li', '', `[${timer.kind}] ${timer.message}`));
+  }
+  banner.appendChild(list);
   return banner;
 }

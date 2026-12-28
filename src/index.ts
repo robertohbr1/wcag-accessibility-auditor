@@ -7,6 +7,8 @@ import { auditPrintMediaStyles } from './analyzers/print-media-auditor';
 import { NoCssSimulatorController } from './ui/no-css-simulator';
 import { runQuickPreferenceMatrix } from './ui/quick-matrix-runner';
 import { verifySkipLinksLive } from './analyzers/skip-link-verifier';
+import { runTolerantFormatTest } from './analyzers/tolerant-format-tester';
+import { SessionTimerDetectorController } from './ui/session-timer-detector';
 import {
   TEXT_EXPANSION_RTL_LABELS,
   TextExpansionRtlSimulatorController,
@@ -114,6 +116,12 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   const textSpacing = new TextSpacingSimulatorController(doc, win);
   const noCssSimulator = new NoCssSimulatorController(doc);
   const textExpansionRtl = new TextExpansionRtlSimulatorController(doc, win);
+  const sessionTimerDetector = new SessionTimerDetectorController(doc, win, (snapshot) => {
+    if (!isDisposed) {
+      panel.setSessionTimersSnapshot(snapshot);
+    }
+  });
+  sessionTimerDetector.install();
   const elementPicker = new ElementPickerController(
     doc,
     win,
@@ -265,6 +273,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     textSpacing.dispose();
     noCssSimulator.dispose();
     textExpansionRtl.dispose();
+    sessionTimerDetector.dispose();
     elementPicker.dispose();
     keyboardSmoke.dispose();
     runtimeMonitor.dispose();
@@ -359,6 +368,12 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
     },
     onRunSkipLinkCheck: () => {
       panel.setSkipLinkResult(verifySkipLinksLive(doc, win));
+    },
+    onRunTolerantFormatTest: () => {
+      panel.setTolerantFormatResult(runTolerantFormatTest(doc, win));
+    },
+    onClearSessionTimers: () => {
+      sessionTimerDetector.clear();
     },
     onCycleTextExpansionRtl: () => {
       const cycle: TextExpansionRtlMode[] = ['off', 'expand-35', 'rtl', 'both'];

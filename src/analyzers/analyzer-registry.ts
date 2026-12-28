@@ -21,6 +21,7 @@ import { analyzeSafetyAndPreferencesRules } from './safety-and-preferences-rules
 import { analyzeSemanticStructureRules } from './semantic-structure-rules';
 import { analyzeTextSpacingAndLiveMediaRules } from './text-spacing-and-media-rules';
 import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
+import { analyzeContentLanguageMismatch } from './content-language-mismatch-rule';
 import { analyzeUiColorOnlyDistinction } from './ui-color-distinction-rule';
 import { analyzeUsabilityHeuristicsRules } from './usability-heuristics-rules';
 import { analyzeUsabilityNavigationRules } from './usability-navigation-rules';
@@ -453,9 +454,25 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
       'usability-form-missing-submit-control',
       'usability-modal-behind-fixed-header',
       'usability-sticky-footer-obscures-controls',
+      'usability-ambiguous-repeated-button-names',
+      'css-hover-only-reveal-no-focus',
+      'usability-placeholder-lorem-ipsum-content',
+      'usability-generic-document-title',
+      'usability-restrictive-maxlength',
+      'usability-text-selection-or-copy-blocked',
+      'usability-scroll-jacking',
+      'usability-oversized-image-asset',
+      'usability-empty-table-without-message',
     ],
     run: (ctx) =>
       analyzeImplementationQualityRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'content-language-mismatch',
+    category: 'screen-reader',
+    isFastModeEligible: true,
+    ruleIds: ['html-lang-content-mismatch'],
+    run: (ctx) => analyzeContentLanguageMismatch(ctx.doc, ctx.win, ctx.sharedCounter),
   },
   {
     id: 'ui-color-distinction',

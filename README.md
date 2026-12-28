@@ -1,6 +1,15 @@
-# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v9.9)
+# Validador de Acessibilidade Web e Usabilidade (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v10.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade (nota separada, custo de Tab/leitor de tela, SUS/SEQ e Web Vitals)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v10.0 (Pacotes por Página, Reproduzir em 30s, Mapa Anotado, Calibração .a11yrc.json, Tour 5 Passos, Formatos Tolerantes, Timers de Sessão, Idioma Real & 10 Novas Regras)
+
+- **10 novas regras (`287` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **9 regras DOM/CSS de usabilidade e implementação** (`src/analyzers/implementation-quality-v10-rules.ts`): `usability-ambiguous-repeated-button-names`, `css-hover-only-reveal-no-focus`, `usability-placeholder-lorem-ipsum-content`, `usability-generic-document-title`, `usability-restrictive-maxlength`, `usability-text-selection-or-copy-blocked`, `usability-scroll-jacking`, `usability-oversized-image-asset` e `usability-empty-table-without-message`.
+  - **1 regra de idioma real vs `<html lang>`** (`src/analyzers/content-language-mismatch-rule.ts`): `html-lang-content-mismatch`.
+  - **4 novos auto-fixes 1-clique** (`src/ui/live-fix-draft-builder.ts`) para `user-select: none`, `scroll-snap-type: mandatory`, `html-lang-content-mismatch` e `maxlength` restritivo.
+- **Validação prática**: **Teste de Formatos Tolerantes (`🧪 Formatos`)** (`src/analyzers/tolerant-format-tester.ts`) e **Detector de Timers de Sessão em tempo de execução (WCAG 2.2.1)** (`src/ui/session-timer-detector.ts`).
+- **Simplicidade de uso na interface**: **Pacotes por Tipo de Página** (`Formulário/Login`, `Listagem/DataGrid`, `Artigo/Notícia`, `Home/Portal` em `src/ui/page-type-presets.ts`), **"Como reproduzir (30s)"** nos cards (`src/analyzers/reproduction-steps-builder.ts`), **Mapa Anotado da Página Inteira (PNG/SVG)** (`src/ui/annotated-page-screenshot.ts`), **Calibração de Falsos Positivos (`.a11yrc.json`)** (`src/analyzers/suppression-calibrator.ts`, `src/ui/panel-suppression-calibrator.ts`) e **Tour de Primeiro Uso (5 passos)** (`src/ui/panel-onboarding-tour.ts`).
 
 ## O que há de novo na v9.9 (Galeria Alt, Matriz da Paleta, Pílula Minimizada, Atalhos J/K/H/F/X/C, Preset da Equipe, Skip-Link Real, +35%/RTL, Lab aria-live, WCAG 1.4.1 & 16 Novas Regras)
 

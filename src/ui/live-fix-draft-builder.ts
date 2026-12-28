@@ -550,6 +550,14 @@ const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
     }
     return ctx.clone.outerHTML;
   },
+  'html-lang-content-mismatch': (ctx) => {
+    ctx.clone.setAttribute('lang', extractAttrFromExample(ctx.after, 'lang') ?? 'pt-BR');
+    return formatOpeningHtmlTag(ctx.clone);
+  },
+  'usability-restrictive-maxlength': (ctx) => {
+    ctx.clone.removeAttribute('maxlength');
+    return ctx.clone.outerHTML;
+  },
 };
 
 type CssRulePatcher = (element: Element, selector: string) => string | null;
@@ -588,6 +596,10 @@ const CSS_RULE_PATCHERS: Readonly<Record<string, CssRulePatcher>> = {
     `${selector} { pointer-events: none !important; }`,
   'usability-crowded-interactive-targets': (_el, selector) =>
     `${selector} { margin: 4px !important; }`,
+  'usability-text-selection-or-copy-blocked': (_el, selector) =>
+    `${selector} { user-select: text !important; -webkit-user-select: text !important; }`,
+  'usability-scroll-jacking': (_el, selector) =>
+    `${selector} { scroll-snap-type: none !important; }`,
 };
 
 function patchRealElementHtml(element: Element, issue: LiveFixIssueInput): string | null {

@@ -61,6 +61,14 @@ export { buildPagePaletteMatrix, extractPageColorPalette } from '../analyzers/pa
 export { TextExpansionRtlSimulatorController } from '../ui/text-expansion-rtl-simulator';
 export { collectPageMediaItems } from '../ui/panel-media-gallery';
 export { parseTeamConfigPreset, serializeTeamConfigPreset } from '../ui/team-config-preset';
+export { runTolerantFormatTest } from '../analyzers/tolerant-format-tester';
+export { buildIssueReproductionSteps } from '../analyzers/reproduction-steps-builder';
+export { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
+export {
+  analyzeContentLanguageMismatch,
+  detectDominantLanguage,
+} from '../analyzers/content-language-mismatch-rule';
+export { buildAnnotatedPageMapSvg } from '../ui/annotated-page-screenshot';
 export {
   adjustHexLightness,
   buildContrastCssRule,

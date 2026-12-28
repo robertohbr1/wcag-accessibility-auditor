@@ -418,4 +418,19 @@ export const AUDITOR_SHADOW_STYLES =
   '.live-hud-select,.live-hud-input{font-size:11px;padding:3px 5px;border-radius:4px;border:1px solid #64748b}' +
   '.auditor-panel.panel-theme-dark .minimized-pill-bar,.auditor-panel.panel-theme-dark .media-card,.auditor-panel.panel-theme-dark .palette-matrix-table th,.auditor-panel.panel-theme-dark .palette-matrix-table td{background:#1e293b;color:#f8fafc;border-color:#475569}' +
   '.auditor-panel.panel-theme-dark .media-alt-input{background:#0f172a;color:#f8fafc;border-color:#475569}' +
-  '.auditor-panel.panel-theme-dark .stepper-hotkey-legend{color:#cbd5e1}';
+  '.auditor-panel.panel-theme-dark .stepper-hotkey-legend{color:#cbd5e1}' +
+  '.repro-steps-box{margin-top:6px;padding:6px 8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:11px}' +
+  '.repro-steps-box ol{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:2px}' +
+  '.calibrator-modal{max-width:640px;width:95%;max-height:85vh;overflow:auto}' +
+  '.calibrator-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}' +
+  '.calibrator-row{padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}' +
+  '.calibrator-row.calibrator-rec-ignore-rule{border-color:#d97706;background:#fffbeb}' +
+  '.calibrator-row-top{display:flex;justify-content:space-between;align-items:center;gap:6px}' +
+  '.calibrator-json-preview{width:100%;height:140px;box-sizing:border-box;font-family:monospace;font-size:11px;padding:6px;border:1px solid #94a3b8;border-radius:6px;margin-top:6px}' +
+  '.calibrator-actions{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}' +
+  '.onboarding-tour-banner{margin:6px 10px;padding:8px 10px;border:1px solid #2563eb;border-radius:8px;background:#eff6ff;color:#1e3a8a;font-size:11px;display:flex;flex-direction:column;gap:5px}' +
+  '.onboarding-tour-tip{font-size:10px;color:#334155}' +
+  '.onboarding-tour-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}' +
+  '.auditor-panel.panel-theme-dark .repro-steps-box,.auditor-panel.panel-theme-dark .calibrator-row,.auditor-panel.panel-theme-dark .onboarding-tour-banner{background:#1e293b;color:#f8fafc;border-color:#475569}' +
+  '.auditor-panel.panel-theme-dark .onboarding-tour-tip{color:#cbd5e1}' +
+  '.auditor-panel.panel-theme-dark .calibrator-json-preview{background:#0f172a;color:#f8fafc;border-color:#475569}';

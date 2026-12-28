@@ -9,6 +9,7 @@ import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { findMatchingLocalSuppression } from '../analyzers/local-suppressions';
 import { findManualItemsForIssue } from '../analyzers/manual-checklist';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
+import { buildIssueReproductionSteps } from '../analyzers/reproduction-steps-builder';
 import { groupIssuesByRule } from '../exporters/report-comparison';
 import {
   AssistiveTechnologyId,
@@ -200,6 +201,18 @@ function appendFixPreview(doc: Document, parent: HTMLElement, issue: AuditIssue)
   preview.appendChild(beforeRow);
   preview.appendChild(afterRow);
   parent.appendChild(preview);
+
+  const steps = buildIssueReproductionSteps(issue);
+  if (steps.length > 0) {
+    const reproBox = createUiElement(doc, 'div', 'repro-steps-box');
+    reproBox.appendChild(createUiElement(doc, 'strong', '', 'Como reproduzir (30s):'));
+    const ol = createUiElement(doc, 'ol', '');
+    for (const step of steps) {
+      ol.appendChild(createUiElement(doc, 'li', '', step));
+    }
+    reproBox.appendChild(ol);
+    parent.appendChild(reproBox);
+  }
 }
 
 /**

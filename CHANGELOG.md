@@ -2,6 +2,23 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [10.0.0] - 2026-12-28
+
+### Adicionado
+
+- **10 novas regras (`287` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **9 regras DOM/CSS (`src/analyzers/implementation-quality-v10-rules.ts`)**: `usability-ambiguous-repeated-button-names`, `css-hover-only-reveal-no-focus`, `usability-placeholder-lorem-ipsum-content`, `usability-generic-document-title`, `usability-restrictive-maxlength`, `usability-text-selection-or-copy-blocked`, `usability-scroll-jacking`, `usability-oversized-image-asset` e `usability-empty-table-without-message`.
+  - **1 regra de idioma real vs `<html lang>` (`src/analyzers/content-language-mismatch-rule.ts`)**: `html-lang-content-mismatch`.
+  - **4 novos auto-fixes 1-clique** (`src/ui/live-fix-draft-builder.ts`).
+- **Teste de Formatos Tolerantes (`🧪 Formatos`)** (`src/analyzers/tolerant-format-tester.ts`) validando telefone, CPF, CNPJ, CEP e e-mail com pontuação, espaços e maiúsculas sem envio real.
+- **Detector de Timers de Sessão em tempo de execução** (`src/ui/session-timer-detector.ts`) interceptando `setTimeout`/`setInterval` >= 60s com logout/redirecionamento sem aviso/extensão (WCAG 2.2.1).
+- **Pacotes por Tipo de Página** (`src/ui/page-type-presets.ts`): `Formulário / Login`, `Listagem / DataGrid`, `Artigo / Notícia` e `Home / Portal`.
+- **"Como reproduzir (30s)"** em cada card (`src/analyzers/reproduction-steps-builder.ts`, `src/ui/panel-issue-card.ts`).
+- **Mapa Anotado da Página Inteira (PNG/SVG)** com marcadores numerados 1:1 (`src/ui/annotated-page-screenshot.ts`).
+- **Calibração de Falsos Positivos** agrupando supressões e exportando `.a11yrc.json` (`src/analyzers/suppression-calibrator.ts`, `src/ui/panel-suppression-calibrator.ts`).
+- **Tour de Primeiro Uso (5 passos)** da interface (`src/ui/panel-onboarding-tour.ts`).
+- Paridade na extensão Chrome DevTools (`🧪 Formatos`, `v10.0`, `287 regras`) e portal `dist/index.html`.
+
 ## [9.9.0] - 2026-12-27
 
 ### Adicionado

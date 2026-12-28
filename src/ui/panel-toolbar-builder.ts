@@ -99,6 +99,7 @@ export interface ToolbarCallbacks {
   onRunPrintAudit?: () => void;
   onRunQuickMatrix?: () => void;
   onRunSkipLinkCheck?: () => void;
+  onRunTolerantFormatTest?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onOpenMediaGallery?: () => void;
   onOpenPaletteMatrix?: () => void;
@@ -233,6 +234,14 @@ function buildSimulatorsToolbarGroup(
     applyControlHint(skipBtn, 'toolbar-skip-link-check');
     skipBtn.addEventListener('click', callbacks.onRunSkipLinkCheck);
     rowSim.appendChild(skipBtn);
+  }
+  if (callbacks.onRunTolerantFormatTest) {
+    const fmtBtn = createUiElement(doc, 'button', 'secondary-btn', '🧪 Formatos');
+    fmtBtn.type = 'button';
+    fmtBtn.setAttribute('data-focus-key', 'toolbar-tolerant-formats');
+    applyControlHint(fmtBtn, 'toolbar-tolerant-formats');
+    fmtBtn.addEventListener('click', callbacks.onRunTolerantFormatTest);
+    rowSim.appendChild(fmtBtn);
   }
   if (callbacks.onCycleTextExpansionRtl) {
     const mode = state.textExpansionRtlMode ?? 'off';

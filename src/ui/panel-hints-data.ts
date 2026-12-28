@@ -182,7 +182,8 @@ export type PanelHintKey =
   | 'toolbar-skip-link-check'
   | 'sim-text-expansion-rtl'
   | 'toolbar-media-gallery'
-  | 'toolbar-palette-matrix';
+  | 'toolbar-palette-matrix'
+  | 'toolbar-tolerant-formats';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -1057,5 +1058,10 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Matriz Visual da Paleta (WCAG + APCA)',
     description:
       'Cruza as cores reais de texto e fundo da página mostrando aprovações AA, AAA e valores APCA Lc.',
+  },
+  'toolbar-tolerant-formats': {
+    title: 'Teste de Formatos Tolerantes',
+    description:
+      'Testa telefone, CPF, CNPJ, CEP e e-mail com pontuação, espaços e maiúsculas para achar validações rígidas demais.',
   },
 };

@@ -6,6 +6,7 @@ import type { AuditableRegionOption } from './panel-region-scope';
 import type { ToolbarState } from './panel-toolbar-builder';
 import { VIEWPORT_SIMULATION_LABELS } from './viewport-simulator';
 import { VISION_SIMULATION_LABELS } from './vision-simulator';
+import { PAGE_TYPE_PRESETS, type PageTypePresetId } from './page-type-presets';
 import { TEXT_EXPANSION_RTL_LABELS } from './text-expansion-rtl-simulator';
 
 export interface QuickActionBarOptions {
@@ -17,10 +18,14 @@ export interface QuickActionBarOptions {
   onTogglePicker: () => void;
   onExport: (format: ReportExportFormat) => void;
   onCopyShortSummary?: () => void;
+  onExportAnnotatedMap?: () => void;
+  onOpenSuppressionCalibrator?: () => void;
+  onStartOnboardingTour?: () => void;
   onExportTeamConfig?: () => void;
   onImportTeamConfig?: (file: File) => void;
   onStartGuidedWorkflow?: () => void;
   onApplyPreset: (presetId: ValidationPresetId) => void;
+  onApplyPageTypePreset?: (presetId: PageTypePresetId) => void;
   onResetSimulators: () => void;
   onOpenCommandPalette: () => void;
 }
@@ -126,6 +131,31 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     });
     exportMenu.appendChild(btn);
   }
+  if (opts.onExportAnnotatedMap) {
+    const mapBtn = createUiElement(doc, 'button', 'quick-dropdown-item', '🗺️ Mapa Anotado (PNG)');
+    mapBtn.type = 'button';
+    mapBtn.setAttribute('data-focus-key', 'quick-export-annotated-map');
+    mapBtn.addEventListener('click', () => {
+      exportDetails.open = false;
+      opts.onExportAnnotatedMap?.();
+    });
+    exportMenu.appendChild(mapBtn);
+  }
+  if (opts.onOpenSuppressionCalibrator) {
+    const calBtn = createUiElement(
+      doc,
+      'button',
+      'quick-dropdown-item',
+      '🎚️ Calibrar falsos positivos',
+    );
+    calBtn.type = 'button';
+    calBtn.setAttribute('data-focus-key', 'quick-open-calibrator');
+    calBtn.addEventListener('click', () => {
+      exportDetails.open = false;
+      opts.onOpenSuppressionCalibrator?.();
+    });
+    exportMenu.appendChild(calBtn);
+  }
   if (opts.onExportTeamConfig || opts.onImportTeamConfig) {
     exportMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
   }
@@ -209,6 +239,36 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
       opts.onApplyPreset(preset.id);
     });
     presetMenu.appendChild(btn);
+  }
+  if (opts.onApplyPageTypePreset) {
+    presetMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+    for (const pt of PAGE_TYPE_PRESETS) {
+      const btn = createUiElement(doc, 'button', 'quick-dropdown-item', pt.label);
+      btn.type = 'button';
+      btn.title = pt.shortDescription;
+      btn.setAttribute('data-focus-key', `page-preset-${pt.id}`);
+      btn.addEventListener('click', () => {
+        presetDetails.open = false;
+        opts.onApplyPageTypePreset?.(pt.id);
+      });
+      presetMenu.appendChild(btn);
+    }
+  }
+  if (opts.onStartOnboardingTour) {
+    presetMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
+    const tourBtn = createUiElement(
+      doc,
+      'button',
+      'quick-dropdown-item',
+      '🎓 Tour da interface (5 passos)',
+    );
+    tourBtn.type = 'button';
+    tourBtn.setAttribute('data-focus-key', 'preset-onboarding-tour');
+    tourBtn.addEventListener('click', () => {
+      presetDetails.open = false;
+      opts.onStartOnboardingTour?.();
+    });
+    presetMenu.appendChild(tourBtn);
   }
   presetMenu.appendChild(createUiElement(doc, 'div', 'quick-dropdown-divider'));
   const resetBtn = createUiElement(doc, 'button', 'quick-dropdown-item', '✕ Limpar simulações');

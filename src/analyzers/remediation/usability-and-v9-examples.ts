@@ -408,4 +408,49 @@ export const USABILITY_AND_V9_EXAMPLES: Readonly<Record<string, FixExampleBuilde
     before: fallbackSnippet(issue, '<iframe width="800" src="https://exemplo.com"></iframe>'),
     after: '<iframe width="800" style="max-width:100%" src="https://exemplo.com"></iframe>',
   }),
+  'usability-ambiguous-repeated-button-names': (issue) => ({
+    before: fallbackSnippet(issue, '<button>Editar</button>'),
+    after: '<button aria-label="Editar processo 001/2026">Editar</button>',
+  }),
+  'css-hover-only-reveal-no-focus': (issue) => ({
+    before: fallbackSnippet(issue, '.menu:hover .submenu { display: block; }'),
+    after: '.menu:hover .submenu,\n.menu:focus-within .submenu { display: block; }',
+  }),
+  'usability-placeholder-lorem-ipsum-content': (issue) => ({
+    before: fallbackSnippet(issue, '<p>Lorem ipsum dolor sit amet...</p>'),
+    after: '<p>Consulte os prazos e documentos necessários para o protocolo.</p>',
+  }),
+  'usability-generic-document-title': (issue) => ({
+    before: fallbackSnippet(issue, '<title>React App</title>'),
+    after: '<title>Consulta de Processos — Portal de Serviços</title>',
+  }),
+  'usability-restrictive-maxlength': (issue) => ({
+    before: fallbackSnippet(issue, '<input type="email" maxlength="30" name="email">'),
+    after: '<input type="email" maxlength="254" name="email">',
+  }),
+  'usability-text-selection-or-copy-blocked': (issue) => ({
+    before: fallbackSnippet(issue, 'article { user-select: none; }'),
+    after: 'user-select: text;',
+  }),
+  'usability-scroll-jacking': (issue) => ({
+    before: fallbackSnippet(issue, 'body { scroll-snap-type: y mandatory; }'),
+    after: 'scroll-snap-type: none;',
+  }),
+  'usability-oversized-image-asset': (issue) => ({
+    before: fallbackSnippet(issue, '<img src="/foto-4000px.jpg" width="300" alt="Sede">'),
+    after:
+      '<img src="/foto-600px.webp" srcset="/foto-300px.webp 300w, /foto-600px.webp 600w" sizes="300px" width="300" alt="Sede">',
+  }),
+  'usability-empty-table-without-message': (issue) => ({
+    before: fallbackSnippet(
+      issue,
+      '<table><thead><tr><th>Nome</th></tr></thead><tbody></tbody></table>',
+    ),
+    after:
+      '<table><thead><tr><th>Nome</th></tr></thead><tbody></tbody></table>\n<p role="status">Nenhum registro encontrado.</p>',
+  }),
+  'html-lang-content-mismatch': (issue) => ({
+    before: fallbackSnippet(issue, '<html lang="en">'),
+    after: '<html lang="pt-BR">',
+  }),
 };

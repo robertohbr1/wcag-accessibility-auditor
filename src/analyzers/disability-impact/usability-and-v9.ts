@@ -720,4 +720,85 @@ export const USABILITY_AND_V9_IMPACT_MAP: Readonly<Record<string, RuleUserImpact
     ['screen-magnifier', 'keyboard-only'],
     'Conteúdos incorporados com largura fixa forçam rolagem horizontal em telas menores e zoom de ampliação.',
   ),
+  'usability-ambiguous-repeated-button-names': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-reader', 'voice-control'],
+    'Vários botões anunciados só como "Editar" ou "Excluir" impedem diferenciar qual item será alterado ou apagado.',
+  ),
+  'css-hover-only-reveal-no-focus': makeImpact(
+    [
+      ['keyboard-motor', 'blocks'],
+      ['blind-screen-reader', 'blocks'],
+    ],
+    ['keyboard-only', 'switch-control'],
+    'Menus e detalhes que abrem apenas com :hover ficam totalmente inacessíveis para quem navega sem mouse.',
+  ),
+  'usability-placeholder-lorem-ipsum-content': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['blind-screen-reader', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Textos provisórios ou links para example.com em produção confundem o usuário e comprometem a compreensão da tarefa.',
+  ),
+  'usability-generic-document-title': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['cognitive-dyslexia', 'inconveniences'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Títulos genéricos como "React App" ou "Home" dificultam identificar abas abertas e saber se a rota mudou.',
+  ),
+  'usability-restrictive-maxlength': makeImpact(
+    [
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['keyboard-only', 'reading-assistant'],
+    'Limites curtos de maxlength cortam nomes, endereços ou senhas longas de gerenciadores, bloqueando o cadastro.',
+  ),
+  'usability-text-selection-or-copy-blocked': makeImpact(
+    [
+      ['low-vision', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['reading-assistant', 'screen-magnifier'],
+    'Impedir seleção e cópia bloqueia ferramentas de leitura em voz alta, tradutores e preenchimento assistido.',
+  ),
+  'usability-scroll-jacking': makeImpact(
+    [
+      ['low-vision', 'blocks'],
+      ['keyboard-motor', 'hinders'],
+    ],
+    ['screen-magnifier', 'switch-control'],
+    'Alterar a rolagem nativa impede ler parágrafos longos com zoom e desorienta a navegação assistiva.',
+  ),
+  'usability-oversized-image-asset': makeImpact(
+    [
+      ['low-vision', 'inconveniences'],
+      ['cognitive-dyslexia', 'inconveniences'],
+    ],
+    ['screen-magnifier', 'reading-assistant'],
+    'Imagens muito maiores que o necessário tornam o carregamento lento em conexões móveis e atrasam a interação.',
+  ),
+  'usability-empty-table-without-message': makeImpact(
+    [
+      ['blind-screen-reader', 'hinders'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Tabelas vazias sem aviso deixam o usuário sem saber se os dados ainda estão carregando ou se não há registros.',
+  ),
+  'html-lang-content-mismatch': makeImpact(
+    [
+      ['blind-screen-reader', 'blocks'],
+      ['cognitive-dyslexia', 'hinders'],
+    ],
+    ['screen-reader', 'reading-assistant'],
+    'Quando o atributo lang diverge do texto real, leitores de tela usam o sintetizador de outro idioma e tornam a fala incompreensível.',
+  ),
 };

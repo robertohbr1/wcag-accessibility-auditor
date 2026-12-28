@@ -106,6 +106,20 @@ import { buildMinimizedPillBar } from './panel-chrome';
 import { buildMediaGalleryModal, collectPageMediaItems } from './panel-media-gallery';
 import { buildPaletteMatrixModal } from './panel-palette-matrix';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
+import { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
+import {
+  runTolerantFormatTest,
+  type TolerantFormatTestReport,
+} from '../analyzers/tolerant-format-tester';
+import { exportAnnotatedPageScreenshot } from './annotated-page-screenshot';
+import { findPageTypePreset, type PageTypePresetId } from './page-type-presets';
+import {
+  buildOnboardingTourBanner,
+  markOnboardingCompleted,
+  ONBOARDING_TOUR_STEPS,
+} from './panel-onboarding-tour';
+import { buildSuppressionCalibratorModal } from './panel-suppression-calibrator';
+import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
 import { buildGuidedWorkflowBanner } from './panel-guided-workflow';
 import type { QuickMatrixReport } from './quick-matrix-runner';
 import { buildBeforeAfterSessionReportHtml } from './panel-live-projection';
@@ -147,6 +161,8 @@ export interface PanelCallbacks {
   onRunQuickMatrix?: () => void;
   onToggleNoCss?: () => void;
   onRunSkipLinkCheck?: () => void;
+  onRunTolerantFormatTest?: () => void;
+  onClearSessionTimers?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onTogglePicker?: () => void;
   onToggleFocusTracker?: () => void;
@@ -282,6 +298,10 @@ export class AuditorPanelRenderer {
   private printAuditResult: PrintMediaAuditReport | null = null;
   private quickMatrixResult: QuickMatrixReport | null = null;
   private skipLinkResult: SkipLinkVerificationReport | null = null;
+  private tolerantFormatResult: TolerantFormatTestReport | null = null;
+  private sessionTimersSnapshot: SessionTimerDetectorSnapshot | null = null;
+  private onboardingTourOpen = false;
+  private onboardingStepIndex = 0;
   private minimizedPillEl: HTMLElement | null = null;
   private persona: PanelPersonaId = 'default';
   private savedFilterPresets: SavedFilterPreset[] = [];
@@ -1350,6 +1370,53 @@ export class AuditorPanelRenderer {
     if (result) this.announce(result.summary);
   }
 
+  public setTolerantFormatResult(result: TolerantFormatTestReport | null): void {
+    this.tolerantFormatResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+    if (result) this.announce(result.summary);
+  }
+
+  public setSessionTimersSnapshot(snapshot: SessionTimerDetectorSnapshot | null): void {
+    this.sessionTimersSnapshot = snapshot;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public startOnboardingTour(): void {
+    this.onboardingTourOpen = true;
+    this.onboardingStepIndex = 0;
+    this.announce('Tour de primeiro uso iniciado (passo 1 de 5).');
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public openSuppressionCalibrator(): void {
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const calibration = analyzeSuppressionCalibration(this.sessionStore.getLocalSuppressions());
+    const modal = buildSuppressionCalibratorModal(
+      this.doc,
+      calibration,
+      () => this.closeActiveModal(),
+      (msg) => this.announce(msg),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('[data-focus-key="calibrator-close"]') as HTMLElement | null)?.focus();
+  }
+
+  public applyPageTypePreset(presetId: PageTypePresetId): void {
+    const preset = findPageTypePreset(presetId);
+    if (!preset) return;
+    this.activeTab = 'issues';
+    this.issueFilters.query = preset.filterQuery;
+    this.issueFilters.category = preset.category;
+    const nextVis = { ...this.toolbarState.visibilityState, ...preset.overlays };
+    this.toolbarState.visibilityState = nextVis;
+    this.callbacks.onVisibilityChange(nextVis);
+    this.announce(`${preset.label} ativado. ${preset.suggestedAction}`);
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
   public openMediaGallery(): void {
     const win = this.doc.defaultView;
     if (!win) return;
@@ -1574,6 +1641,14 @@ export class AuditorPanelRenderer {
         const win = this.doc.defaultView;
         if (win) this.setSkipLinkResult(verifySkipLinksLive(this.doc, win));
       },
+      onRunTolerantFormatTest: () => {
+        if (this.callbacks.onRunTolerantFormatTest) {
+          this.callbacks.onRunTolerantFormatTest();
+          return;
+        }
+        const win = this.doc.defaultView;
+        if (win) this.setTolerantFormatResult(runTolerantFormatTest(this.doc, win));
+      },
       ...(this.callbacks.onCycleTextExpansionRtl
         ? { onCycleTextExpansionRtl: () => this.callbacks.onCycleTextExpansionRtl?.() }
         : {}),
@@ -1676,6 +1751,29 @@ export class AuditorPanelRenderer {
         routeHistory,
       ),
     );
+    if (this.onboardingTourOpen) {
+      this.bodyEl.appendChild(
+        buildOnboardingTourBanner(this.doc, this.onboardingStepIndex, {
+          onPrev: () => {
+            this.onboardingStepIndex = Math.max(0, this.onboardingStepIndex - 1);
+            if (this.currentReport) this.render(this.currentReport);
+          },
+          onNext: () => {
+            this.onboardingStepIndex = Math.min(
+              ONBOARDING_TOUR_STEPS.length - 1,
+              this.onboardingStepIndex + 1,
+            );
+            if (this.currentReport) this.render(this.currentReport);
+          },
+          onFinish: () => {
+            this.onboardingTourOpen = false;
+            markOnboardingCompleted(this.resolveStorage());
+            this.announce('Tour de primeiro uso concluído.');
+            if (this.currentReport) this.render(this.currentReport);
+          },
+        }),
+      );
+    }
     if (this.guidedWorkflowOpen) {
       this.bodyEl.appendChild(
         buildGuidedWorkflowBanner(
@@ -1741,6 +1839,15 @@ export class AuditorPanelRenderer {
             this.importTeamConfigJson(raw);
           });
         },
+        onExportAnnotatedMap: () => {
+          const filtered = this.getCurrentFilteredIssues(report, buildActionPlan(report));
+          void exportAnnotatedPageScreenshot(this.doc, report, filtered).then((res) => {
+            this.announce(`Mapa anotado exportado (${res.filename}).`);
+          });
+        },
+        onOpenSuppressionCalibrator: () => this.openSuppressionCalibrator(),
+        onStartOnboardingTour: () => this.startOnboardingTour(),
+        onApplyPageTypePreset: (presetId) => this.applyPageTypePreset(presetId),
         onStartGuidedWorkflow: () => {
           this.guidedWorkflowOpen = true;
           this.announce('Trilha de auditoria guiada em 4 passos aberta.');
@@ -1904,6 +2011,8 @@ export class AuditorPanelRenderer {
       printAuditResult: this.printAuditResult,
       quickMatrixResult: this.quickMatrixResult,
       skipLinkResult: this.skipLinkResult,
+      tolerantFormatResult: this.tolerantFormatResult,
+      sessionTimersSnapshot: this.sessionTimersSnapshot,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onFilterByInspectedElement: (selector) => {
@@ -1917,6 +2026,11 @@ export class AuditorPanelRenderer {
       onClearPrintAudit: () => this.setPrintAuditResult(null),
       onClearQuickMatrix: () => this.setQuickMatrixResult(null),
       onClearSkipLinkResult: () => this.setSkipLinkResult(null),
+      onClearTolerantFormatResult: () => this.setTolerantFormatResult(null),
+      onClearSessionTimers: () => {
+        this.callbacks.onClearSessionTimers?.();
+        this.setSessionTimersSnapshot(null);
+      },
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       liveFixes: this.callbacks.onApplyHtmlEdit

@@ -28,6 +28,8 @@ import {
 import type { FormValidationTestReport } from '../analyzers/form-validation-tester';
 import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
 import type { SkipLinkVerificationReport } from '../analyzers/skip-link-verifier';
+import type { TolerantFormatTestReport } from '../analyzers/tolerant-format-tester';
+import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
 import {
   buildMiniSparklineSvg,
   computeRouteHistoryDelta,
@@ -47,9 +49,11 @@ import {
   buildQuickMatrixBanner,
   buildRuntimeHealthBanner,
   buildScopeBanner,
+  buildSessionTimersBanner,
   buildSimulatorDiffBanner,
   buildSkipLinkVerificationBanner,
   buildSkippedIframesBanner,
+  buildTolerantFormatBanner,
   type KeyboardRecorderBannerContext,
   type LiveFixesBannerContext,
 } from './panel-banners';
@@ -183,14 +187,14 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v9.9'),
+    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v10.0'),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 277 regras · A/AA/AAA · eMAG · RGAA · Runtime',
+      'EN 301 549 4.2 · 287 regras · A/AA/AAA · eMAG · RGAA · Runtime',
     ),
   );
 
@@ -401,6 +405,8 @@ export interface TopBannersContext {
   printAuditResult?: PrintMediaAuditReport | null;
   quickMatrixResult?: QuickMatrixReport | null;
   skipLinkResult?: SkipLinkVerificationReport | null;
+  tolerantFormatResult?: TolerantFormatTestReport | null;
+  sessionTimersSnapshot?: SessionTimerDetectorSnapshot | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onFilterByInspectedElement?: (selector: string) => void;
@@ -412,6 +418,8 @@ export interface TopBannersContext {
   onClearPrintAudit?: () => void;
   onClearQuickMatrix?: () => void;
   onClearSkipLinkResult?: () => void;
+  onClearTolerantFormatResult?: () => void;
+  onClearSessionTimers?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
@@ -524,6 +532,21 @@ export function appendPanelTopBanners(
     priorityBanners.push(
       buildSkipLinkVerificationBanner(doc, ctx.skipLinkResult, ctx.onClearSkipLinkResult),
     );
+  }
+  if (ctx.tolerantFormatResult && ctx.onClearTolerantFormatResult) {
+    priorityBanners.push(
+      buildTolerantFormatBanner(doc, ctx.tolerantFormatResult, ctx.onClearTolerantFormatResult),
+    );
+  }
+  if (ctx.sessionTimersSnapshot && ctx.onClearSessionTimers) {
+    const timersBanner = buildSessionTimersBanner(
+      doc,
+      ctx.sessionTimersSnapshot,
+      ctx.onClearSessionTimers,
+    );
+    if (timersBanner) {
+      priorityBanners.push(timersBanner);
+    }
   }
 
   for (const banner of priorityBanners) {

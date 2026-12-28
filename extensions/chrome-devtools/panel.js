@@ -2520,6 +2520,25 @@ document.getElementById('btn-palette-matrix')?.addEventListener('click', async (
     }
   }
 });
+document.getElementById('btn-tolerant-formats')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ return JSON.stringify(window.WcagAuditorCore.runTolerantFormatTest(document, window)); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.passed ? 'pass' : 'fail'}`;
+      summaryBar.textContent = `🧪 ${res.summary || 'Teste de formatos tolerantes concluído.'}`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao testar formatos tolerantes: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
 document.getElementById('btn-copy-short-summary')?.addEventListener('click', () => {
   if (!latestReport) return;
   const score = latestReport.summary.accessibilityScore;
