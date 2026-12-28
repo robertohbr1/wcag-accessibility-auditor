@@ -290,7 +290,7 @@ export function preserveWordCasing(source: string, replacement: string): string 
 /**
  * Estima a quantidade de sílabas de uma palavra em português para o índice Flesch PT-BR.
  */
-export function countPortugueseSyllables(word: string): number {
+function countPortugueseSyllables(word: string): number {
   const clean = word.toLowerCase().replace(/[^\p{L}]/gu, '');
   if (!clean) {
     return 0;

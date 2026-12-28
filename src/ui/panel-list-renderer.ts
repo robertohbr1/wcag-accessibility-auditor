@@ -87,7 +87,7 @@ export interface IssuesTabExtraOptions {
 /**
  * Renderiza a lista filtrável (detalhada, agrupada por regra, Modo Foco ou Plano de Ação) de problemas encontrados.
  */
-export function renderIssuesTabContent(
+function renderIssuesTabContent(
   doc: Document,
   container: HTMLElement,
   report: AuditReport,
@@ -224,7 +224,7 @@ export function renderIssuesTabContent(
 /**
  * Renderiza a lista ordenada da sequência de tabulação (Tab) detectada na página.
  */
-export function renderKeyboardTabContent(
+function renderKeyboardTabContent(
   doc: Document,
   container: HTMLElement,
   report: AuditReport,
@@ -274,7 +274,7 @@ export function renderKeyboardTabContent(
 /**
  * Renderiza a lista de medições de contraste ordenando falhas primeiro, com pré-visualização de cor sugerida.
  */
-export function renderContrastTabContent(
+function renderContrastTabContent(
   doc: Document,
   container: HTMLElement,
   report: AuditReport,
@@ -374,7 +374,7 @@ export function renderContrastTabContent(
 /**
  * Renderiza a prévia sequencial de leitura pelos leitores de tela.
  */
-export function renderScreenReaderTabContent(
+function renderScreenReaderTabContent(
   doc: Document,
   container: HTMLElement,
   report: AuditReport,

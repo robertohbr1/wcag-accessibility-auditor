@@ -2,9 +2,7 @@ import { computeAccessibleName } from '../dom/accessible-name';
 import { getOwnerWindow } from '../dom/dom-traverser';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import {
-  buildElementSnippet,
   buildUniqueSelector,
-  getElementBoundingBox,
   isElementVisible,
   isHiddenFromScreenReader,
   isInactiveUiComponent,
@@ -12,6 +10,10 @@ import {
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
 import { AuditIssue } from '../types/audit';
+import {
+  createImplementationQualityIssue,
+  hasDirectNonEmptyText,
+} from './implementation-quality-shared';
 import { analyzeExtraImplementationQualityRules } from './implementation-quality-extra-rules';
 import { analyzeV96ImplementationQualityRules } from './implementation-quality-v96-rules';
 import { analyzeV97ImplementationQualityRules } from './implementation-quality-v97-rules';
@@ -44,21 +46,17 @@ function makeQualityIssue(
   element: Element,
   win: Window,
 ): AuditIssue {
-  return {
+  return createImplementationQualityIssue({
     id,
     ruleId,
     wcagCriterion,
     wcagLevel,
-    category: 'usability',
-    severity: 'warning',
     title,
     description,
     recommendation,
-    selector: buildUniqueSelector(element),
-    snippet: buildElementSnippet(element),
-    box: getElementBoundingBox(element, win),
-    elementRef: element,
-  };
+    element,
+    win,
+  });
 }
 
 function isAssociatedLabel(hit: Element, control: Element): boolean {
@@ -242,12 +240,6 @@ function checkDeadHashLinks(
     );
   }
   return issues;
-}
-
-function hasDirectNonEmptyText(el: Element): boolean {
-  return Array.from(el.childNodes).some(
-    (node) => node.nodeType === 3 && Boolean((node.textContent || '').trim()),
-  );
 }
 
 function checkTruncatedTextWithoutTooltip(

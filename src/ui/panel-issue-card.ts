@@ -11,6 +11,7 @@ import { findManualItemsForIssue } from '../analyzers/manual-checklist';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import { buildIssueReproductionSteps } from '../analyzers/reproduction-steps-builder';
 import { groupIssuesByRule } from '../exporters/report-comparison';
+import { isSafeHttpsUrl } from '../exporters/report-html-template';
 import {
   AssistiveTechnologyId,
   AuditCategory,
@@ -94,10 +95,6 @@ export interface IssueCardActionCallbacks {
   getIssueScreenshot?: (issueId: string) => string | undefined;
   pageUrl?: string;
   onAnnounce?: (message: string) => void;
-}
-
-function isSafeHttpsUrl(rawUrl: string | undefined): rawUrl is string {
-  return Boolean(rawUrl && /^https:\/\//i.test(rawUrl.trim()));
 }
 
 function createWcagAnchor(doc: Document, url: string): HTMLAnchorElement {

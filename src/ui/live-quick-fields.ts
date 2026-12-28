@@ -1,4 +1,6 @@
 import { isInsideAuditorHost } from '../dom/element-inspector';
+import { escapeHtml as escapeHtmlText } from '../utils/text-format';
+import { ensureControlId, formatOpeningHtmlTag } from './live-fix-draft-builder';
 
 export type QuickFieldDynamicSuggestionsKind =
   'form-control-ids' | 'section-anchor-ids' | 'form-ids';
@@ -215,22 +217,6 @@ export function resolveQuickFieldSuggestions(element: Element, spec: QuickFieldS
   return results;
 }
 
-function escapeHtmlText(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function formatOpeningHtmlTag(element: Element): string {
-  const tag = element.tagName.toLowerCase();
-  const attrs = Array.from(element.attributes)
-    .map((attr) => `${attr.name}="${attr.value.replace(/"/g, '&quot;')}"`)
-    .join(' ');
-  return attrs ? `<${tag} ${attrs}>` : `<${tag}>`;
-}
-
 function extractAttrFromDraft(draft: string | undefined, attrName: string): string | null {
   if (!draft) {
     return null;
@@ -254,18 +240,6 @@ function extractTagInnerText(draft: string | undefined, tagName?: string): strin
   }
   const text = match[1].replace(/<[^>]+>/g, '').trim();
   return text || null;
-}
-
-function ensureControlId(el: Element, ruleId: string): string {
-  if (el.id) {
-    return el.id;
-  }
-  const rawName = (el.getAttribute('name') || el.getAttribute('type') || ruleId)
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]/g, '-');
-  const generated = `wcag-${rawName || 'campo'}`;
-  el.setAttribute('id', generated);
-  return generated;
 }
 
 /**

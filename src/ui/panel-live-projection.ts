@@ -1,5 +1,6 @@
 import { calculateAccessibilityScore, calculateUsabilityScore } from '../analyzers/audit-score';
 import type { AuditReport } from '../types/audit';
+import { escapeHtml } from '../utils/text-format';
 import type { LiveFixExportEntry } from './live-fix-export';
 
 export interface LiveScoreProjection {
@@ -14,14 +15,6 @@ export interface LiveScoreProjection {
   projectedUxGrade: string;
   uxDelta: number;
   resolvedCount: number;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /**

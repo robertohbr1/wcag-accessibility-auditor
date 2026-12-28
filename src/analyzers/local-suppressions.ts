@@ -1,34 +1,14 @@
 import { AuditIssue, GovernedSuppressionEntry, LocalSuppressionEntry } from '../types/audit';
 import { computeResilientIssueFingerprint } from './issue-fingerprint';
+import { buildRouteStorageKey, resolveDefaultStorage } from './route-storage';
 
 const STORAGE_KEY_PREFIX = 'wcag-a11y-local-suppressions::';
-
-function resolveDefaultStorage(): Storage | undefined {
-  try {
-    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
-      ? globalThis.localStorage
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Gera uma chave de armazenamento estável por rota (`origin + pathname`) para supressões locais.
  */
 export function buildLocalSuppressionsStorageKey(url: string): string {
-  const trimmed = (url || '').trim();
-  if (!trimmed) {
-    return `${STORAGE_KEY_PREFIX}default`;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    const origin = parsed.origin && parsed.origin !== 'null' ? parsed.origin : parsed.protocol;
-    return `${STORAGE_KEY_PREFIX}${origin}${parsed.pathname}`;
-  } catch {
-    const withoutHashOrQuery = trimmed.split('#')[0]?.split('?')[0] || 'default';
-    return `${STORAGE_KEY_PREFIX}${withoutHashOrQuery}`;
-  }
+  return buildRouteStorageKey(STORAGE_KEY_PREFIX, url);
 }
 
 /**

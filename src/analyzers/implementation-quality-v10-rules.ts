@@ -1,15 +1,16 @@
 import { computeAccessibleName } from '../dom/accessible-name';
 import { getOwnerWindow } from '../dom/dom-traverser';
 import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
   isElementVisible,
   isHiddenFromScreenReader,
   isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditCategory, AuditIssue } from '../types/audit';
+import {
+  createImplementationQualityIssue,
+  getDirectTextContent as getDirectText,
+} from './implementation-quality-shared';
 
 const MAX_PER_RULE = 8;
 const MAX_HOVER_RULES = 6;
@@ -96,31 +97,18 @@ function makeV10Issue(
   element: Element,
   win: Window,
 ): AuditIssue {
-  return {
+  return createImplementationQualityIssue({
     id,
     ruleId,
     wcagCriterion,
     wcagLevel,
     category,
-    severity: 'warning',
     title,
     description,
     recommendation,
-    selector: buildUniqueSelector(element),
-    snippet: buildElementSnippet(element),
-    box: getElementBoundingBox(element, win),
-    elementRef: element,
-  };
-}
-
-function getDirectText(el: Element): string {
-  const parts: string[] = [];
-  for (const node of Array.from(el.childNodes)) {
-    if (node.nodeType === 3 && node.nodeValue) {
-      parts.push(node.nodeValue);
-    }
-  }
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+    element,
+    win,
+  });
 }
 
 function checkAmbiguousRepeatedButtonNames(

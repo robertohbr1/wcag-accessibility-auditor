@@ -1,13 +1,7 @@
+import { hasDirectNonEmptyText } from '../analyzers/implementation-quality-shared';
 import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
-import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
-  isElementVisible,
-  isHiddenFromScreenReader,
-  isVisuallyClippedSrOnly,
-} from '../dom/element-inspector';
-import { findOverlappingSiblingElements } from '../analyzers/layout-overlap-detector';
+import { isElementVisible } from '../dom/element-inspector';
+import { collectClippedTextElements } from '../dom/text-clipping';
 import { AUDITOR_HOST_ID, TextSpacingClipEntry } from '../types/audit';
 
 export const TEXT_ZOOM_STYLE_ID = 'wcag-text-zoom-200-style';
@@ -15,26 +9,6 @@ export const TEXT_ZOOM_STYLE_ID = 'wcag-text-zoom-200-style';
 interface SavedFontSize {
   value: string;
   priority: string;
-}
-
-function hasDirectText(element: Element): boolean {
-  return Array.from(element.childNodes).some(
-    (node) => node.nodeType === 3 && Boolean((node.textContent || '').trim()),
-  );
-}
-
-function isOverflowClipped(style: CSSStyleDeclaration): { x: boolean; y: boolean } {
-  const clipY =
-    style.overflow === 'hidden' ||
-    style.overflow === 'clip' ||
-    style.overflowY === 'hidden' ||
-    style.overflowY === 'clip';
-  const clipX =
-    style.overflow === 'hidden' ||
-    style.overflow === 'clip' ||
-    style.overflowX === 'hidden' ||
-    style.overflowX === 'clip';
-  return { x: clipX, y: clipY };
 }
 
 /**
@@ -78,7 +52,7 @@ export class TextZoomSimulatorController {
         }
         const style = getOwnerWindow(el, this.win).getComputedStyle(el);
         const basePx = parseFloat(style.fontSize);
-        if (Number.isFinite(basePx) && basePx > 0 && hasDirectText(el)) {
+        if (Number.isFinite(basePx) && basePx > 0 && hasDirectNonEmptyText(el)) {
           measurements.push({ el: el as HTMLElement, basePx });
         }
       }
@@ -102,47 +76,7 @@ export class TextZoomSimulatorController {
    * Identifica containers com `overflow: hidden`/`clip` que passaram a recortar texto no zoom 200%.
    */
   public findClippedTextElements(): TextSpacingClipEntry[] {
-    const entries: TextSpacingClipEntry[] = [];
-    const seen = new Set<Element>();
-    const elements = collectAuditableElements(this.doc);
-    for (const el of elements) {
-      if (
-        !isElementVisible(el, this.win) ||
-        isHiddenFromScreenReader(el, this.win) ||
-        isVisuallyClippedSrOnly(el, this.win) ||
-        !hasDirectText(el)
-      ) {
-        continue;
-      }
-      const style = getOwnerWindow(el, this.win).getComputedStyle(el);
-      const axes = isOverflowClipped(style);
-      if (!axes.x && !axes.y) {
-        continue;
-      }
-      const htmlEl = el as HTMLElement;
-      const clippedY =
-        axes.y && htmlEl.clientHeight > 0 && htmlEl.scrollHeight > htmlEl.clientHeight + 2;
-      const clippedX =
-        axes.x && htmlEl.clientWidth > 0 && htmlEl.scrollWidth > htmlEl.clientWidth + 2;
-      if (!clippedY && !clippedX) {
-        continue;
-      }
-      seen.add(el);
-      entries.push({
-        selector: buildUniqueSelector(el),
-        snippet: buildElementSnippet(el),
-        textSample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
-        box: getElementBoundingBox(el, this.win),
-        elementRef: el,
-      });
-    }
-    for (const overlap of findOverlappingSiblingElements(elements, this.win)) {
-      if (!seen.has(overlap.elementRef)) {
-        seen.add(overlap.elementRef);
-        entries.push(overlap);
-      }
-    }
-    return entries;
+    return collectClippedTextElements(this.doc, this.win);
   }
 
   public reset(): void {

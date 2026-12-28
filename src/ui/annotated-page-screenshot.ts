@@ -1,5 +1,6 @@
 import { triggerBinaryDownload, triggerReportDownload } from '../exporters/report-basic-exporters';
 import type { AuditIssue, AuditReport, BoundingBox } from '../types/audit';
+import { escapeHtml, truncateText } from '../utils/text-format';
 
 export interface AnnotatedIssueMarker {
   index: number;
@@ -9,20 +10,6 @@ export interface AnnotatedIssueMarker {
   severity: AuditIssue['severity'];
   wcagCriterion: string;
   box: BoundingBox;
-}
-
-function escapeXml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function truncate(text: string, maxLen: number): string {
-  const clean = text.replace(/\s+/g, ' ').trim();
-  return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
 }
 
 /**
@@ -70,16 +57,16 @@ export function buildAnnotatedPageMapSvg(
     }
 
     const ly = 78 + idx * legendItemH;
-    const title = truncate(`${issue.title} (${issue.selector})`, 54);
+    const title = truncateText(`${issue.title} (${issue.selector})`, 54);
     legendRows.push(
       `<circle cx="${mapW + 52}" cy="${ly - 4}" r="9" fill="${color}"/>` +
         `<text x="${mapW + 52}" y="${ly}" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="9" font-weight="800" fill="#fff">${num}</text>` +
-        `<text x="${mapW + 68}" y="${ly}" font-family="system-ui,Segoe UI,sans-serif" font-size="11" fill="#0f172a">${escapeXml(title)}</text>`,
+        `<text x="${mapW + 68}" y="${ly}" font-family="system-ui,Segoe UI,sans-serif" font-size="11" fill="#0f172a">${escapeHtml(title)}</text>`,
     );
   });
 
   const score = report.summary.accessibilityScore?.score;
-  const subtitle = truncate(
+  const subtitle = truncateText(
     `${report.pageTitle || report.url} · Nota WCAG: ${score !== undefined ? `${score}/100` : 'N/A'} · ${issues.length} ocorrência(s)`,
     96,
   );
@@ -88,7 +75,7 @@ export function buildAnnotatedPageMapSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">` +
     `<rect width="${totalW}" height="${totalH}" fill="#f8fafc"/>` +
     `<text x="24" y="26" font-family="system-ui,Segoe UI,sans-serif" font-size="16" font-weight="800" fill="#0f172a">Mapa Anotado de Acessibilidade</text>` +
-    `<text x="24" y="44" font-family="system-ui,Segoe UI,sans-serif" font-size="11" fill="#475569">${escapeXml(subtitle)}</text>` +
+    `<text x="24" y="44" font-family="system-ui,Segoe UI,sans-serif" font-size="11" fill="#475569">${escapeHtml(subtitle)}</text>` +
     `<rect x="24" y="54" width="${mapW}" height="${mapH}" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>` +
     `<rect x="24" y="54" width="${mapW}" height="${Math.min(mapH, Math.round((viewport.height || 800) * scale))}" fill="rgba(59,130,246,0.04)" stroke="#93c5fd" stroke-dasharray="4 3"/>` +
     markerRects.join('') +

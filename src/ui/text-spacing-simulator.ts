@@ -1,36 +1,7 @@
-import { collectAuditableElements, getOwnerWindow } from '../dom/dom-traverser';
-import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
-  isElementVisible,
-  isHiddenFromScreenReader,
-  isVisuallyClippedSrOnly,
-} from '../dom/element-inspector';
-import { findOverlappingSiblingElements } from '../analyzers/layout-overlap-detector';
+import { collectClippedTextElements } from '../dom/text-clipping';
 import { AUDITOR_HOST_ID, TextSpacingClipEntry } from '../types/audit';
 
 export const TEXT_SPACING_STYLE_ID = 'wcag-text-spacing-sim-style';
-
-function hasDirectText(element: Element): boolean {
-  return Array.from(element.childNodes).some(
-    (node) => node.nodeType === 3 && Boolean((node.textContent || '').trim()),
-  );
-}
-
-function isOverflowClipped(style: CSSStyleDeclaration): { x: boolean; y: boolean } {
-  const clipY =
-    style.overflow === 'hidden' ||
-    style.overflow === 'clip' ||
-    style.overflowY === 'hidden' ||
-    style.overflowY === 'clip';
-  const clipX =
-    style.overflow === 'hidden' ||
-    style.overflow === 'clip' ||
-    style.overflowX === 'hidden' ||
-    style.overflowX === 'clip';
-  return { x: clipX, y: clipY };
-}
 
 /**
  * Simula as métricas mínimas de espaçamento de texto da WCAG 1.4.12 (AA) na página aberta
@@ -73,51 +44,7 @@ export class TextSpacingSimulatorController {
    * Varre a página atual buscando containers visíveis com texto recortado após o espaçamento.
    */
   public findClippedTextElements(): TextSpacingClipEntry[] {
-    const entries: TextSpacingClipEntry[] = [];
-    const seen = new Set<Element>();
-    const elements = collectAuditableElements(this.doc);
-    for (const el of elements) {
-      if (
-        !isElementVisible(el, this.win) ||
-        isHiddenFromScreenReader(el, this.win) ||
-        isVisuallyClippedSrOnly(el, this.win) ||
-        !hasDirectText(el)
-      ) {
-        continue;
-      }
-
-      const style = getOwnerWindow(el, this.win).getComputedStyle(el);
-      const clippedAxes = isOverflowClipped(style);
-      if (!clippedAxes.x && !clippedAxes.y) {
-        continue;
-      }
-
-      const htmlEl = el as HTMLElement;
-      const clippedY =
-        clippedAxes.y && htmlEl.clientHeight > 0 && htmlEl.scrollHeight > htmlEl.clientHeight + 2;
-      const clippedX =
-        clippedAxes.x && htmlEl.clientWidth > 0 && htmlEl.scrollWidth > htmlEl.clientWidth + 2;
-      if (!clippedY && !clippedX) {
-        continue;
-      }
-
-      seen.add(el);
-      const textSample = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      entries.push({
-        selector: buildUniqueSelector(el),
-        snippet: buildElementSnippet(el),
-        textSample,
-        box: getElementBoundingBox(el, this.win),
-        elementRef: el,
-      });
-    }
-    for (const overlap of findOverlappingSiblingElements(elements, this.win)) {
-      if (!seen.has(overlap.elementRef)) {
-        seen.add(overlap.elementRef);
-        entries.push(overlap);
-      }
-    }
-    return entries;
+    return collectClippedTextElements(this.doc, this.win);
   }
 
   /**

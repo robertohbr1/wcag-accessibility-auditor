@@ -1,6 +1,7 @@
 import { calculateAccessibilityScore, calculateUsabilityScore } from '../analyzers/audit-score';
 import { deduplicateMultipageIssues } from '../analyzers/template-deduplicator';
 import type { AuditReport, TemplateDeduplicationReport } from '../types/audit';
+import { escapeHtml } from '../utils/text-format';
 
 export interface JourneyScreenSnapshot {
   url: string;
@@ -23,14 +24,6 @@ export interface JourneySummary {
   avgUxScore: number;
   screens: JourneyScreenSnapshot[];
   deduplication: TemplateDeduplicationReport;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /**

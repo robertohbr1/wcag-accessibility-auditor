@@ -1,14 +1,12 @@
 import { findElementByIdInRoot, getOwnerWindow } from '../dom/dom-traverser';
 import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
   isElementVisible,
   isHiddenFromScreenReader,
   isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditIssue } from '../types/audit';
+import { createImplementationQualityIssue } from './implementation-quality-shared';
 import { findHorizontalOverflowCulprits } from './layout-overlap-detector';
 
 const LABELABLE_TAGS = new Set([
@@ -88,21 +86,17 @@ function makeExtraQualityIssue(
   element: Element,
   win: Window,
 ): AuditIssue {
-  return {
+  return createImplementationQualityIssue({
     id,
     ruleId,
     wcagCriterion,
     wcagLevel,
-    category: 'usability',
-    severity: 'warning',
     title,
     description,
     recommendation,
-    selector: buildUniqueSelector(element),
-    snippet: buildElementSnippet(element),
-    box: getElementBoundingBox(element, win),
-    elementRef: element,
-  };
+    element,
+    win,
+  });
 }
 
 function checkBrokenLabelFor(

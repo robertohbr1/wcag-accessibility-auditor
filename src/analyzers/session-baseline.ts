@@ -4,35 +4,15 @@ import {
   SessionBaselineDiff,
   SessionBaselineSnapshot,
 } from '../types/audit';
+import { buildRouteStorageKey, resolveDefaultStorage } from './route-storage';
 
 const STORAGE_KEY_PREFIX = 'wcag-a11y-session-baseline::';
-
-function resolveDefaultStorage(): Storage | undefined {
-  try {
-    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
-      ? globalThis.localStorage
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Gera uma chave estável por rota (`origin + pathname`) para o baseline da sessão.
  */
 export function buildSessionBaselineStorageKey(url: string): string {
-  const trimmed = (url || '').trim();
-  if (!trimmed) {
-    return `${STORAGE_KEY_PREFIX}default`;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    const origin = parsed.origin && parsed.origin !== 'null' ? parsed.origin : parsed.protocol;
-    return `${STORAGE_KEY_PREFIX}${origin}${parsed.pathname}`;
-  } catch {
-    const withoutHashOrQuery = trimmed.split('#')[0]?.split('?')[0] || 'default';
-    return `${STORAGE_KEY_PREFIX}${withoutHashOrQuery}`;
-  }
+  return buildRouteStorageKey(STORAGE_KEY_PREFIX, url);
 }
 
 function buildIndexedIssueKeys(issues: AuditIssue[]): Array<{ issue: AuditIssue; key: string }> {

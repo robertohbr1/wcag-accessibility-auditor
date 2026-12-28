@@ -1,8 +1,5 @@
 import { getOwnerWindow } from '../dom/dom-traverser';
 import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
   isElementVisible,
   isHiddenFromScreenReader,
   isInactiveUiComponent,
@@ -10,6 +7,7 @@ import {
 } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditIssue } from '../types/audit';
+import { createImplementationQualityIssue } from './implementation-quality-shared';
 
 const IGNORED_DUP_NAME_TYPES = new Set([
   'radio',
@@ -63,21 +61,17 @@ function makeV96Issue(
   element: Element,
   win: Window,
 ): AuditIssue {
-  return {
+  return createImplementationQualityIssue({
     id,
     ruleId,
     wcagCriterion,
     wcagLevel,
-    category: 'usability',
-    severity: 'warning',
     title,
     description,
     recommendation,
-    selector: buildUniqueSelector(element),
-    snippet: buildElementSnippet(element),
-    box: getElementBoundingBox(element, win),
-    elementRef: element,
-  };
+    element,
+    win,
+  });
 }
 
 function getAssociatedLabelText(el: Element, doc: Document): string {

@@ -1,5 +1,5 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
-import { buildUniqueSelector } from '../dom/element-inspector';
+import { buildUniqueSelector, isInsideAuditorHost } from '../dom/element-inspector';
 
 export interface RecordedKeyboardStep {
   index: number;
@@ -41,13 +41,6 @@ function normalizeRecordedKey(event: KeyboardEvent): string | null {
   return event.key;
 }
 
-function isInsideAuditorHost(node: EventTarget | null): boolean {
-  if (!node || typeof (node as Element).closest !== 'function') {
-    return false;
-  }
-  return Boolean((node as Element).closest('#wcag-auditor-host'));
-}
-
 function escapeSingleQuoted(text: string): string {
   return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
@@ -65,7 +58,7 @@ export class KeyboardJourneyRecorderController {
   private readonly pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (!this.recording || isInsideAuditorHost(event.target)) {
+    if (!this.recording || isInsideAuditorHost(event.target as Node | null)) {
       return;
     }
     const normalized = normalizeRecordedKey(event);

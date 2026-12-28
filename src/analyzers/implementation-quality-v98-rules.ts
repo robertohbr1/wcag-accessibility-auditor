@@ -1,14 +1,12 @@
 import { computeAccessibleName } from '../dom/accessible-name';
 import { findElementByIdInRoot, getOwnerWindow } from '../dom/dom-traverser';
-import {
-  buildElementSnippet,
-  buildUniqueSelector,
-  getElementBoundingBox,
-  isElementVisible,
-  isInsideAuditorHost,
-} from '../dom/element-inspector';
+import { isElementVisible, isInsideAuditorHost } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditIssue, IssueSeverity } from '../types/audit';
+import {
+  createImplementationQualityIssue,
+  getDirectTextContent as getDirectText,
+} from './implementation-quality-shared';
 import { tryParseCssColor } from './color-math';
 
 const GLITCH_SKIP_TAGS = new Set([
@@ -54,31 +52,18 @@ function makeV98Issue(
   element: Element,
   win: Window,
 ): AuditIssue {
-  return {
+  return createImplementationQualityIssue({
     id,
     ruleId,
     wcagCriterion,
     wcagLevel,
-    category: 'usability',
     severity,
     title,
     description,
     recommendation,
-    selector: buildUniqueSelector(element),
-    snippet: buildElementSnippet(element),
-    box: getElementBoundingBox(element, win),
-    elementRef: element,
-  };
-}
-
-function getDirectText(el: Element): string {
-  const parts: string[] = [];
-  for (const node of Array.from(el.childNodes)) {
-    if (node.nodeType === 3 && node.nodeValue) {
-      parts.push(node.nodeValue);
-    }
-  }
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+    element,
+    win,
+  });
 }
 
 function checkSerializationGlitchValues(

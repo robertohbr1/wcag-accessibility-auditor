@@ -7,7 +7,9 @@ import {
   isHiddenFromScreenReader,
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
+import { isOverflowClipped } from '../dom/text-clipping';
 import { AuditIssue } from '../types/audit';
+import { hasDirectNonEmptyText } from './implementation-quality-shared';
 
 const LIVE_MEDIA_HINT_RE =
   /\b(?:live[-_ ]?stream|ao\s+vivo|transmiss[aã]o\s+ao\s+vivo|livestream|live\s+broadcast|webinar\s+ao\s+vivo)\b/i;
@@ -16,26 +18,6 @@ const LIVE_IFRAME_RE =
   /(?:youtube\.com\/live|youtube-nocookie\.com\/live|vimeo\.com\/event|twitch\.tv|teams\.microsoft\.com\/l\/meetup|streamyard\.com)/i;
 const CAPTIONS_CUE_RE =
   /\b(?:cc|closed\s+captions?|legendas?(?:\s+ao\s+vivo|\s+ocultas)?|transcri[cç][aã]o\s+ao\s+vivo)\b/i;
-
-function hasDirectNonEmptyText(element: Element): boolean {
-  return Array.from(element.childNodes).some(
-    (node) => node.nodeType === 3 && Boolean((node.textContent || '').trim()),
-  );
-}
-
-function isOverflowClipped(style: CSSStyleDeclaration): { x: boolean; y: boolean } {
-  const clipY =
-    style.overflow === 'hidden' ||
-    style.overflow === 'clip' ||
-    style.overflowY === 'hidden' ||
-    style.overflowY === 'clip';
-  const clipX =
-    style.overflow === 'hidden' ||
-    style.overflow === 'clip' ||
-    style.overflowX === 'hidden' ||
-    style.overflowX === 'clip';
-  return { x: clipX, y: clipY };
-}
 
 function parsePixelValue(raw: string): number | null {
   const trimmed = (raw || '').trim().toLowerCase();

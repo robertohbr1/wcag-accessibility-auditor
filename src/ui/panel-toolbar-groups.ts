@@ -8,7 +8,7 @@ import { createUiElement } from './panel-filter-bar';
 import { applyControlHint, HINT_DISPLAY_MODE_LABELS, PanelHintKey } from './panel-hints';
 import type { ToolbarCallbacks, ToolbarState } from './panel-toolbar-builder';
 
-export function createOverlayToggle(
+function createOverlayToggle(
   doc: Document,
   labelText: string,
   checked: boolean,

@@ -19,6 +19,12 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 - **Tour de Primeiro Uso (5 passos)** da interface (`src/ui/panel-onboarding-tour.ts`).
 - Paridade na extensão Chrome DevTools (`🧪 Formatos`, `v10.0`, `287 regras`) e portal `dist/index.html`.
 
+### Refatorado
+
+- Removido código morto (`collectOutlineSuppressionSelectors`) e encapsulados helpers/exports internos (`createOverlayToggle`, `countPortugueseSyllables` e renderizadores de abas em `panel-list-renderer.ts`).
+- Consolidada lógica duplicada em 4 módulos compartilhados (`src/analyzers/route-storage.ts`, `src/utils/text-format.ts`, `src/analyzers/implementation-quality-shared.ts` e `src/dom/text-clipping.ts`), reduzindo 416 linhas nos 30 arquivos existentes em `src/` e ~4 KB no bundle principal (~14 KB no portal).
+- Eliminadas duplicações pontuais entre módulos irmãos (`isInsideAuditorHost`, `parseFontWeightNumber`, `stripFocusPseudos`, `formatOpeningHtmlTag`, `ensureControlId` e `isSafeHttpsUrl`), preservando integralmente a API pública e todos os 333 testes.
+
 ## [9.9.0] - 2026-12-27
 
 ### Adicionado

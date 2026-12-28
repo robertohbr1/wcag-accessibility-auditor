@@ -46,7 +46,7 @@ function isCssStyleRule(rule: CSSRule): rule is CSSStyleRule {
   return 'selectorText' in rule && 'style' in rule;
 }
 
-function stripFocusPseudos(rawSelector: string): string {
+export function stripFocusPseudos(rawSelector: string): string {
   return rawSelector
     .split(',')
     .map((part) => part.replace(FOCUS_PSEUDO_PATTERN, '').trim() || '*')
@@ -155,13 +155,6 @@ export function collectFocusStyleRules(doc: Document): FocusStyleInspection {
   }
 
   return { suppressedSelectors, customFocusIndicatorRules };
-}
-
-/**
- * Coleta apenas os seletores `:focus` que suprimem `outline` sem indicador alternativo.
- */
-export function collectOutlineSuppressionSelectors(doc: Document): string[] {
-  return collectFocusStyleRules(doc).suppressedSelectors;
 }
 
 /**

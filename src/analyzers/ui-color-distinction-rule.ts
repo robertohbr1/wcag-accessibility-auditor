@@ -8,7 +8,7 @@ import {
 } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditIssue } from '../types/audit';
-import { computeRelativeLuminance, tryParseCssColor } from './color-math';
+import { computeRelativeLuminance, parseFontWeightNumber, tryParseCssColor } from './color-math';
 
 const MAX_ISSUES = 8;
 
@@ -42,19 +42,12 @@ function parsePx(value: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function parseFontWeight(value: string): number {
-  if (value === 'bold') return 700;
-  if (value === 'normal') return 400;
-  const n = parseInt(value || '400', 10);
-  return Number.isFinite(n) ? n : 400;
-}
-
 function hasNonColorDifference(activeEl: Element, inactiveEl: Element, win: Window): boolean {
   const ownerWin = getOwnerWindow(activeEl, win);
   const a = getCachedComputedStyle(activeEl, ownerWin);
   const b = getCachedComputedStyle(inactiveEl, ownerWin);
 
-  if (Math.abs(parseFontWeight(a.fontWeight) - parseFontWeight(b.fontWeight)) >= 100) {
+  if (Math.abs(parseFontWeightNumber(a.fontWeight) - parseFontWeightNumber(b.fontWeight)) >= 100) {
     return true;
   }
   const aUnderline = (a.textDecorationLine || a.textDecoration || '').includes('underline');

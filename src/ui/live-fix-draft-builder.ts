@@ -135,7 +135,7 @@ function extractInnerTextFromExample(afterText: string | undefined): string | nu
   return text || null;
 }
 
-function formatOpeningHtmlTag(element: Element): string {
+export function formatOpeningHtmlTag(element: Element): string {
   const tag = element.tagName.toLowerCase();
   const attrs = Array.from(element.attributes)
     .map((attr) => `${attr.name}="${attr.value.replace(/"/g, '&quot;')}"`)
@@ -154,7 +154,7 @@ function inferDocumentBadge(href: string | null): string {
   return match[1].toUpperCase();
 }
 
-function ensureControlId(el: Element, ruleId: string): string {
+export function ensureControlId(el: Element, ruleId: string): string {
   if (el.id) {
     return el.id;
   }

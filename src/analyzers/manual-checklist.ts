@@ -1,4 +1,5 @@
 import { AuditIssue, AuditReport, ManualCheckItem, ManualCheckStatus } from '../types/audit';
+import { buildRouteStorageKey, resolveDefaultStorage } from './route-storage';
 
 const STORAGE_KEY_PREFIX = 'wcag-a11y-manual-checklist::';
 const VALID_MANUAL_STATUSES = new Set<ManualCheckStatus>([
@@ -169,32 +170,11 @@ export function summarizeManualChecklist(items: ManualCheckItem[]): ManualCheckl
   };
 }
 
-function resolveDefaultStorage(): Storage | undefined {
-  try {
-    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
-      ? globalThis.localStorage
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Gera uma chave de armazenamento estável por rota (`origin + pathname`) para o checklist manual.
  */
 export function buildManualChecklistStorageKey(url: string): string {
-  const trimmed = (url || '').trim();
-  if (!trimmed) {
-    return `${STORAGE_KEY_PREFIX}default`;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    const origin = parsed.origin && parsed.origin !== 'null' ? parsed.origin : parsed.protocol;
-    return `${STORAGE_KEY_PREFIX}${origin}${parsed.pathname}`;
-  } catch {
-    const withoutHashOrQuery = trimmed.split('#')[0]?.split('?')[0] || 'default';
-    return `${STORAGE_KEY_PREFIX}${withoutHashOrQuery}`;
-  }
+  return buildRouteStorageKey(STORAGE_KEY_PREFIX, url);
 }
 
 /**

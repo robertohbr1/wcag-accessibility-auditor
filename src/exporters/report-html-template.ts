@@ -33,22 +33,13 @@ import {
   ReportExportOptions,
   ReportLocale,
 } from '../types/audit';
+import { escapeHtml } from '../utils/text-format';
 import { REPORT_HTML_STYLE, REPORT_INTERACTIVE_SCRIPT } from './report-html-assets';
 import { groupIssuesByRule } from './report-comparison';
 
-/**
- * Escapa caracteres especiais HTML para prevenir injeção de marcação nos relatórios exportados.
- */
-export function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+export { escapeHtml };
 
-function isSafeHttpsUrl(rawUrl: string | undefined): rawUrl is string {
+export function isSafeHttpsUrl(rawUrl: string | undefined): rawUrl is string {
   return Boolean(rawUrl && /^https:\/\//i.test(rawUrl.trim()));
 }
 

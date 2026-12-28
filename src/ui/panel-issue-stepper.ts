@@ -1,4 +1,5 @@
 import type { AuditIssue, BoundingBox } from '../types/audit';
+import { truncateText } from '../utils/text-format';
 import { createUiElement } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
 
@@ -10,14 +11,6 @@ export interface IssueStepperCallbacks {
   isFixed?: (issueId: string) => boolean;
   focusModeActive?: boolean;
   onToggleFocusMode?: () => void;
-}
-
-function truncateTitle(title: string, maxLen: number = 46): string {
-  const clean = title.trim();
-  if (clean.length <= maxLen) {
-    return clean;
-  }
-  return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
 /**
@@ -45,7 +38,7 @@ export function buildIssueStepperBar(
     createUiElement(doc, 'strong', 'issue-stepper-count', `Erro ${index + 1} de ${total}`),
   );
   info.appendChild(
-    createUiElement(doc, 'span', 'issue-stepper-title', truncateTitle(current.title)),
+    createUiElement(doc, 'span', 'issue-stepper-title', truncateText(current.title, 46)),
   );
 
   const actions = createUiElement(doc, 'div', 'issue-stepper-actions');

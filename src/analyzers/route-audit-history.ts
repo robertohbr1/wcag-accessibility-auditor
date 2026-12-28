@@ -1,5 +1,6 @@
 import { AuditReport } from '../types/audit';
 import { evaluatePageReadiness, PageReadinessStatus } from '../ui/panel-readiness';
+import { buildRouteStorageKey, resolveDefaultStorage } from './route-storage';
 
 export interface RouteAuditHistoryEntry {
   auditedAtIso: string;
@@ -21,39 +22,15 @@ export interface RouteAuditHistoryDelta {
 const HISTORY_KEY_PREFIX = 'wcag-a11y-route-history::';
 const MAX_HISTORY_ENTRIES = 10;
 
-function resolveStorage(storage?: Storage): Storage | undefined {
-  if (storage) {
-    return storage;
-  }
-  try {
-    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis
-      ? globalThis.localStorage
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function buildRouteHistoryStorageKey(url: string): string {
-  const trimmed = (url || '').trim();
-  if (!trimmed) {
-    return `${HISTORY_KEY_PREFIX}default`;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    const origin = parsed.origin && parsed.origin !== 'null' ? parsed.origin : parsed.protocol;
-    return `${HISTORY_KEY_PREFIX}${origin}${parsed.pathname}`;
-  } catch {
-    const base = trimmed.split('#')[0]?.split('?')[0] || 'default';
-    return `${HISTORY_KEY_PREFIX}${base}`;
-  }
+  return buildRouteStorageKey(HISTORY_KEY_PREFIX, url);
 }
 
 /**
  * Carrega o histórico leve (últimas 10 execuções) de auditorias para a rota informada.
  */
 export function loadRouteAuditHistory(url: string, storage?: Storage): RouteAuditHistoryEntry[] {
-  const target = resolveStorage(storage);
+  const target = resolveDefaultStorage(storage);
   if (!target) {
     return [];
   }
@@ -114,7 +91,7 @@ export function recordRouteAuditHistory(
   }
 
   const next = [...existing, entry].slice(-MAX_HISTORY_ENTRIES);
-  const target = resolveStorage(storage);
+  const target = resolveDefaultStorage(storage);
   if (target) {
     try {
       target.setItem(buildRouteHistoryStorageKey(url), JSON.stringify(next));

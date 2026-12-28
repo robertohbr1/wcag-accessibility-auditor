@@ -7,8 +7,8 @@ import {
   isHiddenFromScreenReader,
 } from '../dom/element-inspector';
 import { AuditIssue } from '../types/audit';
+import { stripFocusPseudos } from './focus-style-inspector';
 
-const FOCUS_PSEUDO_PATTERN = /:focus-visible|:focus-within|:focus/g;
 const FLASH_PROPERTY_PATTERN = /(opacity|visibility|background-color|background|filter)/i;
 const MOTION_INSTRUCTION_PATTERN =
   /\b(agite\s+(?:o|seu)?\s*(?:aparelho|celular|dispositivo|telefone)|incline\s+(?:o|seu)?\s*(?:aparelho|celular|dispositivo)|shake\s+(?:your\s+)?(?:device|phone)|tilt\s+(?:your\s+)?(?:device|phone))\b/i;
@@ -318,13 +318,6 @@ function collectForcedColorsFocusSelectors(doc: Document): {
   }
 
   return { boxShadowWithoutTransparentOutline: unsafeSelectors, hasForcedColorsMediaFocus };
-}
-
-function stripFocusPseudos(rawSelector: string): string {
-  return rawSelector
-    .split(',')
-    .map((part) => part.replace(FOCUS_PSEUDO_PATTERN, '').trim() || '*')
-    .join(',');
 }
 
 function checkForcedColorsOutlineFocus(
