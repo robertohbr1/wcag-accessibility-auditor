@@ -1,6 +1,61 @@
 import { computeAccessibleName, computeAccessibleRole } from '../dom/accessible-name';
-import { isInsideAuditorHost } from '../dom/element-inspector';
+import { isElementVisible, isInsideAuditorHost } from '../dom/element-inspector';
 import { getOrCreateHudStack } from './hud-stack';
+
+export type ScreenReaderQuickNavKey = 'h' | 'l' | 'b' | 'd' | 'f' | 't' | 'g';
+
+const QUICK_NAV_SELECTORS: Readonly<Record<ScreenReaderQuickNavKey, string>> = {
+  h: 'h1, h2, h3, h4, h5, h6, [role="heading"]',
+  l: 'a[href], [role="link"]',
+  b: 'button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"]',
+  d: 'main, nav, header, footer, aside, [role="main"], [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"], [role="search"], section[aria-label], section[aria-labelledby]',
+  f: 'input:not([type="hidden"]), select, textarea, [role="textbox"], [role="combobox"], [role="checkbox"], [role="radio"], [role="switch"]',
+  t: 'table, [role="table"], [role="grid"]',
+  g: 'img, svg[role="img"], [role="img"], figure',
+};
+
+const QUICK_NAV_LABELS: Readonly<Record<ScreenReaderQuickNavKey, string>> = {
+  h: 'Títulos',
+  l: 'Links',
+  b: 'Botões',
+  d: 'Regiões',
+  f: 'Campos',
+  t: 'Tabelas',
+  g: 'Imagens',
+};
+
+const QUICK_NAV_KEYS: ReadonlyArray<ScreenReaderQuickNavKey> = ['h', 'l', 'b', 'd', 'f', 't', 'g'];
+
+/**
+ * Coleta os alvos visíveis da página para um atalho rápido de leitor de tela (`H/L/B/D/F/T/G`),
+ * ignorando elementos pertencentes ao próprio overlay do auditor.
+ */
+export function collectQuickNavTargets(doc: Document, key: ScreenReaderQuickNavKey): Element[] {
+  const win = doc.defaultView;
+  const selector = QUICK_NAV_SELECTORS[key];
+  const results: Element[] = [];
+  for (const el of Array.from(doc.querySelectorAll(selector))) {
+    if (isInsideAuditorHost(el)) {
+      continue;
+    }
+    if (win && !isElementVisible(el, win)) {
+      continue;
+    }
+    results.push(el);
+  }
+  return results;
+}
+
+function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  const tag = target.tagName.toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    return true;
+  }
+  return (target as HTMLElement).isContentEditable === true;
+}
 
 const MAX_SPEECH_HISTORY = 6;
 const SUPPORTED_RATES = [0.8, 1, 1.25, 1.5] as const;
@@ -152,6 +207,7 @@ export class NarratorVoiceController {
   private readonly hudEl: HTMLElement;
   private readonly currentEl: HTMLElement;
   private readonly historyEl: HTMLUListElement;
+  private readonly quickNavBarEl: HTMLElement;
   private readonly playPauseBtn: HTMLButtonElement;
   private readonly rateSelect: HTMLSelectElement;
   private readonly voiceSelect: HTMLSelectElement;
@@ -159,6 +215,22 @@ export class NarratorVoiceController {
   private readonly handoffTextEl: HTMLElement;
   private readonly handoffRestoreBtn: HTMLButtonElement;
   private handoffRestoreCallback: (() => void) | null = null;
+  private readonly quickNavIndices = new Map<ScreenReaderQuickNavKey, number>();
+
+  private readonly onQuickNavKeyDown = (event: KeyboardEvent): void => {
+    if (!this.enabled || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    if (isEditableKeyboardTarget(event.target)) {
+      return;
+    }
+    const lower = event.key.toLowerCase();
+    if (!QUICK_NAV_KEYS.includes(lower as ScreenReaderQuickNavKey)) {
+      return;
+    }
+    event.preventDefault();
+    this.jumpByShortcutKey(lower as ScreenReaderQuickNavKey, event.shiftKey);
+  };
 
   private readonly onFocusIn = (event: FocusEvent): void => {
     if (!this.enabled || this.isContinuousReading || this.isProgrammaticFocus) {
@@ -265,6 +337,14 @@ export class NarratorVoiceController {
       this.voiceSelect,
     );
 
+    this.quickNavBarEl = doc.createElement('div');
+    this.quickNavBarEl.className = 'narrator-quick-nav';
+    this.quickNavBarEl.setAttribute('role', 'group');
+    this.quickNavBarEl.setAttribute(
+      'aria-label',
+      'Atalhos rápidos de leitor de tela (H/L/B/D/F/T/G)',
+    );
+
     this.currentEl = doc.createElement('div');
     this.currentEl.className = 'narrator-current';
     this.currentEl.setAttribute('aria-live', 'off');
@@ -272,7 +352,7 @@ export class NarratorVoiceController {
 
     this.historyEl = doc.createElement('ul');
     this.historyEl.className = 'narrator-history';
-    this.hudEl.append(header, controls, this.currentEl, this.historyEl);
+    this.hudEl.append(header, controls, this.quickNavBarEl, this.currentEl, this.historyEl);
     const hudStack = getOrCreateHudStack(doc, shadowRoot);
     hudStack.appendChild(this.hudEl);
 
@@ -468,13 +548,34 @@ export class NarratorVoiceController {
     this.announceElement(this.readingQueue[this.currentIndex], true, true);
   }
 
+  private renderQuickNavBar(): void {
+    this.quickNavBarEl.innerHTML = '';
+    for (const key of QUICK_NAV_KEYS) {
+      const count = collectQuickNavTargets(this.doc, key).length;
+      const chip = this.doc.createElement('button');
+      chip.type = 'button';
+      chip.className = 'copy-btn narrator-quick-chip';
+      chip.textContent = `${key.toUpperCase()} ${QUICK_NAV_LABELS[key]} (${count})`;
+      chip.setAttribute(
+        'aria-label',
+        `Ir para próximo item de ${QUICK_NAV_LABELS[key]} (atalho ${key.toUpperCase()}, Shift+${key.toUpperCase()} para anterior)`,
+      );
+      chip.addEventListener('click', (event) => {
+        this.jumpByShortcutKey(key, event.shiftKey);
+      });
+      this.quickNavBarEl.appendChild(chip);
+    }
+  }
+
   private enable(): void {
     if (!this.enabled) {
       this.enabled = true;
       this.doc.addEventListener('focusin', this.onFocusIn, true);
+      this.doc.addEventListener('keydown', this.onQuickNavKeyDown, true);
       this.startLiveRegionObserver();
     }
     this.populateVoices();
+    this.renderQuickNavBar();
     this.hudEl.hidden = false;
   }
 
@@ -485,10 +586,56 @@ export class NarratorVoiceController {
     this.stopSpeech();
     this.stopLiveRegionObserver();
     this.doc.removeEventListener('focusin', this.onFocusIn, true);
+    this.doc.removeEventListener('keydown', this.onQuickNavKeyDown, true);
     this.activeFocusCleanup?.();
     this.activeFocusCleanup = null;
     this.hudEl.hidden = true;
     this.onHighlight?.(null);
+  }
+
+  /**
+   * Simula navegação rápida de leitores de tela (NVDA/JAWS/VoiceOver) pelas teclas
+   * `H` (títulos), `L` (links), `B` (botões), `D` (regiões), `F` (campos), `T` (tabelas) e `G` (imagens).
+   */
+  public jumpByShortcutKey(
+    key: ScreenReaderQuickNavKey,
+    backwards: boolean = false,
+  ): { found: boolean; index: number; total: number; announcement: string } {
+    this.enable();
+    this.isContinuousReading = false;
+    this.syncPlayButton();
+    const targets = collectQuickNavTargets(this.doc, key);
+    const upperKey = key.toUpperCase();
+    const label = QUICK_NAV_LABELS[key];
+    if (targets.length === 0) {
+      const msg = `[Atalho ${upperKey}] Nenhum item de ${label.toLowerCase()} encontrado.`;
+      this.recordAnnouncement(msg, false);
+      this.speakText(msg, false);
+      return { found: false, index: -1, total: 0, announcement: msg };
+    }
+
+    const prevIdx = this.quickNavIndices.get(key) ?? -1;
+    const nextIdx = backwards
+      ? prevIdx <= 0
+        ? targets.length - 1
+        : prevIdx - 1
+      : (prevIdx + 1) % targets.length;
+    this.quickNavIndices.set(key, nextIdx);
+
+    const el = targets[nextIdx];
+    this.activeFocusCleanup?.();
+    this.isProgrammaticFocus = true;
+    try {
+      this.activeFocusCleanup = focusElementForScreenReader(el);
+    } finally {
+      this.isProgrammaticFocus = false;
+    }
+    this.onHighlight?.(el);
+    const summary = formatAccessibleAnnouncement(el, this.doc);
+    const announcement = `[Atalho ${upperKey} ${nextIdx + 1}/${targets.length}] ${summary}`;
+    this.recordAnnouncement(announcement, false);
+    this.speakText(announcement, false);
+    return { found: true, index: nextIdx, total: targets.length, announcement };
   }
 
   public isEnabled(): boolean {

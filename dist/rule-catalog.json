@@ -10712,5 +10712,687 @@
       "screen-reader"
     ],
     "howItAffects": "Atalhos accesskey repetidos no mesmo arquivo entram em conflito no navegador."
+  },
+  {
+    "ruleId": "usability-undefined-css-custom-property",
+    "wcagCriterion": "1.4.3 Contraste (Mínimo)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Variável CSS (var(--token)) utilizada sem definição nem fallback",
+    "recommendation": "Defina a variável em :root ou adicione um valor de fallback em var(--token, #valor).",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "color-blind",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.3"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "high-contrast-mode"
+    ],
+    "howItAffects": "Variáveis CSS indefinidas podem deixar textos transparentes ou reduzir contraste inesperadamente."
+  },
+  {
+    "ruleId": "usability-font-display-missing-foit",
+    "wcagCriterion": "1.4.4 Redimensionar Texto",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Regra @font-face sem font-display adequado (risco de FOIT)",
+    "recommendation": "Adicione font-display: swap (ou fallback/optional) às declarações @font-face.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem font-display adequado, o texto fica invisível durante o carregamento da webfont em redes lentas."
+  },
+  {
+    "ruleId": "usability-lazy-image-above-the-fold",
+    "wcagCriterion": "1.1.1 Conteúdo Não Textual",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Imagem visível acima da dobra marcada com loading=\"lazy\"",
+    "recommendation": "Use loading=\"eager\" ou remova loading=\"lazy\" de imagens do viewport inicial.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html",
+    "emagRecommendation": "3.6 Fornecer alternativa em texto para as imagens do sítio",
+    "en301549Clause": "EN 301 549 9.1.1.1 Non-text content",
+    "rgaaCriterion": "RGAA 1.1 Alternative textuelle",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "screen-reader"
+    ],
+    "howItAffects": "Atrasar imagens visíveis na primeira tela retarda a compreensão do conteúdo principal."
+  },
+  {
+    "ruleId": "usability-excessive-dom-size-or-depth",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Árvore DOM excessivamente grande (>2.500 nós) ou profunda (>32 níveis)",
+    "recommendation": "Reduza wrappers, virtualize listas extensas e simplifique a hierarquia HTML.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "DOM excessivo deixa a navegação por leitor de tela e o foco por teclado visivelmente lentos."
+  },
+  {
+    "ruleId": "usability-nested-scroll-container-trap",
+    "wcagCriterion": "1.4.10 Refluxo",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Container rolável aninhado dentro de outro container rolável",
+    "recommendation": "Evite múltiplos eixos de rolagem concorrentes para não prender o gesto do usuário.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reflow.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.10 Reflow",
+    "rgaaCriterion": "RGAA 10.11 Reflow sans défilement horizontal",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "limited-reach",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.8"
+      }
+    ],
+    "assistiveTechnologies": [
+      "switch-control",
+      "keyboard-only"
+    ],
+    "howItAffects": "Rolagens aninhadas prendem o usuário dentro de pequenas caixas e dificultam alcançar ações finais."
+  },
+  {
+    "ruleId": "usability-ambiguous-date-or-currency-format",
+    "wcagCriterion": "3.3.2 Rótulos ou Instruções",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Campo ou texto de data/moeda com formato ambíguo ou não especificado",
+    "recommendation": "Informe explicitamente DD/MM/AAAA, mês por extenso ou unidade monetária (ex.: R$).",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html",
+    "emagRecommendation": "6.2 Associar etiquetas aos seus campos",
+    "en301549Clause": "EN 301 549 9.3.3.2 Labels or instructions",
+    "rgaaCriterion": "RGAA 11.1 / 11.10 Étiquettes et aides à la saisie",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-reader"
+    ],
+    "howItAffects": "Sem formato explícito, datas e valores monetários geram erros frequentes de preenchimento e leitura."
+  },
+  {
+    "ruleId": "usability-long-form-without-draft-or-leave-guard",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Formulário longo sem aviso de rascunho ou proteção contra saída acidental",
+    "recommendation": "Salve rascunho automaticamente ou proteja alterações não salvas com beforeunload.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "keyboard-only"
+    ],
+    "howItAffects": "Perder dados em um formulário longo exige alto esforço físico e cognitivo para refazer o envio."
+  },
+  {
+    "ruleId": "usability-wall-of-text-cognitive",
+    "wcagCriterion": "3.1.5 Nível de Leitura",
+    "wcagLevel": "AA",
+    "category": "plain-language",
+    "severity": "warning",
+    "title": "Parágrafo contínuo muito longo (>120 palavras) sem subtítulos ou listas",
+    "recommendation": "Divida em parágrafos menores, adicione subtítulos ou use listas com marcadores.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/reading-level.html",
+    "emagRecommendation": "3.11 Garantir a leitura e compreensão das informações",
+    "en301549Clause": "EN 301 549 9.3.1.5 Reading level (AAA)",
+    "rgaaCriterion": "RGAA 13.6+ Niveau de lecture (AAA)",
+    "affectedUsers": [
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      },
+      {
+        "group": "low-vision",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "reading-assistant",
+      "screen-magnifier"
+    ],
+    "howItAffects": "Blocos extensos sem subtítulos ou listas dificultam a localização de informações e aumentam a fadiga."
+  },
+  {
+    "ruleId": "security-header-cors-wildcard-credentials",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "CORS permissivo combinado com Access-Control-Allow-Credentials: true",
+    "recommendation": "Use allowlist explícita de origens e adicione Vary: Origin quando usar credenciais.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "CORS permissivo com credenciais permite que origens não autorizadas leiam dados privados da sessão."
+  },
+  {
+    "ruleId": "security-header-sensitive-cache-control",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Tela sensível ou com sessão sem Cache-Control: no-store/private",
+    "recommendation": "Defina Cache-Control: no-store em páginas autenticadas ou com campos de senha.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Telas sensíveis em cache compartilhado expõem dados pessoais a outros usuários do mesmo computador."
+  },
+  {
+    "ruleId": "security-header-coop-corp-missing",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Cabeçalhos Cross-Origin-Opener-Policy ou Cross-Origin-Resource-Policy ausentes",
+    "recommendation": "Configure COOP: same-origin e CORP: same-origin (ou same-site conforme necessidade).",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Ausência de isolamento cross-origin amplia a superfície de ataques contra janelas e recursos da sessão."
+  },
+  {
+    "ruleId": "security-exposed-sourcemap",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Source Map exposto em produção (cabeçalho ou comentário sourceMappingURL)",
+    "recommendation": "Desabilite publicação pública de arquivos .map e cabeçalhos SourceMap em produção.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Source maps públicos expõem código-fonte e lógica interna que facilitam exploração de falhas."
+  },
+  {
+    "ruleId": "security-open-redirect-url-param",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "security",
+    "severity": "error",
+    "title": "Parâmetro de redirecionamento aponta para URL externa (risco de Open Redirect)",
+    "recommendation": "Aceite apenas caminhos relativos internos ou valide o host em allowlist.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Open Redirect pode levar pessoas usuárias para sites falsos de phishing a partir de links confiáveis."
+  },
+  {
+    "ruleId": "security-pii-in-url-or-title",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Dado pessoal (CPF, e-mail ou telefone) exposto na URL ou no <title>",
+    "recommendation": "Evite PII em URLs/títulos; trafegue dados pessoais no corpo POST/HTTPS.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "CPF, e-mail ou telefone na URL ou título são gravados em histórico, Referer e ferramentas de analytics."
+  },
+  {
+    "ruleId": "security-third-party-script-on-sensitive-page",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Script de terceiro carregado em página de senha ou pagamento",
+    "recommendation": "Remova scripts externos desnecessários de telas sensíveis ou hospede localmente com SRI.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Scripts externos em telas de login ou pagamento podem interceptar senhas e dados financeiros."
+  },
+  {
+    "ruleId": "security-insecure-websocket-ws",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Uso de WebSocket inseguro (ws://) sem TLS",
+    "recommendation": "Migre todas as conexões WebSocket externas para wss://.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "WebSocket sem TLS permite interceptação ou alteração de mensagens em trânsito."
+  },
+  {
+    "ruleId": "security-dom-clobbering-or-unsafe-base",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "security",
+    "severity": "warning",
+    "title": "Tag <base href> insegura/externa ou id/name propenso a DOM Clobbering",
+    "recommendation": "Evite <base href> externo e não use nomes globais como location/cookie/document em id/name.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Tag <base> externa ou colisão de nomes globais permite sequestro de URLs relativas e comportamento anômalo."
+  },
+  {
+    "ruleId": "src-prototype-pollution-sink",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Padrão potencial de Prototype Pollution no código-fonte",
+    "recommendation": "Bloqueie __proto__/constructor/prototype e sanitize dados antes de mesclar objetos.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Poluição de protótipo pode alterar o comportamento global da aplicação e comprometer a sessão."
+  },
+  {
+    "ruleId": "src-open-redirect-location",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "security",
+    "severity": "error",
+    "title": "Atribuição a location a partir de parâmetro de URL sem validação de origem",
+    "recommendation": "Valide que o destino é relativo interno ou consta em allowlist antes de redirecionar.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Redirecionar sem validar a origem expõe usuários a páginas externas maliciosas."
+  },
+  {
+    "ruleId": "src-unsafe-url-protocol",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "security",
+    "severity": "error",
+    "title": "Protocolo javascript:/data:text/html ou URL não sanitizada em href/src",
+    "recommendation": "Aceite apenas https:, http: ou caminhos relativos antes de atribuir href ou src.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Atribuir protocolos javascript: ou data:text/html abre brecha direta para XSS no navegador."
+  },
+  {
+    "ruleId": "src-unsafe-regex-redos",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Expressão regular com quantificadores aninhados (risco de ReDoS)",
+    "recommendation": "Reescreva a regex sem quantificadores aninhados para evitar travamento da aba.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Expressões regulares vulneráveis a ReDoS podem travar completamente a aba do navegador."
+  },
+  {
+    "ruleId": "src-insecure-websocket",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Instanciação de WebSocket com protocolo ws:// no código-fonte",
+    "recommendation": "Utilize wss:// em conexões WebSocket fora de ambiente local.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Conexões ws:// hardcoded trafegam sem criptografia e são vulneráveis a interceptação."
   }
 ]

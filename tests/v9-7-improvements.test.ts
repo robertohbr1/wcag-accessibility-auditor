@@ -420,6 +420,6 @@ describe('v9.7.0 improvements', () => {
     );
     expect(portal).toContain('html-sandbox-css');
     expect(portal).toContain('data-sandbox-preset="overflow"');
-    expect(portal).toContain('v11.1');
+    expect(portal).toContain('v12.0');
   });
 });

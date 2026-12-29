@@ -7,6 +7,7 @@ import { MEDIA_PORTAL_AND_DOCS_EXAMPLES } from './remediation/media-portal-and-d
 import { SEMANTICS_AND_FORMS_EXAMPLES } from './remediation/semantics-and-forms-examples';
 import { USABILITY_AND_V9_EXAMPLES } from './remediation/usability-and-v9-examples';
 import { SECURITY_AND_V11_EXAMPLES } from './remediation/security-and-v11-examples';
+import { V12_EXAMPLES } from './remediation/v12-examples';
 import { FixExampleBuilder, resolveWcagReferenceUrl } from './remediation/wcag-urls';
 import { resolveRuleConfidence } from './rule-confidence';
 
@@ -18,6 +19,7 @@ const FIX_EXAMPLE_BUILDERS: Readonly<Record<string, FixExampleBuilder>> = {
   ...MEDIA_PORTAL_AND_DOCS_EXAMPLES,
   ...USABILITY_AND_V9_EXAMPLES,
   ...SECURITY_AND_V11_EXAMPLES,
+  ...V12_EXAMPLES,
 };
 
 /**

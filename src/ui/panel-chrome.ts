@@ -33,6 +33,7 @@ import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
 import type { ActiveModalAuditReport } from '../analyzers/active-modal-auditor';
 import type { FocusStateContrastScanReport } from '../analyzers/focus-state-contrast-scanner';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
+import type { ExecutiveCheckupReport } from './executive-checkup-runner';
 import {
   buildMiniSparklineSvg,
   computeRouteHistoryDelta,
@@ -44,6 +45,7 @@ import {
   buildComparisonBanner,
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
+  buildExecutiveCheckupBanner,
   buildFocusContrastBanner,
   buildFormValidationBanner,
   buildInspectorBanner,
@@ -197,7 +199,7 @@ export function buildPanelHeader(
       doc,
       'h2',
       'panel-title',
-      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v11.1',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v12.0',
     ),
   );
   titleGroup.appendChild(
@@ -205,7 +207,7 @@ export function buildPanelHeader(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 327 regras · A/AA/AAA · OWASP/LGPD · Runtime',
+      'EN 301 549 4.2 · 349 regras · A/AA/AAA · OWASP/LGPD · Runtime',
     ),
   );
 
@@ -431,6 +433,7 @@ export interface TopBannersContext {
   activeModalResult?: ActiveModalAuditReport | null;
   focusContrastResult?: FocusStateContrastScanReport | null;
   reducedMotionResult?: ReducedMotionAuditReport | null;
+  executiveCheckupResult?: ExecutiveCheckupReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onFilterByInspectedElement?: (selector: string) => void;
@@ -447,6 +450,8 @@ export interface TopBannersContext {
   onClearActiveModal?: () => void;
   onClearFocusContrast?: () => void;
   onClearReducedMotion?: () => void;
+  onClearExecutiveCheckup?: () => void;
+  onFocusExecutiveBlocker?: (issueId: string) => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
@@ -574,6 +579,16 @@ export function appendPanelTopBanners(
     if (timersBanner) {
       priorityBanners.push(timersBanner);
     }
+  }
+  if (ctx.executiveCheckupResult && ctx.onClearExecutiveCheckup) {
+    priorityBanners.push(
+      buildExecutiveCheckupBanner(
+        doc,
+        ctx.executiveCheckupResult,
+        (issueId) => ctx.onFocusExecutiveBlocker?.(issueId),
+        ctx.onClearExecutiveCheckup,
+      ),
+    );
   }
   if (ctx.activeModalResult && ctx.onClearActiveModal) {
     priorityBanners.push(

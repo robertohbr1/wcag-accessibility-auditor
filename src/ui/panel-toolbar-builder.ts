@@ -105,6 +105,7 @@ export interface ToolbarCallbacks {
   onOpenFormGallery?: () => void;
   onOpenTableXray?: () => void;
   onScanFocusContrast?: () => void;
+  onRunExecutiveCheckup?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onOpenMediaGallery?: () => void;
   onOpenPaletteMatrix?: () => void;
@@ -220,6 +221,15 @@ function buildSimulatorsToolbarGroup(
   applyControlHint(focusTestBtn, 'toolbar-dynamic-focus-test');
   focusTestBtn.addEventListener('click', callbacks.onRunDynamicFocusTest);
   rowActive.appendChild(focusTestBtn);
+
+  if (callbacks.onRunExecutiveCheckup) {
+    const checkupBtn = createUiElement(doc, 'button', 'secondary-btn', '🚀 Checkup 1-Clique');
+    checkupBtn.type = 'button';
+    checkupBtn.setAttribute('data-focus-key', 'toolbar-executive-checkup');
+    applyControlHint(checkupBtn, 'toolbar-executive-checkup');
+    checkupBtn.addEventListener('click', callbacks.onRunExecutiveCheckup);
+    rowActive.appendChild(checkupBtn);
+  }
 
   if (callbacks.onRunDynamicStateAudit) {
     const stateTestBtn = createUiElement(doc, 'button', 'secondary-btn', 'Testar Estados');

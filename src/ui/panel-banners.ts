@@ -15,6 +15,8 @@ import type { ActiveModalAuditReport } from '../analyzers/active-modal-auditor';
 import type { FocusStateContrastScanReport } from '../analyzers/focus-state-contrast-scanner';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import type { QuickMatrixReport } from './quick-matrix-runner';
+import { buildElementXrayReport } from '../analyzers/element-xray-inspector';
+import type { ExecutiveCheckupReport } from './executive-checkup-runner';
 import {
   buildScreenReaderPreviewFromElement,
   inspectElementInteractiveStates,
@@ -166,6 +168,66 @@ export function buildInspectorBanner(
     `role=${summary.role} · Nome="${summary.accessibleName || '(vazio)'}" · Foco=${summary.isFocusable ? 'Sim' : 'Não'}${summary.tabIndex !== null ? ` (tabindex=${summary.tabIndex})` : ''}`,
   );
   banner.appendChild(details);
+
+  const ownerDoc = summary.elementRef.ownerDocument || doc;
+  const ownerWin = ownerDoc.defaultView;
+  if (ownerWin) {
+    const xray = buildElementXrayReport(
+      summary.elementRef,
+      ownerDoc,
+      ownerWin,
+      callbacks.reportForSrPreview,
+    );
+    const xrayBox = createUiElement(doc, 'div', 'element-xray-box');
+    const pills = createUiElement(doc, 'div', 'comparison-metrics');
+    const touchClass =
+      xray.touchStatus === 'fail-aa'
+        ? 'pill-error'
+        : xray.touchStatus === 'pass-aa'
+          ? 'pill-warn'
+          : 'pill-ok';
+    const touchText =
+      xray.touchStatus === 'zero'
+        ? 'Toque: sem box'
+        : `Toque: ${xray.touchWidthPx}×${xray.touchHeightPx}px`;
+    pills.appendChild(createUiElement(doc, 'span', `pill ${touchClass}`, touchText));
+    if (xray.contrastRatio !== undefined) {
+      pills.appendChild(
+        createUiElement(
+          doc,
+          'span',
+          `pill ${xray.contrastPassed ? 'pill-ok' : 'pill-error'}`,
+          `Contraste: ${xray.contrastRatio}:1`,
+        ),
+      );
+    }
+    pills.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${xray.matchedIssues.length > 0 ? 'pill-error' : 'pill-ok'}`,
+        `Issues no nó: ${xray.matchedIssues.length}`,
+      ),
+    );
+    if (xray.securityNotes.length > 0) {
+      pills.appendChild(
+        createUiElement(doc, 'span', 'pill pill-warn', `Segurança: ${xray.securityNotes.length}`),
+      );
+    }
+    xrayBox.appendChild(pills);
+    xrayBox.appendChild(createUiElement(doc, 'div', 'card-desc', `Foco: ${xray.focusOutlineInfo}`));
+    if (xray.securityNotes.length > 0) {
+      xrayBox.appendChild(
+        createUiElement(
+          doc,
+          'div',
+          'card-desc',
+          `Notas de segurança: ${xray.securityNotes.join(' · ')}`,
+        ),
+      );
+    }
+    banner.appendChild(xrayBox);
+  }
 
   if (summary.accessibleNameBreakdown) {
     const brk = summary.accessibleNameBreakdown;
@@ -1363,5 +1425,120 @@ export function buildReducedMotionBanner(
       ),
     );
   }
+  return banner;
+}
+
+/**
+ * Constrói o cartão executivo unificado do Checkup 1-Clique (WCAG · UX · SEG + Top 3 bloqueadores).
+ */
+export function buildExecutiveCheckupBanner(
+  doc: Document,
+  checkup: ExecutiveCheckupReport,
+  onFocusIssue: (issueId: string) => void,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(doc, 'div', 'comparison-banner executive-checkup-banner');
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(createUiElement(doc, 'strong', '', '🚀 Checkup Executivo (1-Clique)'));
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resumo executivo');
+  closeBtn.setAttribute('data-focus-key', 'close-executive-checkup-banner');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  const metrics = createUiElement(doc, 'div', 'comparison-metrics');
+  if (checkup.wcagScore) {
+    metrics.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${checkup.wcagScore.score >= 80 ? 'pill-ok' : 'pill-error'}`,
+        `WCAG ${checkup.wcagScore.score} (${checkup.wcagScore.grade})`,
+      ),
+    );
+  }
+  if (checkup.usabilityScore) {
+    metrics.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${checkup.usabilityScore.score >= 80 ? 'pill-ok' : 'pill-warn'}`,
+        `UX ${checkup.usabilityScore.score} (${checkup.usabilityScore.grade})`,
+      ),
+    );
+  }
+  if (checkup.securityScore) {
+    metrics.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${checkup.securityScore.score >= 80 ? 'pill-ok' : 'pill-error'}`,
+        `SEG ${checkup.securityScore.score} (${checkup.securityScore.grade})`,
+      ),
+    );
+  }
+  metrics.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      `pill ${checkup.focusContrast.failedCount > 0 ? 'pill-warn' : 'pill-ok'}`,
+      `Foco: ${checkup.focusContrast.failedCount} falha(s)`,
+    ),
+  );
+  const brokenSkipCount = checkup.skipLinks.items.filter((it) => !it.passed).length;
+  metrics.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      `pill ${brokenSkipCount > 0 ? 'pill-error' : 'pill-ok'}`,
+      `Skip-Link: ${brokenSkipCount > 0 ? `${brokenSkipCount} quebrado(s)` : 'OK'}`,
+    ),
+  );
+  metrics.appendChild(
+    createUiElement(
+      doc,
+      'span',
+      `pill ${checkup.formsWithIssues > 0 ? 'pill-warn' : 'pill-ok'}`,
+      `Forms: ${checkup.formsTotal} (${checkup.formsWithIssues} c/ alerta)`,
+    ),
+  );
+  if (checkup.activeModal) {
+    metrics.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${checkup.activeModal.passedAll ? 'pill-ok' : 'pill-error'}`,
+        `Modal: ${checkup.activeModal.passedAll ? 'OK' : 'Falhas'}`,
+      ),
+    );
+  }
+  banner.appendChild(metrics);
+
+  if (checkup.topBlockers.length > 0) {
+    const listTitle = createUiElement(doc, 'div', 'card-desc', 'Top 3 bloqueadores:');
+    banner.appendChild(listTitle);
+    const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+    for (const blocker of checkup.topBlockers) {
+      const li = createUiElement(doc, 'li', '');
+      const btn = createUiElement(
+        doc,
+        'button',
+        'copy-btn',
+        `[${blocker.category}] ${blocker.title}`,
+      );
+      btn.type = 'button';
+      btn.addEventListener('click', () => onFocusIssue(blocker.issueId));
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+    banner.appendChild(list);
+  } else {
+    banner.appendChild(
+      createUiElement(doc, 'div', 'card-desc', 'Nenhum bloqueador encontrado na página atual.'),
+    );
+  }
+
   return banner;
 }

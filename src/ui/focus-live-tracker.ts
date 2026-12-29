@@ -37,6 +37,9 @@ export class FocusLiveTrackerController {
   private readonly onFocusSnapshot?: (snapshot: LiveFocusSnapshot) => void;
   private enabled = false;
   private latestSnapshot: LiveFocusSnapshot | null = null;
+  private lastFocusedElement: Element | null = null;
+  private lastScrollY = 0;
+  private removalObserver: MutationObserver | null = null;
   private pendingTabTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -98,8 +101,21 @@ export class FocusLiveTrackerController {
     }
   }
 
-  private recordFocusElement(element: Element): void {
+  private recordFocusElement(
+    element: Element,
+    options?: { focusLostByDomRemoval?: boolean },
+  ): void {
     const isFocusLostToBody = element === this.doc.body || element === this.doc.documentElement;
+    const currentScrollY = this.win.scrollY || 0;
+    const scrollDelta = Math.abs(currentScrollY - this.lastScrollY);
+    const jumpThreshold = Math.max(300, Math.round((this.win.innerHeight || 800) * 0.65));
+    const isScrollJump =
+      this.lastFocusedElement !== null && !isFocusLostToBody && scrollDelta >= jumpThreshold;
+    this.lastScrollY = currentScrollY;
+    if (!isFocusLostToBody) {
+      this.lastFocusedElement = element;
+    }
+
     const ownerDoc = element.ownerDocument || this.doc;
     const role = isFocusLostToBody ? 'document' : computeAccessibleRole(element);
     const accessibleName = isFocusLostToBody
@@ -130,6 +146,9 @@ export class FocusLiveTrackerController {
       obscuredBySelector: blocker ? buildUniqueSelector(blocker) : undefined,
       suggestedScrollMarginCss,
       isFocusLostToBody,
+      isScrollJump,
+      scrollJumpPx: isScrollJump ? Math.round(scrollDelta) : undefined,
+      focusLostByDomRemoval: Boolean(options?.focusLostByDomRemoval),
       elementRef: element,
     };
 
@@ -152,7 +171,12 @@ export class FocusLiveTrackerController {
     title.textContent = 'Rastreador de Foco (Tab ao vivo)';
     header.appendChild(title);
 
-    if (snapshot?.isFocusLostToBody) {
+    if (snapshot?.focusLostByDomRemoval) {
+      const spaBadge = this.doc.createElement('span');
+      spaBadge.className = 'pill pill-error';
+      spaBadge.textContent = 'FOCO PERDIDO AO REMOVER ELEMENTO (SPA)';
+      header.appendChild(spaBadge);
+    } else if (snapshot?.isFocusLostToBody) {
       const lostBadge = this.doc.createElement('span');
       lostBadge.className = 'pill pill-error';
       lostBadge.textContent = 'FOCO PERDIDO NO BODY';
@@ -162,6 +186,12 @@ export class FocusLiveTrackerController {
       obsBadge.className = 'pill pill-error';
       obsBadge.textContent = 'OBSCURECIDO (2.4.11)';
       header.appendChild(obsBadge);
+    }
+    if (snapshot?.isScrollJump && snapshot.scrollJumpPx) {
+      const jumpBadge = this.doc.createElement('span');
+      jumpBadge.className = 'pill pill-warn';
+      jumpBadge.textContent = `SALTO DE SCROLL (+${snapshot.scrollJumpPx}px)`;
+      header.appendChild(jumpBadge);
     }
     this.hudEl.appendChild(header);
 
@@ -205,8 +235,26 @@ export class FocusLiveTrackerController {
     }
     this.enabled = enabled;
     if (enabled) {
+      this.lastScrollY = this.win.scrollY || 0;
       this.doc.addEventListener('focusin', this.handleFocusIn, true);
       this.doc.addEventListener('keydown', this.handleKeyDown, true);
+      if (this.doc.body && typeof MutationObserver !== 'undefined') {
+        this.removalObserver = new MutationObserver(() => {
+          if (!this.enabled || !this.lastFocusedElement) {
+            return;
+          }
+          if (!this.lastFocusedElement.isConnected) {
+            const active = this.doc.activeElement;
+            this.lastFocusedElement = null;
+            if (!active || active === this.doc.body || active === this.doc.documentElement) {
+              this.recordFocusElement(this.doc.body || this.doc.documentElement, {
+                focusLostByDomRemoval: true,
+              });
+            }
+          }
+        });
+        this.removalObserver.observe(this.doc.body, { childList: true, subtree: true });
+      }
       const active = this.doc.activeElement;
       if (active && active !== this.doc.body && !isInsideAuditorHost(active)) {
         this.recordFocusElement(active);
@@ -217,6 +265,9 @@ export class FocusLiveTrackerController {
     }
 
     this.clearPendingTabCheck();
+    this.removalObserver?.disconnect();
+    this.removalObserver = null;
+    this.lastFocusedElement = null;
     this.doc.removeEventListener('focusin', this.handleFocusIn, true);
     this.doc.removeEventListener('keydown', this.handleKeyDown, true);
     this.onFocusHighlight(null);

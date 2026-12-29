@@ -191,7 +191,8 @@ export type PanelHintKey =
   | 'toolbar-focus-contrast'
   | 'filter-group-component'
   | 'filter-hide-reviewed'
-  | 'card-toggle-reviewed';
+  | 'card-toggle-reviewed'
+  | 'toolbar-executive-checkup';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -1111,5 +1112,10 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Marcar como revisado',
     description:
       'Sinaliza que o time já conferiu esta ocorrência na sprint atual (persistido localmente, separado de Falsos Positivos).',
+  },
+  'toolbar-executive-checkup': {
+    title: 'Checkup Executivo 1-Clique',
+    description:
+      'Consolida notas WCAG, UX e Segurança, Skip-Links, Contraste de Foco, Formulários, Modal Aberto e Top 3 bloqueadores em um só cartão.',
   },
 };

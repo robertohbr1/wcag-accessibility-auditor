@@ -30,6 +30,19 @@ let latestDocumentResponseHeaders = {};
 let savedFilterPresets = [];
 let cleanPageViewActive = false;
 const unmarkedIssueIds = new Set();
+let groupByComponent = false;
+let hideReviewed = false;
+const reviewedIssueKeys = new Set();
+function getReviewedKey(issue) {
+  return `${latestReport?.url || ''}::${issue.ruleId}::${issue.selector}`;
+}
+function syncReviewedButton() {
+  const btn = document.getElementById('btn-hide-reviewed');
+  if (!btn) return;
+  btn.textContent = `Ocultar revisados (${reviewedIssueKeys.size})`;
+  btn.setAttribute('aria-pressed', String(hideReviewed));
+  btn.classList.toggle('btn-active', hideReviewed);
+}
 let structureSearchQuery = '';
 let structureOnlyProblems = false;
 try {
@@ -1022,6 +1035,9 @@ function renderReport() {
       const list = issue.affectedDisabilities || [];
       if (!list.some((d) => d.group === disability)) return false;
     }
+    if (hideReviewed && reviewedIssueKeys.has(getReviewedKey(issue))) {
+      return false;
+    }
     if (queryTokens.length > 0) {
       const hay = normalizeSearch(
         `${issue.title} ${issue.description || ''} ${issue.ruleId} ${issue.selector} ${issue.snippet || ''} ${issue.wcagCriterion} ${issue.userImpactSummary || ''}`,
@@ -1048,12 +1064,17 @@ function renderReport() {
     return;
   }
 
-  if (groupByRule && filtered.length > 0) {
+  if ((groupByRule || groupByComponent) && filtered.length > 0) {
     const groups = new Map();
     for (const issue of filtered) {
-      const list = groups.get(issue.ruleId) || [];
+      const groupKey = groupByComponent
+        ? `${issue.ruleId}::${String(issue.selector || '')
+            .replace(/:nth-of-type\(\d+\)/g, '')
+            .replace(/>\s*[^>\s]+$/, '')}`
+        : issue.ruleId;
+      const list = groups.get(groupKey) || [];
       list.push(issue);
-      groups.set(issue.ruleId, list);
+      groups.set(groupKey, list);
     }
     for (const [ruleId, bucket] of groups.entries()) {
       const sample = bucket[0];
@@ -1573,6 +1594,22 @@ function renderReport() {
       card.appendChild(openHtmlEditor);
     });
 
+    const reviewBtn = document.createElement('button');
+    reviewBtn.type = 'button';
+    reviewBtn.className = 'btn-sec';
+    const isRev = reviewedIssueKeys.has(getReviewedKey(issue));
+    reviewBtn.textContent = isRev ? '✓ Revisado' : 'Marcar revisado';
+    reviewBtn.setAttribute('aria-pressed', String(isRev));
+    reviewBtn.addEventListener('click', () => {
+      const key = getReviewedKey(issue);
+      if (reviewedIssueKeys.has(key)) {
+        reviewedIssueKeys.delete(key);
+      } else {
+        reviewedIssueKeys.add(key);
+      }
+      syncReviewedButton();
+      renderIssues();
+    });
     actions.append(
       fpBtn,
       ticketBtn,
@@ -1582,6 +1619,7 @@ function renderReport() {
       evidenceBtn,
       quickFixBtn,
       adjustBtn,
+      reviewBtn,
     );
     if (
       contrastTunerRuleIds.has(issue.ruleId) &&
@@ -2555,6 +2593,80 @@ document.getElementById('btn-tolerant-formats')?.addEventListener('click', async
     if (summaryBar) {
       summaryBar.className = 'summary fail';
       summaryBar.textContent = `Erro ao testar formatos tolerantes: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-group-component')?.addEventListener('click', () => {
+  groupByComponent = !groupByComponent;
+  const btn = document.getElementById('btn-group-component');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(groupByComponent));
+    btn.classList.toggle('btn-active', groupByComponent);
+  }
+  renderIssues();
+});
+document.getElementById('btn-hide-reviewed')?.addEventListener('click', () => {
+  hideReviewed = !hideReviewed;
+  syncReviewedButton();
+  renderIssues();
+});
+document.getElementById('btn-executive-checkup')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ var skip = window.WcagAuditorCore.verifySkipLinksLive ? window.WcagAuditorCore.verifySkipLinksLive(document, window) : { items: [] }; var skipBroken = Array.isArray(skip.items) ? skip.items.filter(function(i){ return !i.passed; }).length : 0; var fc = window.WcagAuditorCore.scanFocusAndStateContrast ? window.WcagAuditorCore.scanFocusAndStateContrast(document, window) : { failedCount: 0, checkedCount: 0 }; var modal = window.WcagAuditorCore.auditActiveModalOrMenu ? window.WcagAuditorCore.auditActiveModalOrMenu(document, window) : { found: false }; var forms = window.WcagAuditorCore.buildFormAccessibilityGallery ? window.WcagAuditorCore.buildFormAccessibilityGallery(document, window) : []; return JSON.stringify({ skipBroken: skipBroken, fcFailed: fc.failedCount || 0, modalFound: Boolean(modal.found), modalOk: Boolean(modal.passedAll), forms: forms.length }); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    const sc = latestReport?.summary?.accessibilityScore;
+    const ux = latestReport?.summary?.usabilityScore;
+    const sec = latestReport?.summary?.securityScore;
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.skipBroken > 0 || res.fcFailed > 0 ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `🚀 Checkup 1-Clique — WCAG: ${sc ? `${sc.score} (${sc.grade})` : 'N/A'} · UX: ${ux ? `${ux.score} (${ux.grade})` : 'N/A'} · SEG: ${sec ? `${sec.score} (${sec.grade})` : 'N/A'} · Skip quebrados: ${res.skipBroken} · Foco falhas: ${res.fcFailed} · Forms: ${res.forms}${res.modalFound ? ` · Modal: ${res.modalOk ? 'OK' : 'Falhas'}` : ''}`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro no Checkup 1-Clique: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-table-xray')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ var list = window.WcagAuditorCore.analyzeTableHeadersMap ? window.WcagAuditorCore.analyzeTableHeadersMap(document) : []; var orphans = list.reduce(function(acc, t){ return acc + (t.orphanCellCount || 0); }, 0); return JSON.stringify({ tables: list.length, orphans: orphans }); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.orphans > 0 ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `📊 Raio-X de Tabelas: ${res.tables || 0} tabela(s) · ${res.orphans || 0} célula(s) órfã(s).`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro no Raio-X de Tabelas: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-focus-contrast')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ return JSON.stringify(window.WcagAuditorCore.scanFocusAndStateContrast ? window.WcagAuditorCore.scanFocusAndStateContrast(document, window) : { checkedCount: 0, failedCount: 0 }); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.failedCount > 0 ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `🎯 Contraste de Foco: ${res.checkedCount || 0} verificado(s) · ${res.failedCount || 0} abaixo do mínimo.`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro no Contraste de Foco: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
 });

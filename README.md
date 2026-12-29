@@ -1,6 +1,23 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v11.1)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v12.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v12.0 (349 Regras, Portal em Abas + Comparador JSON, Checkup 1-Clique, Raio-X de Elemento, Atalhos SR, Heatmap 2.5.8 & Paridade DevTools)
+
+- **22 novas regras (`327` → `349` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **8 regras DOM/CSS de usabilidade, performance percebida e carga cognitiva** (`src/analyzers/implementation-quality-v12-rules.ts`): `usability-undefined-css-custom-property`, `usability-font-display-missing-foit`, `usability-lazy-image-above-the-fold`, `usability-excessive-dom-size-or-depth`, `usability-nested-scroll-container-trap`, `usability-ambiguous-date-or-currency-format`, `usability-long-form-without-draft-or-leave-guard` e `usability-wall-of-text-cognitive`.
+  - **4 novas validações de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-cors-wildcard-credentials`, `security-header-sensitive-cache-control` (considerando `hasSensitiveForm` no browser/crawler), `security-header-coop-corp-missing` e `security-exposed-sourcemap`.
+  - **5 novas regras de segurança frontend e privacidade DOM/URL** (`src/analyzers/security-frontend-v12-rules.ts`) com mascaramento obrigatório de PII (`src/utils/secret-masking.ts`): `security-open-redirect-url-param`, `security-pii-in-url-or-title`, `security-third-party-script-on-sensitive-page`, `security-insecure-websocket-ws` e `security-dom-clobbering-or-unsafe-base` (além de detecção de `//# sourceMappingURL=` em scripts inline).
+  - **5 novas regras no linter estático (`audit:lint`)** (`src/analyzers/source-security-v12-linter.ts`): `src-prototype-pollution-sink`, `src-open-redirect-location`, `src-unsafe-url-protocol`, `src-unsafe-regex-redos` e `src-insecure-websocket`.
+- **Validação prática de acessibilidade**:
+  - **Simulador de Atalhos Reais de Leitor de Tela (`H`, `L`, `B`, `D`, `F`, `T`, `G` + `Shift` para voltar)** em `src/ui/narrator-controller.ts` com barra de chips e contadores no HUD do Narrador.
+  - **Mapa Visual de Alvos de Toque 3-Níveis + Linhas de Espaçamento (WCAG 2.5.8 / 2.5.5)** em `src/ui/overlay-renderer.ts` (vermelho `<24px`, âmbar `24–43px`, verde `≥44px` + conectores vermelhos quando pares com alvo `<24px` violam espaçamento mínimo).
+  - **Detector de Perda de Foco em SPAs e Salto Brusco de Scroll** em `src/ui/focus-live-tracker.ts` (`MutationObserver` + delta de `scrollY`).
+- **Simplicidade de uso na interface (Painel, Portal e DevTools)**:
+  - **Botão `🚀 Checkup 1-Clique` + Cartão Executivo Unificado** (`src/ui/executive-checkup-runner.ts`, `buildExecutiveCheckupBanner`): consolida notas WCAG · UX · SEG, Skip-Links, Contraste de Foco, Galeria de Formulários, Modal Aberto e Top 3 bloqueadores clicáveis.
+  - **Raio-X Consolidado de 1 Elemento** (`src/analyzers/element-xray-inspector.ts`) integrado ao `buildInspectorBanner` (toque, contraste, foco, issues do nó e notas de segurança).
+  - **Portal `dist/index.html` com abas acessíveis (`role="tablist"`)**, **Comparador Visual de 2 Relatórios JSON** (`#portal-compare-section`, 100% client-side) e **link compartilhável do Sandbox** (`#sandbox-share-btn` / `#sandbox=...`).
+  - **Paridade na Extensão Chrome DevTools** (`extensions/chrome-devtools/` `12.0.0`): `🚀 Checkup 1-Clique`, `📊 Raio-X Tabelas`, `🎯 Contraste Foco`, `🧩 Por componente` e `✓ Revisado` + `Ocultar revisados (N)`.
 
 ## O que há de novo na v11.1 (Banners de Modal/Foco/Movimento, Agrupamento por Componente, Revisado, Mais Usadas, Sandbox Escopado & Headers no Crawler)
 

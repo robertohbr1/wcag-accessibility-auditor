@@ -537,13 +537,13 @@ describe('v9.9 — Skip-Link real, +35%/RTL, Matriz de Paleta, Lab aria-live, Ga
       resolve(process.cwd(), 'extensions/chrome-devtools/panel.html'),
       'utf8',
     );
-    expect(devToolsHtml).toContain('v11.1');
-    expect(devToolsHtml).toContain('327 regras');
+    expect(devToolsHtml).toContain('v12.0');
+    expect(devToolsHtml).toContain('349 regras');
     expect(devToolsHtml).toContain('btn-skip-link-check');
     expect(devToolsHtml).toContain('btn-palette-matrix');
 
     const portalHtml = buildPortalHtml('/*bundle*/', 'javascript:void(0)');
-    expect(portalHtml).toContain('v11.1');
-    expect(portalHtml).toContain('327 regras');
+    expect(portalHtml).toContain('v12.0');
+    expect(portalHtml).toContain('349 regras');
   });
 });

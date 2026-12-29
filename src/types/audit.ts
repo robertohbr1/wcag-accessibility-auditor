@@ -308,6 +308,9 @@ export interface LiveFocusSnapshot {
   obscuredBySelector?: string;
   suggestedScrollMarginCss?: string;
   isFocusLostToBody: boolean;
+  isScrollJump?: boolean;
+  scrollJumpPx?: number;
+  focusLostByDomRemoval?: boolean;
   elementRef: Element;
 }
 

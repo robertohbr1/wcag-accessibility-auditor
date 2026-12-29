@@ -195,7 +195,10 @@ export async function runRealBrowserAudit(
     if (typeof page.getResponseHeaders === 'function') {
       const respHeaders = page.getResponseHeaders();
       if (respHeaders && Object.keys(respHeaders).length > 0 && /^https?:\/\//i.test(targetUrl)) {
-        const headerIssues = analyzeSecurityHeaders(respHeaders, targetUrl);
+        const hasSensitiveForm = await page.evaluate<boolean>(
+          'Boolean(document.querySelector(\'input[type="password"]\'))',
+        );
+        const headerIssues = analyzeSecurityHeaders(respHeaders, targetUrl, { hasSensitiveForm });
         if (headerIssues.length > 0) {
           report.issues.push(...headerIssues);
           report.summary.totalIssues = report.issues.length;

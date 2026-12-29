@@ -43,7 +43,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade, Usabilidade e Segurança v11.1 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (327 regras)</title>
+  <title>Validador de Acessibilidade, Usabilidade e Segurança v12.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (349 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -97,6 +97,16 @@ export function buildPortalHtml(
     body.portal-dark textarea, body.portal-dark select, body.portal-dark input[type="url"] { background: #0f172a; color: #f8fafc; border-color: #475569; }
     body.portal-dark .shadow-demo-box { background: #0f172a; border-color: #475569; }
     body.portal-dark code { background: #0f172a !important; color: #e2e8f0; }
+    .portal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; border-bottom: 2px solid #cbd5e1; padding-bottom: 10px; }
+    .portal-tab-btn { background: #e2e8f0; color: #0f172a; border: 1px solid #94a3b8; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .portal-tab-btn[aria-selected="true"] { background: #1d4ed8; color: #ffffff; border-color: #1e40af; }
+    [data-portal-panel][hidden] { display: none !important; }
+    body.portal-dark .portal-tab-btn { background: #1e293b; color: #f8fafc; border-color: #475569; }
+    body.portal-dark .portal-tab-btn[aria-selected="true"] { background: #2563eb; border-color: #60a5fa; }
+    .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+    .compare-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; margin-bottom: 4px; background: #e2e8f0; color: #0f172a; }
+    .compare-pill-ok { background: #dcfce7; color: #166534; }
+    .compare-pill-err { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
 <body>
@@ -104,10 +114,10 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v11.1</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v12.0</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>327 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>349 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -129,7 +139,16 @@ export function buildPortalHtml(
   </header>
 
   <main id="conteudo-principal" class="wrap">
-    <div class="grid">
+    <div class="portal-tabs" role="tablist" aria-label="Seções do portal">
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="all" aria-selected="true">Visão completa</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="start" aria-selected="false">Começar</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="sandbox" aria-selected="false">Sandbox HTML/CSS</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="compare" aria-selected="false">Comparar Relatórios</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="explorer" aria-selected="false">Explorador (349)</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="demo" aria-selected="false">Ambiente Demo</button>
+    </div>
+
+    <div class="grid" data-portal-panel="start">
       <section class="card">
         <h2>Bookmarklets (Recomendado para teste rápido)</h2>
         <p>Arraste um dos botões abaixo para a <strong>Barra de Favoritos</strong> (Ctrl+Shift+B). Em intranets com <abbr title="Content Security Policy">CSP</abbr> restritiva, use a <strong>Extensão Chrome/Edge DevTools</strong> ou o Loader interno abaixo.</p>
@@ -141,13 +160,13 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v11.1 no ambiente de demonstração logo abaixo para experimentar <strong>Segurança Frontend</strong>, <strong>Modal Aberto</strong>, <strong>Galeria de Formulários</strong>, <strong>Raio-X de Tabelas</strong>, <strong>Contraste de Foco</strong>, Trilha 4 Passos, Mapa por Região, Histórico com Delta, Tema Escuro e pacotes de teste.</p>
+        <p>Execute o painel interativo v12.0 no ambiente de demonstração logo abaixo para experimentar <strong>Checkup 1-Clique</strong>, <strong>Raio-X de Elemento</strong>, <strong>Atalhos SR (H/L/B/D/F/T/G)</strong>, <strong>Heatmap 2.5.8</strong>, <strong>Segurança Frontend</strong>, <strong>Modal Aberto</strong>, <strong>Galeria de Formulários</strong>, <strong>Raio-X de Tabelas</strong> e <strong>Contraste de Foco</strong>.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
 
     <div class="grid">
-      <section class="card" aria-labelledby="guide-title">
+      <section class="card" data-portal-panel="start" aria-labelledby="guide-title">
         <h2 id="guide-title">Qual modo usar?</h2>
         <ul style="margin: 8px 0 12px; padding-left: 18px; font-size: 13px;">
           <li><strong>Bookmarklet Completo</strong>: auditoria rápida em qualquer site sem instalar nada.</li>
@@ -179,7 +198,7 @@ export function buildPortalHtml(
         <code id="cli-command-preview" style="display: block; margin-top: 8px; padding: 8px; background: #f1f5f9; border-radius: 6px; font-size: 12px; word-break: break-all;">npm run audit:file -- pagina.html --profile emag-3.1 --out-html relatorio.html</code>
       </section>
 
-      <section class="card" id="html-sandbox-section" aria-labelledby="sandbox-title">
+      <section class="card" id="html-sandbox-section" data-portal-panel="sandbox" aria-labelledby="sandbox-title">
         <h2 id="sandbox-title">Sandbox: Cole seu HTML e CSS e audite agora</h2>
         <p style="font-size: 13px; color: #475569; margin: 0 0 6px;">Cole qualquer fragmento HTML (e CSS opcional) ou escolha um preset pronto para testar sem instalar bookmarklet nem CLI:</p>
         <div class="demo-filters" aria-label="Exemplos prontos para o sandbox" style="margin: 6px 0 8px;">
@@ -197,6 +216,7 @@ export function buildPortalHtml(
         <div class="demo-row" style="margin-top: 8px;">
           <button id="sandbox-audit-btn" type="button" class="btn btn-primary">Auditar trecho colado</button>
           <button id="sandbox-sample-btn" type="button" class="btn">Carregar exemplo</button>
+          <button id="sandbox-share-btn" type="button" class="btn">🔗 Copiar link compartilhável</button>
           <button id="sandbox-clear-btn" type="button" class="btn">Limpar</button>
           <span id="sandbox-status" class="feedback" aria-live="polite"></span>
         </div>
@@ -205,7 +225,7 @@ export function buildPortalHtml(
       </section>
     </div>
 
-    <details class="tech-option">
+    <details class="tech-option" data-portal-panel="start">
       <summary>Opção técnica: Gerador de Loader por URL Interna (~140 bytes)</summary>
       <div class="tech-option-body">
         <p>Se sua equipe hospedar <code>dist/a11y-auditor.bundle.js</code> em uma intranet, gere um bookmarklet minúsculo que carrega a versão completa sempre atualizada:</p>
@@ -219,7 +239,7 @@ export function buildPortalHtml(
       </div>
     </details>
 
-    <details class="tech-option">
+    <details class="tech-option" data-portal-panel="start">
       <summary>Opção técnica: Chrome / Edge Snippets e Console (IIFE completo)</summary>
       <div class="tech-option-body">
         <p>No <strong>Chrome ou Edge</strong>, pressione <strong>F12 &rarr; Sources (Origens) &rarr; Snippets (Trechos)</strong>, crie um snippet <code>wcag-audit</code>, cole o script abaixo e execute com <strong>Ctrl + Enter</strong>.</p>
@@ -232,8 +252,32 @@ export function buildPortalHtml(
       </div>
     </details>
 
-    <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v11.0)</h2>
+    <section class="card" id="portal-compare-section" data-portal-panel="compare" style="margin-top: 20px;" aria-labelledby="portal-compare-title">
+      <h2 id="portal-compare-title">Comparador Visual de 2 Relatórios JSON (Antes × Depois)</h2>
+      <p style="font-size: 13px; color: #475569; margin: 0 0 8px;">Compare dois arquivos JSON exportados pelo auditor 100% no navegador (sem enviar dados externos) para enxergar ganhos, regressões e variação das notas WCAG, UX e SEG.</p>
+      <div class="compare-grid">
+        <div>
+          <label for="compare-base-file">Relatório Base (Antes):</label>
+          <input id="compare-base-file" type="file" accept="application/json,.json" />
+          <textarea id="compare-base-text" placeholder="Ou cole aqui o JSON do relatório base..."></textarea>
+        </div>
+        <div>
+          <label for="compare-curr-file">Relatório Atual (Depois):</label>
+          <input id="compare-curr-file" type="file" accept="application/json,.json" />
+          <textarea id="compare-curr-text" placeholder="Ou cole aqui o JSON do relatório atual..."></textarea>
+        </div>
+      </div>
+      <div class="demo-row">
+        <button id="portal-compare-btn" type="button" class="btn btn-primary">Comparar relatórios</button>
+        <button id="portal-compare-sample-btn" type="button" class="btn">Carregar exemplo</button>
+        <button id="portal-compare-clear-btn" type="button" class="btn">Limpar</button>
+        <span id="portal-compare-status" class="feedback" aria-live="polite"></span>
+      </div>
+      <div id="portal-compare-results" class="shadow-demo-box" hidden aria-live="polite"></div>
+    </section>
+
+    <section class="demo-zone" data-portal-panel="demo">
+      <h2>Ambiente de Demonstração (Intranet Simulada v12.0)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -402,19 +446,21 @@ export function buildPortalHtml(
       </div>
 
       <div class="demo-section" data-demo-category="security">
-      <h3>8. Segurança Frontend e Privacidade v11.0 (OWASP / ASVS / LGPD)</h3>
+      <h3>8. Segurança Frontend e Privacidade v11.0 / v12.0 (OWASP / ASVS / LGPD)</h3>
       <div class="demo-row" style="display: grid; gap: 10px;">
         <form action="http://inseguro.example.org/login">
           <input type="password" placeholder="Senha em form GET/HTTP (exemplo)">
         </form>
         <iframe src="https://externo.example.org/embed" title="Embed externo sem sandbox" style="height: 44px;"></iframe>
         <input type="email" placeholder="E-mail com onpaste bloqueado" onpaste="return false">
+        <a href="/login?next=https://phishing.example.org/fake">Link com Open Redirect (exemplo v12.0)</a>
+        <p style="margin: 0;">Prazo final: 04/05/2026 (data numérica ambígua — exemplo v12.0)</p>
       </div>
       </div>
     </section>
 
-    <section class="card" id="rule-explorer-section" style="margin-top: 20px;" aria-labelledby="rule-explorer-title">
-      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (327 regras)</h2>
+    <section class="card" id="rule-explorer-section" data-portal-panel="explorer" style="margin-top: 20px;" aria-labelledby="rule-explorer-title">
+      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (349 regras)</h2>
       <div class="demo-row">
         <input id="explorer-search" type="search" placeholder="Buscar por ruleId, critério WCAG ou título..." style="flex: 2; min-width: 220px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;" />
         <select id="explorer-category" aria-label="Filtrar categoria no explorador" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
@@ -443,6 +489,152 @@ export function buildPortalHtml(
         portalThemeBtn.textContent = isDark ? '☀️ Tema claro' : '🌙 Tema escuro';
       });
     }
+    const portalTabBtns = Array.from(document.querySelectorAll('[data-portal-tab]'));
+    const portalPanels = Array.from(document.querySelectorAll('[data-portal-panel]'));
+    function activatePortalTab(tabId) {
+      for (const btn of portalTabBtns) {
+        btn.setAttribute('aria-selected', String(btn.getAttribute('data-portal-tab') === tabId));
+      }
+      for (const panel of portalPanels) {
+        const group = panel.getAttribute('data-portal-panel');
+        panel.hidden = tabId !== 'all' && group !== tabId;
+      }
+    }
+    for (const btn of portalTabBtns) {
+      btn.addEventListener('click', () => {
+        activatePortalTab(btn.getAttribute('data-portal-tab') || 'all');
+      });
+    }
+    const sandboxShareBtn = document.getElementById('sandbox-share-btn');
+    if (sandboxShareBtn) {
+      sandboxShareBtn.addEventListener('click', async () => {
+        const payload = JSON.stringify({
+          html: document.getElementById('html-sandbox-input')?.value || '',
+          css: document.getElementById('html-sandbox-css')?.value || '',
+        });
+        const bytes = new TextEncoder().encode(payload);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const encoded = encodeURIComponent(btoa(bin));
+        const shareUrl = window.location.href.split('#')[0] + '#sandbox=' + encoded;
+        const st = document.getElementById('sandbox-status');
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          if (st) st.textContent = 'Link compartilhável copiado!';
+        } catch {
+          window.location.hash = 'sandbox=' + encoded;
+          if (st) st.textContent = 'Hash atualizado na barra de endereço!';
+        }
+      });
+    }
+    if (window.location.hash && window.location.hash.startsWith('#sandbox=')) {
+      try {
+        const raw = decodeURIComponent(window.location.hash.slice('#sandbox='.length));
+        const bin = atob(raw);
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        const sbHtml = document.getElementById('html-sandbox-input');
+        const sbCss = document.getElementById('html-sandbox-css');
+        if (sbHtml && typeof parsed.html === 'string') sbHtml.value = parsed.html;
+        if (sbCss && typeof parsed.css === 'string') sbCss.value = parsed.css;
+        activatePortalTab('sandbox');
+      } catch {
+        // Hash inválido ignorado
+      }
+    }
+    function bindCompareFile(inputId, textareaId) {
+      const fileEl = document.getElementById(inputId);
+      const textEl = document.getElementById(textareaId);
+      if (!fileEl || !textEl) return;
+      fileEl.addEventListener('change', () => {
+        const f = fileEl.files && fileEl.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          textEl.value = String(reader.result || '');
+        };
+        reader.readAsText(f);
+      });
+    }
+    bindCompareFile('compare-base-file', 'compare-base-text');
+    bindCompareFile('compare-curr-file', 'compare-curr-text');
+    function issueKeyForCompare(i) {
+      return (i.ruleId || '') + '::' + (i.selector || '');
+    }
+    document.getElementById('portal-compare-sample-btn')?.addEventListener('click', () => {
+      const baseText = document.getElementById('compare-base-text');
+      const currText = document.getElementById('compare-curr-text');
+      if (baseText) {
+        baseText.value = JSON.stringify({
+          summary: { accessibilityScore: { score: 68, grade: 'D' }, usabilityScore: { score: 74, grade: 'C' }, securityScore: { score: 62, grade: 'D' } },
+          issues: [
+            { ruleId: 'img-alt-missing', selector: '#logo', severity: 'error', title: 'Imagem sem alt' },
+            { ruleId: 'color-contrast-minimum', selector: '.hero p', severity: 'error', title: 'Contraste abaixo de 4.5:1' },
+            { ruleId: 'security-iframe-missing-sandbox', selector: 'iframe.mapa', severity: 'warning', title: 'Iframe sem sandbox' },
+          ],
+        }, null, 2);
+      }
+      if (currText) {
+        currText.value = JSON.stringify({
+          summary: { accessibilityScore: { score: 86, grade: 'B' }, usabilityScore: { score: 82, grade: 'B' }, securityScore: { score: 78, grade: 'C' } },
+          issues: [
+            { ruleId: 'security-iframe-missing-sandbox', selector: 'iframe.mapa', severity: 'warning', title: 'Iframe sem sandbox' },
+            { ruleId: 'usability-lazy-image-above-the-fold', selector: 'img.banner', severity: 'warning', title: 'Imagem acima da dobra com loading="lazy"' },
+          ],
+        }, null, 2);
+      }
+    });
+    document.getElementById('portal-compare-clear-btn')?.addEventListener('click', () => {
+      ['compare-base-text', 'compare-curr-text'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const res = document.getElementById('portal-compare-results');
+      if (res) { res.innerHTML = ''; res.hidden = true; }
+      const st = document.getElementById('portal-compare-status');
+      if (st) st.textContent = '';
+    });
+    document.getElementById('portal-compare-btn')?.addEventListener('click', () => {
+      const st = document.getElementById('portal-compare-status');
+      const box = document.getElementById('portal-compare-results');
+      if (!box) return;
+      try {
+        const base = JSON.parse(document.getElementById('compare-base-text')?.value || '');
+        const curr = JSON.parse(document.getElementById('compare-curr-text')?.value || '');
+        const baseIssues = Array.isArray(base.issues) ? base.issues : [];
+        const currIssues = Array.isArray(curr.issues) ? curr.issues : [];
+        const baseMap = new Map(baseIssues.map((i) => [issueKeyForCompare(i), i]));
+        const currMap = new Map(currIssues.map((i) => [issueKeyForCompare(i), i]));
+        const resolved = baseIssues.filter((i) => !currMap.has(issueKeyForCompare(i)));
+        const added = currIssues.filter((i) => !baseMap.has(issueKeyForCompare(i)));
+        const persisting = currIssues.filter((i) => baseMap.has(issueKeyForCompare(i)));
+        const fmtDelta = (label, a, b) => {
+          if (typeof a !== 'number' || typeof b !== 'number') return '';
+          const d = b - a;
+          const cls = d >= 0 ? 'compare-pill-ok' : 'compare-pill-err';
+          return '<span class="compare-pill ' + cls + '">' + label + ': ' + a + ' → ' + b + ' (' + (d >= 0 ? '+' : '') + d + ')</span>';
+        };
+        const listHtml = (title, items) => items.length === 0 ? '' :
+          '<p style="margin:8px 0 4px;"><strong>' + title + ' (' + items.length + ')</strong></p><ul style="margin:0;padding-left:18px;">' +
+          items.slice(0, 20).map((it) => '<li><code>' + (it.ruleId || '') + '</code> (' + (it.selector || '') + ') — ' + (it.title || '') + '</li>').join('') + '</ul>';
+        box.innerHTML =
+          '<div>' +
+            fmtDelta('WCAG', base.summary?.accessibilityScore?.score, curr.summary?.accessibilityScore?.score) +
+            fmtDelta('UX', base.summary?.usabilityScore?.score, curr.summary?.usabilityScore?.score) +
+            fmtDelta('SEG', base.summary?.securityScore?.score, curr.summary?.securityScore?.score) +
+            '<span class="compare-pill compare-pill-ok">Resolvidos: ' + resolved.length + '</span>' +
+            '<span class="compare-pill ' + (added.length ? 'compare-pill-err' : 'compare-pill-ok') + '">Novos: ' + added.length + '</span>' +
+            '<span class="compare-pill">Persistentes: ' + persisting.length + '</span>' +
+          '</div>' +
+          listHtml('Novas regressões', added) +
+          listHtml('Problemas resolvidos', resolved);
+        box.hidden = false;
+        if (st) st.textContent = 'Comparação concluída!';
+      } catch {
+        box.hidden = true;
+        if (st) st.textContent = 'Cole ou carregue dois arquivos JSON válidos.';
+      }
+    });
     const demoFilterBtns = Array.from(document.querySelectorAll('[data-demo-filter]'));
     const demoSections = Array.from(document.querySelectorAll('[data-demo-category]'));
     for (const btn of demoFilterBtns) {

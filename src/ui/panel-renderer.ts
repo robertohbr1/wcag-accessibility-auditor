@@ -115,6 +115,7 @@ import {
   type FocusStateContrastScanReport,
 } from '../analyzers/focus-state-contrast-scanner';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
+import { runExecutiveCheckup, type ExecutiveCheckupReport } from './executive-checkup-runner';
 import { buildFormGalleryModal } from './panel-form-gallery';
 import { buildTableXrayModal } from './panel-table-xray';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
@@ -319,6 +320,7 @@ export class AuditorPanelRenderer {
   private activeModalResult: ActiveModalAuditReport | null = null;
   private focusContrastResult: FocusStateContrastScanReport | null = null;
   private reducedMotionResult: ReducedMotionAuditReport | null = null;
+  private executiveCheckupResult: ExecutiveCheckupReport | null = null;
   private onboardingTourOpen = false;
   private onboardingStepIndex = 0;
   private minimizedPillEl: HTMLElement | null = null;
@@ -1410,6 +1412,21 @@ export class AuditorPanelRenderer {
     if (this.currentReport) this.render(this.currentReport);
   }
 
+  public setExecutiveCheckupResult(result: ExecutiveCheckupReport | null): void {
+    this.executiveCheckupResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public runExecutiveCheckupAction(): void {
+    const win = this.doc.defaultView;
+    if (!win || !this.currentReport) return;
+    const res = runExecutiveCheckup(this.doc, win, this.currentReport);
+    this.setExecutiveCheckupResult(res);
+    this.announce(
+      `Checkup concluído: ${res.topBlockers.length} bloqueador(es) prioritário(s), ${res.focusContrast.failedCount} falha(s) de contraste de foco.`,
+    );
+  }
+
   public setReducedMotionResult(result: ReducedMotionAuditReport | null): void {
     this.reducedMotionResult = result;
     if (this.currentReport) this.render(this.currentReport);
@@ -1740,6 +1757,7 @@ export class AuditorPanelRenderer {
       onOpenFormGallery: () => this.openFormGallery(),
       onOpenTableXray: () => this.openTableXray(),
       onScanFocusContrast: () => this.runFocusContrastScan(),
+      onRunExecutiveCheckup: () => this.runExecutiveCheckupAction(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
@@ -2114,6 +2132,7 @@ export class AuditorPanelRenderer {
       activeModalResult: this.activeModalResult,
       focusContrastResult: this.focusContrastResult,
       reducedMotionResult: this.reducedMotionResult,
+      executiveCheckupResult: this.executiveCheckupResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onFilterByInspectedElement: (selector) => {
@@ -2135,6 +2154,14 @@ export class AuditorPanelRenderer {
       onClearActiveModal: () => this.setActiveModalResult(null),
       onClearFocusContrast: () => this.setFocusContrastResult(null),
       onClearReducedMotion: () => this.setReducedMotionResult(null),
+      onClearExecutiveCheckup: () => this.setExecutiveCheckupResult(null),
+      onFocusExecutiveBlocker: (issueId: string) => {
+        const issue = this.currentReport?.issues.find((i) => i.id === issueId);
+        if (issue) {
+          this.overlay.focusElement(issue.elementRef, issue.box);
+          this.focusIssueInPanel(issueId);
+        }
+      },
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       liveFixes: this.callbacks.onApplyHtmlEdit

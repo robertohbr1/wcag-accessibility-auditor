@@ -7,6 +7,7 @@ import { PORTAL_DATAGRID_AND_LANGUAGE_CATALOG } from './catalog/portal-datagrid-
 import { SEMANTICS_AND_ARIA_CATALOG } from './catalog/semantics-and-aria-rules';
 import { USABILITY_AND_V9_CATALOG } from './catalog/usability-and-v9-rules';
 import { SECURITY_AND_V11_CATALOG } from './catalog/security-and-v11-rules';
+import { V12_CATALOG } from './catalog/v12-rules';
 import { RawRuleCatalogEntry } from './catalog/types';
 import { resolveComplianceReferences } from './compliance-profiles';
 import {
@@ -26,6 +27,7 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
   ...PORTAL_DATAGRID_AND_LANGUAGE_CATALOG,
   ...USABILITY_AND_V9_CATALOG,
   ...SECURITY_AND_V11_CATALOG,
+  ...V12_CATALOG,
 ];
 
 /**

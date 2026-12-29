@@ -28,7 +28,11 @@ function getFirstHeader(map: Map<string, string[]>, name: string): string {
  * Analisa cabeçalhos HTTP de resposta já capturados (Playwright, Puppeteer, Crawler ou DevTools)
  * para reportar ausências/configurações fracas de segurança sem emitir requisições extras.
  */
-export function analyzeSecurityHeaders(headers: RawHttpHeadersMap, pageUrl: string): AuditIssue[] {
+export function analyzeSecurityHeaders(
+  headers: RawHttpHeadersMap,
+  pageUrl: string,
+  context?: { hasSensitiveForm?: boolean },
+): AuditIssue[] {
   const map = normalizeHeaders(headers);
   const issues: AuditIssue[] = [];
   const isHttps = /^https:\/\//i.test(pageUrl || '');
@@ -192,6 +196,90 @@ export function analyzeSecurityHeaders(headers: RawHttpHeadersMap, pageUrl: stri
       `Exposição detectada (${disclosed.join('; ')}) facilita mapeamento de vulnerabilidades conhecidas.`,
       'Remova X-Powered-By/X-AspNet-Version e oculte versões no cabeçalho Server.',
       disclosed.join(' | '),
+    );
+  }
+
+  // v12.0 — CORS permissivo com credenciais
+  const acao = getFirstHeader(map, 'access-control-allow-origin').trim();
+  const acac = getFirstHeader(map, 'access-control-allow-credentials').trim().toLowerCase();
+  const vary = getFirstHeader(map, 'vary').toLowerCase();
+  if (acac === 'true' && acao) {
+    let pageOrigin = '';
+    try {
+      pageOrigin = new URL(pageUrl).origin;
+    } catch {
+      pageOrigin = '';
+    }
+    const isWildcardOrNull = acao === '*' || acao.toLowerCase() === 'null';
+    const isCrossOriginNoVary =
+      Boolean(pageOrigin && acao !== pageOrigin) && !/\borigin\b/.test(vary);
+    if (isWildcardOrNull || isCrossOriginNoVary) {
+      pushHeaderIssue(
+        'security-header-cors-wildcard-credentials',
+        'error',
+        'CORS permissivo combinado com Access-Control-Allow-Credentials: true',
+        isWildcardOrNull
+          ? 'Permitir credenciais com Access-Control-Allow-Origin "*" ou "null" expõe dados autenticados a qualquer origem.'
+          : 'Origem cruzada com credenciais sem cabeçalho Vary: Origin pode causar vazamento em caches intermediários.',
+        'Restrinja Access-Control-Allow-Origin a uma allowlist explícita e inclua Vary: Origin.',
+        `Access-Control-Allow-Origin: ${acao}; Access-Control-Allow-Credentials: ${acac}`,
+      );
+    }
+  }
+
+  // v12.0 — Cache-Control em telas sensíveis ou autenticadas
+  const hasSessionCookie = setCookies.some((c) => {
+    const nameMatch = c.match(/^([^=;\s]+)=/);
+    return Boolean(
+      nameMatch?.[1] &&
+      /(session|sess|sid|auth|token|jwt|phpsessid|jsessionid|aspnet)/i.test(nameMatch[1]),
+    );
+  });
+  if (context?.hasSensitiveForm || hasSessionCookie) {
+    const cacheControl = getFirstHeader(map, 'cache-control').toLowerCase();
+    if (!/\bno-store\b/.test(cacheControl) && !/\bprivate\b/.test(cacheControl)) {
+      pushHeaderIssue(
+        'security-header-sensitive-cache-control',
+        'warning',
+        'Página sensível ou autenticada sem Cache-Control: no-store/private',
+        'Sem no-store ou private, navegadores e proxies compartilhados podem armazenar dados sensíveis em cache.',
+        'Configure Cache-Control: no-store, private nas respostas de páginas com login ou sessão.',
+        cacheControl ? `Cache-Control: ${cacheControl}` : 'Cache-Control: (ausente)',
+      );
+    }
+  }
+
+  // v12.0 — COOP / CORP ausentes
+  const coop = getFirstHeader(map, 'cross-origin-opener-policy');
+  const corp = getFirstHeader(map, 'cross-origin-resource-policy');
+  if (!coop || !corp) {
+    const missingIsolation: string[] = [];
+    if (!coop) {
+      missingIsolation.push('Cross-Origin-Opener-Policy');
+    }
+    if (!corp) {
+      missingIsolation.push('Cross-Origin-Resource-Policy');
+    }
+    pushHeaderIssue(
+      'security-header-coop-corp-missing',
+      'warning',
+      `Isolamento cross-origin incompleto (${missingIsolation.join(', ')})`,
+      'Sem COOP/CORP, a aplicação fica mais exposta a interações indevidas entre janelas e vazamentos cross-origin.',
+      'Defina Cross-Origin-Opener-Policy: same-origin e Cross-Origin-Resource-Policy: same-origin (ou same-site).',
+      `Ausente(s): ${missingIsolation.join(', ')}`,
+    );
+  }
+
+  // v12.0 — SourceMap exposto em cabeçalho HTTP
+  const sourceMapHeader = getFirstHeader(map, 'sourcemap') || getFirstHeader(map, 'x-sourcemap');
+  if (sourceMapHeader) {
+    pushHeaderIssue(
+      'security-exposed-sourcemap',
+      'warning',
+      'Cabeçalho HTTP expõe arquivo Source Map (.map) em produção',
+      'Source maps acessíveis publicamente permitem reconstruir o código-fonte original da aplicação.',
+      'Remova os cabeçalhos SourceMap / X-SourceMap e arquivos .map do ambiente público.',
+      `SourceMap: ${sourceMapHeader.slice(0, 120)}`,
     );
   }
 

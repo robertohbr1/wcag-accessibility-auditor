@@ -2,6 +2,25 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [12.0.0] - 2026-12-29
+
+### Adicionado
+
+- **22 novas regras (`327` → `349` regras catalogadas)** com mapeamento EN 301 549 4.2 (`src/analyzers/disability-impact/v12-impact.ts`), exemplos Antes/Depois (`src/analyzers/remediation/v12-examples.ts`), catálogo (`src/analyzers/catalog/v12-rules.ts`) e confiança (`src/analyzers/rule-confidence.ts`):
+  - **8 regras DOM/CSS de usabilidade, performance percebida e carga cognitiva** (`src/analyzers/implementation-quality-v12-rules.ts`): `usability-undefined-css-custom-property`, `usability-font-display-missing-foit`, `usability-lazy-image-above-the-fold`, `usability-excessive-dom-size-or-depth`, `usability-nested-scroll-container-trap`, `usability-ambiguous-date-or-currency-format`, `usability-long-form-without-draft-or-leave-guard` e `usability-wall-of-text-cognitive`.
+  - **4 novas validações de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`, com `context.hasSensitiveForm` em `scripts/browser-audit-runner.ts` e `scripts/url-crawler.ts`): `security-header-cors-wildcard-credentials`, `security-header-sensitive-cache-control`, `security-header-coop-corp-missing` e `security-exposed-sourcemap`.
+  - **5 novas regras de segurança frontend e privacidade DOM/URL** (`src/analyzers/security-frontend-v12-rules.ts`, sempre mascarando CPF/e-mail/telefone via `src/utils/secret-masking.ts`): `security-open-redirect-url-param`, `security-pii-in-url-or-title`, `security-third-party-script-on-sensitive-page`, `security-insecure-websocket-ws` e `security-dom-clobbering-or-unsafe-base`, além de detecção de `//# sourceMappingURL=` em scripts inline.
+  - **5 novas regras no linter estático (`audit:lint`)** (`src/analyzers/source-security-v12-linter.ts`): `src-prototype-pollution-sink`, `src-open-redirect-location`, `src-unsafe-url-protocol`, `src-unsafe-regex-redos` e `src-insecure-websocket`.
+- **Validação prática de acessibilidade**:
+  - **Simulador de Atalhos Reais de Leitor de Tela (`H`, `L`, `B`, `D`, `F`, `T`, `G` + `Shift`)** em `src/ui/narrator-controller.ts` (`collectQuickNavTargets`, `jumpByShortcutKey`, chips com contadores no HUD).
+  - **Mapa Visual de Alvos de Toque 3-Níveis + Linhas de Espaçamento (WCAG 2.5.8 / 2.5.5)** em `src/ui/overlay-renderer.ts` (`.target-area-small`, `.target-area-aa`, `.target-area-ok`, `.target-spacing-label`).
+  - **Detector de Perda de Foco em SPAs e Salto Brusco de Scroll** em `src/ui/focus-live-tracker.ts` (`focusLostByDomRemoval`, `isScrollJump`, `scrollJumpPx`).
+- **Simplicidade de uso na interface (Painel, Portal e DevTools)**:
+  - **Raio-X Consolidado de 1 Elemento** (`src/analyzers/element-xray-inspector.ts`) exibido dentro de `buildInspectorBanner`.
+  - **Checkup Executivo 1-Clique** (`src/ui/executive-checkup-runner.ts`, `buildExecutiveCheckupBanner`, botão `🚀 Checkup 1-Clique` em `Testes Ativos`).
+  - **Portal `dist/index.html`** (`scripts/portal-template.ts`): navegação por abas acessível (`role="tablist"`), **Comparador Visual de 2 Relatórios JSON** (`#portal-compare-section`), **link compartilhável do Sandbox** (`#sandbox-share-btn` / `#sandbox=...`) e novos exemplos v12 na seção 8 da demo.
+  - **Extensão Chrome DevTools** (`extensions/chrome-devtools/` `12.0.0`): `🚀 Checkup 1-Clique`, `📊 Raio-X Tabelas`, `🎯 Contraste Foco`, agrupamento `🧩 Por componente` e triagem `✓ Revisado` + `Ocultar revisados (N)`.
+
 ## [11.1.0] - 2026-12-29
 
 ### Adicionado

@@ -245,7 +245,12 @@ export async function crawlSiteUrls(
         options.auditOptions,
       );
       if (fetched.headers && Object.keys(fetched.headers).length > 0) {
-        const hdrIssues = analyzeSecurityHeaders(fetched.headers, effectiveUrl);
+        const hasSensitiveForm = Boolean(
+          dom.window.document.querySelector('input[type="password"]'),
+        );
+        const hdrIssues = analyzeSecurityHeaders(fetched.headers, effectiveUrl, {
+          hasSensitiveForm,
+        });
         if (hdrIssues.length > 0) {
           report.issues.push(...hdrIssues);
           report.summary.totalIssues = report.issues.length;

@@ -247,16 +247,27 @@ function renderLandmarksAndHeadings(doc: Document, canvas: HTMLElement, report: 
 }
 
 function renderTargetAreas(doc: Document, canvas: HTMLElement, report: AuditReport): void {
-  for (const stop of report.keyboardStops) {
-    if (stop.box.width <= 0 || stop.box.height <= 0) {
-      continue;
-    }
-    const meetsMin = stop.box.width >= 24 && stop.box.height >= 24;
-    const boxEl = createOverlayElement(
-      doc,
-      'div',
-      `target-area-box ${meetsMin ? 'target-area-ok' : 'target-area-small'}`,
-    );
+  const validStops = report.keyboardStops.filter(
+    (stop) => stop.box.width > 0 && stop.box.height > 0,
+  );
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const spacingSvg =
+    validStops.length > 1 ? (doc.createElementNS(svgNs, 'svg') as SVGSVGElement) : null;
+  if (spacingSvg) {
+    const maxRight = Math.max(...validStops.map((s) => s.box.right), 100);
+    const maxBottom = Math.max(...validStops.map((s) => s.box.bottom), 100);
+    spacingSvg.setAttribute('class', 'overlay-svg');
+    spacingSvg.setAttribute('width', String(Math.ceil(maxRight + 40)));
+    spacingSvg.setAttribute('height', String(Math.ceil(maxBottom + 40)));
+  }
+
+  let hasSpacingLine = false;
+  for (let i = 0; i < validStops.length; i += 1) {
+    const stop = validStops[i];
+    const minDim = Math.min(stop.box.width, stop.box.height);
+    const levelClass =
+      minDim < 24 ? 'target-area-small' : minDim < 44 ? 'target-area-aa' : 'target-area-ok';
+    const boxEl = createOverlayElement(doc, 'div', `target-area-box ${levelClass}`);
     const drawW = Math.max(stop.box.width, 24);
     const drawH = Math.max(stop.box.height, 24);
     boxEl.style.left = `${stop.box.left}px`;
@@ -272,6 +283,42 @@ function renderTargetAreas(doc: Document, canvas: HTMLElement, report: AuditRepo
       ),
     );
     canvas.appendChild(boxEl);
+
+    if (spacingSvg && minDim < 24) {
+      const cx1 = stop.box.left + stop.box.width / 2;
+      const cy1 = stop.box.top + stop.box.height / 2;
+      for (let j = i + 1; j < validStops.length; j += 1) {
+        const other = validStops[j];
+        const cx2 = other.box.left + other.box.width / 2;
+        const cy2 = other.box.top + other.box.height / 2;
+        const dist = Math.hypot(cx2 - cx1, cy2 - cy1);
+        if (dist > 0 && dist < 24) {
+          hasSpacingLine = true;
+          const line = doc.createElementNS(svgNs, 'line');
+          line.setAttribute('x1', String(cx1));
+          line.setAttribute('y1', String(cy1));
+          line.setAttribute('x2', String(cx2));
+          line.setAttribute('y2', String(cy2));
+          line.setAttribute('stroke', '#dc2626');
+          line.setAttribute('stroke-width', '2');
+          line.setAttribute('stroke-dasharray', '3 2');
+          spacingSvg.appendChild(line);
+
+          const label = createOverlayElement(
+            doc,
+            'span',
+            'target-spacing-label',
+            `${Math.round(dist)}px < 24px`,
+          );
+          label.style.left = `${(cx1 + cx2) / 2}px`;
+          label.style.top = `${(cy1 + cy2) / 2}px`;
+          canvas.appendChild(label);
+        }
+      }
+    }
+  }
+  if (spacingSvg && hasSpacingLine) {
+    canvas.appendChild(spacingSvg);
   }
 }
 

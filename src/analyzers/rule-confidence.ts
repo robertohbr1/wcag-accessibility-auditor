@@ -98,6 +98,13 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'usability-ephemeral-alert-too-fast',
   'src-hover-only-css',
   'src-user-select-none',
+  'usability-undefined-css-custom-property',
+  'usability-ambiguous-date-or-currency-format',
+  'usability-long-form-without-draft-or-leave-guard',
+  'usability-wall-of-text-cognitive',
+  'security-header-coop-corp-missing',
+  'security-dom-clobbering-or-unsafe-base',
+  'src-unsafe-regex-redos',
 ]);
 
 /**

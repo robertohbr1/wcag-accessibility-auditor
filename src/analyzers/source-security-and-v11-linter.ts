@@ -1,4 +1,5 @@
 import { findKnownSecretMatch, redactSensitiveSnippet } from '../utils/secret-masking';
+import { lintV12SecuritySourceRules } from './source-security-v12-linter';
 
 export interface SourceLintEmitFn {
   (
@@ -284,4 +285,6 @@ export function lintSecurityAndV11SourceRules(
       );
     }
   }
+
+  lintV12SecuritySourceRules(sourceCode, filePath, pushIssue);
 }

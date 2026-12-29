@@ -9,9 +9,9 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v11.1</h1>
+        <h1>WCAG Accessibility Auditor v12.0</h1>
         <p class="subtitle">
-          EN 301 549 4.2 · 327 regras · WCAG 2.2 A/AA/AAA · Usabilidade · Segurança (OWASP/LGPD)
+          EN 301 549 4.2 · 349 regras · WCAG 2.2 A/AA/AAA · Usabilidade · Segurança (OWASP/LGPD)
         </p>
       </div>
       <div id="hdr-controls-region" class="controls">
@@ -124,8 +124,13 @@
             <button id="btn-skip-link-check" class="btn-sec" type="button">⏭ Skip-Link</button>
             <button id="btn-palette-matrix" class="btn-sec" type="button">🎨 Paleta</button>
             <button id="btn-tolerant-formats" class="btn-sec" type="button">🧪 Formatos</button>
+            <button id="btn-executive-checkup" class="btn-sec" type="button">
+              🚀 Checkup 1-Clique
+            </button>
             <button id="btn-active-modal" class="btn-sec" type="button">🪟 Modal Aberto</button>
             <button id="btn-form-gallery" class="btn-sec" type="button">📝 Forms</button>
+            <button id="btn-table-xray" class="btn-sec" type="button">📊 Raio-X Tabelas</button>
+            <button id="btn-focus-contrast" class="btn-sec" type="button">🎯 Contraste Foco</button>
             <button id="btn-copy-short-summary" class="btn-sec" type="button">
               📤 Resumo curto
             </button>
@@ -445,6 +450,12 @@
             <input id="opt-group-rule" type="checkbox" />
             Agrupar por regra
           </label>
+          <button id="btn-group-component" class="btn-sec" type="button" aria-pressed="false">
+            🧩 Por componente
+          </button>
+          <button id="btn-hide-reviewed" class="btn-sec" type="button" aria-pressed="false">
+            Ocultar revisados (0)
+          </button>
           <label class="chk">
             <input id="opt-only-new" type="checkbox" />
             🆕 Só novos
