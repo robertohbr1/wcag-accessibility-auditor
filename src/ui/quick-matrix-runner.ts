@@ -1,7 +1,8 @@
 import type { AuditIssue, AuditReport } from '../types/audit';
 import { computeSimulatorStateDiff } from './panel-simulator-diff';
 
-export type QuickMatrixModeId = 'mobile-320' | 'text-200' | 'spacing-1412' | 'forced-colors';
+export type QuickMatrixModeId =
+  'mobile-320' | 'text-200' | 'spacing-1412' | 'forced-colors' | 'dark-mode';
 
 export interface QuickMatrixModeResult {
   modeId: QuickMatrixModeId;
@@ -21,10 +22,11 @@ const MATRIX_MODES: ReadonlyArray<{ id: QuickMatrixModeId; label: string }> = [
   { id: 'text-200', label: 'Texto 200%' },
   { id: 'spacing-1412', label: 'Espaçamento 1.4.12' },
   { id: 'forced-colors', label: 'Alto Contraste' },
+  { id: 'dark-mode', label: 'Dark Mode do Site' },
 ];
 
 /**
- * Executa a matriz rápida de 4 simuladores em sequência (320px, Texto 200%, 1.4.12 e Alto Contraste),
+ * Executa a matriz rápida de 5 simuladores em sequência (320px, Texto 200%, 1.4.12, Alto Contraste e Dark Mode),
  * isolando apenas as falhas novas introduzidas por cada modo via `computeSimulatorStateDiff`.
  */
 export async function runQuickPreferenceMatrix(

@@ -55,6 +55,8 @@ export interface ParsedBrowserCommand {
   minScore?: number;
   minUsabilityScore?: number;
   maxUsabilityIssues?: number;
+  minSecurityScore?: number;
+  maxSecurityIssues?: number;
   maxTabStops?: number;
   maxCls?: number;
   maxLcpMs?: number;
@@ -127,6 +129,8 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
   let minScore: number | undefined;
   let minUsabilityScore: number | undefined;
   let maxUsabilityIssues: number | undefined;
+  let minSecurityScore: number | undefined;
+  let maxSecurityIssues: number | undefined;
   let maxTabStops: number | undefined;
   let maxCls: number | undefined;
   let maxLcpMs: number | undefined;
@@ -227,6 +231,16 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     }
     if (arg === '--max-usability-issues') {
       maxUsabilityIssues = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
+    if (arg === '--min-security-score') {
+      minSecurityScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-security-issues') {
+      maxSecurityIssues = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
       i += 1;
       continue;
     }
@@ -335,6 +349,8 @@ export function parseBrowserArgs(rest: string[]): ParsedBrowserCommand {
     ...(minScore !== undefined ? { minScore } : {}),
     ...(minUsabilityScore !== undefined ? { minUsabilityScore } : {}),
     ...(maxUsabilityIssues !== undefined ? { maxUsabilityIssues } : {}),
+    ...(minSecurityScore !== undefined ? { minSecurityScore } : {}),
+    ...(maxSecurityIssues !== undefined ? { maxSecurityIssues } : {}),
     ...(maxTabStops !== undefined ? { maxTabStops } : {}),
     ...(maxCls !== undefined ? { maxCls } : {}),
     ...(maxLcpMs !== undefined ? { maxLcpMs } : {}),
@@ -568,6 +584,8 @@ export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<n
     ...(cmd.maxWarnings !== undefined ? { maxWarnings: cmd.maxWarnings } : {}),
     ...(cmd.minUsabilityScore !== undefined ? { minUsabilityScore: cmd.minUsabilityScore } : {}),
     ...(cmd.maxUsabilityIssues !== undefined ? { maxUsabilityIssues: cmd.maxUsabilityIssues } : {}),
+    ...(cmd.minSecurityScore !== undefined ? { minSecurityScore: cmd.minSecurityScore } : {}),
+    ...(cmd.maxSecurityIssues !== undefined ? { maxSecurityIssues: cmd.maxSecurityIssues } : {}),
     ...(cmd.maxTabStops !== undefined ? { maxTabStops: cmd.maxTabStops } : {}),
     ...(cliWebVitalsBudgets ? { webVitalsBudgets: cliWebVitalsBudgets } : {}),
     ...(cmd.includeAAA !== undefined ? { includeAAA: cmd.includeAAA } : {}),
@@ -621,6 +639,8 @@ export async function runBrowserSubcommand(cmd: ParsedBrowserCommand): Promise<n
       minScore: merged.minScore ?? cmd.minScore,
       minUsabilityScore: merged.minUsabilityScore ?? cmd.minUsabilityScore,
       maxUsabilityIssues: merged.maxUsabilityIssues ?? cmd.maxUsabilityIssues,
+      minSecurityScore: merged.minSecurityScore ?? cmd.minSecurityScore,
+      maxSecurityIssues: merged.maxSecurityIssues ?? cmd.maxSecurityIssues,
       maxTabStops: merged.maxTabStops ?? cmd.maxTabStops,
       suppressions: merged.suppressions,
     },

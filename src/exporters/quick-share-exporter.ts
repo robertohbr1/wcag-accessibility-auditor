@@ -16,6 +16,9 @@ export function formatShortShareSummary(
   const uxScore = report.summary.usabilityScore
     ? `${report.summary.usabilityScore.score}/100 (${report.summary.usabilityScore.grade})`
     : 'N/A';
+  const secScore = report.summary.securityScore
+    ? `${report.summary.securityScore.score}/100 (${report.summary.securityScore.grade})`
+    : null;
 
   const remainingIssues = passedLiveFixIds?.size
     ? report.issues.filter((i) => !passedLiveFixIds.has(i.id))
@@ -25,7 +28,7 @@ export function formatShortShareSummary(
     `Auditoria de Acessibilidade — ${report.pageTitle || 'Página sem título'}`,
     `URL: ${report.url}`,
     `Status: ${readiness.badgeText} (${readiness.label})`,
-    `Notas: WCAG ${wcagScore} | UX ${uxScore} | Erros: ${readiness.remainingErrors} | Avisos: ${readiness.remainingWarnings}`,
+    `Notas: WCAG ${wcagScore} | UX ${uxScore}${secScore ? ` | SEC ${secScore}` : ''} | Erros: ${readiness.remainingErrors} | Avisos: ${readiness.remainingWarnings}`,
   ];
 
   const topItems = remainingIssues

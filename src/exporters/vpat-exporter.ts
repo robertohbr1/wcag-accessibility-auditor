@@ -1,4 +1,8 @@
-import { calculateAccessibilityScore, calculateUsabilityScore } from '../analyzers/audit-score';
+import {
+  calculateAccessibilityScore,
+  calculateSecurityScore,
+  calculateUsabilityScore,
+} from '../analyzers/audit-score';
 import { resolveEn301549Clause, resolveRgaaCriterion } from '../analyzers/compliance-profiles';
 import {
   DISABILITY_GROUP_METADATA,
@@ -180,6 +184,12 @@ function renderUsabilitySupplementalSection(
     const ic = report.interactionCost;
     lines.push(
       `- **Interaction Cost (Keyboard / SR):** Tab=${ic.totalTabStops}, to \`<main>\`=${ic.tabStopsToMain ?? 'n/a'}, to 1st field=${ic.tabStopsToFirstFormField ?? 'n/a'}, SR to \`<main>\`=${ic.screenReaderStopsToMain ?? 'n/a'}`,
+    );
+  }
+  const sec = report.summary.securityScore ?? calculateSecurityScore(report.issues);
+  if (sec.issueCount > 0 || report.summary.securityScore) {
+    lines.push(
+      `- **${strings.cardSecurityScore}:** ${sec.score}/100 (${sec.grade}) — ${sec.issueCount} (${sec.errorCount} error(s), ${sec.warningCount} warning(s))`,
     );
   }
   return lines;

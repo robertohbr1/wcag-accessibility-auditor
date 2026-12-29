@@ -187,14 +187,19 @@ export function buildPanelHeader(
   const headerEl = createUiElement(doc, 'div', 'panel-header');
   const titleGroup = createUiElement(doc, 'div', 'panel-title-group');
   titleGroup.appendChild(
-    createUiElement(doc, 'h2', 'panel-title', 'Validador WCAG 2.2 + eMAG + Usabilidade v10.0'),
+    createUiElement(
+      doc,
+      'h2',
+      'panel-title',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v11.0',
+    ),
   );
   titleGroup.appendChild(
     createUiElement(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 287 regras · A/AA/AAA · eMAG · RGAA · Runtime',
+      'EN 301 549 4.2 · 327 regras · A/AA/AAA · OWASP/LGPD · Runtime',
     ),
   );
 
@@ -358,6 +363,16 @@ export function buildPanelStatusStrip(
         'span',
         `score-badge usability-score-badge ${projection && projection.uxDelta > 0 ? 'score-projected-up' : ''}`,
         uxText,
+      ),
+    );
+  }
+  if (summary.securityScore) {
+    strip.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        'score-badge security-score-badge',
+        `SEC ${summary.securityScore.score}/100 (${summary.securityScore.grade})`,
       ),
     );
   }

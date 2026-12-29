@@ -22,6 +22,7 @@ import { analyzeSemanticStructureRules } from './semantic-structure-rules';
 import { analyzeTextSpacingAndLiveMediaRules } from './text-spacing-and-media-rules';
 import { analyzeTimingAndSessionRules } from './timing-and-session-rules';
 import { analyzeContentLanguageMismatch } from './content-language-mismatch-rule';
+import { analyzeSecurityFrontendRules } from './security-frontend-rules';
 import { analyzeUiColorOnlyDistinction } from './ui-color-distinction-rule';
 import { analyzeUsabilityHeuristicsRules } from './usability-heuristics-rules';
 import { analyzeUsabilityNavigationRules } from './usability-navigation-rules';
@@ -463,9 +464,38 @@ export const CORE_ANALYZER_REGISTRY: ReadonlyArray<AnalyzerDefinition> = [
       'usability-scroll-jacking',
       'usability-oversized-image-asset',
       'usability-empty-table-without-message',
+      'usability-paste-blocked-on-input',
+      'usability-broken-sticky-by-ancestor-overflow',
+      'usability-checkbox-radio-label-not-clickable',
+      'usability-duplicate-accesskey',
+      'usability-image-missing-dimensions-cls',
+      'usability-100vh-mobile-clipping',
+      'usability-file-input-missing-constraints',
+      'usability-dev-url-leaked-in-assets',
+      'usability-spa-nav-blocks-new-tab',
     ],
     run: (ctx) =>
       analyzeImplementationQualityRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
+  },
+  {
+    id: 'security-frontend',
+    category: 'security',
+    isFastModeEligible: true,
+    ruleIds: [
+      'security-insecure-form-action',
+      'security-password-in-get-form',
+      'security-third-party-script-missing-sri',
+      'security-iframe-missing-sandbox',
+      'security-inline-event-handler-csp',
+      'security-sensitive-data-in-dom-or-url',
+      'security-sensitive-data-in-web-storage',
+      'security-weak-meta-csp-or-referrer',
+      'security-form-missing-csrf-hint',
+      'security-mixed-active-content',
+      'security-unsafe-referrer-or-opener-link',
+    ],
+    run: (ctx) =>
+      analyzeSecurityFrontendRules(ctx.doc, ctx.win, ctx.auditableElements, ctx.sharedCounter),
   },
   {
     id: 'content-language-mismatch',
@@ -538,6 +568,9 @@ export function evaluateAnalyzerSkipReason(
   }
   if (def.category === 'usability' && options?.includeUsability === false) {
     return 'usability-disabled';
+  }
+  if (def.category === 'security' && options?.includeSecurity === false) {
+    return 'security-disabled';
   }
   if (options?.fastMode && def.isFastModeEligible === false) {
     return 'fast-mode';

@@ -1,4 +1,4 @@
-import { calculateUsabilityScore } from '../analyzers/audit-score';
+import { calculateSecurityScore, calculateUsabilityScore } from '../analyzers/audit-score';
 import { AuditGateResult } from '../analyzers/ci-gate';
 import {
   DISABILITY_GROUP_METADATA,
@@ -26,6 +26,7 @@ export function formatMarkdownPrSummary(
 ): string {
   const strings = getReportI18n(options.locale);
   const ux = report.summary.usabilityScore ?? calculateUsabilityScore(report.issues);
+  const sec = report.summary.securityScore ?? calculateSecurityScore(report.issues);
   const statusIcon = gate.passed ? '✅' : '❌';
   const statusText = gate.passed ? strings.prStatusPassed : strings.prStatusFailed;
   const lines: string[] = [
@@ -38,6 +39,7 @@ export function formatMarkdownPrSummary(
     '| --- | --- |',
     `| ${strings.cardScore} | **${gate.score}/100 (${gate.grade})** |`,
     `| ${strings.cardUsabilityScore} | **UX ${ux.score}/100 (${ux.grade})** — ${ux.issueCount} alerta(s) |`,
+    `| ${strings.cardSecurityScore} | **SEC ${sec.score}/100 (${sec.grade})** — ${sec.issueCount} alerta(s) |`,
     `| ${strings.ciErrors} | ${gate.effectiveErrorCount} |`,
     `| ${strings.ciWarnings} | ${gate.effectiveWarningCount} |`,
     `| ${strings.ciIgnored} | ${gate.ignoredIssuesCount} |`,

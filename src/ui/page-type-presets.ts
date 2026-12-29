@@ -1,13 +1,15 @@
 import type { OverlayVisibilityState } from '../types/audit';
 
-export type PageTypePresetId = 'form-login' | 'list-datagrid' | 'article-news' | 'home-portal';
+export type PageTypePresetId =
+  'form-login' | 'list-datagrid' | 'article-news' | 'home-portal' | 'security-frontend';
 
 export interface PageTypePresetDefinition {
   id: PageTypePresetId;
   label: string;
   shortDescription: string;
   filterQuery: string;
-  category: 'all' | 'keyboard' | 'contrast' | 'screen-reader' | 'plain-language' | 'usability';
+  category:
+    'all' | 'keyboard' | 'contrast' | 'screen-reader' | 'plain-language' | 'usability' | 'security';
   overlays: Partial<OverlayVisibilityState>;
   suggestedAction: string;
 }
@@ -58,8 +60,49 @@ export const PAGE_TYPE_PRESETS: ReadonlyArray<PageTypePresetDefinition> = [
     suggestedAction:
       'Execute "⏭ Skip-Link" e "🧪 Matriz Rápida" (320px, 200%, 1.4.12 e Alto Contraste).',
   },
+  {
+    id: 'security-frontend',
+    label: '🛡️ Segurança Frontend',
+    shortDescription: 'HTTPS, método POST, SRI, sandbox, CSP, tokens mascarados e headers.',
+    filterQuery: '',
+    category: 'security',
+    overlays: {},
+    suggestedAction:
+      'Revise achados de segurança (segredos sempre mascarados) e rode audit:browser para headers HTTP.',
+  },
 ];
 
 export function findPageTypePreset(id: PageTypePresetId): PageTypePresetDefinition | undefined {
   return PAGE_TYPE_PRESETS.find((preset) => preset.id === id);
+}
+
+/**
+ * Detecta automaticamente o tipo predominante da página atual para sugerir o pacote ideal em 1 clique.
+ */
+export function detectDominantPageType(doc: Document): PageTypePresetId | null {
+  const passwordInputs = doc.querySelectorAll('input[type="password"]').length;
+  const formControls = doc.querySelectorAll(
+    'form input:not([type="hidden"]), form select, form textarea',
+  ).length;
+  if (passwordInputs > 0 || formControls >= 4) {
+    return 'form-login';
+  }
+  const tables = Array.from(doc.querySelectorAll('table, [role="grid"], [role="treegrid"]'));
+  const maxRows = tables.reduce(
+    (max, tbl) => Math.max(max, tbl.querySelectorAll('tr, [role="row"]').length),
+    0,
+  );
+  if (maxRows >= 6) {
+    return 'list-datagrid';
+  }
+  const articles = doc.querySelectorAll('article').length;
+  const paragraphs = doc.querySelectorAll('main p, article p, p').length;
+  if (articles > 0 && paragraphs >= 3) {
+    return 'article-news';
+  }
+  const landmarks = doc.querySelectorAll('header, nav, main, footer').length;
+  if (landmarks >= 3) {
+    return 'home-portal';
+  }
+  return null;
 }

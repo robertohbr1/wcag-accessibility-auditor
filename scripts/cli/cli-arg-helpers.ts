@@ -28,6 +28,7 @@ export const VALID_AUDIT_CATEGORIES = new Set<AuditCategory>([
   'screen-reader',
   'plain-language',
   'usability',
+  'security',
 ]);
 
 export function requireFlagValue(argv: string[], index: number, flag: string): string {

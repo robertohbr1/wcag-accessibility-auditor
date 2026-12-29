@@ -2,6 +2,21 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [11.0.0] - 2026-12-29
+
+### Adicionado
+
+- **40 novas regras (`327` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **11 regras de segurança frontend DOM/HTML/Runtime** (`src/analyzers/security-frontend-rules.ts`) com mascaramento obrigatório (`src/utils/secret-masking.ts`): `security-insecure-form-action`, `security-password-in-get-form`, `security-third-party-script-missing-sri`, `security-iframe-missing-sandbox`, `security-inline-event-handler-csp`, `security-sensitive-data-in-dom-or-url`, `security-sensitive-data-in-web-storage`, `security-weak-meta-csp-or-referrer`, `security-form-missing-csrf-hint`, `security-mixed-active-content` e `security-unsafe-referrer-or-opener-link`.
+  - **7 validações de cabeçalhos HTTP de segurança** (`src/analyzers/security-headers-analyzer.ts`), integradas ao Playwright/Puppeteer e à extensão Chrome DevTools: `security-header-csp-missing-or-weak`, `security-header-hsts-missing-or-weak`, `security-header-clickjacking-missing`, `security-header-nosniff-missing`, `security-header-referrer-or-permissions-missing`, `security-header-cookie-flags-missing` e `security-header-server-tech-disclosure`.
+  - **9 regras DOM/CSS de usabilidade e implementação** (`src/analyzers/implementation-quality-v11-rules.ts`): `usability-paste-blocked-on-input`, `usability-broken-sticky-by-ancestor-overflow`, `usability-checkbox-radio-label-not-clickable`, `usability-duplicate-accesskey`, `usability-image-missing-dimensions-cls`, `usability-100vh-mobile-clipping`, `usability-file-input-missing-constraints`, `usability-dev-url-leaked-in-assets` e `usability-spa-nav-blocks-new-tab`.
+  - **2 regras runtime**: `usability-stuck-loading-indicator` (`src/ui/runtime-health-monitor.ts`) e `usability-ephemeral-alert-too-fast` (`src/ui/live-region-inspector.ts`).
+  - **11 regras estáticas no linter (`audit:lint`)** (`src/analyzers/source-security-and-v11-linter.ts`): 7 de segurança (`src-dangerous-html-injection`, `src-eval-or-dynamic-code`, `src-postmessage-wildcard-origin`, `src-hardcoded-secret-or-token`, `src-iframe-unsafe-sandbox`, `src-third-party-script-no-sri`, `src-password-get-form`) + 4 de usabilidade (`src-paste-blocked`, `src-hover-only-css`, `src-user-select-none`, `src-duplicate-accesskey`).
+- **Categoria `'security'` e nota separada `securityScore` (0–100, A–F)** sem penalizar a conformidade WCAG nem quebrar CI Gates existentes; suporte em `.a11yrc.json` e CLI (`includeSecurity`, `minSecurityScore`, `maxSecurityIssues`, `--min-security-score`, `--max-security-issues`).
+- **6 novos auto-fixes 1-clique** (`src/ui/live-fix-draft-builder.ts`) para senha em GET, iframe sem sandbox, referrer/opener inseguro, `onpaste` bloqueado, checkbox/radio sem label clicável e imagem sem dimensões CLS.
+- **Ferramentas práticas de validação**: **`🪟 Modal Aberto`** (`src/analyzers/active-modal-auditor.ts`), **`📝 Galeria de Formulários`** (`src/analyzers/form-gallery-analyzer.ts`, `src/ui/panel-form-gallery.ts`), **`📊 Raio-X de Tabelas`** (`src/analyzers/table-xray-analyzer.ts`, `src/ui/panel-table-xray.ts`), **`🎯 Contraste de Foco`** (`src/analyzers/focus-state-contrast-scanner.ts`), **`🌙 Dark Mode do Site`** na `🧪 Matriz Rápida` (5 modos), verificação de **`prefers-reduced-motion`** (`src/ui/reduced-motion-verifier.ts`) e **`📱 Teclado Mobile (360×380)`** (`src/ui/viewport-simulator.ts`).
+- **Simplificação de UI, Portal e DevTools**: subgrupos `Testes Ativos`/`Visão & Layout`/`Assistivas & Jornada` com filtro instantâneo, sugestão automática de pacote (`detectDominantPageType`), pacote `🛡️ Segurança Frontend`, busca com `<datalist>` + `categoria:` + sinônimos leigos, `groupIssuesByComponent`, rastreio `Revisado`/frequência de ferramentas (`PanelSessionStore`), **Explorador Pesquisável de Regras**, **Gerador CLI parametrizável** e **Sandbox com resumo inline e preset `Segurança`** no `dist/index.html`, além de paridade na extensão Chrome DevTools (`manifest.json` 11.0.0, `panel.html`, captura de headers HTTP em `panel.js`).
+
 ## [10.0.0] - 2026-12-28
 
 ### Adicionado

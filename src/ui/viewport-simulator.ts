@@ -8,6 +8,7 @@ export const VIEWPORT_SIMULATION_LABELS: Record<ViewportSimulationMode, string> 
   'zoom-200': 'Zoom 200%',
   'zoom-400': 'Zoom 400%',
   'mobile-320': 'Refluxo 320px (1.4.10)',
+  'mobile-keyboard': '📱 Teclado Mobile (360×380)',
 };
 
 export interface ViewportSimulationOutcome {
@@ -61,13 +62,16 @@ export class ViewportSimulatorController {
       styleEl.textContent = `${scopeSelector}{zoom:2;max-width:100%!important}`;
     } else if (mode === 'zoom-400') {
       styleEl.textContent = `${scopeSelector}{zoom:4;max-width:320px!important}`;
+    } else if (mode === 'mobile-keyboard') {
+      styleEl.textContent = `${scopeSelector}{width:360px!important;max-width:360px!important;max-height:380px!important;overflow:auto!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}`;
     } else {
       styleEl.textContent = `${scopeSelector}{width:320px!important;max-width:320px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box!important}`;
     }
 
     (this.doc.head || this.doc.documentElement).appendChild(styleEl);
 
-    const refWidth = mode === 'mobile-320' ? 320 : this.win.innerWidth || 1280;
+    const refWidth =
+      mode === 'mobile-320' ? 320 : mode === 'mobile-keyboard' ? 360 : this.win.innerWidth || 1280;
     let maxScrollWidth = this.doc.documentElement?.scrollWidth || 0;
     for (const child of Array.from(this.doc.body.children)) {
       if (child.id === AUDITOR_HOST_ID) {

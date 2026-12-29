@@ -18,6 +18,42 @@ export {
   isTemplateShellRegion,
 } from './analyzers/action-plan-builder';
 export { buildBrokenAssetIssues, type FailedAssetEntry } from './analyzers/broken-asset-analyzer';
+export { analyzeSecurityFrontendRules } from './analyzers/security-frontend-rules';
+export {
+  analyzeSecurityHeaders,
+  type RawHttpHeadersMap,
+} from './analyzers/security-headers-analyzer';
+export { analyzeV11ImplementationQualityRules } from './analyzers/implementation-quality-v11-rules';
+export {
+  auditActiveModalOrMenu,
+  type ActiveModalAuditReport,
+  type ActiveModalCheckItem,
+} from './analyzers/active-modal-auditor';
+export {
+  buildFormAccessibilityGallery,
+  type FormGalleryEntry,
+} from './analyzers/form-gallery-analyzer';
+export {
+  analyzeTableHeadersMap,
+  type TableCellAssociation,
+  type TableXrayReport,
+} from './analyzers/table-xray-analyzer';
+export {
+  scanFocusAndStateContrast,
+  type FocusStateContrastFinding,
+  type FocusStateContrastScanReport,
+} from './analyzers/focus-state-contrast-scanner';
+export {
+  auditReducedMotionCompliance,
+  type ReducedMotionAuditReport,
+  type ReducedMotionViolation,
+} from './ui/reduced-motion-verifier';
+export {
+  findKnownSecretMatch,
+  maskSensitiveValue,
+  redactSensitiveSnippet,
+  redactSetCookieHeader,
+} from './utils/secret-masking';
 export {
   runFormValidationAccessibilityTest,
   type FormValidationFormSummary,

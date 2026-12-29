@@ -142,7 +142,35 @@ export function buildIssueFilterBar(
     'Buscar problemas por texto, regra, critério WCAG, região ou exclusão com hífen',
   );
   searchInput.setAttribute('data-focus-key', 'issue-search');
+  const datalistId = 'wcag-auditor-search-suggestions';
+  searchInput.setAttribute('list', datalistId);
   searchInput.addEventListener('input', () => callbacks.onQueryChange(searchInput.value));
+  const datalist = doc.createElement('datalist');
+  datalist.id = datalistId;
+  const suggestionSet = new Set<string>([
+    'wcag:1.4.3',
+    'regiao:cabecalho',
+    'regiao:rodape',
+    'categoria:seguranca',
+    'categoria:usabilidade',
+    'autofix:sim',
+    'tipo:erro',
+    'celular',
+    'senha',
+    'seguranca',
+    'tabela',
+  ]);
+  for (const issue of report.issues.slice(0, 60)) {
+    const code = issue.wcagCriterion.match(/\b(\d+\.\d+\.\d+)\b/)?.[1];
+    if (code) suggestionSet.add(`wcag:${code}`);
+    suggestionSet.add(`regra:${issue.ruleId}`);
+  }
+  for (const val of Array.from(suggestionSet).slice(0, 36)) {
+    const opt = doc.createElement('option');
+    opt.value = val;
+    datalist.appendChild(opt);
+  }
+  searchRow.appendChild(datalist);
 
   const shouldStartChipsCollapsed = extras?.uiMode === 'simple' && state.query.trim().length === 0;
   const chipRow = createUiElement(
@@ -294,6 +322,11 @@ export function buildIssueFilterBar(
       id: 'usability',
       label: `Usabilidade (${report.summary.usabilityIssuesCount ?? 0})`,
       hintKey: 'filter-cat-usability',
+    },
+    {
+      id: 'security',
+      label: `🛡️ Segurança (${report.summary.securityIssuesCount ?? 0})`,
+      hintKey: 'filter-cat-security',
     },
   ];
   for (const item of categories) {

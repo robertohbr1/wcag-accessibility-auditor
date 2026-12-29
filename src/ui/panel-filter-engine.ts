@@ -188,6 +188,78 @@ const INTENSITY_ALIASES: Readonly<Record<string, string>> = {
   inconveniences: 'inconveniences',
 };
 
+const CATEGORY_ALIASES: Readonly<Record<string, AuditCategory>> = {
+  teclado: 'keyboard',
+  keyboard: 'keyboard',
+  contraste: 'contrast',
+  contrast: 'contrast',
+  cor: 'contrast',
+  leitor: 'screen-reader',
+  'screen-reader': 'screen-reader',
+  sr: 'screen-reader',
+  linguagem: 'plain-language',
+  'plain-language': 'plain-language',
+  usabilidade: 'usability',
+  usability: 'usability',
+  ux: 'usability',
+  seguranca: 'security',
+  security: 'security',
+  sec: 'security',
+};
+
+const LAY_SEARCH_SYNONYMS: Readonly<Record<string, string[]>> = {
+  celular: ['mobile', 'reflow', '320', '100vh', 'target', 'inputmode'],
+  mobile: ['mobile', 'reflow', '320', '100vh', 'target', 'inputmode'],
+  leitor: ['screen-reader', 'aria', 'alt', 'label', 'heading', 'lang'],
+  cor: ['contrast', 'color', 'apca', 'palette', '1.4.1'],
+  cores: ['contrast', 'color', 'apca', 'palette', '1.4.1'],
+  senha: ['password', 'autocomplete', 'paste', 'get-form'],
+  seguranca: ['security', 'csp', 'sri', 'sandbox', 'https', 'cookie', 'csrf', 'token'],
+  tabela: ['table', 'datagrid', 'grid', 'th', 'row'],
+  botao: ['button', 'submit', 'reset', 'tabindex', 'dead-button'],
+  'link-quebrado': ['broken', 'malformed', 'dead-hash', 'http', 'anchor'],
+};
+
+/**
+ * Normaliza um seletor CSS para o padrão estrutural do componente (removendo índices e IDs numéricos),
+ * permitindo agrupar ocorrências repetidas da mesma causa-raiz.
+ */
+export function normalizeComponentPattern(selector: string): string {
+  return selector
+    .replace(/:nth-(?:of-type|child)\(\d+\)/g, '')
+    .replace(/#[a-zA-Z_-]*\d+[a-zA-Z0-9_-]*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export interface ComponentIssueBucket {
+  pattern: string;
+  count: number;
+  ruleIds: string[];
+  issues: AuditIssue[];
+}
+
+/**
+ * Agrupa ocorrências por padrão estrutural de componente/seletor para facilitar correções de causa-raiz.
+ */
+export function groupIssuesByComponent(issues: AuditIssue[]): ComponentIssueBucket[] {
+  const map = new Map<string, AuditIssue[]>();
+  for (const issue of issues) {
+    const key = normalizeComponentPattern(issue.selector || issue.ruleId);
+    const list = map.get(key) ?? [];
+    list.push(issue);
+    map.set(key, list);
+  }
+  return Array.from(map.entries())
+    .map(([pattern, list]) => ({
+      pattern,
+      count: list.length,
+      ruleIds: Array.from(new Set(list.map((i) => i.ruleId))),
+      issues: list,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
 function matchesSingleSearchToken(
   issue: AuditIssue,
   token: string,
@@ -260,8 +332,22 @@ function matchesSingleSearchToken(
     if (prefix === 'seletor' || prefix === 'selector') {
       return normalizeSearchText(issue.selector).includes(val);
     }
+    if (prefix === 'categoria' || prefix === 'category' || prefix === 'cat') {
+      const mappedCat = CATEGORY_ALIASES[val];
+      if (mappedCat) {
+        return issue.category === mappedCat;
+      }
+      return issue.category.includes(val);
+    }
   }
-  return haystack.includes(token);
+  if (haystack.includes(token)) {
+    return true;
+  }
+  const synonyms = LAY_SEARCH_SYNONYMS[token];
+  if (synonyms) {
+    return synonyms.some((syn) => haystack.includes(syn) || issue.category.includes(syn));
+  }
+  return false;
 }
 
 function matchesSearchToken(

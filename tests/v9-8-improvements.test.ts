@@ -285,7 +285,7 @@ describe('v9.8.0 improvements', () => {
     const res = await runQuickPreferenceMatrix(base, async (modeId) =>
       modeId === 'mobile-320' ? makeReport([extra]) : base,
     );
-    expect(res.modes).toHaveLength(4);
+    expect(res.modes).toHaveLength(5);
     expect(res.totalNewIssues).toBe(1);
     expect(res.modes[0].newIssuesCount).toBe(1);
   });
@@ -394,8 +394,8 @@ describe('v9.8.0 improvements', () => {
       'javascript:void(0)',
       18,
     );
-    expect(portal).toContain('v10.0');
-    expect(portal).toContain('287 regras');
+    expect(portal).toContain('v11.0');
+    expect(portal).toContain('327 regras');
     expect(portal).toContain('portal-theme-btn');
   });
 });

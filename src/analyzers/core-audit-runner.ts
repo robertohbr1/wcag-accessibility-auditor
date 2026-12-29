@@ -22,7 +22,11 @@ import {
   measureDurationMs,
   PRIMARY_ANALYZER_RULE_IDS,
 } from './analyzer-registry';
-import { calculateAccessibilityScore, calculateUsabilityScore } from './audit-score';
+import {
+  calculateAccessibilityScore,
+  calculateSecurityScore,
+  calculateUsabilityScore,
+} from './audit-score';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
@@ -85,10 +89,15 @@ function buildCoreSummary(
   let screenReaderIssuesCount = 0;
   let plainLanguageIssuesCount = 0;
   let usabilityIssuesCount = 0;
+  let securityIssuesCount = 0;
 
   for (const issue of issues) {
     if (issue.category === 'usability') {
       usabilityIssuesCount += 1;
+      continue;
+    }
+    if (issue.category === 'security') {
+      securityIssuesCount += 1;
       continue;
     }
 
@@ -118,6 +127,7 @@ function buildCoreSummary(
     screenReaderIssuesCount,
     plainLanguageIssuesCount,
     usabilityIssuesCount,
+    securityIssuesCount,
     totalFocusableElements,
     totalContrastChecks: contrastTotal,
     passedContrastChecks: contrastPassed,
@@ -126,6 +136,7 @@ function buildCoreSummary(
     meetsMinimumWcagAPlusContrast: errorCount === 0,
     accessibilityScore: calculateAccessibilityScore(issues),
     usabilityScore: calculateUsabilityScore(issues),
+    securityScore: calculateSecurityScore(issues),
   };
 }
 

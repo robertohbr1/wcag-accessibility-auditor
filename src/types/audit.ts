@@ -12,7 +12,7 @@ export type ComplianceProfileId =
   'wcag22-aa' | 'wcag22-aaa' | 'emag-3.1' | 'en-301-549' | 'rgaa-4.1';
 
 export type AuditCategory =
-  'keyboard' | 'contrast' | 'screen-reader' | 'plain-language' | 'usability';
+  'keyboard' | 'contrast' | 'screen-reader' | 'plain-language' | 'usability' | 'security';
 
 export type IssueSeverity = 'error' | 'warning';
 
@@ -166,6 +166,7 @@ export interface AuditSummary {
   screenReaderIssuesCount: number;
   plainLanguageIssuesCount?: number;
   usabilityIssuesCount?: number;
+  securityIssuesCount?: number;
   totalFocusableElements: number;
   totalContrastChecks: number;
   passedContrastChecks: number;
@@ -174,6 +175,7 @@ export interface AuditSummary {
   meetsMinimumWcagAPlusContrast: boolean;
   accessibilityScore?: AccessibilityScoreSummary;
   usabilityScore?: import('./usability-and-governance').UsabilityScoreSummary;
+  securityScore?: import('./usability-and-governance').SecurityScoreSummary;
 }
 
 export type PlainLanguageFindingKind = 'plain-language' | 'gender-neutral' | 'ambiguous-text';
@@ -242,7 +244,8 @@ export type VisionSimulationMode =
   | 'tunnel-vision'
   | 'dyslexia';
 
-export type ViewportSimulationMode = 'none' | 'zoom-200' | 'zoom-400' | 'mobile-320';
+export type ViewportSimulationMode =
+  'none' | 'zoom-200' | 'zoom-400' | 'mobile-320' | 'mobile-keyboard';
 
 export type PanelDockPosition = 'right' | 'left' | 'bottom';
 
@@ -255,6 +258,7 @@ export interface AuditRunOptions {
   fastMode?: boolean;
   includePlainLanguage?: boolean;
   includeUsability?: boolean;
+  includeSecurity?: boolean;
   interactionTargetSelector?: string;
   includeAAA?: boolean;
   profile?: ComplianceProfileId;

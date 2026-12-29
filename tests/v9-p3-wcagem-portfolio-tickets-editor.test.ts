@@ -172,7 +172,7 @@ describe('v9.0 P3: WCAG-EM/sitemap, Portfolio, Jira/Azure/GitLab tickets, CLI & 
     document.body.innerHTML = `
       <main>
         <h1>Notícia</h1>
-        <img id="foto" src="foto.jpg">
+        <img id="foto" src="foto.jpg" width="100" height="80">
         <div role="button" id="code-issue">Ação técnica</div>
       </main>
     `;

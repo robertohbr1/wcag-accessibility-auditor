@@ -26,6 +26,7 @@ let focusModeActive = false;
 let journeyAccumulating = false;
 const journeyScreensByUrl = new Map();
 const runtimeNetworkAlerts = [];
+let latestDocumentResponseHeaders = {};
 let savedFilterPresets = [];
 let cleanPageViewActive = false;
 const unmarkedIssueIds = new Set();
@@ -538,8 +539,9 @@ async function runDevtoolsAudit() {
         .filter((a) => typeof a.status === 'number' && a.status >= 400 && a.url)
         .map((a) => ({ url: a.url, status: a.status })),
     );
+    const respHeadersJson = JSON.stringify(latestDocumentResponseHeaders || {});
     const rawPayload = await evalInPage(
-      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var failedAssets = ${failedAssetsJson}; if (failedAssets.length > 0 && window.WcagAuditorCore.buildBrokenAssetIssues) { var assetIssues = window.WcagAuditorCore.buildBrokenAssetIssues(document, window, failedAssets); if (assetIssues.length > 0) { r.issues = r.issues.concat(assetIssues); r.summary.totalIssues = r.issues.length; r.summary.warningCount += assetIssues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + assetIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } if (typeof getEventListeners === 'function' && window.WcagAuditorCore.isPotentiallyDeadButtonElement && window.WcagAuditorCore.buildDeadButtonIssues) { var deadCands = []; var actionTypes = { click:1, mousedown:1, pointerdown:1, mouseup:1, keydown:1, keyup:1, touchstart:1 }; var btns = document.querySelectorAll('button, [role="button"]'); for (var bi = 0; bi < btns.length && deadCands.length < 40; bi++) { var bEl = btns[bi]; if (!window.WcagAuditorCore.isPotentiallyDeadButtonElement(bEl, window)) continue; var ls = getEventListeners(bEl) || {}; var hasAct = Object.keys(ls).some(function(k){ return actionTypes[k] && Array.isArray(ls[k]) && ls[k].length > 0; }); if (!hasAct) { var br = bEl.getBoundingClientRect(); var bSel = bEl.id ? ('#' + bEl.id) : bEl.tagName.toLowerCase(); if (!bEl.id && bEl.className && typeof bEl.className === 'string') { var bc = bEl.className.trim().split(/\\s+/)[0]; if (bc) bSel += '.' + bc; } deadCands.push({ selector: bSel, snippet: (bEl.outerHTML || '').slice(0, 200), text: (bEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80), tagName: bEl.tagName.toLowerCase(), box: { x: Math.round(br.left), y: Math.round(br.top), width: Math.round(br.width), height: Math.round(br.height) } }); } } if (deadCands.length > 0) { var deadIssues = window.WcagAuditorCore.buildDeadButtonIssues(deadCands, r.issues.length + 1); r.issues = r.issues.concat(deadIssues); r.summary.totalIssues = r.issues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + deadIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; var resolvedSugg = (i.elementRef && window.WcagAuditorCore.resolveQuickFieldSuggestions) ? window.WcagAuditorCore.resolveQuickFieldSuggestions(i.elementRef, s) : (s.suggestions || []); var clonedSpec = Object.assign({}, s, { suggestions: resolvedSugg }); qfMeta[i.id] = { spec: clonedSpec, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
+      `(async function(){ var r = await window.WcagAuditorCore.runAccessibilityAuditAsync(document, window, ${optsJson}); var hdrs = ${respHeadersJson}; if (hdrs && Object.keys(hdrs).length > 0 && window.WcagAuditorCore.analyzeSecurityHeaders) { var hdrIssues = window.WcagAuditorCore.analyzeSecurityHeaders(hdrs, location.href); if (hdrIssues.length > 0) { r.issues = r.issues.concat(hdrIssues); r.summary.totalIssues = r.issues.length; r.summary.securityIssuesCount = (r.summary.securityIssuesCount || 0) + hdrIssues.length; if (window.WcagAuditorCore.calculateSecurityScore) r.summary.securityScore = window.WcagAuditorCore.calculateSecurityScore(r.issues); } } var failedAssets = ${failedAssetsJson}; if (failedAssets.length > 0 && window.WcagAuditorCore.buildBrokenAssetIssues) { var assetIssues = window.WcagAuditorCore.buildBrokenAssetIssues(document, window, failedAssets); if (assetIssues.length > 0) { r.issues = r.issues.concat(assetIssues); r.summary.totalIssues = r.issues.length; r.summary.warningCount += assetIssues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + assetIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } if (typeof getEventListeners === 'function' && window.WcagAuditorCore.isPotentiallyDeadButtonElement && window.WcagAuditorCore.buildDeadButtonIssues) { var deadCands = []; var actionTypes = { click:1, mousedown:1, pointerdown:1, mouseup:1, keydown:1, keyup:1, touchstart:1 }; var btns = document.querySelectorAll('button, [role="button"]'); for (var bi = 0; bi < btns.length && deadCands.length < 40; bi++) { var bEl = btns[bi]; if (!window.WcagAuditorCore.isPotentiallyDeadButtonElement(bEl, window)) continue; var ls = getEventListeners(bEl) || {}; var hasAct = Object.keys(ls).some(function(k){ return actionTypes[k] && Array.isArray(ls[k]) && ls[k].length > 0; }); if (!hasAct) { var br = bEl.getBoundingClientRect(); var bSel = bEl.id ? ('#' + bEl.id) : bEl.tagName.toLowerCase(); if (!bEl.id && bEl.className && typeof bEl.className === 'string') { var bc = bEl.className.trim().split(/\\s+/)[0]; if (bc) bSel += '.' + bc; } deadCands.push({ selector: bSel, snippet: (bEl.outerHTML || '').slice(0, 200), text: (bEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80), tagName: bEl.tagName.toLowerCase(), box: { x: Math.round(br.left), y: Math.round(br.top), width: Math.round(br.width), height: Math.round(br.height) } }); } } if (deadCands.length > 0) { var deadIssues = window.WcagAuditorCore.buildDeadButtonIssues(deadCands, r.issues.length + 1); r.issues = r.issues.concat(deadIssues); r.summary.totalIssues = r.issues.length; r.summary.usabilityIssuesCount = (r.summary.usabilityIssuesCount || 0) + deadIssues.length; if (window.WcagAuditorCore.calculateUsabilityScore) r.summary.usabilityScore = window.WcagAuditorCore.calculateUsabilityScore(r.issues); } } var p = window.WcagAuditorCore.buildActionPlan(r); var editorIds = window.WcagAuditorCore.getContentEditorRuleIds ? window.WcagAuditorCore.getContentEditorRuleIds() : []; var autoFixableIds = window.WcagAuditorCore.hasAutoFixCandidate ? r.issues.filter(function(i){ return window.WcagAuditorCore.hasAutoFixCandidate(i); }).map(function(i){ return i.id; }) : []; var activeFixIds = Object.keys(window.__wcagHtmlPreviewBackups || {}); var qfMeta = {}; if (window.WcagAuditorCore.getQuickFieldSpecForRule) { r.issues.forEach(function(i){ var s = window.WcagAuditorCore.getQuickFieldSpecForRule(i.ruleId); if (s) { var draft = window.WcagAuditorCore.buildSuggestedLiveDraft ? window.WcagAuditorCore.buildSuggestedLiveDraft(i.elementRef, i).draft : ''; var val = (i.elementRef && window.WcagAuditorCore.readQuickFieldValue) ? window.WcagAuditorCore.readQuickFieldValue(i.elementRef, s, draft) : ''; var resolvedSugg = (i.elementRef && window.WcagAuditorCore.resolveQuickFieldSuggestions) ? window.WcagAuditorCore.resolveQuickFieldSuggestions(i.elementRef, s) : (s.suggestions || []); var clonedSpec = Object.assign({}, s, { suggestions: resolvedSugg }); qfMeta[i.id] = { spec: clonedSpec, value: val }; } }); } var tunerIds = window.WcagAuditorCore.CONTRAST_TUNER_RULE_IDS || []; var discovered = window.WcagAuditorCore.discoverPageAttachmentsAndMedia ? window.WcagAuditorCore.discoverPageAttachmentsAndMedia(document, location.href) : null; return JSON.stringify({ report: JSON.parse(window.WcagAuditorCore.serializeReportToJson(r)), plan: { summary: p.summary, issueMetaById: p.issueMetaById }, planMarkdown: window.WcagAuditorCore.formatActionPlanAsMarkdown(r, p), editorRuleIds: editorIds, autoFixableIds: autoFixableIds, activeFixIds: activeFixIds, qfMeta: qfMeta, tunerIds: tunerIds, discoveredAttachments: discovered }); })()`,
     );
     const parsed = JSON.parse(rawPayload);
     latestReport = parsed.report;
@@ -824,8 +826,10 @@ function renderReport() {
 
   const score = latestReport.summary.accessibilityScore;
   const uxScore = latestReport.summary.usabilityScore;
+  const secScore = latestReport.summary.securityScore;
   const scoreLabel = score ? ` · WCAG ${score.score}/100 (${score.grade})` : '';
   const uxLabel = uxScore ? ` · UX ${uxScore.score}/100 (${uxScore.grade})` : '';
+  const secLabel = secScore ? ` · SEC ${secScore.score}/100 (${secScore.grade})` : '';
   const iframeWarn =
     latestReport.skippedIframes && latestReport.skippedIframes.length > 0
       ? ` · ⚠ ${latestReport.skippedIframes.length} iframe(s) não auditado(s)`
@@ -833,7 +837,7 @@ function renderReport() {
   summaryBar.className = `summary ${latestReport.summary.errorCount === 0 ? 'pass' : 'fail'}`;
   summaryBar.textContent =
     `${latestReport.pageTitle} — ${latestReport.summary.errorCount} erro(s), ` +
-    `${latestReport.summary.warningCount} aviso(s)${scoreLabel}${uxLabel}${iframeWarn}`;
+    `${latestReport.summary.warningCount} aviso(s)${scoreLabel}${uxLabel}${secLabel}${iframeWarn}`;
   const remErrors = latestReport.issues.filter(
     (i) => i.severity === 'error' && !activeLiveFixIds.has(i.id),
   ).length;
@@ -2435,6 +2439,21 @@ if (typeof chrome !== 'undefined' && chrome.devtools?.network?.onRequestFinished
       runtimeNetworkAlerts.push({ status, url: req?.request?.url || '' });
       renderRuntimeHealthBar();
     }
+    if (req?._resourceType === 'document' && Array.isArray(req?.response?.headers)) {
+      const captured = {};
+      for (const h of req.response.headers) {
+        if (!h || !h.name) continue;
+        const key = String(h.name).toLowerCase();
+        if (captured[key] === undefined) {
+          captured[key] = h.value || '';
+        } else if (Array.isArray(captured[key])) {
+          captured[key].push(h.value || '');
+        } else {
+          captured[key] = [captured[key], h.value || ''];
+        }
+      }
+      latestDocumentResponseHeaders = captured;
+    }
   });
 }
 document.getElementById('btn-command-palette')?.addEventListener('click', () => {
@@ -2536,6 +2555,44 @@ document.getElementById('btn-tolerant-formats')?.addEventListener('click', async
     if (summaryBar) {
       summaryBar.className = 'summary fail';
       summaryBar.textContent = `Erro ao testar formatos tolerantes: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-active-modal')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ return JSON.stringify(window.WcagAuditorCore.auditActiveModalOrMenu(document, window)); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.found && res.passedAll ? 'pass' : 'fail'}`;
+      summaryBar.textContent = `🪟 ${res.summary || 'Auditoria de modal/menu concluída.'}`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao auditar modal/menu aberto: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+});
+document.getElementById('btn-form-gallery')?.addEventListener('click', async () => {
+  const summaryBar = document.getElementById('summary-bar');
+  try {
+    await ensureCoreLibInjected();
+    const raw = await evalInPage(
+      '(function(){ var list = window.WcagAuditorCore.buildFormAccessibilityGallery(document, window); var errs = list.filter(function(i){ return i.status === "error"; }).length; var warns = list.filter(function(i){ return i.status === "warning"; }).length; return JSON.stringify({ total: list.length, errs: errs, warns: warns }); })()',
+    );
+    const res = JSON.parse(raw || '{}');
+    if (summaryBar) {
+      summaryBar.className = `summary ${res.errs > 0 ? 'fail' : 'pass'}`;
+      summaryBar.textContent = `📝 Galeria de Formulários: ${res.total || 0} campo(s) · ${res.errs || 0} erro(s) · ${res.warns || 0} aviso(s).`;
+    }
+  } catch (err) {
+    if (summaryBar) {
+      summaryBar.className = 'summary fail';
+      summaryBar.textContent = `Erro ao inspecionar formulários: ${err instanceof Error ? err.message : String(err)}`;
     }
   }
 });

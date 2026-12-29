@@ -270,7 +270,14 @@ describe('v8.0 Portal Widgets, Action Plan Triage & Simplified Panel UI', () => 
     const groupLabels = Array.from(shadow.querySelectorAll('.toolbar-group-label')).map((el) =>
       (el.textContent || '').trim(),
     );
-    expect(groupLabels).toEqual(['Auditoria', 'Camadas na página (Alt+1–5)', 'Testar & Simular']);
+    expect(groupLabels).toEqual([
+      'Auditoria',
+      'Camadas na página (Alt+1–5)',
+      'Testar & Simular',
+      'Testes Ativos',
+      'Visão & Layout',
+      'Assistivas & Jornada',
+    ]);
 
     // 2. Faixa Por onde começar + filtro rápido de Template Global
     expect(shadow.textContent).toContain('Por onde começar');

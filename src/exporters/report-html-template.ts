@@ -570,6 +570,9 @@ export function buildInteractiveHtmlReport(
     (report.summary.usabilityScore
       ? `<div class="card"><div class="card-num">${report.summary.usabilityScore.score}/100 (${escapeHtml(report.summary.usabilityScore.grade)})</div><div class="card-label">${escapeHtml(strings.cardUsabilityScore)}</div></div>`
       : '') +
+    (report.summary.securityScore
+      ? `<div class="card"><div class="card-num">${report.summary.securityScore.score}/100 (${escapeHtml(report.summary.securityScore.grade)})</div><div class="card-label">${escapeHtml(strings.cardSecurityScore)}</div></div>`
+      : '') +
     `<div class="card"><div class="card-num">${report.summary.errorCount}</div><div class="card-label">${escapeHtml(strings.cardErrors)}</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.warningCount}</div><div class="card-label">${escapeHtml(strings.cardWarnings)}</div></div>` +
     `<div class="card"><div class="card-num">${report.summary.totalFocusableElements}</div><div class="card-label">${escapeHtml(strings.cardKeyboard)}</div></div>` +
@@ -597,7 +600,8 @@ export function buildInteractiveHtmlReport(
     `<button type="button" class="flt-btn" data-issue-cat="contrast" aria-pressed="false">${escapeHtml(strings.catContrast)}</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="screen-reader" aria-pressed="false">${escapeHtml(strings.catScreenReader)}</button>` +
     `<button type="button" class="flt-btn" data-issue-cat="plain-language" aria-pressed="false">${escapeHtml(strings.catPlainLanguage)}</button>` +
-    `<button type="button" class="flt-btn" data-issue-cat="usability" aria-pressed="false">${escapeHtml(strings.catUsability)}</button></div>` +
+    `<button type="button" class="flt-btn" data-issue-cat="usability" aria-pressed="false">${escapeHtml(strings.catUsability)}</button>` +
+    `<button type="button" class="flt-btn" data-issue-cat="security" aria-pressed="false">${escapeHtml(strings.catSecurity)}</button></div>` +
     `<div class="filter-group"><label for="issue-disability-filter">${escapeHtml(strings.filterDisability)}</label> ` +
     `<select id="issue-disability-filter" class="flt-select"><option value="all">${escapeHtml(strings.filterDisabilityAll)}</option>` +
     ALL_DISABILITY_GROUPS.map((g) => {

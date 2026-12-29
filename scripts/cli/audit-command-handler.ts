@@ -65,6 +65,8 @@ export interface ParsedAuditCommand {
   minGrade?: AccessibilityGrade;
   minUsabilityScore?: number;
   maxUsabilityIssues?: number;
+  minSecurityScore?: number;
+  maxSecurityIssues?: number;
   maxTabStops?: number;
   maxByCategory?: Partial<Record<AuditCategory, number>>;
   maxByRule?: Record<string, number>;
@@ -108,6 +110,8 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
   let minGrade: AccessibilityGrade | undefined;
   let minUsabilityScore: number | undefined;
   let maxUsabilityIssues: number | undefined;
+  let minSecurityScore: number | undefined;
+  let maxSecurityIssues: number | undefined;
   let maxTabStops: number | undefined;
   let maxByCategory: Partial<Record<AuditCategory, number>> | undefined;
   let maxByRule: Record<string, number> | undefined;
@@ -322,6 +326,16 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
       i += 1;
       continue;
     }
+    if (arg === '--min-security-score') {
+      minSecurityScore = parseFloatArg(requireFlagValue(rest, i, arg), arg, 0, 100);
+      i += 1;
+      continue;
+    }
+    if (arg === '--max-security-issues') {
+      maxSecurityIssues = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
+      i += 1;
+      continue;
+    }
     if (arg === '--max-tab-stops') {
       maxTabStops = parseNonNegativeIntArg(requireFlagValue(rest, i, arg), arg);
       i += 1;
@@ -369,6 +383,8 @@ export function parseAuditArgs(rest: string[]): ParsedAuditCommand {
     ...(minGrade !== undefined ? { minGrade } : {}),
     ...(minUsabilityScore !== undefined ? { minUsabilityScore } : {}),
     ...(maxUsabilityIssues !== undefined ? { maxUsabilityIssues } : {}),
+    ...(minSecurityScore !== undefined ? { minSecurityScore } : {}),
+    ...(maxSecurityIssues !== undefined ? { maxSecurityIssues } : {}),
     ...(maxTabStops !== undefined ? { maxTabStops } : {}),
     ...(maxByCategory ? { maxByCategory } : {}),
     ...(maxByRule ? { maxByRule } : {}),
@@ -454,6 +470,8 @@ export function resolveEffectiveCliConfig(
     ...(cmd.minGrade !== undefined ? { minGrade: cmd.minGrade } : {}),
     ...(cmd.minUsabilityScore !== undefined ? { minUsabilityScore: cmd.minUsabilityScore } : {}),
     ...(cmd.maxUsabilityIssues !== undefined ? { maxUsabilityIssues: cmd.maxUsabilityIssues } : {}),
+    ...(cmd.minSecurityScore !== undefined ? { minSecurityScore: cmd.minSecurityScore } : {}),
+    ...(cmd.maxSecurityIssues !== undefined ? { maxSecurityIssues: cmd.maxSecurityIssues } : {}),
     ...(cmd.maxTabStops !== undefined ? { maxTabStops: cmd.maxTabStops } : {}),
     ...(cmd.maxByCategory ? { maxByCategory: cmd.maxByCategory } : {}),
     ...(cmd.maxByRule ? { maxByRule: cmd.maxByRule } : {}),
@@ -600,6 +618,8 @@ export async function runAuditSubcommand(
     minGrade: merged.minGrade ?? cmd.minGrade,
     minUsabilityScore: merged.minUsabilityScore ?? cmd.minUsabilityScore,
     maxUsabilityIssues: merged.maxUsabilityIssues ?? cmd.maxUsabilityIssues,
+    minSecurityScore: merged.minSecurityScore ?? cmd.minSecurityScore,
+    maxSecurityIssues: merged.maxSecurityIssues ?? cmd.maxSecurityIssues,
     maxTabStops: merged.maxTabStops ?? cmd.maxTabStops,
     maxByCategory: merged.maxByCategory ?? cmd.maxByCategory,
     maxByRule: merged.maxByRule ?? cmd.maxByRule,

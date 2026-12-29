@@ -558,6 +558,50 @@ const RULE_PATCHERS: Readonly<Record<string, RulePatcher>> = {
     ctx.clone.removeAttribute('maxlength');
     return ctx.clone.outerHTML;
   },
+  'security-password-in-get-form': (ctx) => {
+    ctx.clone.setAttribute('method', 'post');
+    return ctx.clone.outerHTML;
+  },
+  'security-iframe-missing-sandbox': (ctx) => {
+    ctx.clone.setAttribute('sandbox', 'allow-scripts');
+    return ctx.clone.outerHTML;
+  },
+  'security-unsafe-referrer-or-opener-link': (ctx) => {
+    const relTokens = new Set(
+      (ctx.clone.getAttribute('rel') || '').toLowerCase().split(/\s+/).filter(Boolean),
+    );
+    relTokens.add('noopener');
+    relTokens.add('noreferrer');
+    if (ctx.tag === 'a' || ctx.tag === 'area' || ctx.tag === 'form') {
+      ctx.clone.setAttribute('rel', Array.from(relTokens).join(' '));
+    }
+    if ((ctx.clone.getAttribute('referrerpolicy') || '').toLowerCase() === 'unsafe-url') {
+      ctx.clone.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    }
+    return ctx.clone.outerHTML;
+  },
+  'usability-paste-blocked-on-input': (ctx) => removeAttrAndSerialize(ctx, 'onpaste'),
+  'usability-checkbox-radio-label-not-clickable': (ctx) => {
+    const id = ensureControlId(ctx.clone, ctx.ruleId);
+    const labelText = (
+      ctx.element.nextElementSibling?.textContent ||
+      ctx.element.nextSibling?.nodeValue ||
+      'Opção'
+    ).trim();
+    return `<label for="${id}">${ctx.clone.outerHTML} ${labelText}</label>`;
+  },
+  'usability-image-missing-dimensions-cls': (ctx) => {
+    const img = ctx.element as HTMLImageElement;
+    const nw = img.naturalWidth > 0 ? img.naturalWidth : 300;
+    const nh = img.naturalHeight > 0 ? img.naturalHeight : 200;
+    if (!ctx.clone.hasAttribute('width')) {
+      ctx.clone.setAttribute('width', String(nw));
+    }
+    if (!ctx.clone.hasAttribute('height')) {
+      ctx.clone.setAttribute('height', String(nh));
+    }
+    return ctx.clone.outerHTML;
+  },
 };
 
 type CssRulePatcher = (element: Element, selector: string) => string | null;

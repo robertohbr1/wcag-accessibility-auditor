@@ -100,6 +100,10 @@ export interface ToolbarCallbacks {
   onRunQuickMatrix?: () => void;
   onRunSkipLinkCheck?: () => void;
   onRunTolerantFormatTest?: () => void;
+  onAuditActiveModal?: () => void;
+  onOpenFormGallery?: () => void;
+  onOpenTableXray?: () => void;
+  onScanFocusContrast?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onOpenMediaGallery?: () => void;
   onOpenPaletteMatrix?: () => void;
@@ -133,8 +137,36 @@ function buildSimulatorsToolbarGroup(
   state: ToolbarState,
   callbacks: ToolbarCallbacks,
 ): HTMLElement {
+  const activeGroup = createToolbarGroup(doc, 'Testes Ativos');
+  const layoutGroup = createToolbarGroup(doc, 'Visão & Layout');
+  const assistiveGroup = createToolbarGroup(doc, 'Assistivas & Jornada');
+
   const simGroup = createToolbarGroup(doc, 'Testar & Simular');
-  const rowSim = simGroup.bodyEl;
+  const filterRow = createUiElement(doc, 'div', 'toolbar-row');
+  const toolFilterInput = createUiElement(doc, 'input', 'search-input');
+  toolFilterInput.type = 'search';
+  toolFilterInput.placeholder = 'Filtrar ferramentas (ex.: modal, contraste, teclado)...';
+  toolFilterInput.setAttribute('aria-label', 'Filtrar ferramentas e simuladores');
+  toolFilterInput.style.marginBottom = '6px';
+  filterRow.appendChild(toolFilterInput);
+  simGroup.groupEl.appendChild(filterRow);
+  simGroup.groupEl.append(activeGroup.groupEl, layoutGroup.groupEl, assistiveGroup.groupEl);
+
+  const rowActive = activeGroup.bodyEl;
+  const rowLayout = layoutGroup.bodyEl;
+  const rowAssistive = assistiveGroup.bodyEl;
+  const rowSim = rowLayout;
+
+  toolFilterInput.addEventListener('input', () => {
+    const q = toolFilterInput.value.trim().toLowerCase();
+    for (const grp of [activeGroup.bodyEl, layoutGroup.bodyEl, assistiveGroup.bodyEl]) {
+      for (const child of Array.from(grp.children)) {
+        const el = child as HTMLElement;
+        const match = !q || (el.textContent || '').toLowerCase().includes(q);
+        el.style.display = match ? '' : 'none';
+      }
+    }
+  });
 
   const visionLabel = createUiElement(doc, 'label', 'vision-label', 'Visão:');
   applyControlHint(visionLabel, 'toolbar-vision-select');
@@ -177,7 +209,7 @@ function buildSimulatorsToolbarGroup(
   focusTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-focus-test');
   applyControlHint(focusTestBtn, 'toolbar-dynamic-focus-test');
   focusTestBtn.addEventListener('click', callbacks.onRunDynamicFocusTest);
-  rowSim.appendChild(focusTestBtn);
+  rowActive.appendChild(focusTestBtn);
 
   if (callbacks.onRunDynamicStateAudit) {
     const stateTestBtn = createUiElement(doc, 'button', 'secondary-btn', 'Testar Estados');
@@ -185,7 +217,16 @@ function buildSimulatorsToolbarGroup(
     stateTestBtn.setAttribute('data-focus-key', 'toolbar-dynamic-states-test');
     applyControlHint(stateTestBtn, 'toolbar-dynamic-states-test');
     stateTestBtn.addEventListener('click', callbacks.onRunDynamicStateAudit);
-    rowSim.appendChild(stateTestBtn);
+    rowActive.appendChild(stateTestBtn);
+  }
+
+  if (callbacks.onAuditActiveModal) {
+    const modalBtn = createUiElement(doc, 'button', 'secondary-btn', '🪟 Modal Aberto');
+    modalBtn.type = 'button';
+    modalBtn.setAttribute('data-focus-key', 'toolbar-active-modal');
+    applyControlHint(modalBtn, 'toolbar-active-modal');
+    modalBtn.addEventListener('click', callbacks.onAuditActiveModal);
+    rowActive.appendChild(modalBtn);
   }
 
   if (callbacks.onRunFormValidationTest) {
@@ -194,7 +235,7 @@ function buildSimulatorsToolbarGroup(
     formTestBtn.setAttribute('data-focus-key', 'toolbar-form-validation-test');
     applyControlHint(formTestBtn, 'toolbar-form-validation-test');
     formTestBtn.addEventListener('click', callbacks.onRunFormValidationTest);
-    rowSim.appendChild(formTestBtn);
+    rowActive.appendChild(formTestBtn);
   }
 
   if (callbacks.onRunQuickMatrix) {
@@ -203,7 +244,7 @@ function buildSimulatorsToolbarGroup(
     matrixBtn.setAttribute('data-focus-key', 'toolbar-quick-matrix');
     applyControlHint(matrixBtn, 'toolbar-quick-matrix');
     matrixBtn.addEventListener('click', callbacks.onRunQuickMatrix);
-    rowSim.appendChild(matrixBtn);
+    rowActive.appendChild(matrixBtn);
   }
 
   if (callbacks.onRunPrintAudit) {
@@ -212,7 +253,34 @@ function buildSimulatorsToolbarGroup(
     printBtn.setAttribute('data-focus-key', 'toolbar-print-audit');
     applyControlHint(printBtn, 'toolbar-print-audit');
     printBtn.addEventListener('click', callbacks.onRunPrintAudit);
-    rowSim.appendChild(printBtn);
+    rowActive.appendChild(printBtn);
+  }
+
+  if (callbacks.onScanFocusContrast) {
+    const fcBtn = createUiElement(doc, 'button', 'secondary-btn', '🎯 Contraste Foco');
+    fcBtn.type = 'button';
+    fcBtn.setAttribute('data-focus-key', 'toolbar-focus-contrast');
+    applyControlHint(fcBtn, 'toolbar-focus-contrast');
+    fcBtn.addEventListener('click', callbacks.onScanFocusContrast);
+    rowActive.appendChild(fcBtn);
+  }
+
+  if (callbacks.onOpenFormGallery) {
+    const fgBtn = createUiElement(doc, 'button', 'secondary-btn', '📝 Galeria Forms');
+    fgBtn.type = 'button';
+    fgBtn.setAttribute('data-focus-key', 'toolbar-form-gallery');
+    applyControlHint(fgBtn, 'toolbar-form-gallery');
+    fgBtn.addEventListener('click', callbacks.onOpenFormGallery);
+    rowActive.appendChild(fgBtn);
+  }
+
+  if (callbacks.onOpenTableXray) {
+    const txBtn = createUiElement(doc, 'button', 'secondary-btn', '📊 Raio-X Tabelas');
+    txBtn.type = 'button';
+    txBtn.setAttribute('data-focus-key', 'toolbar-table-xray');
+    applyControlHint(txBtn, 'toolbar-table-xray');
+    txBtn.addEventListener('click', callbacks.onOpenTableXray);
+    rowActive.appendChild(txBtn);
   }
 
   if (callbacks.onToggleNoCss) {
@@ -233,7 +301,7 @@ function buildSimulatorsToolbarGroup(
     skipBtn.setAttribute('data-focus-key', 'toolbar-skip-link-check');
     applyControlHint(skipBtn, 'toolbar-skip-link-check');
     skipBtn.addEventListener('click', callbacks.onRunSkipLinkCheck);
-    rowSim.appendChild(skipBtn);
+    rowActive.appendChild(skipBtn);
   }
   if (callbacks.onRunTolerantFormatTest) {
     const fmtBtn = createUiElement(doc, 'button', 'secondary-btn', '🧪 Formatos');
@@ -241,7 +309,7 @@ function buildSimulatorsToolbarGroup(
     fmtBtn.setAttribute('data-focus-key', 'toolbar-tolerant-formats');
     applyControlHint(fmtBtn, 'toolbar-tolerant-formats');
     fmtBtn.addEventListener('click', callbacks.onRunTolerantFormatTest);
-    rowSim.appendChild(fmtBtn);
+    rowActive.appendChild(fmtBtn);
   }
   if (callbacks.onCycleTextExpansionRtl) {
     const mode = state.textExpansionRtlMode ?? 'off';
@@ -279,7 +347,7 @@ function buildSimulatorsToolbarGroup(
       ? `Espaçamento 1.4.12 (${state.clippedCount} recorte)`
       : 'Espaçamento 1.4.12';
 
-  rowSim.append(
+  rowAssistive.append(
     createToggleActionPill(
       doc,
       'Rastrear Foco',
@@ -298,6 +366,16 @@ function buildSimulatorsToolbarGroup(
     ),
     createToggleActionPill(
       doc,
+      'Auto SPA',
+      state.spaWatchEnabled,
+      'sim-spa-watch',
+      'sim-spa-watch',
+      callbacks.onToggleSpaWatch,
+    ),
+  );
+  rowLayout.append(
+    createToggleActionPill(
+      doc,
       spacingLabel,
       state.textSpacingEnabled,
       'sim-text-spacing',
@@ -311,14 +389,6 @@ function buildSimulatorsToolbarGroup(
       'sim-reduced-motion',
       'sim-reduced-motion',
       callbacks.onToggleReducedMotion,
-    ),
-    createToggleActionPill(
-      doc,
-      'Auto SPA',
-      state.spaWatchEnabled,
-      'sim-spa-watch',
-      'sim-spa-watch',
-      callbacks.onToggleSpaWatch,
     ),
   );
 
@@ -335,7 +405,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleVoiceControl) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         'Voz (Voice)',
@@ -347,7 +417,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleScreenCurtain) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         'Cortina Tela',
@@ -359,7 +429,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleMotorTremor) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         'Tremor Motor',
@@ -371,7 +441,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleLiveRegionInspector) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         'Monitor Live',
@@ -383,7 +453,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleNarrator) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         '🔊 Narrador (Voz)',
@@ -423,7 +493,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleKeyboardRecorder) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         state.keyboardRecorderEnabled ? '⏹ Parar Gravação' : '⏺ Gravar Teclado',
@@ -435,7 +505,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleKeyboardSmoke) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         '🧭 Smoke Test 60s',
@@ -447,7 +517,7 @@ function buildSimulatorsToolbarGroup(
     );
   }
   if (callbacks.onToggleJourneyAccumulator) {
-    rowSim.appendChild(
+    rowAssistive.appendChild(
       createToggleActionPill(
         doc,
         state.journeyAccumulating ? '✓ Acumulando Jornada' : '+ Acumular Jornada',

@@ -183,7 +183,12 @@ export type PanelHintKey =
   | 'sim-text-expansion-rtl'
   | 'toolbar-media-gallery'
   | 'toolbar-palette-matrix'
-  | 'toolbar-tolerant-formats';
+  | 'toolbar-tolerant-formats'
+  | 'filter-cat-security'
+  | 'toolbar-active-modal'
+  | 'toolbar-form-gallery'
+  | 'toolbar-table-xray'
+  | 'toolbar-focus-contrast';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -1063,5 +1068,30 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Teste de Formatos Tolerantes',
     description:
       'Testa telefone, CPF, CNPJ, CEP e e-mail com pontuação, espaços e maiúsculas para achar validações rígidas demais.',
+  },
+  'filter-cat-security': {
+    title: 'Filtrar por Segurança Frontend',
+    description:
+      'Mostra apenas verificações de segurança frontend e cabeçalhos HTTP (OWASP/ASVS/LGPD). Não altera a nota WCAG.',
+  },
+  'toolbar-active-modal': {
+    title: 'Auditar Modal ou Menu Aberto',
+    description:
+      'Valida nome acessível, foco inicial, focus trap, fundo inert/aria-hidden e fechamento do diálogo aberto manualmente.',
+  },
+  'toolbar-form-gallery': {
+    title: 'Galeria de Formulários',
+    description:
+      'Lista todos os campos visíveis com anúncio real do leitor de tela e edição rápida de aria-label/autocomplete/inputmode.',
+  },
+  'toolbar-table-xray': {
+    title: 'Raio-X de Tabelas',
+    description:
+      'Mostra quais cabeçalhos <th> estão associados a cada <td>, destacando células órfãs e colspan/rowspan.',
+  },
+  'toolbar-focus-contrast': {
+    title: 'Varredura de Contraste de Foco',
+    description:
+      'Mede em lote o contraste dos indicadores de foco e estados ativos (aria-current="page") contra o fundo real.',
   },
 };

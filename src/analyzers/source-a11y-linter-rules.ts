@@ -1,4 +1,5 @@
 import { SourceLintIssue } from '../types/audit';
+import { lintSecurityAndV11SourceRules } from './source-security-and-v11-linter';
 
 export function buildLineStarts(source: string): number[] {
   const starts = [0];
@@ -113,7 +114,7 @@ export function lintMarkupSource(sourceCode: string, filePath: string): SourceLi
     ruleId: string,
     wcagCriterion: string,
     wcagLevel: 'A' | 'AA',
-    category: 'keyboard' | 'screen-reader' | 'usability',
+    category: 'keyboard' | 'screen-reader' | 'usability' | 'security',
     severity: 'error' | 'warning',
     title: string,
     recommendation: string,
@@ -138,7 +139,9 @@ export function lintMarkupSource(sourceCode: string, filePath: string): SourceLi
   };
 
   if (lowerPath.endsWith('.css')) {
-    return lintCssBlocks(sourceCode, 0, lineStarts, filePath, counter);
+    const cssIssues = lintCssBlocks(sourceCode, 0, lineStarts, filePath, counter);
+    lintSecurityAndV11SourceRules(sourceCode, filePath, pushIssue);
+    return [...cssIssues, ...issues];
   }
 
   for (const styleMatch of sourceCode.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
@@ -642,6 +645,8 @@ export function lintMarkupSource(sourceCode: string, filePath: string): SourceLi
       );
     }
   }
+
+  lintSecurityAndV11SourceRules(sourceCode, filePath, pushIssue);
 
   return issues;
 }

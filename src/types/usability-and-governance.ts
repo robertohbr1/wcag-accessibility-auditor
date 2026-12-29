@@ -17,6 +17,15 @@ export interface UsabilityScoreSummary {
   penalty: number;
 }
 
+export interface SecurityScoreSummary {
+  score: number;
+  grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  issueCount: number;
+  errorCount: number;
+  warningCount: number;
+  penalty: number;
+}
+
 export interface InteractionCostMetrics {
   totalTabStops: number;
   tabStopsToMain: number | null;

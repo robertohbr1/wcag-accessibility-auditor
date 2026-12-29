@@ -16,6 +16,7 @@ export interface ReportI18nStrings {
   statusFail: (errors: number, warnings: number) => string;
   cardScore: string;
   cardUsabilityScore: string;
+  cardSecurityScore: string;
   cardErrors: string;
   cardWarnings: string;
   cardKeyboard: string;
@@ -33,6 +34,7 @@ export interface ReportI18nStrings {
   catScreenReader: string;
   catPlainLanguage: string;
   catUsability: string;
+  catSecurity: string;
   groupByRule: string;
   colSeverity: string;
   colArea: string;

@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "10.0.0",
-  "description": "Validador completo de acessibilidade web e usabilidade para Portais Públicos e Intranets (287 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Pacotes por Tipo de Página, Como Reproduzir 30s, Mapa Anotado PNG/SVG, Calibração de Falsos Positivos, Tour 5 Passos, Formatos Tolerantes, Detector de Timers de Sessão, Idioma Real vs lang, Galeria Alt, Matriz da Paleta, Pílula HUD, Atalhos J/K/H/F/X/C, Preset da Equipe, Skip-Link Real, +35%/RTL, Lab aria-live, WCAG 1.4.1 UI, Linter Estático 20 regras, EN 301 549 4.2, RGAA 4.1 e Extensão Chrome DevTools)",
+  "version": "11.0.0",
+  "description": "Validador completo de acessibilidade web, usabilidade e segurança frontend para Portais Públicos e Intranets (327 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Segurança Frontend OWASP/ASVS/LGPD + Headers HTTP, Modal Aberto, Galeria de Formulários, Raio-X de Tabelas, Contraste de Foco, Teclado Mobile, Explorador de Regras no Portal, EN 301 549 4.2, eMAG 3.1, RGAA 4.1 e Extensão Chrome DevTools)",
   "private": true,
   "type": "module",
   "scripts": {

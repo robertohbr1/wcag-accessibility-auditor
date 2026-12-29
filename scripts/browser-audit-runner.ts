@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { calculateUsabilityScore } from '../src/analyzers/audit-score';
+import { calculateSecurityScore, calculateUsabilityScore } from '../src/analyzers/audit-score';
+import { analyzeSecurityHeaders } from '../src/analyzers/security-headers-analyzer';
 import { crossCheckWithAxeResults } from '../src/analyzers/axe-bridge';
 import { crossCheckWithAxTree } from '../src/analyzers/axtree-bridge';
 import { evaluateAuditGate } from '../src/analyzers/ci-gate';
@@ -190,6 +191,20 @@ export async function runRealBrowserAudit(
 
     const runtimeDiagnostics =
       typeof page.getRuntimeDiagnostics === 'function' ? page.getRuntimeDiagnostics() : undefined;
+
+    if (typeof page.getResponseHeaders === 'function') {
+      const respHeaders = page.getResponseHeaders();
+      if (respHeaders && Object.keys(respHeaders).length > 0 && /^https?:\/\//i.test(targetUrl)) {
+        const headerIssues = analyzeSecurityHeaders(respHeaders, targetUrl);
+        if (headerIssues.length > 0) {
+          report.issues.push(...headerIssues);
+          report.summary.totalIssues = report.issues.length;
+          report.summary.securityIssuesCount =
+            (report.summary.securityIssuesCount ?? 0) + headerIssues.length;
+          report.summary.securityScore = calculateSecurityScore(report.issues);
+        }
+      }
+    }
 
     if (runtimeDiagnostics && runtimeDiagnostics.failedRequests.length > 0) {
       const failedPayload = JSON.stringify(

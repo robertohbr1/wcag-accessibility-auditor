@@ -1,7 +1,11 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
-import { formatRuleCatalogMarkdown, serializeRuleCatalogJson } from '../src/analyzers/rule-catalog';
+import {
+  formatRuleCatalogMarkdown,
+  RULE_CATALOG,
+  serializeRuleCatalogJson,
+} from '../src/analyzers/rule-catalog';
 import { buildPortalHtml } from './portal-template';
 
 function encodeBookmarklet(bundleCode: string): string {
@@ -104,6 +108,14 @@ async function main(): Promise<void> {
     bookmarkletHref,
     liteBookmarkletHref,
     liteOutput.length,
+    RULE_CATALOG.map((r) => ({
+      ruleId: r.ruleId,
+      wcagCriterion: r.wcagCriterion,
+      wcagLevel: r.wcagLevel,
+      category: r.category,
+      severity: r.severity,
+      title: r.title,
+    })),
   );
 
   await writeFile(resolve(distDir, 'a11y-auditor.bundle.js'), `${uiOutput}\n`, 'utf8');

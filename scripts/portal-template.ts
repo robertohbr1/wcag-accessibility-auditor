@@ -10,20 +10,31 @@ function escapeHtmlText(raw: string): string {
   return raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+export interface PortalCatalogEntry {
+  ruleId: string;
+  wcagCriterion: string;
+  wcagLevel: string;
+  category: string;
+  severity: string;
+  title: string;
+}
+
 /**
  * Gera o portal HTML local (`dist/index.html`) com Bookmarklet Completo, Bookmarklet Lite,
- * Gerador de Loader por URL Interna, Script de Console/Snippets e ambiente de demonstração v5.0.
+ * Gerador de Loader por URL Interna, Script de Console/Snippets, Explorador de Regras e demo v11.0.
  */
 export function buildPortalHtml(
   consoleBundle: string,
   bookmarkletHref: string,
   liteBookmarkletHref: string = bookmarkletHref,
   liteBundleBytes: number = consoleBundle.length,
+  catalogEntries: ReadonlyArray<PortalCatalogEntry> = [],
 ): string {
   const safeConsoleText = escapeHtmlText(consoleBundle);
   const safeBookmarkletAttr = escapeHtmlAttribute(bookmarkletHref);
   const safeLiteBookmarkletAttr = escapeHtmlAttribute(liteBookmarkletHref);
   const safeJsonBundle = JSON.stringify(consoleBundle).replace(/<\//g, '<\\/');
+  const safeCatalogJson = JSON.stringify(catalogEntries).replace(/<\//g, '<\\/');
   const fullKb = Math.round(bookmarkletHref.length / 1024);
   const liteKb = Math.round(liteBundleBytes / 1024);
 
@@ -32,7 +43,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade e Usabilidade v10.0 — WCAG 2.2 / APCA + eMAG 3.1 + EN 301 549 + RGAA (287 regras)</title>
+  <title>Validador de Acessibilidade, Usabilidade e Segurança v11.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (327 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -93,10 +104,10 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade e Usabilidade v10.0</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v11.0</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>287 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1 e heurísticas de usabilidade.</p>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>327 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -130,7 +141,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v9.8 no ambiente de demonstração logo abaixo para experimentar Trilha 4 Passos, Mapa por Região, Histórico com Delta, Tema Escuro, Simulador <strong>Sem CSS</strong>, <strong>Matriz Rápida</strong>, Verificador <strong>@media print</strong>, Resumo curto/Prompt IA e pacotes de teste.</p>
+        <p>Execute o painel interativo v11.0 no ambiente de demonstração logo abaixo para experimentar <strong>Segurança Frontend</strong>, <strong>Modal Aberto</strong>, <strong>Galeria de Formulários</strong>, <strong>Raio-X de Tabelas</strong>, <strong>Contraste de Foco</strong>, Trilha 4 Passos, Mapa por Região, Histórico com Delta, Tema Escuro e pacotes de teste.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -144,18 +155,28 @@ export function buildPortalHtml(
           <li><strong>Extensão Chrome/Edge DevTools</strong>: intranets com CSP restritiva, rede/runtime e detecção de <em>botão morto</em> via <code>getEventListeners</code>.</li>
           <li><strong>CLI / CI</strong>: automação em repositório, crawler, Playwright CDP e bloqueio em pull requests.</li>
         </ul>
-        <label for="cli-mode-select">Gerar comando CLI pronto:</label>
+        <label for="cli-mode-select">Gerar comando CLI parametrizável:</label>
         <div class="demo-row" style="margin-top: 6px;">
           <select id="cli-mode-select" style="flex: 1; min-width: 180px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
-            <option value="npm run audit:file -- pagina.html --out-html relatorio.html">Auditar arquivo HTML</option>
-            <option value="npm run audit:browser -- https://portal.gov.local --run-states --out-html relatorio.html">Auditar URL em navegador real (Playwright)</option>
-            <option value="npm run audit:crawl -- https://portal.gov.local --max-pages 20 --out-json crawl.json">Crawler multi-página</option>
-            <option value="npm run audit:lint -- src/">Linter estático (JSX/TSX/Vue/CSS)</option>
+            <option value="audit:file">Auditar arquivo HTML</option>
+            <option value="audit:browser">Auditar URL em navegador real (Playwright)</option>
+            <option value="audit:crawl">Crawler multi-página</option>
+            <option value="audit:lint">Linter estático (JSX/TSX/Vue/CSS)</option>
           </select>
+          <input id="cli-target-input" type="text" value="pagina.html" aria-label="Alvo do comando CLI (arquivo, URL ou pasta)" style="flex: 1; min-width: 140px;" />
+        </div>
+        <div class="demo-filters" style="margin: 8px 0;" aria-label="Opções extras do CLI">
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input id="cli-opt-states" type="checkbox"> --run-states</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input id="cli-opt-vitals" type="checkbox"> --web-vitals</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input id="cli-opt-emag" type="checkbox" checked> --profile emag-3.1</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input id="cli-opt-zip" type="checkbox"> --out-evidence-zip</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input id="cli-opt-sec" type="checkbox"> --min-security-score 80</label>
+        </div>
+        <div class="demo-row" style="margin-top: 4px;">
           <button id="copy-cli-btn" type="button" class="btn">Copiar comando CLI</button>
           <span id="copy-cli-feedback" class="feedback" aria-live="polite"></span>
         </div>
-        <code id="cli-command-preview" style="display: block; margin-top: 8px; padding: 8px; background: #f1f5f9; border-radius: 6px; font-size: 12px; word-break: break-all;">npm run audit:file -- pagina.html --out-html relatorio.html</code>
+        <code id="cli-command-preview" style="display: block; margin-top: 8px; padding: 8px; background: #f1f5f9; border-radius: 6px; font-size: 12px; word-break: break-all;">npm run audit:file -- pagina.html --profile emag-3.1 --out-html relatorio.html</code>
       </section>
 
       <section class="card" id="html-sandbox-section" aria-labelledby="sandbox-title">
@@ -167,6 +188,7 @@ export function buildPortalHtml(
           <button type="button" class="demo-filter-btn" data-sandbox-preset="table">Tabela</button>
           <button type="button" class="demo-filter-btn" data-sandbox-preset="controls">Botões/Links</button>
           <button type="button" class="demo-filter-btn" data-sandbox-preset="overflow">Overflow</button>
+          <button type="button" class="demo-filter-btn" data-sandbox-preset="security">Segurança</button>
         </div>
         <label for="html-sandbox-input">Trecho HTML para testar:</label>
         <textarea id="html-sandbox-input" placeholder="<form><label for='nao-existe'>CPF</label><button>Enviar</button></form>"></textarea>
@@ -179,6 +201,7 @@ export function buildPortalHtml(
           <span id="sandbox-status" class="feedback" aria-live="polite"></span>
         </div>
         <div id="html-sandbox-preview" class="shadow-demo-box" hidden aria-label="Prévia isolada do HTML colado"></div>
+        <div id="html-sandbox-summary" class="shadow-demo-box" hidden aria-live="polite" aria-label="Resumo inline da auditoria do sandbox"></div>
       </section>
     </div>
 
@@ -210,7 +233,7 @@ export function buildPortalHtml(
     </details>
 
     <section class="demo-zone">
-      <h2>Ambiente de Demonstração (Intranet Simulada v9.6)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v11.0)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -220,6 +243,7 @@ export function buildPortalHtml(
         <button type="button" class="demo-filter-btn" data-demo-filter="language" aria-pressed="false">Linguagem</button>
         <button type="button" class="demo-filter-btn" data-demo-filter="widgets" aria-pressed="false">Widgets</button>
         <button type="button" class="demo-filter-btn" data-demo-filter="implementation" aria-pressed="false">Implementação</button>
+        <button type="button" class="demo-filter-btn" data-demo-filter="security" aria-pressed="false">Segurança</button>
       </div>
 
       <div class="demo-section" data-demo-category="keyboard">
@@ -376,11 +400,41 @@ export function buildPortalHtml(
         <p style="text-transform: uppercase; margin: 0;">Este parágrafo propositalmente longo em caixa alta demonstra como blocos extensos integralmente em maiúsculas prejudicam a velocidade de leitura e a interpretação por leitores de tela em portais públicos.</p>
       </div>
       </div>
+
+      <div class="demo-section" data-demo-category="security">
+      <h3>8. Segurança Frontend e Privacidade v11.0 (OWASP / ASVS / LGPD)</h3>
+      <div class="demo-row" style="display: grid; gap: 10px;">
+        <form action="http://inseguro.example.org/login">
+          <input type="password" placeholder="Senha em form GET/HTTP (exemplo)">
+        </form>
+        <iframe src="https://externo.example.org/embed" title="Embed externo sem sandbox" style="height: 44px;"></iframe>
+        <input type="email" placeholder="E-mail com onpaste bloqueado" onpaste="return false">
+      </div>
+      </div>
+    </section>
+
+    <section class="card" id="rule-explorer-section" style="margin-top: 20px;" aria-labelledby="rule-explorer-title">
+      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (327 regras)</h2>
+      <div class="demo-row">
+        <input id="explorer-search" type="search" placeholder="Buscar por ruleId, critério WCAG ou título..." style="flex: 2; min-width: 220px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;" />
+        <select id="explorer-category" aria-label="Filtrar categoria no explorador" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
+          <option value="all">Todas categorias</option>
+          <option value="keyboard">Teclado</option>
+          <option value="contrast">Contraste</option>
+          <option value="screen-reader">Leitor</option>
+          <option value="plain-language">Linguagem</option>
+          <option value="usability">Usabilidade</option>
+          <option value="security">Segurança</option>
+        </select>
+        <span id="explorer-count" style="font-size: 13px; font-weight: 700;"></span>
+      </div>
+      <div id="explorer-results" style="margin-top: 12px; max-height: 300px; overflow-y: auto; font-size: 13px;"></div>
     </section>
   </main>
 
   <script>
     const bundleCode = ${safeJsonBundle};
+    const catalogData = ${safeCatalogJson};
     const portalThemeBtn = document.getElementById('portal-theme-btn');
     if (portalThemeBtn) {
       portalThemeBtn.addEventListener('click', () => {
@@ -450,13 +504,34 @@ export function buildPortalHtml(
       scriptEl.remove();
     });
     const cliSelect = document.getElementById('cli-mode-select');
+    const cliTargetInput = document.getElementById('cli-target-input');
+    const cliOptStates = document.getElementById('cli-opt-states');
+    const cliOptVitals = document.getElementById('cli-opt-vitals');
+    const cliOptEmag = document.getElementById('cli-opt-emag');
+    const cliOptZip = document.getElementById('cli-opt-zip');
+    const cliOptSec = document.getElementById('cli-opt-sec');
     const cliPreview = document.getElementById('cli-command-preview');
-    cliSelect.addEventListener('change', () => {
-      cliPreview.textContent = cliSelect.value;
+    function updateCliCommand() {
+      const mode = cliSelect.value;
+      const target = (cliTargetInput && cliTargetInput.value.trim()) || (mode === 'audit:lint' ? 'src/' : mode === 'audit:file' ? 'pagina.html' : 'https://portal.gov.local');
+      const parts = ['npm run', mode, '--', target];
+      if (cliOptEmag && cliOptEmag.checked && mode !== 'audit:lint') parts.push('--profile emag-3.1');
+      if (cliOptStates && cliOptStates.checked && mode === 'audit:browser') parts.push('--run-states');
+      if (cliOptVitals && cliOptVitals.checked && mode === 'audit:browser') parts.push('--web-vitals');
+      if (cliOptSec && cliOptSec.checked && (mode === 'audit:file' || mode === 'audit:browser')) parts.push('--min-security-score 80');
+      if (cliOptZip && cliOptZip.checked && (mode === 'audit:file' || mode === 'audit:browser')) parts.push('--out-evidence-zip evidencias.zip');
+      if (mode === 'audit:file' || mode === 'audit:browser') parts.push('--out-html relatorio.html');
+      if (mode === 'audit:crawl') parts.push('--max-pages 20 --out-json crawl.json');
+      cliPreview.textContent = parts.join(' ');
+    }
+    [cliSelect, cliTargetInput, cliOptStates, cliOptVitals, cliOptEmag, cliOptZip, cliOptSec].forEach((el) => {
+      if (el) el.addEventListener('change', updateCliCommand);
+      if (el && el.tagName === 'INPUT') el.addEventListener('input', updateCliCommand);
     });
+    updateCliCommand();
     document.getElementById('copy-cli-btn').addEventListener('click', async () => {
       const feedback = document.getElementById('copy-cli-feedback');
-      const cmd = cliSelect.value;
+      const cmd = cliPreview.textContent || '';
       try {
         await navigator.clipboard.writeText(cmd);
         feedback.textContent = 'Comando copiado!';
@@ -514,11 +589,35 @@ export function buildPortalHtml(
         html: '<div class="sb-clip-box"><p>Texto extenso que será cortado verticalmente pelo container com altura fixa e overflow hidden sem botão para expandir nem barra de rolagem.</p><button type="button">Confirmar</button></div>',
         css: '.sb-clip-box { height: 52px; overflow: hidden; border: 1px solid #dc2626; padding: 6px; }',
       },
+      security: {
+        html: '<form action="http://inseguro.example.org/login"><input type="password" placeholder="Senha"></form><iframe src="https://externo.example.org/embed"></iframe>',
+        css: '',
+      },
     };
     const sandboxInput = document.getElementById('html-sandbox-input');
     const sandboxCssInput = document.getElementById('html-sandbox-css');
     const sandboxPreview = document.getElementById('html-sandbox-preview');
+    const sandboxSummary = document.getElementById('html-sandbox-summary');
     const sandboxStatus = document.getElementById('sandbox-status');
+    function renderExplorer() {
+      const q = (document.getElementById('explorer-search')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('explorer-category')?.value || 'all';
+      const box = document.getElementById('explorer-results');
+      const countEl = document.getElementById('explorer-count');
+      if (!box || !countEl) return;
+      const matches = catalogData.filter((r) => {
+        if (cat !== 'all' && r.category !== cat) return false;
+        if (!q) return true;
+        return (r.ruleId + ' ' + r.wcagCriterion + ' ' + r.title).toLowerCase().includes(q);
+      });
+      countEl.textContent = matches.length + ' de ' + catalogData.length;
+      box.innerHTML = matches.slice(0, 60).map((r) =>
+        '<div style="padding:6px 0;border-bottom:1px solid #e2e8f0;"><strong>[' + r.category + ' / ' + r.severity + ']</strong> <code>' + r.ruleId + '</code> (' + r.wcagCriterion + ') — ' + r.title + '</div>'
+      ).join('') || '<em>Nenhuma regra encontrada.</em>';
+    }
+    document.getElementById('explorer-search')?.addEventListener('input', renderExplorer);
+    document.getElementById('explorer-category')?.addEventListener('change', renderExplorer);
+    renderExplorer();
     document.querySelectorAll('[data-sandbox-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const key = btn.getAttribute('data-sandbox-preset');
@@ -557,9 +656,16 @@ export function buildPortalHtml(
       }
       sandboxPreview.appendChild(sanitizeSandboxHtml(raw));
       sandboxPreview.hidden = false;
+      if (sandboxSummary) {
+        const imgsNoAlt = sandboxPreview.querySelectorAll('img:not([alt])').length;
+        const ifrNoSb = sandboxPreview.querySelectorAll('iframe:not([sandbox])').length;
+        const pwdGet = Array.from(sandboxPreview.querySelectorAll('form')).filter((f) => f.querySelector('input[type="password"]') && (f.getAttribute('method') || 'get').toLowerCase() !== 'post').length;
+        sandboxSummary.hidden = false;
+        sandboxSummary.textContent = 'Resumo rápido (escopo isolado #html-sandbox-preview): img sem alt=' + imgsNoAlt + ' · iframe sem sandbox=' + ifrNoSb + ' · form senha GET=' + pwdGet + '.';
+      }
       if (window.__wcagAuditorHandle && typeof window.__wcagAuditorHandle.revalidate === 'function') {
         void window.__wcagAuditorHandle.revalidate();
-        sandboxStatus.textContent = 'Trecho renderizado e revalidado no painel!';
+        sandboxStatus.textContent = 'Trecho renderizado e revalidado no escopo isolado!';
       } else {
         const scriptEl = document.createElement('script');
         scriptEl.textContent = bundleCode;

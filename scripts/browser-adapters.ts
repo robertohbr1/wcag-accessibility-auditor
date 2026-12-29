@@ -38,6 +38,7 @@ export interface RealBrowserPageHandle {
   captureAxTree?: () => Promise<AxTreeNodeLike[]>;
   detectDeadButtonsViaCdp?: () => Promise<DeadButtonCandidateInput[]>;
   getRuntimeDiagnostics?: () => BrowserRuntimeDiagnostics;
+  getResponseHeaders?: () => Record<string, string | string[] | undefined>;
   screenshot: () => Promise<Uint8Array>;
   close: () => Promise<void>;
 }
@@ -148,6 +149,7 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
         pageErrors: [],
         failedRequests: [],
       };
+      let mainResponseHeaders: Record<string, string | string[] | undefined> = {};
       const maybeEmitter = page as unknown as {
         on?: (event: string, listener: (arg: unknown) => void) => void;
       };
@@ -183,7 +185,21 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
       }
       return {
         goto: async (url) => {
-          await page.goto(url, { waitUntil: 'networkidle' });
+          const resp = (await page.goto(url, { waitUntil: 'networkidle' })) as {
+            allHeaders?: () => Promise<Record<string, string>>;
+            headers?: () => Record<string, string>;
+          } | null;
+          if (resp) {
+            try {
+              if (typeof resp.allHeaders === 'function') {
+                mainResponseHeaders = await resp.allHeaders();
+              } else if (typeof resp.headers === 'function') {
+                mainResponseHeaders = resp.headers();
+              }
+            } catch {
+              // Ignora indisponibilidade de headers em file://
+            }
+          }
         },
         setViewportSize: async (width, height) => {
           await page.setViewportSize({ width, height });
@@ -342,6 +358,7 @@ async function createPlaywrightAdapter(): Promise<RealBrowserAdapter> {
           pageErrors: [...diagnostics.pageErrors],
           failedRequests: [...diagnostics.failedRequests],
         }),
+        getResponseHeaders: () => ({ ...mainResponseHeaders }),
         screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
         close: async () => {
           await context.close();
@@ -397,6 +414,7 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
         pageErrors: [],
         failedRequests: [],
       };
+      let mainResponseHeaders: Record<string, string | string[] | undefined> = {};
       const maybeEmitter = page as unknown as {
         on?: (event: string, listener: (arg: unknown) => void) => void;
       };
@@ -503,6 +521,7 @@ async function createPuppeteerAdapter(): Promise<RealBrowserAdapter> {
           pageErrors: [...diagnostics.pageErrors],
           failedRequests: [...diagnostics.failedRequests],
         }),
+        getResponseHeaders: () => ({ ...mainResponseHeaders }),
         screenshot: async () => new Uint8Array(await page.screenshot({ fullPage: false })),
         close: async () => {
           await browser.close();

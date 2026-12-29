@@ -20,6 +20,7 @@ import { analyzeV97ImplementationQualityRules } from './implementation-quality-v
 import { analyzeV98ImplementationQualityRules } from './implementation-quality-v98-rules';
 import { analyzeV99ImplementationQualityRules } from './implementation-quality-v99-rules';
 import { analyzeV10ImplementationQualityRules } from './implementation-quality-v10-rules';
+import { analyzeV11ImplementationQualityRules } from './implementation-quality-v11-rules';
 import { findOverlappingSiblingElements } from './layout-overlap-detector';
 
 const INTERACTIVE_HIT_TEST_SELECTOR =
@@ -475,5 +476,6 @@ export function analyzeImplementationQualityRules(
     ...analyzeV98ImplementationQualityRules(doc, win, elements, issueCounter),
     ...analyzeV99ImplementationQualityRules(doc, win, elements, issueCounter),
     ...analyzeV10ImplementationQualityRules(doc, win, elements, issueCounter),
+    ...analyzeV11ImplementationQualityRules(doc, win, elements, issueCounter),
   ];
 }

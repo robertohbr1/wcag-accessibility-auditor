@@ -106,7 +106,7 @@ describe('v9.4 bug fixes, UX improvements, and implementation quality rules', ()
     const directSections = Array.from(demoZone.children).filter((el) =>
       el.classList.contains('demo-section'),
     );
-    expect(allSections.length).toBe(7);
+    expect(allSections.length).toBe(8);
     expect(directSections.length).toBe(allSections.length);
   });
 

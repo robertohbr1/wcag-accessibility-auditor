@@ -4,6 +4,7 @@ import {
   AuditReport,
   AuditTrendPoint,
   AuditTrendSummary,
+  SecurityScoreSummary,
   UsabilityScoreSummary,
 } from '../types/audit';
 
@@ -26,7 +27,7 @@ function scoreToGrade(score: number, errorCount: number): AccessibilityScoreSumm
 /**
  * Calcula a pontuação de acessibilidade WCAG (0 a 100) e o conceito (`A` a `F`) com base nas
  * ocorrências técnicas de acessibilidade (10 pontos por erro, 2 pontos por aviso).
- * Ocorrências da categoria `usability` são contabilizadas em `calculateUsabilityScore`
+ * Ocorrências das categorias `usability` e `security` são contabilizadas em pontuações separadas
  * para não distorcer a nota de conformidade WCAG.
  */
 export function calculateAccessibilityScore(issues: AuditIssue[]): AccessibilityScoreSummary {
@@ -34,7 +35,7 @@ export function calculateAccessibilityScore(issues: AuditIssue[]): Accessibility
   let warningCount = 0;
 
   for (const issue of issues) {
-    if (issue.category === 'usability') {
+    if (issue.category === 'usability' || issue.category === 'security') {
       continue;
     }
     if (issue.severity === 'error') {
@@ -90,6 +91,54 @@ export function calculateUsabilityScore(issues: AuditIssue[]): UsabilityScoreSum
     }
     if (counts.warnings > 0) {
       penalty += Math.min(14, 4 + (counts.warnings - 1) * 2);
+    }
+  }
+  penalty = Math.round(penalty);
+  const score = Math.max(0, Math.min(100, 100 - penalty));
+  const grade = scoreToGrade(score, errorCount);
+
+  return {
+    score,
+    grade,
+    issueCount: errorCount + warningCount,
+    errorCount,
+    warningCount,
+    penalty,
+  };
+}
+
+/**
+ * Calcula a pontuação separada de segurança frontend (0 a 100, conceito `A` a `F`)
+ * considerando apenas achados da categoria `security`, com retorno decrescente e teto por regra
+ * (erro: 14 pts + 5 pts/extra, teto 30; aviso: 5 pts + 2 pts/extra, teto 15).
+ */
+export function calculateSecurityScore(issues: AuditIssue[]): SecurityScoreSummary {
+  let errorCount = 0;
+  let warningCount = 0;
+  const countsByRule = new Map<string, { errors: number; warnings: number }>();
+
+  for (const issue of issues) {
+    if (issue.category !== 'security') {
+      continue;
+    }
+    const entry = countsByRule.get(issue.ruleId) ?? { errors: 0, warnings: 0 };
+    if (issue.severity === 'error') {
+      errorCount += 1;
+      entry.errors += 1;
+    } else {
+      warningCount += 1;
+      entry.warnings += 1;
+    }
+    countsByRule.set(issue.ruleId, entry);
+  }
+
+  let penalty = 0;
+  for (const counts of countsByRule.values()) {
+    if (counts.errors > 0) {
+      penalty += Math.min(30, 14 + (counts.errors - 1) * 5);
+    }
+    if (counts.warnings > 0) {
+      penalty += Math.min(15, 5 + (counts.warnings - 1) * 2);
     }
   }
   penalty = Math.round(penalty);

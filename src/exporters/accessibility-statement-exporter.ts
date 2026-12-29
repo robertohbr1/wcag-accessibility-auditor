@@ -35,7 +35,11 @@ function collectKnownLimitations(
 
   const byRule = new Map<string, { title: string; criterion: string; count: number }>();
   for (const issue of report.issues) {
-    if (issue.category === 'usability' || issue.severity !== 'error') {
+    if (
+      issue.category === 'usability' ||
+      issue.category === 'security' ||
+      issue.severity !== 'error'
+    ) {
       continue;
     }
     const existing = byRule.get(issue.ruleId);
@@ -101,6 +105,11 @@ export function generateAccessibilityStatementMarkdown(
     ...(report.summary.usabilityScore
       ? [
           `- **Indicador de Usabilidade (separado):** ${report.summary.usabilityScore.score}/100 (Conceito ${report.summary.usabilityScore.grade})`,
+        ]
+      : []),
+    ...(report.summary.securityScore
+      ? [
+          `- **Indicador de Segurança Frontend (separado):** ${report.summary.securityScore.score}/100 (Conceito ${report.summary.securityScore.grade})`,
         ]
       : []),
     `- **Cobertura WCAG avaliada:** ${matrix.summary.automatedCount} automatizados, ${matrix.summary.partialCount} parciais, ${matrix.summary.manualOnlyCount} manuais, ${matrix.summary.notTestedCount} não testados automaticamente.`,

@@ -4,7 +4,15 @@ export {
   formatIssueAsMarkdownTicket,
 } from '../analyzers/action-plan-builder';
 export { runAccessibilityAudit, runAccessibilityAuditAsync } from '../analyzers/audit-runner';
-export { calculateUsabilityScore } from '../analyzers/audit-score';
+export { calculateSecurityScore, calculateUsabilityScore } from '../analyzers/audit-score';
+export { analyzeSecurityHeaders } from '../analyzers/security-headers-analyzer';
+export { analyzeSecurityFrontendRules } from '../analyzers/security-frontend-rules';
+export { auditActiveModalOrMenu } from '../analyzers/active-modal-auditor';
+export { buildFormAccessibilityGallery } from '../analyzers/form-gallery-analyzer';
+export { analyzeTableHeadersMap } from '../analyzers/table-xray-analyzer';
+export { scanFocusAndStateContrast } from '../analyzers/focus-state-contrast-scanner';
+export { auditReducedMotionCompliance } from '../ui/reduced-motion-verifier';
+export { maskSensitiveValue, redactSensitiveSnippet } from '../utils/secret-masking';
 export { getContentEditorRuleIds, isContentEditorRule } from '../analyzers/content-editor-rules';
 export { runCoreAccessibilityAudit } from '../analyzers/core-audit-runner';
 export { runDynamicStateAudit } from '../analyzers/dynamic-state-auditor';

@@ -105,6 +105,10 @@ import {
 import { buildMinimizedPillBar } from './panel-chrome';
 import { buildMediaGalleryModal, collectPageMediaItems } from './panel-media-gallery';
 import { buildPaletteMatrixModal } from './panel-palette-matrix';
+import { auditActiveModalOrMenu } from '../analyzers/active-modal-auditor';
+import { scanFocusAndStateContrast } from '../analyzers/focus-state-contrast-scanner';
+import { buildFormGalleryModal } from './panel-form-gallery';
+import { buildTableXrayModal } from './panel-table-xray';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
 import { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
 import {
@@ -112,7 +116,11 @@ import {
   type TolerantFormatTestReport,
 } from '../analyzers/tolerant-format-tester';
 import { exportAnnotatedPageScreenshot } from './annotated-page-screenshot';
-import { findPageTypePreset, type PageTypePresetId } from './page-type-presets';
+import {
+  detectDominantPageType,
+  findPageTypePreset,
+  type PageTypePresetId,
+} from './page-type-presets';
 import {
   buildOnboardingTourBanner,
   markOnboardingCompleted,
@@ -1454,6 +1462,52 @@ export class AuditorPanelRenderer {
     (modal.querySelector('[data-focus-key="palette-matrix-close"]') as HTMLElement | null)?.focus();
   }
 
+  public openFormGallery(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const modal = buildFormGalleryModal(
+      this.doc,
+      win,
+      () => this.closeActiveModal(),
+      (el) => this.overlay.focusElement(el),
+      () => this.announce('Campo de formulário atualizado.'),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+  }
+
+  public openTableXray(): void {
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const modal = buildTableXrayModal(
+      this.doc,
+      () => this.closeActiveModal(),
+      (cellEl) => this.overlay.focusElement(cellEl),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+  }
+
+  public runActiveModalAudit(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const res = auditActiveModalOrMenu(this.doc, win);
+    this.announce(res.summary);
+  }
+
+  public runFocusContrastScan(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const res = scanFocusAndStateContrast(this.doc, win);
+    this.announce(
+      `Contraste de foco: ${res.checkedCount} verificado(s), ${res.failedCount} abaixo do mínimo.`,
+    );
+  }
+
   public exportTeamConfigJson(): string {
     return serializeTeamConfigPreset({
       layoutPrefs: {
@@ -1654,6 +1708,10 @@ export class AuditorPanelRenderer {
         : {}),
       onOpenMediaGallery: () => this.openMediaGallery(),
       onOpenPaletteMatrix: () => this.openPaletteMatrix(),
+      onAuditActiveModal: () => this.runActiveModalAudit(),
+      onOpenFormGallery: () => this.openFormGallery(),
+      onOpenTableXray: () => this.openTableXray(),
+      onScanFocusContrast: () => this.runFocusContrastScan(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
       onToggleReducedMotion: () => this.callbacks.onToggleReducedMotion?.(),
@@ -1751,6 +1809,17 @@ export class AuditorPanelRenderer {
         routeHistory,
       ),
     );
+    const detectedPageType = detectDominantPageType(this.doc);
+    if (detectedPageType) {
+      const preset = findPageTypePreset(detectedPageType);
+      if (preset) {
+        const suggestChip = createUiElement(this.doc, 'button', 'copy-btn page-type-suggest-chip');
+        suggestChip.type = 'button';
+        suggestChip.textContent = `💡 ${preset.label} detectado · Aplicar pacote?`;
+        suggestChip.addEventListener('click', () => this.applyPageTypePreset(detectedPageType));
+        this.bodyEl.appendChild(suggestChip);
+      }
+    }
     if (this.onboardingTourOpen) {
       this.bodyEl.appendChild(
         buildOnboardingTourBanner(this.doc, this.onboardingStepIndex, {

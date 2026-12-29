@@ -77,6 +77,10 @@ export class LiveRegionInspectorController {
   private entries: LiveRegionLogEntry[] = [];
   private issues: AuditIssue[] = [];
   private assertiveTimestamps: number[] = [];
+  private activeAlertFirstSeen = new Map<
+    Element,
+    { selector: string; snippet: string; text: string; appearedAt: number }
+  >();
   private counter = 0;
 
   constructor(
@@ -107,10 +111,54 @@ export class LiveRegionInspectorController {
     };
   }
 
+  /**
+   * Monitora remoção de toasts/alertas dinâmicos; se desaparecerem em < 5s sem interação,
+   * registra `usability-ephemeral-alert-too-fast` (WCAG 2.2.1).
+   */
+  public trackAlertAppeared(el: Element, text: string, nowMs: number = Date.now()): void {
+    this.activeAlertFirstSeen.set(el, {
+      selector: buildUniqueSelector(el),
+      snippet: buildElementSnippet(el),
+      text: text.slice(0, 100),
+      appearedAt: nowMs,
+    });
+  }
+
+  public trackAlertRemoved(el: Element, nowMs: number = Date.now()): AuditIssue | null {
+    const info = this.activeAlertFirstSeen.get(el);
+    if (!info) {
+      return null;
+    }
+    this.activeAlertFirstSeen.delete(el);
+    const durationMs = nowMs - info.appearedAt;
+    if (durationMs >= 0 && durationMs < 5000) {
+      this.counter += 1;
+      const issue = enrichIssueWithRemediation({
+        id: `live-fast-${this.counter}`,
+        ruleId: 'usability-ephemeral-alert-too-fast',
+        wcagCriterion: '2.2.1 Tempo Ajustável',
+        wcagLevel: 'A',
+        category: 'usability',
+        severity: 'warning',
+        title: `Alerta/toast sumiu em ${(durationMs / 1000).toFixed(1)}s (< 5s mínimos)`,
+        description: `A mensagem "${info.text}" foi removida rapidamente antes que usuários com leitura lenta, ampliação ou leitor de tela pudessem processá-la.`,
+        recommendation:
+          'Mantenha avisos por pelo menos 5 segundos e pause o timer ao passar o mouse ou focar.',
+        selector: info.selector,
+        snippet: info.snippet,
+      });
+      this.issues.push(issue);
+      this.onUpdate?.(this.getSummary());
+      return issue;
+    }
+    return null;
+  }
+
   public clear(): void {
     this.entries = [];
     this.issues = [];
     this.assertiveTimestamps = [];
+    this.activeAlertFirstSeen.clear();
     this.renderHud();
     this.onUpdate?.(this.getSummary());
   }
@@ -426,6 +474,7 @@ export class LiveRegionInspectorController {
               const txt = (added.textContent || '').trim();
               if (txt) {
                 this.recordAnnouncement(added, txt, true);
+                this.trackAlertAppeared(added, txt);
               }
               continue;
             }
@@ -435,6 +484,11 @@ export class LiveRegionInspectorController {
               if (txt) {
                 this.recordAnnouncement(hostRegion, txt, false);
               }
+            }
+          }
+          for (const removed of Array.from(record.removedNodes)) {
+            if (isElementNode(removed)) {
+              this.trackAlertRemoved(removed);
             }
           }
         } else if (record.type === 'characterData') {

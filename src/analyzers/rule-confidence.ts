@@ -87,6 +87,17 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'usability-scroll-jacking',
   'usability-oversized-image-asset',
   'usability-empty-table-without-message',
+  'security-form-missing-csrf-hint',
+  'security-sensitive-data-in-web-storage',
+  'security-header-referrer-or-permissions-missing',
+  'security-header-server-tech-disclosure',
+  'usability-file-input-missing-constraints',
+  'usability-spa-nav-blocks-new-tab',
+  'usability-100vh-mobile-clipping',
+  'usability-stuck-loading-indicator',
+  'usability-ephemeral-alert-too-fast',
+  'src-hover-only-css',
+  'src-user-select-none',
 ]);
 
 /**

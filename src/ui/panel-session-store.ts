@@ -41,6 +41,8 @@ export class PanelSessionStore {
   private sessionBaseline: SessionBaselineSnapshot | null = null;
   private initializedBaselineUrl: string | null = null;
   private routeHistory: RouteAuditHistoryEntry[] = [];
+  private reviewedKeys = new Set<string>();
+  private toolUsageCounts: Record<string, number> = {};
 
   constructor(pageUrl: string, storage?: Storage) {
     this.pageUrl = pageUrl;
@@ -48,6 +50,78 @@ export class PanelSessionStore {
     this.manualChecklist = loadPersistedManualChecklist(pageUrl, storage);
     this.localSuppressions = loadLocalSuppressions(pageUrl, storage);
     this.routeHistory = loadRouteAuditHistory(pageUrl, storage);
+    this.loadReviewedAndUsage();
+  }
+
+  private getReviewedStorageKey(): string {
+    return `wcag-auditor:reviewed:${this.pageUrl || 'default'}`;
+  }
+
+  private getToolUsageStorageKey(): string {
+    return 'wcag-auditor:tool-usage';
+  }
+
+  private loadReviewedAndUsage(): void {
+    try {
+      const rawRev = this.storage?.getItem(this.getReviewedStorageKey());
+      if (rawRev) {
+        const parsed = JSON.parse(rawRev) as unknown;
+        if (Array.isArray(parsed)) {
+          this.reviewedKeys = new Set(parsed.filter((v): v is string => typeof v === 'string'));
+        }
+      }
+      const rawUsage = this.storage?.getItem(this.getToolUsageStorageKey());
+      if (rawUsage) {
+        const parsed = JSON.parse(rawUsage) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          this.toolUsageCounts = parsed as Record<string, number>;
+        }
+      }
+    } catch {
+      // Storage indisponível ou inválido
+    }
+  }
+
+  public isIssueReviewed(fingerprint: string): boolean {
+    return this.reviewedKeys.has(fingerprint);
+  }
+
+  public getReviewedIssueIds(): ReadonlySet<string> {
+    return this.reviewedKeys;
+  }
+
+  public toggleReviewedIssue(fingerprint: string): boolean {
+    const nowReviewed = !this.reviewedKeys.has(fingerprint);
+    if (nowReviewed) {
+      this.reviewedKeys.add(fingerprint);
+    } else {
+      this.reviewedKeys.delete(fingerprint);
+    }
+    try {
+      this.storage?.setItem(
+        this.getReviewedStorageKey(),
+        JSON.stringify(Array.from(this.reviewedKeys)),
+      );
+    } catch {
+      // Storage indisponível
+    }
+    return nowReviewed;
+  }
+
+  public recordToolUsage(toolId: string): void {
+    this.toolUsageCounts[toolId] = (this.toolUsageCounts[toolId] ?? 0) + 1;
+    try {
+      this.storage?.setItem(this.getToolUsageStorageKey(), JSON.stringify(this.toolUsageCounts));
+    } catch {
+      // Storage indisponível
+    }
+  }
+
+  public getMostUsedTools(limit: number = 4): string[] {
+    return Object.entries(this.toolUsageCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([id]) => id);
   }
 
   public getRouteHistory(): RouteAuditHistoryEntry[] {

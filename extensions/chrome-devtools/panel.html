@@ -9,9 +9,9 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v10.0</h1>
+        <h1>WCAG Accessibility Auditor v11.0</h1>
         <p class="subtitle">
-          EN 301 549 4.2 · 287 regras · WCAG 2.2 A/AA/AAA · eMAG 3.1 · RGAA 4.1 · Runtime
+          EN 301 549 4.2 · 327 regras · WCAG 2.2 A/AA/AAA · Usabilidade · Segurança (OWASP/LGPD)
         </p>
       </div>
       <div id="hdr-controls-region" class="controls">
@@ -124,6 +124,8 @@
             <button id="btn-skip-link-check" class="btn-sec" type="button">⏭ Skip-Link</button>
             <button id="btn-palette-matrix" class="btn-sec" type="button">🎨 Paleta</button>
             <button id="btn-tolerant-formats" class="btn-sec" type="button">🧪 Formatos</button>
+            <button id="btn-active-modal" class="btn-sec" type="button">🪟 Modal Aberto</button>
+            <button id="btn-form-gallery" class="btn-sec" type="button">📝 Forms</button>
             <button id="btn-copy-short-summary" class="btn-sec" type="button">
               📤 Resumo curto
             </button>
@@ -346,6 +348,7 @@
         <option value="screen-reader">Leitor</option>
         <option value="plain-language">Linguagem</option>
         <option value="usability">Usabilidade</option>
+        <option value="security">Segurança</option>
       </select>
       <select
         id="flt-severity"

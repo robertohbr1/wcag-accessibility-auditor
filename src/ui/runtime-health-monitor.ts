@@ -1,6 +1,12 @@
 export interface RuntimeHealthAlert {
   id: string;
-  kind: 'js-error' | 'unhandled-rejection' | 'resource-4xx-5xx' | 'broken-image' | 'mixed-content';
+  kind:
+    | 'js-error'
+    | 'unhandled-rejection'
+    | 'resource-4xx-5xx'
+    | 'broken-image'
+    | 'mixed-content'
+    | 'stuck-loading';
   message: string;
   source?: string;
   timestampIso: string;
@@ -25,6 +31,7 @@ export class RuntimeHealthMonitor {
   private readonly onChange?: (snapshot: RuntimeHealthSnapshot) => void;
   private alerts: RuntimeHealthAlert[] = [];
   private seenKeys = new Set<string>();
+  private loadingFirstSeenAt = new WeakMap<Element, number>();
   private disposed = false;
 
   constructor(doc: Document, win: Window, onChange?: (snapshot: RuntimeHealthSnapshot) => void) {
@@ -144,6 +151,61 @@ export class RuntimeHealthMonitor {
       });
     }
     return results;
+  }
+
+  public scanStuckLoadingIndicators(
+    nowMs: number = Date.now(),
+    thresholdMs: number = 15000,
+  ): Array<{ selector: string; elapsedMs: number; ruleId: 'usability-stuck-loading-indicator' }> {
+    const stuck: Array<{
+      selector: string;
+      elapsedMs: number;
+      ruleId: 'usability-stuck-loading-indicator';
+    }> = [];
+    const selector =
+      '[aria-busy="true"], .spinner, .skeleton, .loading-indicator, [role="progressbar"]';
+    const hasRecentHttpError = this.alerts.some((a) => a.kind === 'resource-4xx-5xx');
+    for (const el of Array.from(this.doc.querySelectorAll(selector))) {
+      if (el.closest('#wcag-a11y-auditor-host')) {
+        continue;
+      }
+      const style = this.win.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        this.loadingFirstSeenAt.delete(el);
+        continue;
+      }
+      const firstSeen = this.loadingFirstSeenAt.get(el);
+      if (firstSeen === undefined) {
+        this.loadingFirstSeenAt.set(el, nowMs);
+        if (hasRecentHttpError) {
+          this.pushAlert(
+            'stuck-loading',
+            `Indicador de carregamento visível após erro HTTP 4xx/5xx`,
+            el.tagName.toLowerCase(),
+          );
+          stuck.push({
+            selector: el.id ? `#${el.id}` : el.tagName.toLowerCase(),
+            elapsedMs: 0,
+            ruleId: 'usability-stuck-loading-indicator',
+          });
+        }
+        continue;
+      }
+      const elapsedMs = nowMs - firstSeen;
+      if (elapsedMs >= thresholdMs) {
+        this.pushAlert(
+          'stuck-loading',
+          `Indicador de carregamento preso há ${Math.round(elapsedMs / 1000)}s`,
+          el.id ? `#${el.id}` : el.tagName.toLowerCase(),
+        );
+        stuck.push({
+          selector: el.id ? `#${el.id}` : el.tagName.toLowerCase(),
+          elapsedMs,
+          ruleId: 'usability-stuck-loading-indicator',
+        });
+      }
+    }
+    return stuck;
   }
 
   public getSnapshot(): RuntimeHealthSnapshot {
