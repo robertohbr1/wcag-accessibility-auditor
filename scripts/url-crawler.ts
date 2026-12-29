@@ -3,7 +3,8 @@ import {
   auditAttachmentBuffer,
   discoverAttachmentLinks,
 } from '../src/analyzers/attachment-audit-orchestrator';
-import { calculateAccessibilityScore } from '../src/analyzers/audit-score';
+import { calculateAccessibilityScore, calculateSecurityScore } from '../src/analyzers/audit-score';
+import { analyzeSecurityHeaders } from '../src/analyzers/security-headers-analyzer';
 import { runAccessibilityAudit } from '../src/analyzers/audit-runner';
 import {
   analyzeCrossPageConsistency,
@@ -26,6 +27,7 @@ export interface CrawlFetchResponse {
   statusCode: number;
   html: string;
   finalUrl?: string;
+  headers?: Record<string, string | string[] | undefined>;
 }
 
 export type CrawlPageFetcher = (url: string) => Promise<CrawlFetchResponse>;
@@ -84,10 +86,25 @@ async function defaultFetchPage(
     throw new Error(`Ignorado conteúdo não HTML (${contentType}).`);
   }
   const html = await response.text();
+  const headers: Record<string, string | string[] | undefined> = {};
+  if (typeof response.headers?.forEach === 'function') {
+    response.headers.forEach((value, key) => {
+      headers[key.toLowerCase()] = value;
+    });
+  }
+  const maybeGetSetCookie = (response.headers as unknown as { getSetCookie?: () => string[] })
+    ?.getSetCookie;
+  if (typeof maybeGetSetCookie === 'function') {
+    const cookies = maybeGetSetCookie.call(response.headers);
+    if (cookies.length > 0) {
+      headers['set-cookie'] = cookies;
+    }
+  }
   return {
     statusCode: response.status,
     html,
     finalUrl: response.url || url,
+    headers,
   };
 }
 
@@ -227,6 +244,16 @@ export async function crawlSiteUrls(
         undefined,
         options.auditOptions,
       );
+      if (fetched.headers && Object.keys(fetched.headers).length > 0) {
+        const hdrIssues = analyzeSecurityHeaders(fetched.headers, effectiveUrl);
+        if (hdrIssues.length > 0) {
+          report.issues.push(...hdrIssues);
+          report.summary.totalIssues = report.issues.length;
+          report.summary.securityIssuesCount =
+            (report.summary.securityIssuesCount ?? 0) + hdrIssues.length;
+          report.summary.securityScore = calculateSecurityScore(report.issues);
+        }
+      }
       const scoreSummary =
         report.summary.accessibilityScore ?? calculateAccessibilityScore(report.issues);
 
@@ -291,10 +318,10 @@ export async function crawlSiteUrls(
   const crossPageConsistency = analyzeCrossPageConsistency(consistencySnapshots);
   const crossPageIssues = [...crossPageConsistency.issues, ...brokenLinkIssues];
   const crossErrors = crossPageIssues.filter(
-    (i) => i.severity === 'error' && i.category !== 'usability',
+    (i) => i.severity === 'error' && i.category !== 'usability' && i.category !== 'security',
   ).length;
   const crossWarnings = crossPageIssues.filter(
-    (i) => i.severity === 'warning' && i.category !== 'usability',
+    (i) => i.severity === 'warning' && i.category !== 'usability' && i.category !== 'security',
   ).length;
   const attErrors = attachments.reduce((acc, a) => acc + a.errorCount, 0);
   const attWarnings = attachments.reduce((acc, a) => acc + a.warningCount, 0);

@@ -188,7 +188,10 @@ export type PanelHintKey =
   | 'toolbar-active-modal'
   | 'toolbar-form-gallery'
   | 'toolbar-table-xray'
-  | 'toolbar-focus-contrast';
+  | 'toolbar-focus-contrast'
+  | 'filter-group-component'
+  | 'filter-hide-reviewed'
+  | 'card-toggle-reviewed';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -1093,5 +1096,20 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Varredura de Contraste de Foco',
     description:
       'Mede em lote o contraste dos indicadores de foco e estados ativos (aria-current="page") contra o fundo real.',
+  },
+  'filter-group-component': {
+    title: 'Agrupar por componente',
+    description:
+      'Agrupa ocorrências pelo mesmo padrão estrutural de seletor/classe para mostrar qual ajuste corrige várias instâncias de uma vez.',
+  },
+  'filter-hide-reviewed': {
+    title: 'Ocultar itens revisados',
+    description:
+      'Esconde temporariamente os cards marcados como "Revisado" na triagem local sem criar supressão no .a11yrc.json.',
+  },
+  'card-toggle-reviewed': {
+    title: 'Marcar como revisado',
+    description:
+      'Sinaliza que o time já conferiu esta ocorrência na sprint atual (persistido localmente, separado de Falsos Positivos).',
   },
 };

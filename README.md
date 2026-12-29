@@ -1,6 +1,12 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v11.0)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v11.1)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v11.1 (Banners de Modal/Foco/Movimento, Agrupamento por Componente, Revisado, Mais Usadas, Sandbox Escopado & Headers no Crawler)
+
+- **Banners visuais sempre visíveis** no painel para **`🪟 Modal Aberto`**, **`🎯 Contraste de Foco`** e **`Reduzir Movimento`** (`src/ui/panel-banners.ts`, `src/ui/panel-chrome.ts`, `src/index.ts`).
+- **Triagem mais rápida e clara**: visão **`🧩 Por componente`** (`renderComponentGroupedIssuesList`), status **`✓ Revisado`** + **`Ocultar revisados (N)`** nos cards/filtros (separado de supressões `.a11yrc.json`) e faixa **`⭐ Mais usadas`** automática na toolbar (`src/ui/panel-toolbar-builder.ts`).
+- **Integração completa**: **`🌙 Dark Mode`** conectado na `🧪 Matriz Rápida`, escopo automático real no **Sandbox do Portal** (`setScopeElement` / `__wcagInitialScopeElement`), **cabeçalhos HTTP de segurança no crawler** (`scripts/url-crawler.ts`) e estilos claro/escuro completos em `src/ui/styles.ts`.
 
 ## O que há de novo na v11.0 (Segurança Frontend & Headers HTTP, 40 Novas Regras, Modal Aberto, Galeria Forms, Raio-X Tabelas, Contraste de Foco, UI Simplificada & Explorador de Regras)
 

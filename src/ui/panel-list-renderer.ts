@@ -19,6 +19,7 @@ import {
   appendColorSuggestion,
   createColorPreviewButton,
   IssueCardActionCallbacks,
+  renderComponentGroupedIssuesList,
   renderDetailedIssuesList,
   renderGroupedIssuesList,
   SuppressIssueFormInput,
@@ -76,6 +77,7 @@ function sortFilteredIssues(
 
 export interface IssuesTabExtraOptions {
   passedLiveFixIds?: ReadonlySet<string>;
+  reviewedIssueKeys?: ReadonlySet<string>;
   stepIndex?: number;
   focusModeActive?: boolean;
   onToggleFocusMode?: () => void;
@@ -101,6 +103,7 @@ function renderIssuesTabContent(
       localSuppressions: callbacks.localSuppressions,
       newIssueIds: callbacks.newIssueIds,
       passedLiveFixIds: extras?.passedLiveFixIds,
+      reviewedIssueKeys: extras?.reviewedIssueKeys,
     }),
     filterState,
     actionPlan,
@@ -198,6 +201,10 @@ function renderIssuesTabContent(
   const viewMode = filterState.viewMode ?? (filterState.groupByRule ? 'grouped' : 'detailed');
   if (viewMode === 'action-plan' && actionPlan) {
     renderActionPlanView(doc, container, filtered, actionPlan, callbacks);
+    return;
+  }
+  if (filterState.groupByComponent) {
+    renderComponentGroupedIssuesList(doc, container, filtered, callbacks);
     return;
   }
   if (viewMode === 'grouped' || filterState.groupByRule) {
@@ -442,6 +449,9 @@ export interface PanelTabBodyParams {
   newIssueIds?: ReadonlySet<string>;
   localSuppressions?: LocalSuppressionEntry[];
   passedLiveFixIds?: ReadonlySet<string>;
+  reviewedIssueKeys?: ReadonlySet<string>;
+  isIssueReviewed?: (issue: AuditIssue) => boolean;
+  onToggleReviewedIssue?: (issue: AuditIssue) => void;
   uiMode?: PanelUiMode;
   activeIssueId?: string | null;
   activeIssueStepIndex?: number;
@@ -519,6 +529,8 @@ export function renderActivePanelTabContent(
         onMuteRule: params.onMuteRule,
         onSuppressIssue: params.onSuppressIssue,
         onRemoveSuppression: params.onRemoveSuppression,
+        isIssueReviewed: params.isIssueReviewed,
+        onToggleReviewedIssue: params.onToggleReviewedIssue,
         onOpenManualChecklistItem: params.onOpenManualChecklistItem,
         newIssueIds: params.newIssueIds,
         localSuppressions: params.localSuppressions,
@@ -546,6 +558,7 @@ export function renderActivePanelTabContent(
       params.actionPlan,
       {
         passedLiveFixIds: params.passedLiveFixIds,
+        reviewedIssueKeys: params.reviewedIssueKeys,
         stepIndex: params.activeIssueStepIndex,
         focusModeActive: params.focusModeActive,
         onToggleFocusMode: params.onToggleFocusMode,

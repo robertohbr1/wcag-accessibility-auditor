@@ -11,6 +11,7 @@ import { findManualItemsForIssue } from '../analyzers/manual-checklist';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import { buildIssueReproductionSteps } from '../analyzers/reproduction-steps-builder';
 import { groupIssuesByRule } from '../exporters/report-comparison';
+import { groupIssuesByComponent } from './panel-filter-engine';
 import { isSafeHttpsUrl } from '../exporters/report-html-template';
 import {
   AssistiveTechnologyId,
@@ -72,6 +73,8 @@ export interface IssueCardActionCallbacks {
   onMuteRule: (ruleId: string) => void;
   onSuppressIssue?: (input: SuppressIssueFormInput) => void;
   onRemoveSuppression?: (id: string) => void;
+  isIssueReviewed?: (issue: AuditIssue) => boolean;
+  onToggleReviewedIssue?: (issue: AuditIssue) => void;
   onOpenManualChecklistItem?: (manualItemId?: string) => void;
   newIssueIds?: ReadonlySet<string>;
   localSuppressions?: LocalSuppressionEntry[];
@@ -476,6 +479,22 @@ export function renderDetailedIssuesList(
       actions.appendChild(speakBtn);
     }
 
+    if (callbacks.onToggleReviewedIssue) {
+      const isReviewed = Boolean(callbacks.isIssueReviewed?.(issue));
+      const revBtn = createUiElement(
+        doc,
+        'button',
+        `copy-btn ${isReviewed ? 'active-preview-btn' : ''}`,
+        isReviewed ? '✓ Revisado' : '○ Revisado',
+      );
+      revBtn.type = 'button';
+      revBtn.setAttribute('aria-pressed', String(isReviewed));
+      revBtn.setAttribute('data-focus-key', `card-reviewed-${issue.id}`);
+      applyControlHint(revBtn, 'card-toggle-reviewed');
+      revBtn.addEventListener('click', () => callbacks.onToggleReviewedIssue?.(issue));
+      actions.appendChild(revBtn);
+    }
+
     appendCardLiveHtmlEditorControls(doc, card, actions, issue, callbacks);
 
     const moreDetails = createUiElement(doc, 'details', 'card-more-menu');
@@ -772,6 +791,83 @@ export function renderGroupedIssuesList(
       chips.appendChild(chip);
     }
 
+    card.appendChild(chips);
+    container.appendChild(card);
+  }
+}
+
+/**
+ * Renderiza ocorrências agrupadas por padrão estrutural de componente (causa-raiz),
+ * destacando quantas instâncias podem ser resolvidas em 1 ajuste no componente compartilhado.
+ */
+export function renderComponentGroupedIssuesList(
+  doc: Document,
+  container: HTMLElement,
+  issues: AuditIssue[],
+  callbacks: IssueCardActionCallbacks,
+): void {
+  const buckets = groupIssuesByComponent(issues);
+  for (const bucket of buckets) {
+    const hasError = bucket.issues.some((i) => i.severity === 'error');
+    const card = createUiElement(
+      doc,
+      'article',
+      `item-card component-group-card ${hasError ? 'severity-error' : 'severity-warning'}`,
+    );
+    const meta = createUiElement(doc, 'div', 'card-meta');
+    const leftGroup = createUiElement(doc, 'div', 'card-meta-left');
+    leftGroup.appendChild(
+      createUiElement(
+        doc,
+        'span',
+        `pill ${hasError ? 'pill-error' : 'pill-warn'}`,
+        `${bucket.count} ocorrência(s) · ${bucket.ruleIds.length} regra(s)`,
+      ),
+    );
+    meta.appendChild(leftGroup);
+
+    const fixable = bucket.issues.filter(
+      (item) => hasAutoFixCandidate(item) && !callbacks.isHtmlEditActive?.(item.id),
+    );
+    if (fixable.length > 0 && callbacks.onApplyBatchFixes) {
+      const rightGroup = createUiElement(doc, 'div', 'card-meta-right');
+      const batchBtn = createUiElement(
+        doc,
+        'button',
+        'copy-btn',
+        `⚡ Corrigir todas (${fixable.length}×)`,
+      );
+      batchBtn.type = 'button';
+      batchBtn.addEventListener('click', () => callbacks.onApplyBatchFixes?.(fixable));
+      rightGroup.appendChild(batchBtn);
+      meta.appendChild(rightGroup);
+    }
+    card.appendChild(meta);
+
+    card.appendChild(createUiElement(doc, 'div', 'card-title', `🧩 ${bucket.pattern}`));
+    card.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        bucket.count > 1
+          ? `1 ajuste neste componente pode resolver ${bucket.count} ocorrências (${bucket.ruleIds.slice(0, 4).join(', ')}).`
+          : `Regra: ${bucket.ruleIds.join(', ')}.`,
+      ),
+    );
+
+    const chips = createUiElement(doc, 'div', 'selector-chips');
+    for (const item of bucket.issues) {
+      const chip = createUiElement(
+        doc,
+        'button',
+        'selector-chip',
+        `${item.ruleId} · ${item.selector}`,
+      );
+      chip.type = 'button';
+      chip.addEventListener('click', () => callbacks.onFocusTarget(item.elementRef, item.box));
+      chips.appendChild(chip);
+    }
     card.appendChild(chips);
     container.appendChild(card);
   }

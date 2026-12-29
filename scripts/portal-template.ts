@@ -43,7 +43,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade, Usabilidade e Segurança v11.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (327 regras)</title>
+  <title>Validador de Acessibilidade, Usabilidade e Segurança v11.1 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (327 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -104,7 +104,7 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v11.0</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v11.1</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
       <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>327 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
@@ -141,7 +141,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v11.0 no ambiente de demonstração logo abaixo para experimentar <strong>Segurança Frontend</strong>, <strong>Modal Aberto</strong>, <strong>Galeria de Formulários</strong>, <strong>Raio-X de Tabelas</strong>, <strong>Contraste de Foco</strong>, Trilha 4 Passos, Mapa por Região, Histórico com Delta, Tema Escuro e pacotes de teste.</p>
+        <p>Execute o painel interativo v11.1 no ambiente de demonstração logo abaixo para experimentar <strong>Segurança Frontend</strong>, <strong>Modal Aberto</strong>, <strong>Galeria de Formulários</strong>, <strong>Raio-X de Tabelas</strong>, <strong>Contraste de Foco</strong>, Trilha 4 Passos, Mapa por Região, Histórico com Delta, Tema Escuro e pacotes de teste.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -663,15 +663,19 @@ export function buildPortalHtml(
         sandboxSummary.hidden = false;
         sandboxSummary.textContent = 'Resumo rápido (escopo isolado #html-sandbox-preview): img sem alt=' + imgsNoAlt + ' · iframe sem sandbox=' + ifrNoSb + ' · form senha GET=' + pwdGet + '.';
       }
-      if (window.__wcagAuditorHandle && typeof window.__wcagAuditorHandle.revalidate === 'function') {
+      if (window.__wcagAuditorHandle && typeof window.__wcagAuditorHandle.setScopeElement === 'function') {
+        window.__wcagAuditorHandle.setScopeElement(sandboxPreview);
+        sandboxStatus.textContent = 'Trecho renderizado e auditado em escopo isolado!';
+      } else if (window.__wcagAuditorHandle && typeof window.__wcagAuditorHandle.revalidate === 'function') {
         void window.__wcagAuditorHandle.revalidate();
         sandboxStatus.textContent = 'Trecho renderizado e revalidado no escopo isolado!';
       } else {
+        window.__wcagInitialScopeElement = sandboxPreview;
         const scriptEl = document.createElement('script');
         scriptEl.textContent = bundleCode;
         document.body.appendChild(scriptEl);
         scriptEl.remove();
-        sandboxStatus.textContent = 'Trecho renderizado e painel aberto para auditoria!';
+        sandboxStatus.textContent = 'Trecho renderizado e painel aberto já escopado no sandbox!';
       }
     });
     const shadowHost = document.getElementById('demo-shadow-widget');

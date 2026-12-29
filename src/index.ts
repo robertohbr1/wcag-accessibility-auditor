@@ -6,6 +6,7 @@ import { runFormValidationAccessibilityTest } from './analyzers/form-validation-
 import { auditPrintMediaStyles } from './analyzers/print-media-auditor';
 import { NoCssSimulatorController } from './ui/no-css-simulator';
 import { runQuickPreferenceMatrix } from './ui/quick-matrix-runner';
+import { auditReducedMotionCompliance } from './ui/reduced-motion-verifier';
 import { verifySkipLinksLive } from './analyzers/skip-link-verifier';
 import { runTolerantFormatTest } from './analyzers/tolerant-format-tester';
 import { SessionTimerDetectorController } from './ui/session-timer-detector';
@@ -60,11 +61,13 @@ import { VoiceControlSimulatorController } from './ui/voice-control-simulator';
 interface ActiveAuditorHandle {
   teardown: () => void;
   revalidate: () => Promise<AuditReport>;
+  setScopeElement: (element: Element | null) => void;
 }
 
 declare global {
   interface Window {
     __wcagAuditorHandle?: ActiveAuditorHandle;
+    __wcagInitialScopeElement?: Element | null;
   }
 }
 
@@ -167,7 +170,11 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   );
   const textZoom = new TextZoomSimulatorController(doc, win);
 
-  let activeScopeRoot: Element | undefined;
+  let activeScopeRoot: Element | undefined =
+    win.__wcagInitialScopeElement && win.__wcagInitialScopeElement.isConnected
+      ? win.__wcagInitialScopeElement
+      : undefined;
+  delete win.__wcagInitialScopeElement;
   let reducedMotionEnabled = false;
   let keyboardOnlyEnabled = false;
   let forcedColorsEnabled = false;
@@ -393,7 +400,9 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       const base = baselineUnSimulatedReport ?? latestReport;
       const wasWatching = spaWatcher.isEnabled();
       if (wasWatching) spaWatcher.setEnabled(false);
-      panel.announce('Executando matriz rápida (320px, 200%, 1.4.12, Alto Contraste)...');
+      panel.announce(
+        'Executando matriz rápida (320px, 200%, 1.4.12, Alto Contraste, Dark Mode)...',
+      );
       void runQuickPreferenceMatrix(
         base,
         async (modeId) => {
@@ -409,6 +418,8 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
             textSpacing.apply();
           } else if (modeId === 'forced-colors') {
             visionSimulator.apply('high-contrast');
+          } else if (modeId === 'dark-mode') {
+            visionSimulator.apply('dark-mode');
           }
           return runAccessibilityAuditAsync(doc, win, {
             includeAAA,
@@ -479,11 +490,18 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
       reducedMotionEnabled = !reducedMotionEnabled;
       visionSimulator.setReducedMotionPreview(reducedMotionEnabled);
       panel.setToolbarState({ reducedMotionEnabled });
-      panel.announce(
-        reducedMotionEnabled
-          ? 'Prévia de redução de movimento ativada.'
-          : 'Prévia de redução de movimento desativada.',
-      );
+      if (reducedMotionEnabled) {
+        const res = auditReducedMotionCompliance(doc, win);
+        panel.setReducedMotionResult(res);
+        panel.announce(
+          res.passed
+            ? 'Prévia de redução de movimento ativada sem animações longas restantes.'
+            : `Prévia de redução de movimento ativada: ${res.violations.length} animação(ões) ainda ativa(s).`,
+        );
+      } else {
+        panel.setReducedMotionResult(null);
+        panel.announce('Prévia de redução de movimento desativada.');
+      }
     },
     onToggleSpaWatch: () => {
       const next = !spaWatcher.isEnabled();
@@ -947,7 +965,14 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
   panel.renderLoading();
   void revalidate();
 
-  win.__wcagAuditorHandle = { teardown, revalidate };
+  win.__wcagAuditorHandle = {
+    teardown,
+    revalidate,
+    setScopeElement: (el) => {
+      activeScopeRoot = el || undefined;
+      void revalidate();
+    },
+  };
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {

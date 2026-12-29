@@ -6,6 +6,7 @@ import {
 } from '../analyzers/disability-impact-metadata';
 import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { prioritizeAuditIssues } from '../analyzers/impact-prioritizer';
+import { computeResilientIssueFingerprint } from '../analyzers/issue-fingerprint';
 import { findMatchingLocalSuppression } from '../analyzers/local-suppressions';
 import { resolveRuleConfidence } from '../analyzers/rule-confidence';
 import { hasAutoFixCandidate } from './live-fix-draft-builder';
@@ -40,12 +41,14 @@ export interface IssueFilterState {
   onlyInViewport?: boolean;
   showSuppressed?: boolean;
   hidePassedFixes?: boolean;
+  hideReviewed?: boolean;
   contentEditorOnly?: boolean;
   scopedElementSelector?: string;
   sortBy?: IssueSortMode;
   viewMode?: IssueViewMode;
   query: string;
   groupByRule: boolean;
+  groupByComponent?: boolean;
   mutedRuleIds: Set<string>;
 }
 
@@ -53,6 +56,7 @@ export interface IssueFilterContext {
   localSuppressions?: LocalSuppressionEntry[];
   newIssueIds?: ReadonlySet<string>;
   passedLiveFixIds?: ReadonlySet<string>;
+  reviewedIssueKeys?: ReadonlySet<string>;
 }
 
 /**
@@ -435,6 +439,14 @@ export function filterAuditIssues(
     ) {
       return false;
     }
+    if (
+      state.hideReviewed &&
+      context?.reviewedIssueKeys &&
+      context.reviewedIssueKeys.size > 0 &&
+      context.reviewedIssueKeys.has(computeResilientIssueFingerprint(issue))
+    ) {
+      return false;
+    }
     if (state.contentEditorOnly && !isContentEditorRule(issue.ruleId)) {
       return false;
     }
@@ -527,10 +539,12 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if (state.onlyInViewport) count += 1;
   if (state.showSuppressed) count += 1;
   if (state.hidePassedFixes) count += 1;
+  if (state.hideReviewed) count += 1;
   if (state.contentEditorOnly) count += 1;
   if (state.scopedElementSelector) count += 1;
   if (state.query.trim().length > 0) count += 1;
   if (state.groupByRule) count += 1;
+  if (state.groupByComponent) count += 1;
   if (state.mutedRuleIds.size > 0) count += 1;
   return count;
 }

@@ -2,6 +2,21 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [11.1.0] - 2026-12-29
+
+### Adicionado
+
+- **Banners visuais dedicados no painel** (`src/ui/panel-banners.ts`, `src/ui/panel-chrome.ts`, `src/ui/panel-renderer.ts`):
+  - `buildActiveModalBanner` exibindo os 5 checks (`✓`/`✗`) de `🪟 Modal Aberto`.
+  - `buildFocusContrastBanner` listando indicadores de foco e `aria-current="page"` abaixo do mínimo.
+  - `buildReducedMotionBanner` acionado automaticamente ao ligar `Reduzir Mov.` (`src/index.ts`).
+- **Agrupamento por Padrão de Componente (`🧩 Por componente`)** (`src/ui/panel-issue-card.ts`, `src/ui/panel-filter-bar.ts`, `src/ui/panel-list-renderer.ts`): destaca quantas ocorrências podem ser corrigidas com 1 ajuste no componente compartilhado, com `⚡ Corrigir todas (K×)` e chips de seletores.
+- **Status `✓ Revisado` + filtro `Ocultar revisados (N)`** nos cards e em `Filtros avançados`, persistido localmente separado de falsos positivos (`.a11yrc.json`).
+- **Faixa `⭐ Mais usadas` na toolbar** (`src/ui/panel-toolbar-builder.ts`) promovendo automaticamente até 4 ferramentas mais usadas pelo usuário.
+- **Dark Mode real na `🧪 Matriz Rápida`** (`src/index.ts`) e **escopo automático real no Sandbox do Portal** (`window.__wcagInitialScopeElement` / `setScopeElement` em `src/index.ts` e `scripts/portal-template.ts`).
+- **Auditoria automática de cabeçalhos HTTP de segurança no crawler** (`scripts/url-crawler.ts`), sem penalizar a nota WCAG das páginas.
+- **Estilos claro/escuro** em `src/ui/styles.ts` para todos os novos banners, badges, chips, cards agrupados por componente, Galeria de Formulários e Raio-X de Tabelas.
+
 ## [11.0.0] - 2026-12-29
 
 ### Adicionado

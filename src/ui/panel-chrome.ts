@@ -30,16 +30,21 @@ import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
 import type { SkipLinkVerificationReport } from '../analyzers/skip-link-verifier';
 import type { TolerantFormatTestReport } from '../analyzers/tolerant-format-tester';
 import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
+import type { ActiveModalAuditReport } from '../analyzers/active-modal-auditor';
+import type { FocusStateContrastScanReport } from '../analyzers/focus-state-contrast-scanner';
+import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import {
   buildMiniSparklineSvg,
   computeRouteHistoryDelta,
   type RouteAuditHistoryEntry,
 } from '../analyzers/route-audit-history';
 import {
+  buildActiveModalBanner,
   buildAttachmentsAuditBanner,
   buildComparisonBanner,
   buildDynamicFocusBanner,
   buildDynamicStateBanner,
+  buildFocusContrastBanner,
   buildFormValidationBanner,
   buildInspectorBanner,
   buildJourneyAccumulatorBanner,
@@ -47,6 +52,7 @@ import {
   buildLiveFixesBanner,
   buildPrintAuditBanner,
   buildQuickMatrixBanner,
+  buildReducedMotionBanner,
   buildRuntimeHealthBanner,
   buildScopeBanner,
   buildSessionTimersBanner,
@@ -191,7 +197,7 @@ export function buildPanelHeader(
       doc,
       'h2',
       'panel-title',
-      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v11.0',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v11.1',
     ),
   );
   titleGroup.appendChild(
@@ -422,6 +428,9 @@ export interface TopBannersContext {
   skipLinkResult?: SkipLinkVerificationReport | null;
   tolerantFormatResult?: TolerantFormatTestReport | null;
   sessionTimersSnapshot?: SessionTimerDetectorSnapshot | null;
+  activeModalResult?: ActiveModalAuditReport | null;
+  focusContrastResult?: FocusStateContrastScanReport | null;
+  reducedMotionResult?: ReducedMotionAuditReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
   onFilterByInspectedElement?: (selector: string) => void;
@@ -435,6 +444,9 @@ export interface TopBannersContext {
   onClearSkipLinkResult?: () => void;
   onClearTolerantFormatResult?: () => void;
   onClearSessionTimers?: () => void;
+  onClearActiveModal?: () => void;
+  onClearFocusContrast?: () => void;
+  onClearReducedMotion?: () => void;
   onSpeakElement?: (element: Element) => void;
   onPrepareWindowsNarrator?: (element: Element) => void;
   liveFixes?: LiveFixesBannerContext;
@@ -563,6 +575,21 @@ export function appendPanelTopBanners(
       priorityBanners.push(timersBanner);
     }
   }
+  if (ctx.activeModalResult && ctx.onClearActiveModal) {
+    priorityBanners.push(
+      buildActiveModalBanner(doc, ctx.activeModalResult, ctx.onClearActiveModal),
+    );
+  }
+  if (ctx.focusContrastResult && ctx.onClearFocusContrast) {
+    priorityBanners.push(
+      buildFocusContrastBanner(doc, ctx.focusContrastResult, ctx.onClearFocusContrast),
+    );
+  }
+  if (ctx.reducedMotionResult && ctx.onClearReducedMotion) {
+    priorityBanners.push(
+      buildReducedMotionBanner(doc, ctx.reducedMotionResult, ctx.onClearReducedMotion),
+    );
+  }
 
   for (const banner of priorityBanners) {
     bodyEl.appendChild(banner);
@@ -662,7 +689,7 @@ export function buildMinimizedPillBar(
     label.title = readiness.reason;
     pill.append(dot, label);
   } else {
-    pill.appendChild(createUiElement(doc, 'span', 'minimized-pill-label', 'WCAG v9.9'));
+    pill.appendChild(createUiElement(doc, 'span', 'minimized-pill-label', 'WCAG v11.1'));
   }
 
   const actions = createUiElement(doc, 'div', 'minimized-pill-actions');

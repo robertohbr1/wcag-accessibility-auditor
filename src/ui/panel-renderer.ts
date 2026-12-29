@@ -1,4 +1,5 @@
 import { buildActionPlan } from '../analyzers/action-plan-builder';
+import { computeResilientIssueFingerprint } from '../analyzers/issue-fingerprint';
 import { summarizeManualChecklist } from '../analyzers/manual-checklist';
 import { compareAuditReports, parseAuditReportJson } from '../exporters/report-comparison';
 import {
@@ -105,8 +106,15 @@ import {
 import { buildMinimizedPillBar } from './panel-chrome';
 import { buildMediaGalleryModal, collectPageMediaItems } from './panel-media-gallery';
 import { buildPaletteMatrixModal } from './panel-palette-matrix';
-import { auditActiveModalOrMenu } from '../analyzers/active-modal-auditor';
-import { scanFocusAndStateContrast } from '../analyzers/focus-state-contrast-scanner';
+import {
+  auditActiveModalOrMenu,
+  type ActiveModalAuditReport,
+} from '../analyzers/active-modal-auditor';
+import {
+  scanFocusAndStateContrast,
+  type FocusStateContrastScanReport,
+} from '../analyzers/focus-state-contrast-scanner';
+import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import { buildFormGalleryModal } from './panel-form-gallery';
 import { buildTableXrayModal } from './panel-table-xray';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
@@ -308,6 +316,9 @@ export class AuditorPanelRenderer {
   private skipLinkResult: SkipLinkVerificationReport | null = null;
   private tolerantFormatResult: TolerantFormatTestReport | null = null;
   private sessionTimersSnapshot: SessionTimerDetectorSnapshot | null = null;
+  private activeModalResult: ActiveModalAuditReport | null = null;
+  private focusContrastResult: FocusStateContrastScanReport | null = null;
+  private reducedMotionResult: ReducedMotionAuditReport | null = null;
   private onboardingTourOpen = false;
   private onboardingStepIndex = 0;
   private minimizedPillEl: HTMLElement | null = null;
@@ -1389,6 +1400,21 @@ export class AuditorPanelRenderer {
     if (this.currentReport) this.render(this.currentReport);
   }
 
+  public setActiveModalResult(result: ActiveModalAuditReport | null): void {
+    this.activeModalResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public setFocusContrastResult(result: FocusStateContrastScanReport | null): void {
+    this.focusContrastResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public setReducedMotionResult(result: ReducedMotionAuditReport | null): void {
+    this.reducedMotionResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
   public startOnboardingTour(): void {
     this.onboardingTourOpen = true;
     this.onboardingStepIndex = 0;
@@ -1496,6 +1522,7 @@ export class AuditorPanelRenderer {
     const win = this.doc.defaultView;
     if (!win) return;
     const res = auditActiveModalOrMenu(this.doc, win);
+    this.setActiveModalResult(res);
     this.announce(res.summary);
   }
 
@@ -1503,6 +1530,7 @@ export class AuditorPanelRenderer {
     const win = this.doc.defaultView;
     if (!win) return;
     const res = scanFocusAndStateContrast(this.doc, win);
+    this.setFocusContrastResult(res);
     this.announce(
       `Contraste de foco: ${res.checkedCount} verificado(s), ${res.failedCount} abaixo do mínimo.`,
     );
@@ -1759,6 +1787,7 @@ export class AuditorPanelRenderer {
         this.announce(`Perfil de conformidade alterado para ${profile}.`);
       },
       onHintModeChange: (mode: HintDisplayMode) => this.setHintMode(mode),
+      onToolInvoked: (toolKey: string) => this.sessionStore.recordToolUsage(toolKey),
     };
   }
 
@@ -2082,6 +2111,9 @@ export class AuditorPanelRenderer {
       skipLinkResult: this.skipLinkResult,
       tolerantFormatResult: this.tolerantFormatResult,
       sessionTimersSnapshot: this.sessionTimersSnapshot,
+      activeModalResult: this.activeModalResult,
+      focusContrastResult: this.focusContrastResult,
+      reducedMotionResult: this.reducedMotionResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
       onFilterByInspectedElement: (selector) => {
@@ -2100,6 +2132,9 @@ export class AuditorPanelRenderer {
         this.callbacks.onClearSessionTimers?.();
         this.setSessionTimersSnapshot(null);
       },
+      onClearActiveModal: () => this.setActiveModalResult(null),
+      onClearFocusContrast: () => this.setFocusContrastResult(null),
+      onClearReducedMotion: () => this.setReducedMotionResult(null),
       onSpeakElement: this.callbacks.onSpeakElement,
       onPrepareWindowsNarrator: this.callbacks.onPrepareWindowsNarrator,
       liveFixes: this.callbacks.onApplyHtmlEdit
@@ -2247,7 +2282,10 @@ export class AuditorPanelRenderer {
 
     const toolbarEl = buildPanelToolbar(
       this.doc,
-      this.toolbarState,
+      {
+        ...this.toolbarState,
+        mostUsedToolKeys: this.sessionStore.getMostUsedTools(4),
+      },
       this.buildToolbarCallbacks(report),
     );
     toolbarEl.id = 'wcag-toolbar-region';
@@ -2374,6 +2412,20 @@ export class AuditorPanelRenderer {
       newIssueIds,
       localSuppressions,
       passedLiveFixIds,
+      reviewedIssueKeys: this.sessionStore.getReviewedIssueIds(),
+      isIssueReviewed: (issue) =>
+        this.sessionStore.isIssueReviewed(computeResilientIssueFingerprint(issue)),
+      onToggleReviewedIssue: (issue) => {
+        const nowReviewed = this.sessionStore.toggleReviewedIssue(
+          computeResilientIssueFingerprint(issue),
+        );
+        this.announce(
+          nowReviewed
+            ? 'Ocorrência marcada como revisada.'
+            : 'Marcação de revisado removida da ocorrência.',
+        );
+        if (this.currentReport) this.render(this.currentReport);
+      },
       uiMode: this.uiMode,
       activeIssueId: this.activeIssueId,
       activeIssueStepIndex: this.activeIssueStepIndex,
@@ -2659,7 +2711,21 @@ export class AuditorPanelRenderer {
             const nextGrouped = !this.issueFilters.groupByRule;
             this.updateIssueFilters({
               groupByRule: nextGrouped,
+              groupByComponent: false,
               viewMode: nextGrouped ? 'grouped' : 'detailed',
+            });
+          },
+          onToggleGroupByComponent: () => {
+            const nextComp = !this.issueFilters.groupByComponent;
+            this.updateIssueFilters({
+              groupByComponent: nextComp,
+              groupByRule: false,
+              viewMode: nextComp ? 'detailed' : this.issueFilters.viewMode,
+            });
+          },
+          onToggleHideReviewed: () => {
+            this.updateIssueFilters({
+              hideReviewed: !this.issueFilters.hideReviewed,
             });
           },
           onToggleContentEditorOnly: () => {
@@ -2688,6 +2754,7 @@ export class AuditorPanelRenderer {
           filteredCount: shownCount,
           followFocusEnabled: this.followFocusEnabled,
           savedFilterPresets: this.savedFilterPresets,
+          reviewedCount: this.sessionStore.getReviewedIssueIds().size,
         },
       );
     } else if (this.activeTab === 'screen-reader') {

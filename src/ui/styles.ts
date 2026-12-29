@@ -433,4 +433,21 @@ export const AUDITOR_SHADOW_STYLES =
   '.onboarding-tour-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}' +
   '.auditor-panel.panel-theme-dark .repro-steps-box,.auditor-panel.panel-theme-dark .calibrator-row,.auditor-panel.panel-theme-dark .onboarding-tour-banner{background:#1e293b;color:#f8fafc;border-color:#475569}' +
   '.auditor-panel.panel-theme-dark .onboarding-tour-tip{color:#cbd5e1}' +
-  '.auditor-panel.panel-theme-dark .calibrator-json-preview{background:#0f172a;color:#f8fafc;border-color:#475569}';
+  '.auditor-panel.panel-theme-dark .calibrator-json-preview{background:#0f172a;color:#f8fafc;border-color:#475569}' +
+  '.security-score-badge{background:#ecfdf5;color:#065f46;border-color:#6ee7b7}' +
+  '.page-type-suggest-chip{margin:4px 10px 0;align-self:flex-start;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer}' +
+  '.favorite-tools-strip{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 6px;margin-bottom:6px;background:#fefce8;border:1px solid #fde047;border-radius:6px}' +
+  '.component-group-card{border-left-color:#7c3aed}' +
+  '.form-gallery-row.status-error{border-color:#dc2626;background:#fef2f2}' +
+  '.form-gallery-row.status-warning{border-color:#d97706;background:#fffbeb}' +
+  '.xray-cells-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}' +
+  '.xray-orphan{border-color:#dc2626!important;color:#991b1b!important;background:#fef2f2!important}' +
+  '.active-modal-check-row.ok{color:#166534}' +
+  '.active-modal-check-row.fail{color:#991b1b;font-weight:700}' +
+  '.auditor-panel.panel-theme-dark .security-score-badge{background:#064e3b;color:#a7f3d0;border-color:#10b981}' +
+  '.auditor-panel.panel-theme-dark .page-type-suggest-chip,.auditor-panel.panel-theme-dark .favorite-tools-strip{background:#422006;color:#fef3c7;border-color:#d97706}' +
+  '.auditor-panel.panel-theme-dark .form-gallery-row.status-error{background:#450a0a;border-color:#ef4444}' +
+  '.auditor-panel.panel-theme-dark .form-gallery-row.status-warning{background:#451a03;border-color:#f59e0b}' +
+  '.auditor-panel.panel-theme-dark .xray-orphan{background:#450a0a!important;color:#fecaca!important;border-color:#ef4444!important}' +
+  '.auditor-panel.panel-theme-dark .active-modal-check-row.ok{color:#86efac}' +
+  '.auditor-panel.panel-theme-dark .active-modal-check-row.fail{color:#fca5a5}';

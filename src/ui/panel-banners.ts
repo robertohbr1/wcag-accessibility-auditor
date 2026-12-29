@@ -11,6 +11,9 @@ import type { PrintMediaAuditReport } from '../analyzers/print-media-auditor';
 import type { SkipLinkVerificationReport } from '../analyzers/skip-link-verifier';
 import type { TolerantFormatTestReport } from '../analyzers/tolerant-format-tester';
 import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
+import type { ActiveModalAuditReport } from '../analyzers/active-modal-auditor';
+import type { FocusStateContrastScanReport } from '../analyzers/focus-state-contrast-scanner';
+import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import type { QuickMatrixReport } from './quick-matrix-runner';
 import {
   buildScreenReaderPreviewFromElement,
@@ -1201,5 +1204,164 @@ export function buildSessionTimersBanner(
     list.appendChild(createUiElement(doc, 'li', '', `[${timer.kind}] ${timer.message}`));
   }
   banner.appendChild(list);
+  return banner;
+}
+
+/**
+ * Banner de resultado da auditoria em 1 clique do modal/diálogo ou menu aberto manualmente.
+ */
+export function buildActiveModalBanner(
+  doc: Document,
+  result: ActiveModalAuditReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner active-modal-banner ${result.found && result.passedAll ? '' : 'comparison-error'}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      result.found
+        ? `🪟 Modal/Menu (${result.role || 'dialog'}): ${result.passedAll ? 'Aprovado' : 'Pendências'}`
+        : '🪟 Modal/Menu aberto: Não encontrado',
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado da auditoria de modal');
+  closeBtn.setAttribute('data-focus-key', 'close-active-modal-banner');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  banner.appendChild(createUiElement(doc, 'div', 'card-desc', result.summary));
+  if (result.checks.length > 0) {
+    const list = createUiElement(doc, 'ul', 'iframe-warning-list active-modal-check-list');
+    for (const chk of result.checks) {
+      const li = createUiElement(
+        doc,
+        'li',
+        `active-modal-check-row ${chk.passed ? 'ok' : 'fail'}`,
+        `${chk.passed ? '✓' : '✗'} ${chk.label} — ${chk.detail}`,
+      );
+      list.appendChild(li);
+    }
+    banner.appendChild(list);
+  }
+  return banner;
+}
+
+/**
+ * Banner de resultado da varredura em lote de contraste de foco (`:focus-visible`) e estados ativos.
+ */
+export function buildFocusContrastBanner(
+  doc: Document,
+  result: FocusStateContrastScanReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner focus-contrast-banner ${result.failedCount > 0 ? 'comparison-error' : ''}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `🎯 Contraste de Foco/Estados: ${result.checkedCount} verificado(s) · ${result.failedCount} abaixo do mínimo`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado de contraste de foco');
+  closeBtn.setAttribute('data-focus-key', 'close-focus-contrast-banner');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  if (result.findings.length === 0) {
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        result.checkedCount > 0
+          ? 'Todos os indicadores medidos atingiram o contraste mínimo.'
+          : 'Nenhum indicador de foco explícito ou item aria-current="page" foi detectado.',
+      ),
+    );
+    return banner;
+  }
+
+  const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+  for (const item of result.findings.slice(0, 5)) {
+    list.appendChild(
+      createUiElement(
+        doc,
+        'li',
+        '',
+        `[${item.state}] ${item.selector} — ${item.contrastRatio.toFixed(2)}:1 (mín. ${item.requiredRatio.toFixed(1)}:1)`,
+      ),
+    );
+  }
+  banner.appendChild(list);
+  return banner;
+}
+
+/**
+ * Banner de verificação real da preferência `prefers-reduced-motion: reduce`.
+ */
+export function buildReducedMotionBanner(
+  doc: Document,
+  result: ReducedMotionAuditReport,
+  onClear: () => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner reduced-motion-banner ${result.passed ? '' : 'comparison-error'}`,
+  );
+  const header = createUiElement(doc, 'div', 'comparison-header');
+  header.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      result.passed
+        ? `Reduzir Movimento: Aprovado (${result.checkedCount} verificado(s))`
+        : `Reduzir Movimento: ${result.violations.length} animação(ões) ativa(s)`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar verificação de redução de movimento');
+  closeBtn.setAttribute('data-focus-key', 'close-reduced-motion-banner');
+  closeBtn.addEventListener('click', onClear);
+  header.appendChild(closeBtn);
+  banner.appendChild(header);
+
+  if (!result.passed) {
+    const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+    for (const v of result.violations.slice(0, 5)) {
+      list.appendChild(createUiElement(doc, 'li', '', `${v.selector} — ${v.reason}`));
+    }
+    banner.appendChild(list);
+  } else {
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        'Nenhum elemento manteve animações ou transições longas ativas.',
+      ),
+    );
+  }
   return banner;
 }

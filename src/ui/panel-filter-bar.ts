@@ -66,6 +66,8 @@ export interface IssueFilterBarCallbacks {
   onRemoveFilterPreset?: (id: string) => void;
   onQueryChange: (next: string) => void;
   onToggleGroupByRule: () => void;
+  onToggleGroupByComponent?: () => void;
+  onToggleHideReviewed?: () => void;
   onResetFilters?: () => void;
   onRestoreMutedRules: () => void;
   onCopyIgnoreRulesFlag: () => void;
@@ -79,6 +81,7 @@ export interface IssueFilterBarExtras {
   filteredCount?: number;
   followFocusEnabled?: boolean;
   savedFilterPresets?: SavedFilterPreset[];
+  reviewedCount?: number;
 }
 
 const SEARCH_OPERATOR_CHIPS: ReadonlyArray<{ token: string; label: string }> = [
@@ -386,6 +389,8 @@ export function buildIssueFilterBar(
   if (state.wcagLevel !== 'all') advancedActiveCount += 1;
   if (state.contentEditorOnly) advancedActiveCount += 1;
   if (state.groupByRule) advancedActiveCount += 1;
+  if (state.groupByComponent) advancedActiveCount += 1;
+  if (state.hideReviewed) advancedActiveCount += 1;
   if (state.onlyNew) advancedActiveCount += 1;
   if ((state.disability ?? 'all') !== 'all') advancedActiveCount += 1;
   if ((state.confidence ?? 'all') !== 'all') advancedActiveCount += 1;
@@ -440,6 +445,30 @@ export function buildIssueFilterBar(
     callbacks.onToggleGroupByRule,
     'filter-group-rule',
   );
+
+  if (callbacks.onToggleGroupByComponent) {
+    appendFilterPill(
+      doc,
+      advBody,
+      '🧩 Por componente',
+      Boolean(state.groupByComponent),
+      'filter-group-component',
+      callbacks.onToggleGroupByComponent,
+      'filter-group-component',
+    );
+  }
+
+  if (callbacks.onToggleHideReviewed && (extras?.reviewedCount ?? 0) > 0) {
+    appendFilterPill(
+      doc,
+      advBody,
+      `✓ Ocultar revisados (${extras?.reviewedCount ?? 0})`,
+      Boolean(state.hideReviewed),
+      'filter-hide-reviewed',
+      callbacks.onToggleHideReviewed,
+      'filter-hide-reviewed',
+    );
+  }
 
   if (extras?.sessionDiff?.hasBaseline && callbacks.onToggleOnlyNew) {
     appendFilterPill(

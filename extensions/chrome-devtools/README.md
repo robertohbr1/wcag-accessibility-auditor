@@ -1,4 +1,4 @@
-# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v11.0
+# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v11.1
 
 Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 

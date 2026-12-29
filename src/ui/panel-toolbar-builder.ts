@@ -75,6 +75,7 @@ export interface ToolbarState {
   complianceProfile?: ComplianceProfileId;
   hintMode?: HintDisplayMode;
   clippedCount: number;
+  mostUsedToolKeys?: string[];
 }
 
 export interface ToolbarCallbacks {
@@ -130,6 +131,7 @@ export interface ToolbarCallbacks {
   onExportLocaleChange?: (locale: ReportLocale) => void;
   onComplianceProfileChange?: (profile: ComplianceProfileId) => void;
   onHintModeChange?: (mode: HintDisplayMode) => void;
+  onToolInvoked?: (toolKey: string) => void;
 }
 
 function buildSimulatorsToolbarGroup(
@@ -142,6 +144,7 @@ function buildSimulatorsToolbarGroup(
   const assistiveGroup = createToolbarGroup(doc, 'Assistivas & Jornada');
 
   const simGroup = createToolbarGroup(doc, 'Testar & Simular');
+  const favStrip = createUiElement(doc, 'div', 'favorite-tools-strip');
   const filterRow = createUiElement(doc, 'div', 'toolbar-row');
   const toolFilterInput = createUiElement(doc, 'input', 'search-input');
   toolFilterInput.type = 'search';
@@ -149,13 +152,20 @@ function buildSimulatorsToolbarGroup(
   toolFilterInput.setAttribute('aria-label', 'Filtrar ferramentas e simuladores');
   toolFilterInput.style.marginBottom = '6px';
   filterRow.appendChild(toolFilterInput);
-  simGroup.groupEl.appendChild(filterRow);
+  simGroup.groupEl.append(favStrip, filterRow);
   simGroup.groupEl.append(activeGroup.groupEl, layoutGroup.groupEl, assistiveGroup.groupEl);
 
   const rowActive = activeGroup.bodyEl;
   const rowLayout = layoutGroup.bodyEl;
   const rowAssistive = assistiveGroup.bodyEl;
   const rowSim = rowLayout;
+
+  const trackClick = (el: HTMLElement): void => {
+    const key = el.getAttribute('data-focus-key');
+    if (key) {
+      el.addEventListener('click', () => callbacks.onToolInvoked?.(key));
+    }
+  };
 
   toolFilterInput.addEventListener('input', () => {
     const q = toolFilterInput.value.trim().toLowerCase();
@@ -527,6 +537,36 @@ function buildSimulatorsToolbarGroup(
         callbacks.onToggleJourneyAccumulator,
       ),
     );
+  }
+
+  const allToolEls: HTMLElement[] = [];
+  for (const grp of [activeGroup.bodyEl, layoutGroup.bodyEl, assistiveGroup.bodyEl]) {
+    for (const child of Array.from(grp.children)) {
+      const el = child as HTMLElement;
+      trackClick(el);
+      allToolEls.push(el);
+    }
+  }
+  const mostUsed = (state.mostUsedToolKeys ?? []).slice(0, 4);
+  const favButtons: HTMLElement[] = [];
+  for (const key of mostUsed) {
+    const match = allToolEls.find((el) => el.getAttribute('data-focus-key') === key);
+    if (!match || match.tagName !== 'BUTTON') {
+      continue;
+    }
+    const quickBtn = createUiElement(doc, 'button', 'copy-btn', match.textContent || key);
+    quickBtn.type = 'button';
+    quickBtn.setAttribute('data-fav-tool-key', key);
+    quickBtn.addEventListener('click', () => match.click());
+    favButtons.push(quickBtn);
+  }
+  if (favButtons.length > 0) {
+    favStrip.appendChild(createUiElement(doc, 'span', 'toolbar-group-label', '⭐ Mais usadas:'));
+    for (const b of favButtons) {
+      favStrip.appendChild(b);
+    }
+  } else {
+    favStrip.style.display = 'none';
   }
 
   return simGroup.groupEl;
