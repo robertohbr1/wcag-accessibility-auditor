@@ -155,3 +155,66 @@ export function extractGradientBackgroundColor(backgroundImage: string): RgbaCol
     a: totals.a / parsedStops.length,
   };
 }
+
+/**
+ * Extrai todas as cores sólidas/translúcidas válidas (stops) de um gradiente CSS.
+ */
+export function extractAllGradientStopColors(backgroundImage: string): RgbaColor[] {
+  if (!backgroundImage || backgroundImage === 'none' || !backgroundImage.includes('gradient(')) {
+    return [];
+  }
+  const colorTokens = backgroundImage.match(
+    /(?:rgba?|hsla?)\([^)]+\)|color\([^)]+\)|#[0-9a-fA-F]{3,8}/g,
+  );
+  if (!colorTokens) {
+    return [];
+  }
+  return colorTokens
+    .map((token) => tryParseCssColor(token))
+    .filter((stop): stop is RgbaColor => stop !== null && stop.a > 0);
+}
+
+/**
+ * Avalia o pior contraste entre todos os stops de um gradiente CSS sob o texto
+ * e sugere um overlay mínimo (scrim escuro ou claro) quando abaixo do mínimo WCAG.
+ */
+export function evaluateWorstGradientContrast(
+  foreground: RgbaColor,
+  backgroundImage: string,
+  requiredRatio: number = 4.5,
+): {
+  worstRatio: number;
+  worstStop: RgbaColor;
+  passed: boolean;
+  suggestedScrimCss?: string;
+} | null {
+  const stops = extractAllGradientStopColors(backgroundImage);
+  if (stops.length === 0) {
+    return null;
+  }
+  let worstStop = stops[0];
+  let worstRatio = computeContrastRatio(foreground, stops[0]);
+  for (let i = 1; i < stops.length; i += 1) {
+    const ratio = computeContrastRatio(foreground, stops[i]);
+    if (ratio < worstRatio) {
+      worstRatio = ratio;
+      worstStop = stops[i];
+    }
+  }
+  const passed = worstRatio >= requiredRatio;
+  if (passed) {
+    return {
+      worstRatio: Math.round(worstRatio * 100) / 100,
+      worstStop,
+      passed: true,
+    };
+  }
+  const fgLum = computeRelativeLuminance(foreground);
+  const scrimColor = fgLum >= 0.4 ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.75)';
+  return {
+    worstRatio: Math.round(worstRatio * 100) / 100,
+    worstStop,
+    passed: false,
+    suggestedScrimCss: `background-image: linear-gradient(${scrimColor}, ${scrimColor}), ${backgroundImage};`,
+  };
+}

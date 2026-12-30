@@ -1,6 +1,22 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v13.0)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v14.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v14.0 (388 Regras, Cards em Accordion Exclusivo, Explorador Clicável com Antes/Depois, Sandbox Lado a Lado, Trilha de Foco, Ordem DOM × Visual & Gradientes Multi-Stop)
+
+- **Cards compactos em Accordion Exclusivo** no Painel Flutuante e na extensão Chrome DevTools: cada problema inicia recolhido exibindo apenas o **título clicável**; ao clicar, **destaca o erro no HTML**, abre aquele card e **fecha automaticamente todos os outros**.
+- **19 novas regras (`369` → `388` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **8 regras DOM/CSS de usabilidade, acabamento e ARIA** (`src/analyzers/implementation-quality-v14-rules.ts`): `usability-tabindex-zero-on-non-interactive`, `usability-textarea-resize-disabled`, `usability-bloated-base64-inline-image`, `usability-insecure-http-link-on-https-page`, `usability-broken-svg-use-reference`, `usability-missing-mobile-inputmode-or-autocapitalize`, `usability-form-double-submit-risk` e `a11y-progress-or-meter-missing-label`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-csp-report-only-without-enforced`, `security-header-cookie-samesite-none-or-excessive-age` e `security-header-cross-domain-policy-missing`.
+  - **4 novas regras de segurança frontend e privacidade DOM** (`src/analyzers/security-frontend-v14-rules.ts`): `security-cross-origin-form-exfiltration`, `security-deprecated-document-domain-or-window-name`, `security-preload-script-missing-crossorigin-or-sri` e `security-possible-browser-fingerprinting-script`.
+  - **4 novas regras no linter estático (`audit:lint`)** (`src/analyzers/source-security-v14-linter.ts`): `src-document-domain-or-window-name-sink`, `src-fetch-credentials-include-dynamic-url`, `src-template-sql-or-xpath-injection` e `src-clipboard-read-without-user-gesture`.
+- **Validação prática de acessibilidade**:
+  - **Trilha Visual de Foco ao Vivo (últimos 5 elementos focados)** em `src/ui/focus-live-tracker.ts` e `src/ui/overlay-renderer.ts` (`renderFocusTrail`).
+  - **Sobreposição Visual DOM × Ordem Visual (WCAG 1.3.2)** (`renderVisualOrderMismatches`).
+  - **Pior contraste em gradientes multi-stop + sugestão de _scrim_** (`extractAllGradientStopColors`, `evaluateWorstGradientContrast` em `src/analyzers/color-math.ts`).
+- **Simplicidade de uso (Portal, Estrutura e Resumo PR)**:
+  - **Portal `dist/index.html`**: Explorador de Regras clicável (`<details class="explorer-rule-item">`) com impacto humano, eMAG e Antes/Depois; Sandbox lado a lado (`.sandbox-split`) com auto-save em `localStorage` e botão `♻️ Restaurar rascunho`.
+  - **Destaque bidirecional ao passar o mouse / focar na aba Estrutura** e botão **`📋 Resumo PR`** (`formatLiveFixesAsPrSummary`) no banner de correções ao vivo.
 
 ## O que há de novo na v13.0 (369 Regras, Modo Negócio, Cartão Evidência, Filtro 1-Clique, Conversor JSON/Diff MD no Portal, Reflow Diff, Contraste Hover/Selection, Checklist APG & Simulador H1–H6)
 

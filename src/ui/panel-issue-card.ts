@@ -79,6 +79,8 @@ export interface IssueCardActionCallbacks {
   isIssueReviewed?: (issue: AuditIssue) => boolean;
   onToggleReviewedIssue?: (issue: AuditIssue) => void;
   businessMode?: boolean;
+  expandedCardKey?: string | null;
+  onToggleExpandedCard?: (cardKey: string) => void;
   onOpenManualChecklistItem?: (manualItemId?: string) => void;
   newIssueIds?: ReadonlySet<string>;
   localSuppressions?: LocalSuppressionEntry[];
@@ -320,13 +322,41 @@ export function renderDetailedIssuesList(
   const localSuppressions = callbacks.localSuppressions ?? [];
   const checklist = callbacks.manualChecklist ?? [];
 
+  const toggleStandaloneAccordion = (
+    targetCard: HTMLElement,
+    triggerBtn: HTMLButtonElement,
+  ): void => {
+    const currentlyCollapsed = targetCard.classList.contains('card-collapsed');
+    for (const sibling of Array.from(container.querySelectorAll('.item-card'))) {
+      sibling.classList.add('card-collapsed');
+      const sibBody = sibling.querySelector('.card-collapsible-body') as HTMLElement | null;
+      if (sibBody) sibBody.hidden = true;
+      const sibBtn = sibling.querySelector('.card-focus-btn') as HTMLButtonElement | null;
+      if (sibBtn) sibBtn.setAttribute('aria-expanded', 'false');
+      const sibChev = sibling.querySelector('.card-chevron');
+      if (sibChev) sibChev.textContent = '▸';
+    }
+    if (currentlyCollapsed) {
+      targetCard.classList.remove('card-collapsed');
+      const body = targetCard.querySelector('.card-collapsible-body') as HTMLElement | null;
+      if (body) body.hidden = false;
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      const chev = targetCard.querySelector('.card-chevron');
+      if (chev) chev.textContent = '▾';
+    }
+  };
+
   for (const issue of filtered) {
     const isActiveStep = Boolean(callbacks.activeIssueId && callbacks.activeIssueId === issue.id);
     const isBiz = Boolean(callbacks.businessMode);
+    const isExpanded =
+      callbacks.expandedCardKey === issue.id ||
+      callbacks.openHtmlEditorIssueId === issue.id ||
+      callbacks.openContrastTunerIssueId === issue.id;
     const card = createUiElement(
       doc,
       'article',
-      `item-card severity-${issue.severity}${isActiveStep ? ' item-card-active' : ''}${isBiz ? ' business-mode-card' : ''}`,
+      `item-card severity-${issue.severity}${isActiveStep ? ' item-card-active' : ''}${isBiz ? ' business-mode-card' : ''}${isExpanded ? '' : ' card-collapsed'}`,
     );
     card.setAttribute('data-issue-id', issue.id);
     if (callbacks.onHoverTarget) {
@@ -354,7 +384,18 @@ export function renderDetailedIssuesList(
 
     const focusBtn = createUiElement(doc, 'button', 'card-focus-btn');
     focusBtn.type = 'button';
-    focusBtn.addEventListener('click', () => callbacks.onFocusTarget(issue.elementRef, issue.box));
+    focusBtn.setAttribute('aria-expanded', String(isExpanded));
+    focusBtn.addEventListener('click', () => {
+      callbacks.onFocusTarget(issue.elementRef, issue.box);
+      if (callbacks.onToggleExpandedCard) {
+        callbacks.onToggleExpandedCard(issue.id);
+      } else {
+        toggleStandaloneAccordion(card, focusBtn);
+      }
+    });
+
+    const collapsibleBody = createUiElement(doc, 'div', 'card-collapsible-body');
+    collapsibleBody.hidden = !isExpanded;
 
     const meta = createUiElement(doc, 'div', 'card-meta');
     const leftMeta = createUiElement(doc, 'div', 'card-meta-badges');
@@ -412,9 +453,14 @@ export function renderDetailedIssuesList(
     }
     meta.appendChild(rightMeta);
 
-    focusBtn.appendChild(meta);
-    focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
+    const titleRow = createUiElement(doc, 'div', 'card-title-row');
+    titleRow.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
+    titleRow.appendChild(createUiElement(doc, 'span', 'card-chevron', isExpanded ? '▾' : '▸'));
+    focusBtn.appendChild(titleRow);
     card.appendChild(focusBtn);
+    collapsibleBody.appendChild(meta);
+    card.appendChild(collapsibleBody);
+    const cardBodyTarget = collapsibleBody;
 
     if (isBiz) {
       const impactText =
@@ -434,11 +480,11 @@ export function renderDetailedIssuesList(
       legalLine.appendChild(createUiElement(doc, 'strong', '', 'Enquadramento legal: '));
       legalLine.appendChild(doc.createTextNode(legalParts.join(' · ')));
       bizBox.append(impactLine, legalLine);
-      card.appendChild(bizBox);
+      cardBodyTarget.appendChild(bizBox);
     }
 
     if (matchedSuppression) {
-      card.appendChild(
+      cardBodyTarget.appendChild(
         createUiElement(
           doc,
           'div',
@@ -448,10 +494,12 @@ export function renderDetailedIssuesList(
       );
     }
 
-    card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`));
+    cardBodyTarget.appendChild(
+      createUiElement(doc, 'div', 'card-desc', `Ação: ${issue.recommendation}`),
+    );
 
     if (issue.suggestedColorHex) {
-      appendColorSuggestion(doc, card, 'Cor sugerida:', issue.suggestedColorHex);
+      appendColorSuggestion(doc, cardBodyTarget, 'Cor sugerida:', issue.suggestedColorHex);
     }
 
     const detailsDisclosure = createUiElement(doc, 'details', 'card-details-disclosure');
@@ -476,7 +524,7 @@ export function renderDetailedIssuesList(
     }
     appendFixPreview(doc, detailsBody, issue);
     detailsDisclosure.appendChild(detailsBody);
-    card.appendChild(detailsDisclosure);
+    cardBodyTarget.appendChild(detailsDisclosure);
 
     const footer = createUiElement(doc, 'div', 'card-footer');
     footer.appendChild(createUiElement(doc, 'code', 'card-code', issue.selector));
@@ -680,7 +728,7 @@ export function renderDetailedIssuesList(
     moreDetails.append(moreSummary, secondaryActions);
     actions.appendChild(moreDetails);
     footer.appendChild(actions);
-    card.appendChild(footer);
+    collapsibleBody.appendChild(footer);
     container.appendChild(card);
   }
 }
@@ -697,11 +745,15 @@ export function renderGroupedIssuesList(
   const buckets = groupIssuesByRule(filtered);
   for (const bucket of buckets) {
     const isBiz = Boolean(callbacks.businessMode);
+    const cardKey = `group:${bucket.ruleId}`;
+    const isExpanded = callbacks.expandedCardKey === cardKey;
     const card = createUiElement(
       doc,
       'article',
-      `item-card severity-${bucket.severity}${isBiz ? ' business-mode-card' : ''}`,
+      `item-card severity-${bucket.severity}${isBiz ? ' business-mode-card' : ''}${isExpanded ? '' : ' card-collapsed'}`,
     );
+    const collapsibleBody = createUiElement(doc, 'div', 'card-collapsible-body');
+    collapsibleBody.hidden = !isExpanded;
 
     const meta = createUiElement(doc, 'div', 'card-meta');
     const leftGroup = createUiElement(doc, 'div', 'card-meta-badges');
@@ -794,22 +846,48 @@ export function renderGroupedIssuesList(
       });
     }
 
-    card.appendChild(meta);
-    if (sampleIssue) {
-      const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
-      titleBtn.type = 'button';
-      titleBtn.setAttribute('aria-label', `Localizar ou desmarcar na página: ${bucket.title}`);
-      titleBtn.addEventListener('click', () =>
-        callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box),
-      );
-      titleBtn.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
-      card.appendChild(titleBtn);
-    } else {
-      card.appendChild(createUiElement(doc, 'div', 'card-title', bucket.title));
-    }
+    const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
+    titleBtn.type = 'button';
+    titleBtn.setAttribute('aria-expanded', String(isExpanded));
+    titleBtn.setAttribute('aria-label', `Abrir ou fechar: ${bucket.title}`);
+    titleBtn.addEventListener('click', () => {
+      if (sampleIssue) {
+        callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box);
+      }
+      if (callbacks.onToggleExpandedCard) {
+        callbacks.onToggleExpandedCard(cardKey);
+      } else {
+        const openNow = card.classList.contains('card-collapsed');
+        for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
+          sib.classList.add('card-collapsed');
+          const b = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
+          if (b) b.hidden = true;
+          const btn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          const c = sib.querySelector('.card-chevron');
+          if (c) c.textContent = '▸';
+        }
+        if (openNow) {
+          card.classList.remove('card-collapsed');
+          collapsibleBody.hidden = false;
+          titleBtn.setAttribute('aria-expanded', 'true');
+          const c = card.querySelector('.card-chevron');
+          if (c) c.textContent = '▾';
+        }
+      }
+    });
+    const titleRow = createUiElement(doc, 'div', 'card-title-row');
+    titleRow.appendChild(
+      createUiElement(doc, 'div', 'card-title', `${bucket.title} (${bucket.issues.length}×)`),
+    );
+    titleRow.appendChild(createUiElement(doc, 'span', 'card-chevron', isExpanded ? '▾' : '▸'));
+    titleBtn.appendChild(titleRow);
+    card.appendChild(titleBtn);
+    collapsibleBody.appendChild(meta);
+    card.appendChild(collapsibleBody);
     appendUserImpactSection(
       doc,
-      card,
+      collapsibleBody,
       bucket.ruleId,
       bucket.wcagCriterion,
       bucket.category,
@@ -817,10 +895,12 @@ export function renderGroupedIssuesList(
       bucket.assistiveTechnologies,
       bucket.userImpactSummary,
     );
-    card.appendChild(createUiElement(doc, 'div', 'card-desc', `Ação: ${bucket.recommendation}`));
+    collapsibleBody.appendChild(
+      createUiElement(doc, 'div', 'card-desc', `Ação: ${bucket.recommendation}`),
+    );
 
     if (sampleIssue) {
-      appendFixPreview(doc, card, sampleIssue);
+      appendFixPreview(doc, collapsibleBody, sampleIssue);
     }
 
     const chips = createUiElement(doc, 'div', 'selector-chips');
@@ -838,7 +918,7 @@ export function renderGroupedIssuesList(
       chips.appendChild(chip);
     }
 
-    card.appendChild(chips);
+    collapsibleBody.appendChild(chips);
     container.appendChild(card);
   }
 }
@@ -857,11 +937,16 @@ export function renderComponentGroupedIssuesList(
   for (const bucket of buckets) {
     const hasError = bucket.issues.some((i) => i.severity === 'error');
     const isBiz = Boolean(callbacks.businessMode);
+    const cardKey = `component:${bucket.pattern}`;
+    const isExpanded = callbacks.expandedCardKey === cardKey;
     const card = createUiElement(
       doc,
       'article',
-      `item-card component-group-card ${hasError ? 'severity-error' : 'severity-warning'}${isBiz ? ' business-mode-card' : ''}`,
+      `item-card component-group-card ${hasError ? 'severity-error' : 'severity-warning'}${isBiz ? ' business-mode-card' : ''}${isExpanded ? '' : ' card-collapsed'}`,
     );
+    const collapsibleBody = createUiElement(doc, 'div', 'card-collapsible-body');
+    collapsibleBody.hidden = !isExpanded;
+
     const meta = createUiElement(doc, 'div', 'card-meta');
     const leftGroup = createUiElement(doc, 'div', 'card-meta-left');
     leftGroup.appendChild(
@@ -890,10 +975,46 @@ export function renderComponentGroupedIssuesList(
       rightGroup.appendChild(batchBtn);
       meta.appendChild(rightGroup);
     }
-    card.appendChild(meta);
 
-    card.appendChild(createUiElement(doc, 'div', 'card-title', `🧩 ${bucket.pattern}`));
-    card.appendChild(
+    const sampleIssue = bucket.issues[0];
+    const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
+    titleBtn.type = 'button';
+    titleBtn.setAttribute('aria-expanded', String(isExpanded));
+    titleBtn.setAttribute('aria-label', `Abrir ou fechar: ${bucket.pattern}`);
+    titleBtn.addEventListener('click', () => {
+      if (sampleIssue) {
+        callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box);
+      }
+      if (callbacks.onToggleExpandedCard) {
+        callbacks.onToggleExpandedCard(cardKey);
+      } else {
+        const openNow = card.classList.contains('card-collapsed');
+        for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
+          sib.classList.add('card-collapsed');
+          const b = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
+          if (b) b.hidden = true;
+          const btn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          const c = sib.querySelector('.card-chevron');
+          if (c) c.textContent = '▸';
+        }
+        if (openNow) {
+          card.classList.remove('card-collapsed');
+          collapsibleBody.hidden = false;
+          titleBtn.setAttribute('aria-expanded', 'true');
+          const c = card.querySelector('.card-chevron');
+          if (c) c.textContent = '▾';
+        }
+      }
+    });
+    const titleRow = createUiElement(doc, 'div', 'card-title-row');
+    titleRow.appendChild(createUiElement(doc, 'div', 'card-title', `🧩 ${bucket.pattern}`));
+    titleRow.appendChild(createUiElement(doc, 'span', 'card-chevron', isExpanded ? '▾' : '▸'));
+    titleBtn.appendChild(titleRow);
+    card.appendChild(titleBtn);
+
+    collapsibleBody.appendChild(meta);
+    collapsibleBody.appendChild(
       createUiElement(
         doc,
         'div',
@@ -916,7 +1037,8 @@ export function renderComponentGroupedIssuesList(
       chip.addEventListener('click', () => callbacks.onFocusTarget(item.elementRef, item.box));
       chips.appendChild(chip);
     }
-    card.appendChild(chips);
+    collapsibleBody.appendChild(chips);
+    card.appendChild(collapsibleBody);
     container.appendChild(card);
   }
 }

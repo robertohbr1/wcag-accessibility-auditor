@@ -2,6 +2,25 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [14.0.0] - 2026-12-30
+
+### Adicionado
+
+- **Cards compactos em Accordion Exclusivo** (Painel Flutuante + Extensão Chrome DevTools): por padrão mostram apenas o título clicável; clicar destaca o elemento no HTML, expande aquele card e fecha automaticamente todos os outros (visões Detalhada, Por regra, Plano de Ação e DevTools).
+- **19 novas regras (`369` → `388` regras catalogadas)** com mapeamento EN 301 549 4.2 (`src/analyzers/disability-impact/v14-impact.ts`), exemplos Antes/Depois (`src/analyzers/remediation/v14-examples.ts`), catálogo (`src/analyzers/catalog/v14-rules.ts`) e confiança (`src/analyzers/rule-confidence.ts`):
+  - **8 regras DOM/CSS de usabilidade, acabamento e ARIA** (`src/analyzers/implementation-quality-v14-rules.ts`): `usability-tabindex-zero-on-non-interactive`, `usability-textarea-resize-disabled`, `usability-bloated-base64-inline-image`, `usability-insecure-http-link-on-https-page`, `usability-broken-svg-use-reference`, `usability-missing-mobile-inputmode-or-autocapitalize`, `usability-form-double-submit-risk` e `a11y-progress-or-meter-missing-label`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-csp-report-only-without-enforced`, `security-header-cookie-samesite-none-or-excessive-age` e `security-header-cross-domain-policy-missing`.
+  - **4 novas regras de segurança frontend e privacidade DOM** (`src/analyzers/security-frontend-v14-rules.ts`): `security-cross-origin-form-exfiltration`, `security-deprecated-document-domain-or-window-name`, `security-preload-script-missing-crossorigin-or-sri` e `security-possible-browser-fingerprinting-script`.
+  - **4 novas regras no linter estático (`audit:lint`)** (`src/analyzers/source-security-v14-linter.ts`): `src-document-domain-or-window-name-sink`, `src-fetch-credentials-include-dynamic-url`, `src-template-sql-or-xpath-injection` e `src-clipboard-read-without-user-gesture`.
+- **Validação prática de acessibilidade**:
+  - **Trilha Visual de Foco ao Vivo (últimos 5 focos)** em `src/ui/focus-live-tracker.ts` e `src/ui/overlay-renderer.ts` (`renderFocusTrail`).
+  - **Sobreposição Visual DOM × Ordem Visual (WCAG 1.3.2)** (`renderVisualOrderMismatches`).
+  - **Pior contraste em gradientes multi-stop + sugestão de _scrim_** (`extractAllGradientStopColors` e `evaluateWorstGradientContrast` em `src/analyzers/color-math.ts`).
+- **Simplicidade de uso (Portal, Estrutura e Resumo PR)**:
+  - **Explorador de Regras clicável com Antes/Depois**, impacto humano e eMAG + **Sandbox lado a lado (`.sandbox-split`) com auto-save em `localStorage` e `#sandbox-restore-btn`** em `scripts/portal-template.ts` e `scripts/build.ts`.
+  - **Destaque bidirecional ao passar o mouse/focar na aba Estrutura** (`src/ui/panel-structure-renderer.ts`, `src/ui/panel-list-renderer.ts`).
+  - **Botão `📋 Resumo PR`** (`formatLiveFixesAsPrSummary` em `src/ui/live-fix-export.ts` e `src/ui/panel-banners.ts`).
+
 ## [13.0.0] - 2026-12-29
 
 ### Adicionado

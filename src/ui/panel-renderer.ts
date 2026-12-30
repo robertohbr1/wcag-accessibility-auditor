@@ -55,7 +55,11 @@ import {
 } from './panel-issue-card';
 import type { ActiveHtmlEditRecord, ApplyHtmlEditHandler } from './live-html-preview';
 import { buildSuggestedLiveDraft, hasAutoFixCandidate } from './live-fix-draft-builder';
-import { formatLiveFixesAsMarkdown, type LiveFixExportEntry } from './live-fix-export';
+import {
+  formatLiveFixesAsMarkdown,
+  formatLiveFixesAsPrSummary,
+  type LiveFixExportEntry,
+} from './live-fix-export';
 import { verifySingleRuleOnElement, type LiveRuleVerificationResult } from './live-rule-verifier';
 import {
   formatLiveFixesAsUnifiedDiffPreview,
@@ -321,6 +325,7 @@ export class AuditorPanelRenderer {
   private focusContrastResult: FocusStateContrastScanReport | null = null;
   private reducedMotionResult: ReducedMotionAuditReport | null = null;
   private executiveCheckupResult: ExecutiveCheckupReport | null = null;
+  private expandedCardKey: string | null = null;
   private onboardingTourOpen = false;
   private onboardingStepIndex = 0;
   private minimizedPillEl: HTMLElement | null = null;
@@ -923,6 +928,7 @@ export class AuditorPanelRenderer {
 
   public focusIssueInPanel(issueId: string): void {
     if (!this.currentReport) return;
+    this.expandedCardKey = issueId;
     if (this.isMinimized) {
       this.setMinimized(false);
     }
@@ -2244,6 +2250,18 @@ export class AuditorPanelRenderer {
             getExportMarkdown: this.callbacks.getActiveHtmlEdits
               ? () => this.buildActiveLiveFixesMarkdown()
               : undefined,
+            getPrSummaryMarkdown: this.callbacks.getActiveHtmlEdits
+              ? () =>
+                  formatLiveFixesAsPrSummary(
+                    this.buildActiveLiveFixEntries(),
+                    this.currentReport?.summary.accessibilityScore
+                      ? {
+                          baseScore: this.currentReport.summary.accessibilityScore.score,
+                          projectedScore: this.currentReport.summary.accessibilityScore.score,
+                        }
+                      : undefined,
+                  )
+              : undefined,
             getExportDiff: this.callbacks.getActiveHtmlEdits
               ? () => formatLiveFixesAsUnifiedDiffPreview(this.buildActiveLiveFixEntries())
               : undefined,
@@ -2437,6 +2455,16 @@ export class AuditorPanelRenderer {
     scrollArea.setAttribute('aria-labelledby', `wcag-tab-${this.activeTab}`);
     scrollArea.tabIndex = 0;
 
+    const visualOrderMismatches =
+      this.activeTab === 'structure' && this.doc.defaultView
+        ? detectVisualVsDomOrderMismatches(this.doc, this.doc.defaultView)
+        : [];
+    this.overlay.renderVisualOrderMismatches(
+      this.activeTab === 'structure' && this.structureFilter === 'visual-order'
+        ? visualOrderMismatches
+        : [],
+    );
+
     renderActivePanelTabContent(this.doc, scrollArea, report, {
       activeTab: this.activeTab,
       linearFlowFilter: this.linearFlowFilter,
@@ -2451,10 +2479,7 @@ export class AuditorPanelRenderer {
         this.structureOnlyProblems = !this.structureOnlyProblems;
         if (this.currentReport) this.render(this.currentReport);
       },
-      visualOrderMismatches:
-        this.activeTab === 'structure' && this.doc.defaultView
-          ? detectVisualVsDomOrderMismatches(this.doc, this.doc.defaultView)
-          : [],
+      visualOrderMismatches,
       plainLanguageFilter: this.plainLanguageFilter,
       coverageFilter: this.coverageFilter,
       issueFilters: this.issueFilters,
@@ -2481,6 +2506,11 @@ export class AuditorPanelRenderer {
         if (this.currentReport) this.render(this.currentReport);
       },
       businessMode: this.persona === 'manager',
+      expandedCardKey: this.expandedCardKey,
+      onToggleExpandedCard: (cardKey) => {
+        this.expandedCardKey = this.expandedCardKey === cardKey ? null : cardKey;
+        if (this.currentReport) this.render(this.currentReport);
+      },
       uiMode: this.uiMode,
       activeIssueId: this.activeIssueId,
       activeIssueStepIndex: this.activeIssueStepIndex,
@@ -2640,11 +2670,13 @@ export class AuditorPanelRenderer {
       openHtmlEditorIssueId: this.openHtmlEditorIssueId,
       onToggleHtmlEditor: (id) => {
         this.openHtmlEditorIssueId = this.openHtmlEditorIssueId === id ? null : id;
+        if (this.openHtmlEditorIssueId) this.expandedCardKey = id;
         if (this.currentReport) this.render(this.currentReport);
       },
       openContrastTunerIssueId: this.openContrastTunerIssueId,
       onToggleContrastTuner: (id) => {
         this.openContrastTunerIssueId = this.openContrastTunerIssueId === id ? null : id;
+        if (this.openContrastTunerIssueId) this.expandedCardKey = id;
         if (this.currentReport) this.render(this.currentReport);
       },
       getLiveRuleVerification: (id) => this.liveRuleVerificationById.get(id),

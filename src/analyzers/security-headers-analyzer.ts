@@ -346,5 +346,60 @@ export function analyzeSecurityHeaders(
     }
   }
 
+  // v14.0 — Content-Security-Policy-Report-Only sem CSP ativa
+  const cspReportOnly = getFirstHeader(map, 'content-security-policy-report-only');
+  if (cspReportOnly && !csp) {
+    pushHeaderIssue(
+      'security-header-csp-report-only-without-enforced',
+      'warning',
+      'CSP configurada apenas em modo Report-Only sem política ativa',
+      'Report-Only apenas registra violações e não bloqueia execução de scripts maliciosos.',
+      'Promova a política validada para o cabeçalho Content-Security-Policy.',
+      `Content-Security-Policy-Report-Only: ${cspReportOnly.slice(0, 120)}`,
+    );
+  }
+
+  // v14.0 — SameSite=None sem Secure ou cookie de sessão com Max-Age > 30 dias
+  for (const rawCookie of setCookies) {
+    const lower = rawCookie.toLowerCase();
+    const isSameSiteNoneNoSecure =
+      /\bsamesite\s*=\s*none\b/.test(lower) && !/\bsecure\b/.test(lower);
+    const maxAgeMatch = lower.match(/\bmax-age\s*=\s*(\d+)/);
+    const maxAgeSec = maxAgeMatch ? Number(maxAgeMatch[1]) : 0;
+    const nameMatch = rawCookie.match(/^([^=;\s]+)=/);
+    const cookieName = nameMatch?.[1] || '';
+    const isSessionLike = /(session|sess|sid|auth|token|jwt|phpsessid|jsessionid|aspnet)/i.test(
+      cookieName,
+    );
+    if (isSameSiteNoneNoSecure || (isSessionLike && maxAgeSec > 2592000)) {
+      pushHeaderIssue(
+        'security-header-cookie-samesite-none-or-excessive-age',
+        isSameSiteNoneNoSecure ? 'error' : 'warning',
+        isSameSiteNoneNoSecure
+          ? `Cookie "${cookieName}" usa SameSite=None sem flag Secure`
+          : `Cookie de sessão "${cookieName}" tem Max-Age maior que 30 dias (${maxAgeSec}s)`,
+        isSameSiteNoneNoSecure
+          ? 'Cookies SameSite=None sem Secure são rejeitados ou expõem requisições cross-site sem criptografia.'
+          : 'Sessões muito longas ampliam a janela de abuso caso um token seja vazado.',
+        'Use Secure com SameSite=None e reduza o Max-Age de cookies de sessão.',
+        `Set-Cookie: ${redactSetCookieHeader(rawCookie)}`,
+      );
+    }
+  }
+
+  // v14.0 — Ausência de COEP e X-Permitted-Cross-Domain-Policies
+  const coep = getFirstHeader(map, 'cross-origin-embedder-policy');
+  const xpcdp = getFirstHeader(map, 'x-permitted-cross-domain-policies');
+  if (!coep && !xpcdp && map.size > 0) {
+    pushHeaderIssue(
+      'security-header-cross-domain-policy-missing',
+      'warning',
+      'Cross-Origin-Embedder-Policy e X-Permitted-Cross-Domain-Policies ausentes',
+      'Sem essas diretivas, políticas de isolamento de recursos e clientes legados ficam mais permissivas.',
+      'Configure X-Permitted-Cross-Domain-Policies: none e avalie Cross-Origin-Embedder-Policy: require-corp.',
+      'Ausentes: Cross-Origin-Embedder-Policy, X-Permitted-Cross-Domain-Policies',
+    );
+  }
+
   return issues;
 }

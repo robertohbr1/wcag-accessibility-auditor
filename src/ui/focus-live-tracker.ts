@@ -35,8 +35,11 @@ export class FocusLiveTrackerController {
   private readonly hudEl: HTMLElement;
   private readonly onFocusHighlight: (el: Element | null) => void;
   private readonly onFocusSnapshot?: (snapshot: LiveFocusSnapshot) => void;
+  private readonly onFocusTrailChange?: (trailElements: Element[]) => void;
   private enabled = false;
   private latestSnapshot: LiveFocusSnapshot | null = null;
+  private focusTrail: Array<{ selector: string; role: string; name: string; elementRef: Element }> =
+    [];
   private lastFocusedElement: Element | null = null;
   private lastScrollY = 0;
   private removalObserver: MutationObserver | null = null;
@@ -48,11 +51,13 @@ export class FocusLiveTrackerController {
     shadowRoot: ShadowRoot,
     onFocusHighlight: (el: Element | null) => void,
     onFocusSnapshot?: (snapshot: LiveFocusSnapshot) => void,
+    onFocusTrailChange?: (trailElements: Element[]) => void,
   ) {
     this.doc = doc;
     this.win = win;
     this.onFocusHighlight = onFocusHighlight;
     this.onFocusSnapshot = onFocusSnapshot;
+    this.onFocusTrailChange = onFocusTrailChange;
 
     this.hudEl = doc.createElement('div');
     this.hudEl.className = 'focus-live-hud';
@@ -153,6 +158,21 @@ export class FocusLiveTrackerController {
     };
 
     this.renderHud(this.latestSnapshot);
+    if (!isFocusLostToBody) {
+      const last = this.focusTrail[this.focusTrail.length - 1];
+      if (!last || last.elementRef !== element) {
+        this.focusTrail.push({
+          selector: this.latestSnapshot.selector,
+          role,
+          name: accessibleName,
+          elementRef: element,
+        });
+        if (this.focusTrail.length > 5) {
+          this.focusTrail.shift();
+        }
+        this.onFocusTrailChange?.(this.focusTrail.map((item) => item.elementRef));
+      }
+    }
     this.onFocusHighlight(isFocusLostToBody ? null : element);
     this.onFocusSnapshot?.(this.latestSnapshot);
   }
@@ -210,6 +230,24 @@ export class FocusLiveTrackerController {
       body.textContent = `<${snapshot.tagName}> role=${snapshot.role} · "${snapshot.accessibleName}"${statesText}${obscuredNote}${marginNote} (${snapshot.selector})`;
     }
     this.hudEl.appendChild(body);
+    if (this.focusTrail.length > 1) {
+      const trailEl = this.doc.createElement('div');
+      trailEl.className = 'card-desc';
+      trailEl.textContent = `Trilha (últimos ${this.focusTrail.length}): ${this.focusTrail.map((t) => t.selector).join(' → ')}`;
+      this.hudEl.appendChild(trailEl);
+    }
+  }
+
+  /**
+   * Retorna os últimos 5 elementos focados na trilha ao vivo.
+   */
+  public getFocusTrail(): ReadonlyArray<{
+    selector: string;
+    role: string;
+    name: string;
+    elementRef: Element;
+  }> {
+    return [...this.focusTrail];
   }
 
   /**
@@ -268,6 +306,8 @@ export class FocusLiveTrackerController {
     this.removalObserver?.disconnect();
     this.removalObserver = null;
     this.lastFocusedElement = null;
+    this.focusTrail = [];
+    this.onFocusTrailChange?.([]);
     this.doc.removeEventListener('focusin', this.handleFocusIn, true);
     this.doc.removeEventListener('keydown', this.handleKeyDown, true);
     this.onFocusHighlight(null);

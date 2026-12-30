@@ -112,6 +112,12 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'security-header-cookie-missing-host-prefix',
   'security-otp-input-missing-safeguards',
   'src-insecure-random-for-security-token',
+  'usability-tabindex-zero-on-non-interactive',
+  'usability-missing-mobile-inputmode-or-autocapitalize',
+  'usability-form-double-submit-risk',
+  'security-header-cross-domain-policy-missing',
+  'security-possible-browser-fingerprinting-script',
+  'src-clipboard-read-without-user-gesture',
 ]);
 
 /**

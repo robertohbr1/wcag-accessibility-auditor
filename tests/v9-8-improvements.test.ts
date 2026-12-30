@@ -394,8 +394,8 @@ describe('v9.8.0 improvements', () => {
       'javascript:void(0)',
       18,
     );
-    expect(portal).toContain('v13.0');
-    expect(portal).toContain('369 regras');
+    expect(portal).toContain('v14.0');
+    expect(portal).toContain('388 regras');
     expect(portal).toContain('portal-theme-btn');
   });
 });

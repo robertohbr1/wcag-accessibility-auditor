@@ -1,6 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
+import { buildIssueFixExample } from '../src/analyzers/remediation-guide';
 import {
   formatRuleCatalogMarkdown,
   RULE_CATALOG,
@@ -108,14 +109,34 @@ async function main(): Promise<void> {
     bookmarkletHref,
     liteBookmarkletHref,
     liteOutput.length,
-    RULE_CATALOG.map((r) => ({
-      ruleId: r.ruleId,
-      wcagCriterion: r.wcagCriterion,
-      wcagLevel: r.wcagLevel,
-      category: r.category,
-      severity: r.severity,
-      title: r.title,
-    })),
+    RULE_CATALOG.map((r) => {
+      const example = buildIssueFixExample({
+        id: r.ruleId,
+        ruleId: r.ruleId,
+        wcagCriterion: r.wcagCriterion,
+        wcagLevel: r.wcagLevel === 'AAA' ? 'AA' : r.wcagLevel,
+        category: r.category,
+        severity: r.severity,
+        title: r.title,
+        description: r.title,
+        recommendation: r.recommendation,
+        selector: '#exemplo',
+        snippet: '',
+      });
+      return {
+        ruleId: r.ruleId,
+        wcagCriterion: r.wcagCriterion,
+        wcagLevel: r.wcagLevel,
+        category: r.category,
+        severity: r.severity,
+        title: r.title,
+        recommendation: r.recommendation,
+        howItAffects: r.howItAffects || '',
+        emagRecommendation: r.emagRecommendation || '',
+        before: example?.before || '',
+        after: example?.after || '',
+      };
+    }),
   );
 
   await writeFile(resolve(distDir, 'a11y-auditor.bundle.js'), `${uiOutput}\n`, 'utf8');

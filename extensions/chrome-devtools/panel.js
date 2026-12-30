@@ -33,6 +33,7 @@ const unmarkedIssueIds = new Set();
 let groupByComponent = false;
 let hideReviewed = false;
 let onlyAutoFixable = false;
+let expandedIssueKey = null;
 const reviewedIssueKeys = new Set();
 function getReviewedKey(issue) {
   return `${latestReport?.url || ''}::${issue.ruleId}::${issue.selector}`;
@@ -1238,8 +1239,12 @@ function renderReport() {
       : filtered;
 
   for (const issue of issuesToRender) {
+    const isExpanded = expandedIssueKey === issue.id;
     const card = document.createElement('article');
-    card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}${activeStepIssueId === issue.id ? ' card-active' : ''}`;
+    card.className = `card ${issue.severity === 'warning' ? 'warning' : ''}${activeStepIssueId === issue.id ? ' card-active' : ''}${isExpanded ? '' : ' card-collapsed'}`;
+    const collapsibleBody = document.createElement('div');
+    collapsibleBody.className = 'card-collapsible-body';
+    collapsibleBody.hidden = !isExpanded;
     const priorityMeta = metaMap[issue.id];
     const refText =
       profile === 'en-301-549'
@@ -1275,10 +1280,13 @@ function renderReport() {
     const title = document.createElement('button');
     title.type = 'button';
     title.className = 'card-title card-title-btn';
-    title.textContent = issue.title;
+    title.setAttribute('aria-expanded', String(isExpanded));
+    title.textContent = `${isExpanded ? '▾' : '▸'} ${issue.title}`;
     title.addEventListener('click', () => {
       activeStepIssueId = issue.id;
+      expandedIssueKey = expandedIssueKey === issue.id ? null : issue.id;
       void focusSelectorInInspectedTab(issue.selector, !unmarkedIssueIds.has(issue.id));
+      renderIssues();
     });
     const desc = document.createElement('div');
     desc.className = 'card-desc';
@@ -1290,9 +1298,10 @@ function renderReport() {
         issue.userImpactSummary || 'Dificulta o uso do serviço por parte do cidadão.';
       const legalText = `${issue.wcagCriterion} (${issue.wcagLevel})${issue.emagRecommendation ? ` · eMAG ${issue.emagRecommendation}` : ''}${issue.category === 'security' ? ' · OWASP / LGPD' : ''}`;
       bizBox.textContent = `Impacto para o cidadão: ${impactText} — Enquadramento legal: ${legalText}`;
-      card.appendChild(bizBox);
+      collapsibleBody.appendChild(bizBox);
     }
-    card.append(meta, title);
+    collapsibleBody.appendChild(meta);
+    card.append(title, collapsibleBody);
 
     const detailsDisclosure = document.createElement('details');
     detailsDisclosure.className = 'card-details-disclosure';
@@ -1324,7 +1333,7 @@ function renderReport() {
     }
     detailsDisclosure.append(desc);
     appendFixPreviewAndColor(detailsDisclosure, issue);
-    card.appendChild(detailsDisclosure);
+    collapsibleBody.appendChild(detailsDisclosure);
     if (liveRuleVerificationById.has(issue.id)) {
       updateCardVerificationBadge(card, issue.id, liveRuleVerificationById.get(issue.id));
     }
@@ -1727,7 +1736,7 @@ function renderReport() {
       actions.appendChild(toggleMarkBtn);
     }
     footer.append(code, actions);
-    card.append(footer);
+    collapsibleBody.append(footer);
     if (issue.screenshotDataUrl) {
       const evBox = document.createElement('div');
       evBox.className = 'evidence-preview';

@@ -199,7 +199,7 @@ export function buildPanelHeader(
       doc,
       'h2',
       'panel-title',
-      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v13.0',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v14.0',
     ),
   );
   titleGroup.appendChild(
@@ -207,7 +207,7 @@ export function buildPanelHeader(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 369 regras · A/AA/AAA · OWASP/LGPD · Runtime',
+      'EN 301 549 4.2 · 388 regras · A/AA/AAA · OWASP/LGPD · Runtime',
     ),
   );
 

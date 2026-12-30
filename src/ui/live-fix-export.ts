@@ -47,3 +47,37 @@ export function formatLiveFixesAsMarkdown(entries: readonly LiveFixExportEntry[]
     sections.join('\n\n'),
   ].join('\n');
 }
+
+/**
+ * Gera um resumo conciso "Minhas Correções" em Markdown pronto para Pull Request,
+ * com tabela de regras/seletores, delta projetado na nota e checklist de revisão.
+ */
+export function formatLiveFixesAsPrSummary(
+  entries: readonly LiveFixExportEntry[],
+  scoreMeta?: { baseScore?: number; projectedScore?: number },
+): string {
+  if (entries.length === 0) {
+    return '';
+  }
+  const deltaLine =
+    scoreMeta?.baseScore !== undefined && scoreMeta?.projectedScore !== undefined
+      ? `- **Nota WCAG projetada:** ${scoreMeta.baseScore} → **${scoreMeta.projectedScore}** (${scoreMeta.projectedScore - scoreMeta.baseScore >= 0 ? '+' : ''}${scoreMeta.projectedScore - scoreMeta.baseScore} pts)`
+      : `- **Total de correções testadas ao vivo:** ${entries.length}`;
+  const rows = entries.map(
+    (entry) => `| \`${entry.ruleId}\` | \`${entry.selector}\` | ${entry.kind} | ${entry.title} |`,
+  );
+  return [
+    '## Resumo de Acessibilidade (Minhas Correções)',
+    '',
+    deltaLine,
+    '',
+    '| Regra | Seletor | Tipo | Descrição |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+    '',
+    '### Checklist de revisão',
+    '- [ ] Reproduzido e validado com teclado (`Tab` / `Enter` / `Escape`)',
+    '- [ ] Verificado com leitor de tela / aba Estrutura',
+    '- [ ] Nota e CI Gate revalidados sem regressões',
+  ].join('\n');
+}

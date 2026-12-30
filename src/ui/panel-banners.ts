@@ -398,6 +398,7 @@ export interface LiveFixesBannerContext {
   onRedo?: () => void;
   onExportBeforeAfterHtml?: () => void;
   getExportMarkdown?: () => string;
+  getPrSummaryMarkdown?: () => string;
   getExportDiff?: () => string;
   onDownloadJson?: () => void;
   onAnnounce?: (message: string) => void;
@@ -494,6 +495,23 @@ export function buildLiveFixesBanner(
       ),
     );
     banner.appendChild(copyBtn);
+  }
+
+  if (ctx.activeCount > 0 && ctx.getPrSummaryMarkdown) {
+    const prBtn = createUiElement(doc, 'button', 'copy-btn', '📋 Resumo PR');
+    prBtn.type = 'button';
+    prBtn.setAttribute('data-focus-key', 'copy-live-fixes-pr');
+    prBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        prBtn,
+        ctx.getPrSummaryMarkdown?.() ?? '',
+        '📋 Resumo PR',
+        'Resumo das correções para Pull Request copiado.',
+        ctx.onAnnounce,
+      ),
+    );
+    banner.appendChild(prBtn);
   }
 
   if (ctx.activeCount > 0 && ctx.getExportDiff) {

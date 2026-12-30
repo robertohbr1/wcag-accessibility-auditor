@@ -797,4 +797,85 @@ export class VisualOverlayRenderer {
     ring.style.height = `${Math.max(box.height + 8, 24)}px`;
     this.auditLayer.appendChild(ring);
   }
+
+  /**
+   * Desenha uma trilha visual (setas tracejadas) ligando os últimos 5 elementos focados ao vivo.
+   */
+  public renderFocusTrail(elements: ReadonlyArray<Element>): void {
+    this.liveFocusLayer
+      .querySelectorAll('.focus-trail-svg, .focus-trail-step')
+      .forEach((n) => n.remove());
+    if (elements.length < 2) {
+      return;
+    }
+    const boxes = elements
+      .map((el) => getElementBoundingBox(el, this.win))
+      .filter((b) => b.width > 0 || b.height > 0);
+    if (boxes.length < 2) {
+      return;
+    }
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const maxRight = Math.max(...boxes.map((b) => b.right), 100);
+    const maxBottom = Math.max(...boxes.map((b) => b.bottom), 100);
+    const svg = this.doc.createElementNS(svgNs, 'svg');
+    svg.setAttribute('class', 'overlay-svg focus-trail-svg');
+    svg.setAttribute('width', String(Math.ceil(maxRight + 40)));
+    svg.setAttribute('height', String(Math.ceil(maxBottom + 40)));
+    appendArrowMarkerDefs(this.doc, svg);
+    for (let i = 1; i < boxes.length; i += 1) {
+      const prev = boxes[i - 1];
+      const curr = boxes[i];
+      const line = this.doc.createElementNS(svgNs, 'line');
+      line.setAttribute('x1', String(prev.left + prev.width / 2));
+      line.setAttribute('y1', String(prev.top + prev.height / 2));
+      line.setAttribute('x2', String(curr.left + curr.width / 2));
+      line.setAttribute('y2', String(curr.top + curr.height / 2));
+      line.setAttribute('stroke', '#7c3aed');
+      line.setAttribute('stroke-width', '2');
+      line.setAttribute('stroke-dasharray', '4 3');
+      line.setAttribute('marker-end', 'url(#wcag-arrow-ok)');
+      svg.appendChild(line);
+    }
+    this.liveFocusLayer.appendChild(svg);
+    boxes.forEach((box, idx) => {
+      const step = createOverlayElement(
+        this.doc,
+        'span',
+        'tab-badge focus-trail-step',
+        String(idx + 1),
+      );
+      step.style.left = `${box.left + 2}px`;
+      step.style.top = `${box.top + 2}px`;
+      this.liveFocusLayer.appendChild(step);
+    });
+  }
+
+  /**
+   * Desenha marcadores laranjas sobre elementos cuja ordem visual diverge da ordem DOM (WCAG 1.3.2).
+   */
+  public renderVisualOrderMismatches(
+    mismatches: ReadonlyArray<{
+      domIndex: number;
+      visualIndex: number;
+      selector: string;
+      elementRef?: Element;
+    }>,
+  ): void {
+    this.auditLayer.querySelectorAll('.visual-order-badge').forEach((n) => n.remove());
+    for (const item of mismatches) {
+      if (!item.elementRef) continue;
+      const box = getElementBoundingBox(item.elementRef, this.win);
+      if (box.width <= 0 && box.height <= 0) continue;
+      const badge = createOverlayElement(
+        this.doc,
+        'span',
+        'visual-order-badge',
+        `DOM #${item.domIndex} ≠ Visual #${item.visualIndex}`,
+      );
+      badge.style.left = `${Math.max(0, box.left)}px`;
+      badge.style.top = `${Math.max(0, box.top - 16)}px`;
+      badge.title = item.selector;
+      this.auditLayer.appendChild(badge);
+    }
+  }
 }

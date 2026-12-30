@@ -153,6 +153,11 @@ export const AUDITOR_SHADOW_STYLES =
   '.session-progress-bar{flex:1;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}' +
   '.session-progress-fill{height:100%;background:#16a34a;border-radius:999px;transition:width .2s ease}' +
   '.outline-sim-banner{margin:6px 0}' +
+  '.item-card.card-collapsed{padding:7px 10px}' +
+  '.card-collapsible-body[hidden]{display:none!important}' +
+  '.card-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}' +
+  '.card-chevron{font-size:11px;color:#64748b;flex-shrink:0}' +
+  '.visual-order-badge{position:absolute;background:#ea580c;color:#fff;font-size:9px;font-weight:800;padding:1px 5px;border-radius:4px;z-index:2147483640;pointer-events:none;white-space:nowrap}' +
   '.emag-pill{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}' +
   '.dynamic-focus-banner,.dynamic-state-banner{padding:8px 14px;background:#f5f3ff;border-bottom:1px solid #ddd6fe;font-size:11px;color:#4c1d95;display:flex;flex-direction:column;gap:4px}' +
   '.dynamic-state-banner{background:#ecfeff;border-bottom-color:#a5f3fc;color:#155e75}' +

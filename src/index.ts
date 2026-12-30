@@ -115,6 +115,7 @@ export function toggleAccessibilityAuditor(doc: Document, win: Window): void {
         panel.syncWithFocusedElement(snapshot.elementRef);
       }
     },
+    (trail) => overlay.renderFocusTrail(trail),
   );
   const textSpacing = new TextSpacingSimulatorController(doc, win);
   const noCssSimulator = new NoCssSimulatorController(doc);

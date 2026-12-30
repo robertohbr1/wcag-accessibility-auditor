@@ -236,11 +236,15 @@ export function renderActionPlanView(
 
   filteredPlanItems.forEach((item, index) => {
     const isBiz = Boolean(callbacks.businessMode);
+    const cardKey = `plan:${item.ruleId}`;
+    const isExpanded = callbacks.expandedCardKey === cardKey;
     const card = createUiElement(
       doc,
       'article',
-      `item-card severity-${item.severity}${isBiz ? ' business-mode-card' : ''}`,
+      `item-card severity-${item.severity}${isBiz ? ' business-mode-card' : ''}${isExpanded ? '' : ' card-collapsed'}`,
     );
+    const collapsibleBody = createUiElement(doc, 'div', 'card-collapsible-body');
+    collapsibleBody.hidden = !isExpanded;
 
     const meta = createUiElement(doc, 'div', 'card-meta');
     const left = createUiElement(doc, 'div', 'card-meta-badges');
@@ -314,7 +318,7 @@ export function renderActionPlanView(
       right.appendChild(wcagLink);
     }
     meta.appendChild(right);
-    card.appendChild(meta);
+    collapsibleBody.appendChild(meta);
 
     if (sampleOcc && callbacks.onHoverTarget) {
       card.addEventListener('mouseenter', () =>
@@ -333,18 +337,42 @@ export function renderActionPlanView(
       });
     }
 
-    if (sampleOcc) {
-      const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
-      titleBtn.type = 'button';
-      titleBtn.setAttribute('aria-label', `Localizar ou desmarcar na página: ${item.title}`);
-      titleBtn.addEventListener('click', () =>
-        callbacks.onFocusTarget(sampleOcc.elementRef, sampleOcc.box),
-      );
-      titleBtn.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
-      card.appendChild(titleBtn);
-    } else {
-      card.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
-    }
+    const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');
+    titleBtn.type = 'button';
+    titleBtn.setAttribute('aria-expanded', String(isExpanded));
+    titleBtn.setAttribute('aria-label', `Abrir ou fechar: ${item.title}`);
+    titleBtn.addEventListener('click', () => {
+      if (sampleOcc) {
+        callbacks.onFocusTarget(sampleOcc.elementRef, sampleOcc.box);
+      }
+      if (callbacks.onToggleExpandedCard) {
+        callbacks.onToggleExpandedCard(cardKey);
+      } else {
+        const openNow = card.classList.contains('card-collapsed');
+        for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
+          sib.classList.add('card-collapsed');
+          const b = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
+          if (b) b.hidden = true;
+          const btn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          const c = sib.querySelector('.card-chevron');
+          if (c) c.textContent = '▸';
+        }
+        if (openNow) {
+          card.classList.remove('card-collapsed');
+          collapsibleBody.hidden = false;
+          titleBtn.setAttribute('aria-expanded', 'true');
+          const c = card.querySelector('.card-chevron');
+          if (c) c.textContent = '▾';
+        }
+      }
+    });
+    const titleRow = createUiElement(doc, 'div', 'card-title-row');
+    titleRow.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
+    titleRow.appendChild(createUiElement(doc, 'span', 'card-chevron', isExpanded ? '▾' : '▸'));
+    titleBtn.appendChild(titleRow);
+    card.appendChild(titleBtn);
+    card.appendChild(collapsibleBody);
 
     if (callbacks.businessMode) {
       const impactText =
@@ -364,15 +392,15 @@ export function renderActionPlanView(
       line2.appendChild(createUiElement(doc, 'strong', '', 'Enquadramento legal: '));
       line2.appendChild(doc.createTextNode(legalParts.join(' · ')));
       bizBox.append(line1, line2);
-      card.appendChild(bizBox);
+      collapsibleBody.appendChild(bizBox);
     } else if (item.howItAffects) {
       const howBox = createUiElement(doc, 'div', 'impact-how');
       howBox.appendChild(createUiElement(doc, 'strong', '', 'Quem é afetado: '));
       howBox.appendChild(doc.createTextNode(item.howItAffects));
-      card.appendChild(howBox);
+      collapsibleBody.appendChild(howBox);
     }
 
-    card.appendChild(
+    collapsibleBody.appendChild(
       createUiElement(doc, 'div', 'card-desc', `O que alterar: ${item.recommendation}`),
     );
 
@@ -382,7 +410,7 @@ export function renderActionPlanView(
       afterRow.appendChild(createUiElement(doc, 'strong', '', 'Como corrigir: '));
       afterRow.appendChild(createUiElement(doc, 'code', '', item.fixExample.after));
       preview.appendChild(afterRow);
-      card.appendChild(preview);
+      collapsibleBody.appendChild(preview);
     }
 
     const chips = createUiElement(doc, 'div', 'selector-chips');
@@ -399,7 +427,6 @@ export function renderActionPlanView(
       }
       chips.appendChild(chip);
     }
-    card.appendChild(chips);
 
     const footer = createUiElement(doc, 'div', 'card-footer');
     footer.appendChild(createUiElement(doc, 'code', 'card-code', item.ruleId));
@@ -433,7 +460,8 @@ export function renderActionPlanView(
     actions.appendChild(muteBtn);
 
     footer.appendChild(actions);
-    card.appendChild(footer);
+    collapsibleBody.appendChild(chips);
+    collapsibleBody.appendChild(footer);
     container.appendChild(card);
   });
 }

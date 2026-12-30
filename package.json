@@ -1,7 +1,7 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "13.0.0",
-  "description": "Validador completo de acessibilidade web, usabilidade e segurança frontend para Portais Públicos e Intranets (369 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Segurança Frontend OWASP/ASVS/LGPD + Headers HTTP, Modo Negócio, Cartão de Evidência, Filtro 1-Clique, Conversor JSON/Diff MD no Portal, Reflow Diff, Contraste Hover/Active/Selection, Checklist APG, Simulador H1-H6, EN 301 549 4.2, eMAG 3.1, RGAA 4.1 e Extensão Chrome DevTools)",
+  "version": "14.0.0",
+  "description": "Validador completo de acessibilidade web, usabilidade e segurança frontend para Portais Públicos e Intranets (388 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Segurança Frontend OWASP/ASVS/LGPD + Headers HTTP, Cards em Accordion Exclusivo, Explorador clicável com Antes/Depois, Sandbox lado a lado + Auto-Save, Trilha de Foco, Ordem DOM x Visual, Gradientes Multi-Stop, Resumo PR, EN 301 549 4.2, eMAG 3.1, RGAA 4.1 e Extensão Chrome DevTools)",
   "private": true,
   "type": "module",
   "scripts": {

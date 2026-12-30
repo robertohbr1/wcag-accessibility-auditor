@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WCAG Accessibility Auditor (eMAG / EN 301 549 / RGAA / Usabilidade)",
-  "version": "13.0.0",
-  "description": "Painel Chrome DevTools e overlay local para auditoria WCAG 2.2 (A/AA/AAA), Usabilidade (Nielsen/ISO), Segurança Frontend (OWASP/ASVS/LGPD), 369 regras, Modo Negócio, Cartão de Evidência, Filtro 1-Clique, Checkup 1-Clique, Modal Aberto, Galeria de Formulários, Raio-X de Tabelas, Contraste de Foco/Hover/Selection e EN 301 549 4.2.",
+  "version": "14.0.0",
+  "description": "Painel Chrome DevTools e overlay local para auditoria WCAG 2.2 (A/AA/AAA), Usabilidade (Nielsen/ISO), Segurança Frontend (OWASP/ASVS/LGPD), 388 regras, Cards em Accordion Exclusivo, Trilha de Foco, Ordem DOM x Visual, Gradientes Multi-Stop, Persona Gestor, Cartão de Evidência, Filtro 1-Clique, Checkup 1-Clique e EN 301 549 4.2.",
   "permissions": ["activeTab", "scripting", "nativeMessaging", "tabs"],
   "host_permissions": ["<all_urls>"],
   "devtools_page": "devtools.html",

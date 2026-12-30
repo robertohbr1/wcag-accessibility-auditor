@@ -859,3 +859,11 @@ body.theme-dark code {
   color: #0c4a6e;
   line-height: 1.4;
 }
+
+.card.card-collapsed {
+  padding: 7px 10px;
+}
+
+.card-collapsible-body[hidden] {
+  display: none !important;
+}

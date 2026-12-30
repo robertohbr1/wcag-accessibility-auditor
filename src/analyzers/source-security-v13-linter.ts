@@ -1,4 +1,5 @@
 import type { SourceLintEmitFn } from './source-security-and-v11-linter';
+import { lintV14SecuritySourceRules } from './source-security-v14-linter';
 
 /**
  * Executa as 4 novas verificações estáticas de segurança (v13.0) em código-fonte
@@ -108,4 +109,6 @@ export function lintV13SecuritySourceRules(
       );
     }
   }
+
+  lintV14SecuritySourceRules(sourceCode, filePath, pushIssue);
 }

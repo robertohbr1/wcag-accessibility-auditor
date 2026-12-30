@@ -28,6 +28,7 @@ export interface PageStructureSummary {
 
 export interface StructureRenderCallbacks {
   onFocusTarget: (element: Element | undefined, box?: BoundingBox) => void;
+  onHoverTarget?: (element: Element | undefined, box?: BoundingBox) => void;
   onSpeakElement?: (element: Element) => void;
   query?: string;
   onlyProblems?: boolean;
@@ -319,6 +320,12 @@ function appendStructureRow(
     'div',
     `structure-row ${item.hasIssue || extraAlert ? 'structure-row-warn' : ''}`,
   );
+  if (callbacks.onHoverTarget) {
+    row.addEventListener('mouseenter', () => callbacks.onHoverTarget?.(item.elementRef, item.box));
+    row.addEventListener('mouseleave', () => callbacks.onHoverTarget?.(undefined));
+    row.addEventListener('focusin', () => callbacks.onHoverTarget?.(item.elementRef, item.box));
+    row.addEventListener('focusout', () => callbacks.onHoverTarget?.(undefined));
+  }
   if (indentLevel > 0) {
     row.style.paddingLeft = `${Math.min(indentLevel * 12, 60)}px`;
   }

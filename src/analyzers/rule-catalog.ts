@@ -9,6 +9,7 @@ import { USABILITY_AND_V9_CATALOG } from './catalog/usability-and-v9-rules';
 import { SECURITY_AND_V11_CATALOG } from './catalog/security-and-v11-rules';
 import { V12_CATALOG } from './catalog/v12-rules';
 import { V13_CATALOG } from './catalog/v13-rules';
+import { V14_CATALOG } from './catalog/v14-rules';
 import { RawRuleCatalogEntry } from './catalog/types';
 import { resolveComplianceReferences } from './compliance-profiles';
 import {
@@ -30,6 +31,7 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
   ...SECURITY_AND_V11_CATALOG,
   ...V12_CATALOG,
   ...V13_CATALOG,
+  ...V14_CATALOG,
 ];
 
 /**

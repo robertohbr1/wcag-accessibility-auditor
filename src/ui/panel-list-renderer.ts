@@ -453,6 +453,8 @@ export interface PanelTabBodyParams {
   isIssueReviewed?: (issue: AuditIssue) => boolean;
   onToggleReviewedIssue?: (issue: AuditIssue) => void;
   businessMode?: boolean;
+  expandedCardKey?: string | null;
+  onToggleExpandedCard?: (cardKey: string) => void;
   uiMode?: PanelUiMode;
   activeIssueId?: string | null;
   activeIssueStepIndex?: number;
@@ -533,6 +535,8 @@ export function renderActivePanelTabContent(
         isIssueReviewed: params.isIssueReviewed,
         onToggleReviewedIssue: params.onToggleReviewedIssue,
         businessMode: params.businessMode,
+        expandedCardKey: params.expandedCardKey,
+        onToggleExpandedCard: params.onToggleExpandedCard,
         onOpenManualChecklistItem: params.onOpenManualChecklistItem,
         newIssueIds: params.newIssueIds,
         localSuppressions: params.localSuppressions,
@@ -586,6 +590,7 @@ export function renderActivePanelTabContent(
   if (params.activeTab === 'structure') {
     renderStructureTabContent(doc, container, report, params.structureFilter ?? 'outline', {
       onFocusTarget: params.onFocusTarget,
+      onHoverTarget: params.onHoverTarget,
       onSpeakElement: params.onSpeakElement,
       query: params.structureQuery,
       onlyProblems: params.structureOnlyProblems,

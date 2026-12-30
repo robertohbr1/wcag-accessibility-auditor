@@ -17,6 +17,11 @@ export interface PortalCatalogEntry {
   category: string;
   severity: string;
   title: string;
+  recommendation?: string;
+  howItAffects?: string;
+  emagRecommendation?: string;
+  before?: string;
+  after?: string;
 }
 
 /**
@@ -43,7 +48,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade, Usabilidade e Segurança v13.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (369 regras)</title>
+  <title>Validador de Acessibilidade, Usabilidade e Segurança v14.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (388 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -107,6 +112,14 @@ export function buildPortalHtml(
     .compare-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; margin-bottom: 4px; background: #e2e8f0; color: #0f172a; }
     .compare-pill-ok { background: #dcfce7; color: #166534; }
     .compare-pill-err { background: #fee2e2; color: #991b1b; }
+    .sandbox-split { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 820px) { .sandbox-split { grid-template-columns: 1fr 1fr; } }
+    .explorer-rule-item { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+    .explorer-rule-item summary { cursor: pointer; font-size: 13px; }
+    .explorer-rule-detail { margin: 6px 0 4px 12px; font-size: 12px; color: #334155; }
+    .explorer-rule-detail pre { margin: 4px 0; padding: 6px; background: #f1f5f9; border-radius: 6px; overflow-x: auto; font-size: 11px; }
+    body.portal-dark .explorer-rule-detail { color: #cbd5e1; }
+    body.portal-dark .explorer-rule-detail pre { background: #0f172a; color: #e2e8f0; }
   </style>
 </head>
 <body>
@@ -114,10 +127,10 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v13.0</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v14.0</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>369 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>388 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -144,7 +157,7 @@ export function buildPortalHtml(
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="start" aria-selected="false">Começar</button>
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="sandbox" aria-selected="false">Sandbox HTML/CSS</button>
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="compare" aria-selected="false">Comparar &amp; Converter</button>
-      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="explorer" aria-selected="false">Explorador (369)</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="explorer" aria-selected="false">Explorador (388)</button>
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="demo" aria-selected="false">Ambiente Demo</button>
     </div>
 
@@ -160,7 +173,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v13.0 no ambiente de demonstração logo abaixo para experimentar <strong>Persona Gestor (linguagem de negócio)</strong>, <strong>Cartão de Evidência</strong>, <strong>Filtro Só 1-Clique</strong>, <strong>Checkup 1-Clique</strong>, <strong>Raio-X de Elemento</strong>, <strong>Atalhos SR (H/L/B/D/F/T/G)</strong>, <strong>Heatmap 2.5.8</strong>, <strong>Segurança Frontend</strong> e <strong>Contraste em :hover/:active/::selection</strong>.</p>
+        <p>Execute o painel interativo v14.0 no ambiente de demonstração logo abaixo para experimentar <strong>Cards em Accordion Exclusivo</strong>, <strong>Trilha Visual de Foco (5 passos)</strong>, <strong>Ordem DOM × Visual</strong>, <strong>Gradientes Multi-Stop</strong>, <strong>Persona Gestor</strong>, <strong>Cartão de Evidência</strong>, <strong>Checkup 1-Clique</strong> e <strong>Resumo PR</strong>.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -209,19 +222,26 @@ export function buildPortalHtml(
           <button type="button" class="demo-filter-btn" data-sandbox-preset="overflow">Overflow</button>
           <button type="button" class="demo-filter-btn" data-sandbox-preset="security">Segurança</button>
         </div>
-        <label for="html-sandbox-input">Trecho HTML para testar:</label>
-        <textarea id="html-sandbox-input" placeholder="<form><label for='nao-existe'>CPF</label><button>Enviar</button></form>"></textarea>
-        <label for="html-sandbox-css" style="margin-top: 8px;">CSS opcional do trecho:</label>
-        <textarea id="html-sandbox-css" style="height: 68px;" placeholder="/* CSS opcional (ex.: .box { overflow: hidden; height: 60px; }) */"></textarea>
-        <div class="demo-row" style="margin-top: 8px;">
-          <button id="sandbox-audit-btn" type="button" class="btn btn-primary">Auditar trecho colado</button>
-          <button id="sandbox-sample-btn" type="button" class="btn">Carregar exemplo</button>
-          <button id="sandbox-share-btn" type="button" class="btn">🔗 Copiar link compartilhável</button>
-          <button id="sandbox-clear-btn" type="button" class="btn">Limpar</button>
-          <span id="sandbox-status" class="feedback" aria-live="polite"></span>
+        <div class="sandbox-split">
+          <div>
+            <label for="html-sandbox-input">Trecho HTML para testar:</label>
+            <textarea id="html-sandbox-input" placeholder="<form><label for='nao-existe'>CPF</label><button>Enviar</button></form>"></textarea>
+            <label for="html-sandbox-css" style="margin-top: 8px;">CSS opcional do trecho:</label>
+            <textarea id="html-sandbox-css" style="height: 68px;" placeholder="/* CSS opcional (ex.: .box { overflow: hidden; height: 60px; }) */"></textarea>
+            <div class="demo-row" style="margin-top: 8px;">
+              <button id="sandbox-audit-btn" type="button" class="btn btn-primary">Auditar trecho colado</button>
+              <button id="sandbox-sample-btn" type="button" class="btn">Carregar exemplo</button>
+              <button id="sandbox-restore-btn" type="button" class="btn">♻️ Restaurar rascunho</button>
+              <button id="sandbox-share-btn" type="button" class="btn">🔗 Copiar link compartilhável</button>
+              <button id="sandbox-clear-btn" type="button" class="btn">Limpar</button>
+              <span id="sandbox-status" class="feedback" aria-live="polite"></span>
+            </div>
+          </div>
+          <div>
+            <div id="html-sandbox-preview" class="shadow-demo-box" hidden aria-label="Prévia isolada do HTML colado"></div>
+            <div id="html-sandbox-summary" class="shadow-demo-box" hidden aria-live="polite" aria-label="Resumo inline da auditoria do sandbox"></div>
+          </div>
         </div>
-        <div id="html-sandbox-preview" class="shadow-demo-box" hidden aria-label="Prévia isolada do HTML colado"></div>
-        <div id="html-sandbox-summary" class="shadow-demo-box" hidden aria-live="polite" aria-label="Resumo inline da auditoria do sandbox"></div>
       </section>
     </div>
 
@@ -303,7 +323,7 @@ export function buildPortalHtml(
     </section>
 
     <section class="demo-zone" data-portal-panel="demo">
-      <h2>Ambiente de Demonstração (Intranet Simulada v13.0)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v14.0)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -486,7 +506,7 @@ export function buildPortalHtml(
     </section>
 
     <section class="card" id="rule-explorer-section" data-portal-panel="explorer" style="margin-top: 20px;" aria-labelledby="rule-explorer-title">
-      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (369 regras)</h2>
+      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (388 regras)</h2>
       <div class="demo-row">
         <input id="explorer-search" type="search" placeholder="Buscar por ruleId, critério WCAG ou título..." style="flex: 2; min-width: 220px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;" />
         <select id="explorer-category" aria-label="Filtrar categoria no explorador" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
@@ -898,6 +918,41 @@ export function buildPortalHtml(
     const sandboxPreview = document.getElementById('html-sandbox-preview');
     const sandboxSummary = document.getElementById('html-sandbox-summary');
     const sandboxStatus = document.getElementById('sandbox-status');
+    function escHtmlPortal(raw) {
+      return String(raw || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    const SANDBOX_DRAFT_KEY = 'wcag_portal_sandbox_draft_v14';
+    function saveSandboxDraft() {
+      try {
+        localStorage.setItem(SANDBOX_DRAFT_KEY, JSON.stringify({
+          html: sandboxInput?.value || '',
+          css: sandboxCssInput?.value || '',
+        }));
+      } catch {}
+    }
+    function restoreSandboxDraft(silent) {
+      try {
+        const raw = localStorage.getItem(SANDBOX_DRAFT_KEY);
+        if (!raw) return false;
+        const draft = JSON.parse(raw);
+        if (sandboxInput && typeof draft.html === 'string' && draft.html) sandboxInput.value = draft.html;
+        if (sandboxCssInput && typeof draft.css === 'string') sandboxCssInput.value = draft.css;
+        if (!silent && sandboxStatus) sandboxStatus.textContent = 'Rascunho restaurado!';
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    sandboxInput?.addEventListener('input', saveSandboxDraft);
+    sandboxCssInput?.addEventListener('input', saveSandboxDraft);
+    document.getElementById('sandbox-restore-btn')?.addEventListener('click', () => {
+      if (!restoreSandboxDraft(false) && sandboxStatus) {
+        sandboxStatus.textContent = 'Nenhum rascunho salvo encontrado.';
+      }
+    });
+    if (!window.location.hash.startsWith('#sandbox=')) {
+      restoreSandboxDraft(true);
+    }
     function renderExplorer() {
       const q = (document.getElementById('explorer-search')?.value || '').trim().toLowerCase();
       const cat = document.getElementById('explorer-category')?.value || 'all';
@@ -907,11 +962,18 @@ export function buildPortalHtml(
       const matches = catalogData.filter((r) => {
         if (cat !== 'all' && r.category !== cat) return false;
         if (!q) return true;
-        return (r.ruleId + ' ' + r.wcagCriterion + ' ' + r.title).toLowerCase().includes(q);
+        return (r.ruleId + ' ' + r.wcagCriterion + ' ' + r.title + ' ' + (r.recommendation || '')).toLowerCase().includes(q);
       });
       countEl.textContent = matches.length + ' de ' + catalogData.length;
       box.innerHTML = matches.slice(0, 60).map((r) =>
-        '<div style="padding:6px 0;border-bottom:1px solid #e2e8f0;"><strong>[' + r.category + ' / ' + r.severity + ']</strong> <code>' + r.ruleId + '</code> (' + r.wcagCriterion + ') — ' + r.title + '</div>'
+        '<details class="explorer-rule-item"><summary><strong>[' + escHtmlPortal(r.category) + ' / ' + escHtmlPortal(r.severity) + ']</strong> <code>' + escHtmlPortal(r.ruleId) + '</code> (' + escHtmlPortal(r.wcagCriterion) + ') — ' + escHtmlPortal(r.title) + '</summary>' +
+        '<div class="explorer-rule-detail">' +
+          (r.emagRecommendation ? '<div><strong>eMAG 3.1:</strong> ' + escHtmlPortal(r.emagRecommendation) + '</div>' : '') +
+          (r.howItAffects ? '<div><strong>Impacto humano:</strong> ' + escHtmlPortal(r.howItAffects) + '</div>' : '') +
+          (r.recommendation ? '<div><strong>Recomendação:</strong> ' + escHtmlPortal(r.recommendation) + '</div>' : '') +
+          (r.before ? '<div><strong>Antes:</strong><pre>' + escHtmlPortal(r.before) + '</pre></div>' : '') +
+          (r.after ? '<div><strong>Depois:</strong><pre>' + escHtmlPortal(r.after) + '</pre></div>' : '') +
+        '</div></details>'
       ).join('') || '<em>Nenhuma regra encontrada.</em>';
     }
     document.getElementById('explorer-search')?.addEventListener('input', renderExplorer);
