@@ -261,6 +261,9 @@ describe('v13.0 — 20 novas regras (369 total), Modo Negócio, Evidência, Refl
       onMuteRule: () => {},
     });
     expect(container.querySelector('.business-mode-card')).not.toBeNull();
+    expect(container.querySelector('.business-impact-box')?.textContent).toContain(
+      'Impacto para o cidadão',
+    );
     expect(container.textContent).toContain('Evidência');
   });
 
@@ -278,8 +281,9 @@ describe('v13.0 — 20 novas regras (369 total), Modo Negócio, Evidência, Refl
     expect(manifest).toContain('"version": "13.0.0"');
     expect(panelHtml).toContain('v13.0');
     expect(panelHtml).toContain('369 regras');
-    expect(panelHtml).toContain('btn-business-mode');
+    expect(panelHtml).not.toContain('btn-business-mode');
     expect(panelHtml).toContain('btn-only-autofix');
+    expect(panelJs).toContain("classList.toggle('business-mode', isManager)");
     expect(panelJs).toContain('Evidência');
   });
 });

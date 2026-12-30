@@ -108,9 +108,10 @@ export const PANEL_PERSONAS: ReadonlyArray<PanelPersonaConfig> = [
   },
   {
     id: 'manager',
-    label: 'Gestor (Plano de Ação)',
+    label: 'Gestor (Visão de Negócio)',
     shortLabel: 'Gestor',
-    description: 'Prioriza visão executiva de Plano de Ação com esforço e ganho estimado.',
+    description:
+      'Visão executiva em linguagem de negócio: destaca impacto humano, enquadramento legal, esforço e ganho estimado, ocultando seletores e código técnico.',
     uiMode: 'simple',
     suggestedTab: 'issues',
     filters: {

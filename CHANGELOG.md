@@ -17,9 +17,9 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
   - **Checklist passo a passo de teclado APG** (`buildApgStepChecklist` em `src/analyzers/aria-apg-keyboard-auditor.ts`) integrado ao `buildDynamicStateBanner`.
   - **Simulador de sumário `H1–H6`** (`evaluateSimulatedHeadingOutline` e seletores inline na aba Estrutura em `src/ui/panel-structure-renderer.ts`).
 - **Simplicidade de uso (Painel, Portal e DevTools `13.0.0`)**:
-  - **Modo `💼 Negócio`**, **botão `📋 Evidência`** (`formatIssueEvidenceCardMarkdown`), **filtro `⚡ Só 1-clique`** (`onlyAutoFixable`) e **barra de progresso da sessão**.
+  - **Persona `Gestor` com visão de negócio** (oculta seletores/snippets técnicos e destaca **Impacto para o cidadão** + **Enquadramento legal** em todas as visões), **botão `📋 Evidência`** (`formatIssueEvidenceCardMarkdown`), **filtro `⚡ Só 1-clique`** (`onlyAutoFixable`) e **barra de progresso da sessão**.
   - **Portal `dist/index.html`** (`scripts/portal-template.ts`): filtro por categoria e botão `📋 Copiar Diff (MD)` no comparador de 2 JSONs + **Conversor de Relatório JSON** 100% client-side (`#portal-convert-section`).
-  - **Extensão Chrome DevTools** (`extensions/chrome-devtools/` `13.0.0`): `#btn-business-mode`, `#btn-only-autofix` e botão `📋 Evidência` nos cards.
+  - **Extensão Chrome DevTools** (`extensions/chrome-devtools/` `13.0.0`): visão de negócio integrada à persona `Gestor` (`#opt-persona`), `#btn-only-autofix` e botão `📋 Evidência` nos cards.
 
 ## [12.0.0] - 2026-12-29
 

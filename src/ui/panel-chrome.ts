@@ -164,7 +164,6 @@ export interface PanelHeaderElements {
   dockBtn: HTMLButtonElement;
   minimizeBtn: HTMLButtonElement;
   uiModeBtn: HTMLButtonElement;
-  businessModeBtn?: HTMLButtonElement;
   themeBtn?: HTMLButtonElement;
   widthBtn: HTMLButtonElement;
   shortcutsBtn: HTMLButtonElement;
@@ -173,8 +172,6 @@ export interface PanelHeaderElements {
 
 export interface PanelHeaderOptions {
   uiMode: PanelUiMode;
-  businessMode?: boolean;
-  onToggleBusinessMode?: () => void;
   themeMode?: PanelThemeMode;
   isWide: boolean;
   persona?: PanelPersonaId;
@@ -298,27 +295,7 @@ export function buildPanelHeader(
     themeBtn.addEventListener('click', () => options.onCycleThemeMode?.());
   }
 
-  let businessModeBtn: HTMLButtonElement | undefined;
-  if (options?.onToggleBusinessMode) {
-    const activeBiz = Boolean(options.businessMode);
-    businessModeBtn = createUiElement(
-      doc,
-      'button',
-      `icon-btn mode-toggle-btn ${activeBiz ? 'active' : ''}`,
-      '💼 Negócio',
-    );
-    businessModeBtn.type = 'button';
-    businessModeBtn.setAttribute('aria-pressed', String(activeBiz));
-    businessModeBtn.setAttribute('aria-label', 'Alternar modo Linguagem de Negócio / Gestor');
-    businessModeBtn.setAttribute('data-focus-key', 'panel-business-mode');
-    applyControlHint(businessModeBtn, 'panel-business-mode');
-    businessModeBtn.addEventListener('click', () => options.onToggleBusinessMode?.());
-  }
-
   actions.append(uiModeBtn);
-  if (businessModeBtn) {
-    actions.append(businessModeBtn);
-  }
   if (themeBtn) {
     actions.append(themeBtn);
   }
@@ -329,7 +306,6 @@ export function buildPanelHeader(
     dockBtn,
     minimizeBtn,
     uiModeBtn,
-    businessModeBtn,
     themeBtn,
     widthBtn,
     shortcutsBtn,

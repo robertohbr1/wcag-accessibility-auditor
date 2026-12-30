@@ -33,7 +33,6 @@ const unmarkedIssueIds = new Set();
 let groupByComponent = false;
 let hideReviewed = false;
 let onlyAutoFixable = false;
-let businessMode = false;
 const reviewedIssueKeys = new Set();
 function getReviewedKey(issue) {
   return `${latestReport?.url || ''}::${issue.ruleId}::${issue.selector}`;
@@ -1284,6 +1283,15 @@ function renderReport() {
     const desc = document.createElement('div');
     desc.className = 'card-desc';
     desc.textContent = `${issue.description} Ação: ${issue.recommendation}`;
+    if ((document.getElementById('opt-persona')?.value || 'default') === 'manager') {
+      const bizBox = document.createElement('div');
+      bizBox.className = 'business-impact-box';
+      const impactText =
+        issue.userImpactSummary || 'Dificulta o uso do serviço por parte do cidadão.';
+      const legalText = `${issue.wcagCriterion} (${issue.wcagLevel})${issue.emagRecommendation ? ` · eMAG ${issue.emagRecommendation}` : ''}${issue.category === 'security' ? ' · OWASP / LGPD' : ''}`;
+      bizBox.textContent = `Impacto para o cidadão: ${impactText} — Enquadramento legal: ${legalText}`;
+      card.appendChild(bizBox);
+    }
     card.append(meta, title);
 
     const detailsDisclosure = document.createElement('details');
@@ -2405,6 +2413,8 @@ document.getElementById('opt-persona')?.addEventListener('change', (e) => {
   document.getElementById('flt-priority').value = persona === 'manager' ? 'urgent' : 'all';
   uiMode = persona === 'dev' || persona === 'qa' ? 'advanced' : 'simple';
   syncUiModeButton();
+  const isManager = persona === 'manager';
+  document.getElementById('results')?.classList.toggle('business-mode', isManager);
   showCoverageView = persona === 'qa';
   if (showCoverageView) showStructureView = false;
   try {
@@ -2624,15 +2634,6 @@ document.getElementById('btn-group-component')?.addEventListener('click', () => 
     btn.classList.toggle('btn-active', groupByComponent);
   }
   renderIssues();
-});
-document.getElementById('btn-business-mode')?.addEventListener('click', () => {
-  businessMode = !businessMode;
-  const btn = document.getElementById('btn-business-mode');
-  if (btn) {
-    btn.setAttribute('aria-pressed', String(businessMode));
-    btn.classList.toggle('btn-active', businessMode);
-  }
-  document.getElementById('results')?.classList.toggle('business-mode', businessMode);
 });
 document.getElementById('btn-only-autofix')?.addEventListener('click', () => {
   onlyAutoFixable = !onlyAutoFixable;

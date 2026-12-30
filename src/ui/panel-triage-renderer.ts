@@ -2,6 +2,7 @@ import {
   formatActionPlanAsMarkdown,
   formatIssueAsMarkdownTicket,
 } from '../analyzers/action-plan-builder';
+import { resolveRuleUserImpact } from '../analyzers/disability-impact-registry';
 import { AccessibilityActionPlan, ActionPlanItem, AuditIssue, AuditReport } from '../types/audit';
 import { hasAutoFixCandidate } from './live-fix-draft-builder';
 import {
@@ -222,8 +223,24 @@ export function renderActionPlanView(
     return;
   }
 
+  if (callbacks.businessMode) {
+    container.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'business-mode-banner',
+        '💼 Visão Gestor ativa — foco em impacto humano, prioridade e enquadramento legal (seletores e código técnico ocultos).',
+      ),
+    );
+  }
+
   filteredPlanItems.forEach((item, index) => {
-    const card = createUiElement(doc, 'article', `item-card severity-${item.severity}`);
+    const isBiz = Boolean(callbacks.businessMode);
+    const card = createUiElement(
+      doc,
+      'article',
+      `item-card severity-${item.severity}${isBiz ? ' business-mode-card' : ''}`,
+    );
 
     const meta = createUiElement(doc, 'div', 'card-meta');
     const left = createUiElement(doc, 'div', 'card-meta-badges');
@@ -329,7 +346,26 @@ export function renderActionPlanView(
       card.appendChild(createUiElement(doc, 'div', 'card-title', item.title));
     }
 
-    if (item.howItAffects) {
+    if (callbacks.businessMode) {
+      const impactText =
+        item.howItAffects ||
+        resolveRuleUserImpact(item.ruleId, item.wcagCriterion, item.category).howItAffects;
+      const legalParts = [
+        `${item.wcagCriterion} (Nível ${item.wcagLevel})`,
+        ...(sampleOcc?.emagRecommendation ? [`eMAG ${sampleOcc.emagRecommendation}`] : []),
+        ...(sampleOcc?.en301549Clause ? [`EN 301 549 ${sampleOcc.en301549Clause}`] : []),
+        ...(item.category === 'security' ? ['OWASP / LGPD'] : []),
+      ];
+      const bizBox = createUiElement(doc, 'div', 'business-impact-box');
+      const line1 = createUiElement(doc, 'div', '');
+      line1.appendChild(createUiElement(doc, 'strong', '', 'Impacto para o cidadão: '));
+      line1.appendChild(doc.createTextNode(impactText));
+      const line2 = createUiElement(doc, 'div', '');
+      line2.appendChild(createUiElement(doc, 'strong', '', 'Enquadramento legal: '));
+      line2.appendChild(doc.createTextNode(legalParts.join(' · ')));
+      bizBox.append(line1, line2);
+      card.appendChild(bizBox);
+    } else if (item.howItAffects) {
       const howBox = createUiElement(doc, 'div', 'impact-how');
       howBox.appendChild(createUiElement(doc, 'strong', '', 'Quem é afetado: '));
       howBox.appendChild(doc.createTextNode(item.howItAffects));

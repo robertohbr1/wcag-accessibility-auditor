@@ -160,7 +160,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v13.0 no ambiente de demonstração logo abaixo para experimentar <strong>Modo Negócio</strong>, <strong>Cartão de Evidência</strong>, <strong>Filtro Só 1-Clique</strong>, <strong>Checkup 1-Clique</strong>, <strong>Raio-X de Elemento</strong>, <strong>Atalhos SR (H/L/B/D/F/T/G)</strong>, <strong>Heatmap 2.5.8</strong>, <strong>Segurança Frontend</strong> e <strong>Contraste em :hover/:active/::selection</strong>.</p>
+        <p>Execute o painel interativo v13.0 no ambiente de demonstração logo abaixo para experimentar <strong>Persona Gestor (linguagem de negócio)</strong>, <strong>Cartão de Evidência</strong>, <strong>Filtro Só 1-Clique</strong>, <strong>Checkup 1-Clique</strong>, <strong>Raio-X de Elemento</strong>, <strong>Atalhos SR (H/L/B/D/F/T/G)</strong>, <strong>Heatmap 2.5.8</strong>, <strong>Segurança Frontend</strong> e <strong>Contraste em :hover/:active/::selection</strong>.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>

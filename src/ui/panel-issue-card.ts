@@ -416,6 +416,27 @@ export function renderDetailedIssuesList(
     focusBtn.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
     card.appendChild(focusBtn);
 
+    if (isBiz) {
+      const impactText =
+        issue.userImpactSummary ||
+        resolveRuleUserImpact(issue.ruleId, issue.wcagCriterion, issue.category).howItAffects;
+      const legalParts = [
+        `${issue.wcagCriterion} (Nível ${issue.wcagLevel})`,
+        ...(issue.emagRecommendation ? [`eMAG ${issue.emagRecommendation}`] : []),
+        ...(issue.en301549Clause ? [`EN 301 549 ${issue.en301549Clause}`] : []),
+        ...(issue.category === 'security' ? ['OWASP / LGPD'] : []),
+      ];
+      const bizBox = createUiElement(doc, 'div', 'business-impact-box');
+      const impactLine = createUiElement(doc, 'div', '');
+      impactLine.appendChild(createUiElement(doc, 'strong', '', 'Impacto para o cidadão: '));
+      impactLine.appendChild(doc.createTextNode(impactText));
+      const legalLine = createUiElement(doc, 'div', '');
+      legalLine.appendChild(createUiElement(doc, 'strong', '', 'Enquadramento legal: '));
+      legalLine.appendChild(doc.createTextNode(legalParts.join(' · ')));
+      bizBox.append(impactLine, legalLine);
+      card.appendChild(bizBox);
+    }
+
     if (matchedSuppression) {
       card.appendChild(
         createUiElement(
@@ -675,7 +696,12 @@ export function renderGroupedIssuesList(
 ): void {
   const buckets = groupIssuesByRule(filtered);
   for (const bucket of buckets) {
-    const card = createUiElement(doc, 'article', `item-card severity-${bucket.severity}`);
+    const isBiz = Boolean(callbacks.businessMode);
+    const card = createUiElement(
+      doc,
+      'article',
+      `item-card severity-${bucket.severity}${isBiz ? ' business-mode-card' : ''}`,
+    );
 
     const meta = createUiElement(doc, 'div', 'card-meta');
     const leftGroup = createUiElement(doc, 'div', 'card-meta-badges');
@@ -830,10 +856,11 @@ export function renderComponentGroupedIssuesList(
   const buckets = groupIssuesByComponent(issues);
   for (const bucket of buckets) {
     const hasError = bucket.issues.some((i) => i.severity === 'error');
+    const isBiz = Boolean(callbacks.businessMode);
     const card = createUiElement(
       doc,
       'article',
-      `item-card component-group-card ${hasError ? 'severity-error' : 'severity-warning'}`,
+      `item-card component-group-card ${hasError ? 'severity-error' : 'severity-warning'}${isBiz ? ' business-mode-card' : ''}`,
     );
     const meta = createUiElement(doc, 'div', 'card-meta');
     const leftGroup = createUiElement(doc, 'div', 'card-meta-left');

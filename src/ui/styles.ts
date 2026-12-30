@@ -142,8 +142,13 @@ export const AUDITOR_SHADOW_STYLES =
   '.element-xray-box{margin-top:6px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:rgba(241,245,249,.65)}' +
   '.executive-checkup-banner{border-left:4px solid #2563eb;background:#eff6ff;color:#1e3a8a}' +
   '.pill-warn{background:#fef3c7;color:#92400e;border:1px solid #fde68a}' +
-  '.business-mode-card .card-snippet,.business-mode-card .selector-chip{display:none!important}' +
-  '.business-mode-badge{background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd}' +
+  '.business-mode-card .card-snippet,.business-mode-card .selector-chip,.business-mode-card [data-focus-key^="card-copy-ai-prompt-"],.business-mode-card [data-focus-key="card-copy-selector"],.business-mode-card .group-selectors,.business-mode-card .live-html-inline-btn{display:none!important}' +
+  '.business-mode-banner{padding:7px 10px;margin-bottom:8px;border-left:4px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:11px;font-weight:600}' +
+  '.business-impact-box{margin:6px 0;padding:7px 9px;border-radius:6px;background:#f0f9ff;border:1px solid #bae6fd;font-size:11px;color:#0c4a6e;line-height:1.45}' +
+  '.business-impact-box strong{color:#075985}' +
+  '.panel-dark .business-mode-banner{background:#1e293b;border-left-color:#60a5fa;color:#dbeafe}' +
+  '.panel-dark .business-impact-box{background:#0f172a;border-color:#1e40af;color:#e0f2fe}' +
+  '.panel-dark .business-impact-box strong{color:#93c5fd}' +
   '.session-progress-wrap{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #e2e8f0;font-size:11px;color:#334155}' +
   '.session-progress-bar{flex:1;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}' +
   '.session-progress-fill{height:100%;background:#16a34a;border-radius:999px;transition:width .2s ease}' +

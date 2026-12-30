@@ -193,7 +193,6 @@ export type PanelHintKey =
   | 'filter-hide-reviewed'
   | 'card-toggle-reviewed'
   | 'toolbar-executive-checkup'
-  | 'panel-business-mode'
   | 'filter-only-autofix'
   | 'card-copy-evidence';
 
@@ -1120,11 +1119,6 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Checkup Executivo 1-Clique',
     description:
       'Consolida notas WCAG, UX e Segurança, Skip-Links, Contraste de Foco, Formulários, Modal Aberto e Top 3 bloqueadores em um só cartão.',
-  },
-  'panel-business-mode': {
-    title: 'Modo Linguagem de Negócio / Gestor',
-    description:
-      'Oculta seletores técnicos e snippets brutos nos cards, destacando o impacto para a pessoa usuária e o critério legal afetado.',
   },
   'filter-only-autofix': {
     title: 'Só corrigíveis em 1 clique',

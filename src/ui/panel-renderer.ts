@@ -321,7 +321,6 @@ export class AuditorPanelRenderer {
   private focusContrastResult: FocusStateContrastScanReport | null = null;
   private reducedMotionResult: ReducedMotionAuditReport | null = null;
   private executiveCheckupResult: ExecutiveCheckupReport | null = null;
-  private businessMode = false;
   private onboardingTourOpen = false;
   private onboardingStepIndex = 0;
   private minimizedPillEl: HTMLElement | null = null;
@@ -449,14 +448,6 @@ export class AuditorPanelRenderer {
         persona: this.persona,
         onPersonaChange: (nextPersona) => this.setPersona(nextPersona),
         onToggleUiMode: () => this.setUiMode(this.uiMode === 'simple' ? 'advanced' : 'simple'),
-        businessMode: this.businessMode,
-        onToggleBusinessMode: () => {
-          this.businessMode = !this.businessMode;
-          this.announce(
-            this.businessMode ? 'Modo Linguagem de Negócio ativado.' : 'Modo técnico restaurado.',
-          );
-          if (this.currentReport) this.render(this.currentReport);
-        },
         onCycleThemeMode: () => this.cycleThemeMode(),
         onToggleWidth: () =>
           this.setPanelWidth(
@@ -2489,7 +2480,7 @@ export class AuditorPanelRenderer {
         );
         if (this.currentReport) this.render(this.currentReport);
       },
-      businessMode: this.businessMode,
+      businessMode: this.persona === 'manager',
       uiMode: this.uiMode,
       activeIssueId: this.activeIssueId,
       activeIssueStepIndex: this.activeIssueStepIndex,

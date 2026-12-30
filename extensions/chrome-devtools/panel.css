@@ -848,3 +848,14 @@ body.theme-dark code {
 .business-mode .selector-chip {
   display: none !important;
 }
+
+.business-impact-box {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  font-size: 11px;
+  color: #0c4a6e;
+  line-height: 1.4;
+}

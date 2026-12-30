@@ -15,7 +15,7 @@ Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL I
   - **Checklist passo a passo de teclado APG por widget** (`buildApgStepChecklist` em `src/analyzers/aria-apg-keyboard-auditor.ts`, exibido em `buildDynamicStateBanner`).
   - **Simulador de sumário `H1–H6` ao vivo** (`evaluateSimulatedHeadingOutline` e seletores inline na aba Estrutura em `src/ui/panel-structure-renderer.ts`).
 - **Simplicidade de uso (Painel, Portal e DevTools `13.0.0`)**:
-  - **Modo `💼 Negócio`**, **botão `📋 Evidência` (Markdown Jira/GitHub/GLPI/SEI)**, **filtro `⚡ Só 1-clique`** e **barra de progresso da sessão (`X/Y`)**.
+  - **Persona `Gestor` com visão de negócio**, **botão `📋 Evidência` (Markdown Jira/GitHub/GLPI/SEI)**, **filtro `⚡ Só 1-clique`** e **barra de progresso da sessão (`X/Y`)**.
   - **Portal `dist/index.html` (`Comparar & Converter`)**: filtro por categoria e botão `📋 Copiar Diff (MD)` no comparador de 2 JSONs + **Conversor de Relatório JSON** 100% client-side (Resumo Executivo, CSV Jira/Azure, VPAT Markdown e Plano de Ação).
 
 ## O que há de novo na v12.0 (349 Regras, Portal em Abas + Comparador JSON, Checkup 1-Clique, Raio-X de Elemento, Atalhos SR, Heatmap 2.5.8 & Paridade DevTools)
