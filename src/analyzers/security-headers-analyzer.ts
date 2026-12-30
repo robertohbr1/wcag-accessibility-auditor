@@ -283,5 +283,68 @@ export function analyzeSecurityHeaders(
     );
   }
 
+  // v13.0 — Cookie de sessão sem prefixo __Host- ou __Secure- em HTTPS
+  if (isHttps) {
+    for (const rawCookie of setCookies) {
+      const nameMatch = rawCookie.match(/^([^=;\s]+)=/);
+      const cookieName = nameMatch?.[1] || '';
+      const isSessionLike = /(session|sess|sid|auth|token|jwt|phpsessid|jsessionid|aspnet)/i.test(
+        cookieName,
+      );
+      if (
+        isSessionLike &&
+        !cookieName.startsWith('__Host-') &&
+        !cookieName.startsWith('__Secure-')
+      ) {
+        pushHeaderIssue(
+          'security-header-cookie-missing-host-prefix',
+          'warning',
+          `Cookie de sessão "${cookieName}" em HTTPS sem prefixo __Host- ou __Secure-`,
+          'Prefixos de cookie endurecem a proteção contra sobrescrita por subdomínios e downgrade de transporte (OWASP ASVS).',
+          'Renomeie o cookie com prefixo __Host- (exigindo Path=/, Secure e sem Domain) ou __Secure-.',
+          `Set-Cookie: ${redactSetCookieHeader(rawCookie)}`,
+        );
+      }
+    }
+  }
+
+  // v13.0 — CSP presente mas sem diretivas de endurecimento
+  if (csp) {
+    const missingHardening: string[] = [];
+    if (!/\bobject-src\b/i.test(csp)) missingHardening.push('object-src');
+    if (!/\bbase-uri\b/i.test(csp)) missingHardening.push('base-uri');
+    if (!/\bform-action\b/i.test(csp)) missingHardening.push('form-action');
+    if (missingHardening.length > 0) {
+      pushHeaderIssue(
+        'security-header-csp-missing-hardening-directives',
+        'warning',
+        `CSP sem diretivas de endurecimento (${missingHardening.join(', ')})`,
+        'Mesmo com CSP definida, omitir object-src, base-uri ou form-action deixa brechas para plugins, sequestro de URLs relativas e envio de formulários.',
+        "Adicione object-src 'none'; base-uri 'self'; form-action 'self' à política Content-Security-Policy.",
+        `Ausentes na CSP: ${missingHardening.join(', ')}`,
+      );
+    }
+  }
+
+  // v13.0 — Permissions-Policy com wildcard (*) em recurso sensível
+  if (permPolicy) {
+    const wildcardSensitive = Array.from(
+      permPolicy.matchAll(
+        /\b(camera|microphone|geolocation|payment|usb|clipboard-read)\s*=\s*\(\s*\*\s*\)|\b(camera|microphone|geolocation|payment|usb|clipboard-read)\s*=\s*\*/gi,
+      ),
+    ).map((m) => (m[1] || m[2] || '').toLowerCase());
+    if (wildcardSensitive.length > 0) {
+      const uniq = Array.from(new Set(wildcardSensitive));
+      pushHeaderIssue(
+        'security-header-permissions-policy-wildcard',
+        'warning',
+        `Permissions-Policy libera recurso(s) sensível(is) com wildcard: ${uniq.join(', ')}`,
+        'Usar * em Permissions-Policy permite que iframes e scripts de terceiros solicitem hardware ou dados sensíveis.',
+        'Restrinja para () (desativado) ou apenas para origens explícitas necessárias.',
+        `Permissions-Policy: ${permPolicy.slice(0, 140)}`,
+      );
+    }
+  }
+
   return issues;
 }

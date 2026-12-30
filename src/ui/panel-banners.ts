@@ -16,6 +16,7 @@ import type { FocusStateContrastScanReport } from '../analyzers/focus-state-cont
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import type { QuickMatrixReport } from './quick-matrix-runner';
 import { buildElementXrayReport } from '../analyzers/element-xray-inspector';
+import { buildApgStepChecklist } from '../analyzers/aria-apg-keyboard-auditor';
 import type { ExecutiveCheckupReport } from './executive-checkup-runner';
 import {
   buildScreenReaderPreviewFromElement,
@@ -947,6 +948,15 @@ export function buildDynamicStateBanner(
       .map((i) => `${i.ruleId} (${i.selector})`)
       .join(' · ');
     banner.appendChild(createUiElement(doc, 'code', 'card-snippet', previewList));
+  }
+  if (result.apgKeyboard && result.apgKeyboard.widgets.length > 0) {
+    const checklist = buildApgStepChecklist(result.apgKeyboard);
+    const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+    for (const item of checklist.slice(0, 4)) {
+      const stepsText = item.steps.map((s) => `${s.passed ? '✓' : '✗'} ${s.key}`).join(' · ');
+      list.appendChild(createUiElement(doc, 'li', '', `[${item.kind}] ${item.name}: ${stepsText}`));
+    }
+    banner.appendChild(list);
   }
   return banner;
 }

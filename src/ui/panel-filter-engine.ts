@@ -42,6 +42,7 @@ export interface IssueFilterState {
   showSuppressed?: boolean;
   hidePassedFixes?: boolean;
   hideReviewed?: boolean;
+  onlyAutoFixable?: boolean;
   contentEditorOnly?: boolean;
   scopedElementSelector?: string;
   sortBy?: IssueSortMode;
@@ -447,6 +448,9 @@ export function filterAuditIssues(
     ) {
       return false;
     }
+    if (state.onlyAutoFixable && !hasAutoFixCandidate(issue)) {
+      return false;
+    }
     if (state.contentEditorOnly && !isContentEditorRule(issue.ruleId)) {
       return false;
     }
@@ -540,6 +544,7 @@ export function countActiveIssueFilters(state: IssueFilterState): number {
   if (state.showSuppressed) count += 1;
   if (state.hidePassedFixes) count += 1;
   if (state.hideReviewed) count += 1;
+  if (state.onlyAutoFixable) count += 1;
   if (state.contentEditorOnly) count += 1;
   if (state.scopedElementSelector) count += 1;
   if (state.query.trim().length > 0) count += 1;

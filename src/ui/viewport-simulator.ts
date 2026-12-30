@@ -1,4 +1,8 @@
-import { findHorizontalOverflowCulprits } from '../analyzers/layout-overlap-detector';
+import {
+  findHorizontalOverflowCulprits,
+  findOverlappingSiblingElements,
+} from '../analyzers/layout-overlap-detector';
+import { buildUniqueSelector, isInsideAuditorHost } from '../dom/element-inspector';
 import { AUDITOR_HOST_ID, TextSpacingClipEntry, ViewportSimulationMode } from '../types/audit';
 
 export const VIEWPORT_SIM_STYLE_ID = 'wcag-viewport-sim';
@@ -17,6 +21,10 @@ export interface ViewportSimulationOutcome {
   scrollWidth: number;
   clientWidth: number;
   overflowCulprits: TextSpacingClipEntry[];
+  vanishedControlsCount?: number;
+  vanishedSelectors?: string[];
+  overlapCount?: number;
+  reflowSummary?: string;
 }
 
 /**
@@ -55,6 +63,15 @@ export class ViewportSimulatorController {
     }
 
     const scopeSelector = `body > *:not(#${AUDITOR_HOST_ID})`;
+    const trackedSelector = 'a[href], button, input:not([type="hidden"]), select, textarea';
+    const beforeVisibleControls = Array.from(this.doc.querySelectorAll(trackedSelector)).filter(
+      (el) => {
+        if (isInsideAuditorHost(el)) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      },
+    );
+
     const styleEl = this.doc.createElement('style');
     styleEl.id = VIEWPORT_SIM_STYLE_ID;
 
@@ -84,13 +101,30 @@ export class ViewportSimulatorController {
     }
 
     const overflowCulprits = this.findOverflowCulprits(refWidth);
+    const vanishedSelectors: string[] = [];
+    for (const el of beforeVisibleControls) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || r.left > refWidth + 8) {
+        vanishedSelectors.push(buildUniqueSelector(el));
+      }
+    }
+    const allElements = Array.from(this.doc.body.querySelectorAll('*')).filter(
+      (el) => !isInsideAuditorHost(el),
+    );
+    const overlapCount = findOverlappingSiblingElements(allElements, this.win).length;
+    const overflowDetected = maxScrollWidth > refWidth + 4 || overflowCulprits.length > 0;
+    const reflowSummary = `Reflow ${VIEWPORT_SIMULATION_LABELS[mode]}: ${overflowDetected ? 'estouro horizontal' : 'sem estouro'} · ${vanishedSelectors.length} controle(s) oculto(s)/fora da área · ${overlapCount} sobreposição(ões).`;
 
     return {
       mode,
-      overflowDetected: maxScrollWidth > refWidth + 4 || overflowCulprits.length > 0,
+      overflowDetected,
       scrollWidth: maxScrollWidth,
       clientWidth: refWidth,
       overflowCulprits,
+      vanishedControlsCount: vanishedSelectors.length,
+      vanishedSelectors: vanishedSelectors.slice(0, 10),
+      overlapCount,
+      reflowSummary,
     };
   }
 

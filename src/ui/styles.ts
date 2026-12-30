@@ -142,6 +142,12 @@ export const AUDITOR_SHADOW_STYLES =
   '.element-xray-box{margin-top:6px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:rgba(241,245,249,.65)}' +
   '.executive-checkup-banner{border-left:4px solid #2563eb;background:#eff6ff;color:#1e3a8a}' +
   '.pill-warn{background:#fef3c7;color:#92400e;border:1px solid #fde68a}' +
+  '.business-mode-card .card-snippet,.business-mode-card .selector-chip{display:none!important}' +
+  '.business-mode-badge{background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd}' +
+  '.session-progress-wrap{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #e2e8f0;font-size:11px;color:#334155}' +
+  '.session-progress-bar{flex:1;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}' +
+  '.session-progress-fill{height:100%;background:#16a34a;border-radius:999px;transition:width .2s ease}' +
+  '.outline-sim-banner{margin:6px 0}' +
   '.emag-pill{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}' +
   '.dynamic-focus-banner,.dynamic-state-banner{padding:8px 14px;background:#f5f3ff;border-bottom:1px solid #ddd6fe;font-size:11px;color:#4c1d95;display:flex;flex-direction:column;gap:4px}' +
   '.dynamic-state-banner{background:#ecfeff;border-bottom-color:#a5f3fc;color:#155e75}' +

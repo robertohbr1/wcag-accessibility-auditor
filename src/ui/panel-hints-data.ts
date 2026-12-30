@@ -192,7 +192,10 @@ export type PanelHintKey =
   | 'filter-group-component'
   | 'filter-hide-reviewed'
   | 'card-toggle-reviewed'
-  | 'toolbar-executive-checkup';
+  | 'toolbar-executive-checkup'
+  | 'panel-business-mode'
+  | 'filter-only-autofix'
+  | 'card-copy-evidence';
 
 export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'panel-dock': {
@@ -1117,5 +1120,18 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Checkup Executivo 1-Clique',
     description:
       'Consolida notas WCAG, UX e Segurança, Skip-Links, Contraste de Foco, Formulários, Modal Aberto e Top 3 bloqueadores em um só cartão.',
+  },
+  'panel-business-mode': {
+    title: 'Modo Linguagem de Negócio / Gestor',
+    description:
+      'Oculta seletores técnicos e snippets brutos nos cards, destacando o impacto para a pessoa usuária e o critério legal afetado.',
+  },
+  'filter-only-autofix': {
+    title: 'Só corrigíveis em 1 clique',
+    description: 'Exibe apenas ocorrências que possuem rascunho de correção automática disponível.',
+  },
+  'card-copy-evidence': {
+    title: 'Copiar Cartão de Evidência',
+    description: 'Copia um bloco Markdown completo pronto para Jira, GitHub Issues, GLPI ou SEI.',
   },
 };

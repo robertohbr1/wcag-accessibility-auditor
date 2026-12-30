@@ -168,7 +168,7 @@ describe('v9.0 P3: WCAG-EM/sitemap, Portfolio, Jira/Azure/GitLab tickets, CLI & 
     expect(pf.mode).toBe('portfolio');
 
     document.documentElement.setAttribute('lang', 'pt-BR');
-    document.head.innerHTML = '<title>CMS</title>';
+    document.head.innerHTML = '<meta charset="utf-8"><title>CMS</title>';
     document.body.innerHTML = `
       <main>
         <h1>Notícia</h1>

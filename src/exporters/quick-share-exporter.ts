@@ -1,3 +1,4 @@
+import { buildIssueReproductionSteps } from '../analyzers/reproduction-steps-builder';
 import { AccessibilityActionPlan, AuditIssue, AuditReport } from '../types/audit';
 import { evaluatePageReadiness } from '../ui/panel-readiness';
 
@@ -83,4 +84,46 @@ export function formatIssueAsAiFixPrompt(issue: AuditIssue): string {
     'Requisitos: não introduza `any`, não remova foco visível e explique brevemente o motivo da mudança.',
   );
   return parts.join('\n');
+}
+
+/**
+ * Gera um cartão completo de evidência em Markdown pronto para Jira, GitHub Issues,
+ * GLPI, Redmine ou SEI, contendo impacto humano, passos de reprodução e exemplo Antes/Depois.
+ */
+export function formatIssueEvidenceCardMarkdown(issue: AuditIssue, pageUrl?: string): string {
+  const steps = buildIssueReproductionSteps(issue);
+  const lines = [
+    `### [${issue.severity === 'error' ? 'ERRO' : 'AVISO'}] ${issue.title}`,
+    '',
+    `- **Regra:** \`${issue.ruleId}\` · **Categoria:** \`${issue.category}\``,
+    `- **Critério:** ${issue.wcagCriterion} (Nível ${issue.wcagLevel})${issue.emagRecommendation ? ` · eMAG ${issue.emagRecommendation}` : ''}${issue.en301549Clause ? ` · EN 301 549 ${issue.en301549Clause}` : ''}`,
+    ...(pageUrl ? [`- **URL:** ${pageUrl}`] : []),
+    `- **Seletor:** \`${issue.selector}\``,
+    '',
+    `**Descrição:** ${issue.description}`,
+    `**Recomendação:** ${issue.recommendation}`,
+  ];
+  if (issue.userImpactSummary) {
+    lines.push('', `**Impacto humano:** ${issue.userImpactSummary}`);
+  }
+  if (steps.length > 0) {
+    lines.push('', '**Como reproduzir (30s):**', ...steps.map((s, idx) => `${idx + 1}. ${s}`));
+  }
+  if (issue.snippet?.trim()) {
+    lines.push('', '**Trecho capturado:**', '```html', issue.snippet.trim(), '```');
+  }
+  if (issue.fixExample) {
+    lines.push(
+      '',
+      '**Antes:**',
+      '```html',
+      issue.fixExample.before,
+      '```',
+      '**Depois:**',
+      '```html',
+      issue.fixExample.after,
+      '```',
+    );
+  }
+  return lines.join('\n');
 }

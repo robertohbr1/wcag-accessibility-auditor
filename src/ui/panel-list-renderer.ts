@@ -452,6 +452,7 @@ export interface PanelTabBodyParams {
   reviewedIssueKeys?: ReadonlySet<string>;
   isIssueReviewed?: (issue: AuditIssue) => boolean;
   onToggleReviewedIssue?: (issue: AuditIssue) => void;
+  businessMode?: boolean;
   uiMode?: PanelUiMode;
   activeIssueId?: string | null;
   activeIssueStepIndex?: number;
@@ -531,6 +532,7 @@ export function renderActivePanelTabContent(
         onRemoveSuppression: params.onRemoveSuppression,
         isIssueReviewed: params.isIssueReviewed,
         onToggleReviewedIssue: params.onToggleReviewedIssue,
+        businessMode: params.businessMode,
         onOpenManualChecklistItem: params.onOpenManualChecklistItem,
         newIssueIds: params.newIssueIds,
         localSuppressions: params.localSuppressions,

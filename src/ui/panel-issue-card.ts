@@ -1,5 +1,8 @@
 import { formatIssueAsMarkdownTicket } from '../analyzers/action-plan-builder';
-import { formatIssueAsAiFixPrompt } from '../exporters/quick-share-exporter';
+import {
+  formatIssueAsAiFixPrompt,
+  formatIssueEvidenceCardMarkdown,
+} from '../exporters/quick-share-exporter';
 import {
   DISABILITY_GROUP_METADATA,
   formatAssistiveTechLabel,
@@ -75,6 +78,7 @@ export interface IssueCardActionCallbacks {
   onRemoveSuppression?: (id: string) => void;
   isIssueReviewed?: (issue: AuditIssue) => boolean;
   onToggleReviewedIssue?: (issue: AuditIssue) => void;
+  businessMode?: boolean;
   onOpenManualChecklistItem?: (manualItemId?: string) => void;
   newIssueIds?: ReadonlySet<string>;
   localSuppressions?: LocalSuppressionEntry[];
@@ -318,10 +322,11 @@ export function renderDetailedIssuesList(
 
   for (const issue of filtered) {
     const isActiveStep = Boolean(callbacks.activeIssueId && callbacks.activeIssueId === issue.id);
+    const isBiz = Boolean(callbacks.businessMode);
     const card = createUiElement(
       doc,
       'article',
-      `item-card severity-${issue.severity}${isActiveStep ? ' item-card-active' : ''}`,
+      `item-card severity-${issue.severity}${isActiveStep ? ' item-card-active' : ''}${isBiz ? ' business-mode-card' : ''}`,
     );
     card.setAttribute('data-issue-id', issue.id);
     if (callbacks.onHoverTarget) {
@@ -615,6 +620,22 @@ export function renderDetailedIssuesList(
       ),
     );
     secondaryActions.appendChild(aiPromptBtn);
+
+    const evidenceBtn = createUiElement(doc, 'button', 'copy-btn', '📋 Evidência');
+    evidenceBtn.type = 'button';
+    evidenceBtn.setAttribute('data-focus-key', `card-copy-evidence-${issue.id}`);
+    applyControlHint(evidenceBtn, 'card-copy-evidence');
+    evidenceBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        evidenceBtn,
+        formatIssueEvidenceCardMarkdown(issue, callbacks.pageUrl),
+        '📋 Evidência',
+        'Cartão de evidência Markdown copiado.',
+        callbacks.onAnnounce,
+      ),
+    );
+    secondaryActions.appendChild(evidenceBtn);
 
     const copyBtn = createUiElement(doc, 'button', 'copy-btn', 'Copiar seletor');
     copyBtn.type = 'button';

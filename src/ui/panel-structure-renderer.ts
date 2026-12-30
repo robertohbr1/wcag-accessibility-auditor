@@ -56,6 +56,50 @@ function matchesStructureQuery(item: ScreenReaderItem, normalizedQuery: string):
   return hay.includes(normalizedQuery);
 }
 
+export interface SimulatedHeadingOutlineResult {
+  hasH1: boolean;
+  multipleH1: boolean;
+  skippedCount: number;
+  valid: boolean;
+  issues: string[];
+}
+
+/**
+ * Avalia um sumário de cabeçalhos `H1–H6` (real ou simulado ao vivo pelo usuário),
+ * apontando ausência de `H1`, múltiplos `H1` e saltos de nível.
+ */
+export function evaluateSimulatedHeadingOutline(
+  headings: ReadonlyArray<{ selector: string; text: string; level: number }>,
+): SimulatedHeadingOutlineResult {
+  const issues: string[] = [];
+  let h1Count = 0;
+  let skippedCount = 0;
+  let prev = 0;
+  for (const h of headings) {
+    if (h.level === 1) h1Count += 1;
+    if (prev > 0 && h.level > prev + 1) {
+      skippedCount += 1;
+      issues.push(`Salto de H${prev} → H${h.level} em "${h.text || h.selector}"`);
+    }
+    prev = h.level;
+  }
+  const hasH1 = h1Count > 0;
+  const multipleH1 = h1Count > 1;
+  if (!hasH1 && headings.length > 0) {
+    issues.unshift('Página sem cabeçalho H1.');
+  }
+  if (multipleH1) {
+    issues.unshift(`Múltiplos H1 encontrados (${h1Count}).`);
+  }
+  return {
+    hasH1,
+    multipleH1,
+    skippedCount,
+    valid: hasH1 && !multipleH1 && skippedCount === 0,
+    issues,
+  };
+}
+
 /**
  * Extrai a árvore estrutural navegável da página (estilo `Insert+F7` / `CapsLock+F6`):
  * landmarks, cabeçalhos H1–H6 com detecção de saltos de nível, links e botões.
@@ -541,7 +585,23 @@ export function renderStructureTabContent(
       );
       return;
     }
-    for (const h of filteredHeadings) {
+    const simulated = filteredHeadings.map((h) => ({
+      selector: h.selector,
+      text: h.accessibleName || h.announcementPreview || '',
+      level: h.level,
+    }));
+    const simBanner = createUiElement(doc, 'div', 'comparison-banner outline-sim-banner');
+    const syncSimBanner = (): void => {
+      const check = evaluateSimulatedHeadingOutline(simulated);
+      simBanner.className = `comparison-banner outline-sim-banner ${check.valid ? '' : 'comparison-error'}`;
+      simBanner.textContent = check.valid
+        ? `Sumário H1–H6 simulado: Válido ✓ (${simulated.length} títulos)`
+        : `Sumário H1–H6 simulado: ${check.issues.slice(0, 3).join(' · ')}`;
+    };
+    syncSimBanner();
+    container.appendChild(simBanner);
+
+    filteredHeadings.forEach((h, idx) => {
       const alert =
         h.skippedFromLevel !== undefined ? `Salto H${h.skippedFromLevel} → H${h.level}` : undefined;
       appendStructureRow(
@@ -555,7 +615,26 @@ export function renderStructureTabContent(
         alert,
         h.skippedFromLevel,
       );
-    }
+      const lastRow = container.lastElementChild;
+      if (lastRow) {
+        const levelSelect = createUiElement(doc, 'select', 'vision-select');
+        levelSelect.setAttribute(
+          'aria-label',
+          `Simular nível de título para ${h.accessibleName || h.selector}`,
+        );
+        for (let lv = 1; lv <= 6; lv += 1) {
+          const opt = createUiElement(doc, 'option', '', `H${lv}`);
+          opt.value = String(lv);
+          opt.selected = lv === h.level;
+          levelSelect.appendChild(opt);
+        }
+        levelSelect.addEventListener('change', () => {
+          simulated[idx].level = Number(levelSelect.value) || h.level;
+          syncSimBanner();
+        });
+        lastRow.appendChild(levelSelect);
+      }
+    });
     return;
   }
 

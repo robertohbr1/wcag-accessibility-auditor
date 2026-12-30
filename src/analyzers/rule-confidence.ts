@@ -105,6 +105,13 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'security-header-coop-corp-missing',
   'security-dom-clobbering-or-unsafe-base',
   'src-unsafe-regex-redos',
+  'usability-missing-color-scheme-for-dark-theme',
+  'usability-extreme-z-index-layering',
+  'usability-oversized-inline-svg-bloat',
+  'a11y-aria-roledescription-or-keyshortcuts-misuse',
+  'security-header-cookie-missing-host-prefix',
+  'security-otp-input-missing-safeguards',
+  'src-insecure-random-for-security-token',
 ]);
 
 /**

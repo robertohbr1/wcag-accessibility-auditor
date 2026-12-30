@@ -1,6 +1,22 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v12.0)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v13.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v13.0 (369 Regras, Modo Negócio, Cartão Evidência, Filtro 1-Clique, Conversor JSON/Diff MD no Portal, Reflow Diff, Contraste Hover/Selection, Checklist APG & Simulador H1–H6)
+
+- **20 novas regras (`349` → `369` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **8 regras DOM/CSS de usabilidade, acabamento e ARIA** (`src/analyzers/implementation-quality-v13-rules.ts`): `usability-details-missing-summary`, `usability-touch-action-blocks-scroll-or-zoom`, `usability-missing-color-scheme-for-dark-theme`, `usability-smooth-scroll-ignores-reduced-motion`, `usability-extreme-z-index-layering`, `usability-missing-charset-or-duplicate-viewport`, `usability-oversized-inline-svg-bloat` e `a11y-aria-roledescription-or-keyshortcuts-misuse`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-cookie-missing-host-prefix`, `security-header-csp-missing-hardening-directives` e `security-header-permissions-policy-wildcard`.
+  - **5 novas regras de segurança frontend e privacidade DOM** (`src/analyzers/security-frontend-v13-rules.ts`): `security-iframe-excessive-allow-permissions`, `security-mixed-passive-content`, `security-unsafe-file-upload-accept`, `security-otp-input-missing-safeguards` e `security-dangerous-data-or-blob-url`.
+  - **4 novas regras no linter estático (`audit:lint`)** (`src/analyzers/source-security-v13-linter.ts`): `src-postmessage-missing-origin-check`, `src-dynamic-script-or-iframe-injection`, `src-insecure-random-for-security-token` e `src-storage-or-cookie-sensitive-write`.
+- **Validação prática de acessibilidade**:
+  - **Detector automático de quebra no Reflow (320px / 200% / 400%)** em `src/ui/viewport-simulator.ts` (controles ocultos/fora da área + sobreposições + `reflowSummary`).
+  - **Contraste em `:hover`, `:active` e `::selection`** em `src/analyzers/focus-state-contrast-scanner.ts`.
+  - **Checklist passo a passo de teclado APG por widget** (`buildApgStepChecklist` em `src/analyzers/aria-apg-keyboard-auditor.ts`, exibido em `buildDynamicStateBanner`).
+  - **Simulador de sumário `H1–H6` ao vivo** (`evaluateSimulatedHeadingOutline` e seletores inline na aba Estrutura em `src/ui/panel-structure-renderer.ts`).
+- **Simplicidade de uso (Painel, Portal e DevTools `13.0.0`)**:
+  - **Modo `💼 Negócio`**, **botão `📋 Evidência` (Markdown Jira/GitHub/GLPI/SEI)**, **filtro `⚡ Só 1-clique`** e **barra de progresso da sessão (`X/Y`)**.
+  - **Portal `dist/index.html` (`Comparar & Converter`)**: filtro por categoria e botão `📋 Copiar Diff (MD)` no comparador de 2 JSONs + **Conversor de Relatório JSON** 100% client-side (Resumo Executivo, CSV Jira/Azure, VPAT Markdown e Plano de Ação).
 
 ## O que há de novo na v12.0 (349 Regras, Portal em Abas + Comparador JSON, Checkup 1-Clique, Raio-X de Elemento, Atalhos SR, Heatmap 2.5.8 & Paridade DevTools)
 

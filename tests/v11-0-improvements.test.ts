@@ -435,8 +435,8 @@ describe('v11.0 — Validadores práticos, simplificação de UI, portal e DevTo
         title: 'Senha em GET',
       },
     ]);
-    expect(portal).toContain('v12.0');
-    expect(portal).toContain('349 regras');
+    expect(portal).toContain('v13.0');
+    expect(portal).toContain('369 regras');
     expect(portal).toContain('Explorador Pesquisável de Regras');
     expect(portal).toContain('data-sandbox-preset="security"');
     expect(portal).toContain('security-password-in-get-form');
@@ -445,8 +445,8 @@ describe('v11.0 — Validadores práticos, simplificação de UI, portal e DevTo
       resolve(process.cwd(), 'extensions/chrome-devtools/panel.html'),
       'utf8',
     );
-    expect(devToolsHtml).toContain('v12.0');
-    expect(devToolsHtml).toContain('349 regras');
+    expect(devToolsHtml).toContain('v13.0');
+    expect(devToolsHtml).toContain('369 regras');
     expect(devToolsHtml).toContain('value="security"');
     expect(devToolsHtml).toContain('btn-active-modal');
     expect(devToolsHtml).toContain('btn-form-gallery');

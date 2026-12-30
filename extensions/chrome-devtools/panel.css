@@ -842,3 +842,9 @@ body.theme-dark code {
   background: #0f172a;
   color: #e2e8f0;
 }
+
+.business-mode .card-snippet,
+.business-mode .card-selector,
+.business-mode .selector-chip {
+  display: none !important;
+}

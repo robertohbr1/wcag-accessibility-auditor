@@ -337,7 +337,7 @@ describe('v10.0 — Formatos tolerantes, timers de sessão, reprodução 30s, ca
     expect(shadow.querySelector('.calibrator-modal')).toBeTruthy();
 
     panel.applyPageTypePreset('form-login');
-    expect(shadow.textContent).toContain('v12.0');
+    expect(shadow.textContent).toContain('v13.0');
   });
 
   it('publishes v11.0 and 327 regras in DevTools panel.html and Portal template', () => {
@@ -345,12 +345,12 @@ describe('v10.0 — Formatos tolerantes, timers de sessão, reprodução 30s, ca
       resolve(process.cwd(), 'extensions/chrome-devtools/panel.html'),
       'utf8',
     );
-    expect(devToolsHtml).toContain('v12.0');
-    expect(devToolsHtml).toContain('349 regras');
+    expect(devToolsHtml).toContain('v13.0');
+    expect(devToolsHtml).toContain('369 regras');
     expect(devToolsHtml).toContain('btn-tolerant-formats');
 
     const portalHtml = buildPortalHtml('/*bundle*/', 'javascript:void(0)');
-    expect(portalHtml).toContain('v12.0');
-    expect(portalHtml).toContain('349 regras');
+    expect(portalHtml).toContain('v13.0');
+    expect(portalHtml).toContain('369 regras');
   });
 });

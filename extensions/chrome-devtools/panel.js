@@ -32,6 +32,8 @@ let cleanPageViewActive = false;
 const unmarkedIssueIds = new Set();
 let groupByComponent = false;
 let hideReviewed = false;
+let onlyAutoFixable = false;
+let businessMode = false;
 const reviewedIssueKeys = new Set();
 function getReviewedKey(issue) {
   return `${latestReport?.url || ''}::${issue.ruleId}::${issue.selector}`;
@@ -1038,6 +1040,9 @@ function renderReport() {
     if (hideReviewed && reviewedIssueKeys.has(getReviewedKey(issue))) {
       return false;
     }
+    if (onlyAutoFixable && !autoFixableIssueIds.has(issue.id)) {
+      return false;
+    }
     if (queryTokens.length > 0) {
       const hay = normalizeSearch(
         `${issue.title} ${issue.description || ''} ${issue.ruleId} ${issue.selector} ${issue.snippet || ''} ${issue.wcagCriterion} ${issue.userImpactSummary || ''}`,
@@ -1610,10 +1615,25 @@ function renderReport() {
       syncReviewedButton();
       renderIssues();
     });
+    const evCardBtn = document.createElement('button');
+    evCardBtn.type = 'button';
+    evCardBtn.className = 'btn-sec';
+    evCardBtn.textContent = '📋 Evidência';
+    evCardBtn.addEventListener('click', () => {
+      const md = [
+        `### [${issue.severity === 'error' ? 'ERRO' : 'AVISO'}] ${issue.title}`,
+        `- **Regra:** \`${issue.ruleId}\` · **Critério:** ${issue.wcagCriterion} (${issue.wcagLevel})`,
+        `- **Seletor:** \`${issue.selector}\``,
+        `- **Descrição:** ${issue.description}`,
+        `- **Recomendação:** ${issue.recommendation}`,
+      ].join('\n');
+      copyTextToClipboard(md, evCardBtn, '📋 Evidência');
+    });
     actions.append(
       fpBtn,
       ticketBtn,
       aiPromptBtn,
+      evCardBtn,
       inspectBtn,
       narrateBtn,
       evidenceBtn,
@@ -2602,6 +2622,24 @@ document.getElementById('btn-group-component')?.addEventListener('click', () => 
   if (btn) {
     btn.setAttribute('aria-pressed', String(groupByComponent));
     btn.classList.toggle('btn-active', groupByComponent);
+  }
+  renderIssues();
+});
+document.getElementById('btn-business-mode')?.addEventListener('click', () => {
+  businessMode = !businessMode;
+  const btn = document.getElementById('btn-business-mode');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(businessMode));
+    btn.classList.toggle('btn-active', businessMode);
+  }
+  document.getElementById('results')?.classList.toggle('business-mode', businessMode);
+});
+document.getElementById('btn-only-autofix')?.addEventListener('click', () => {
+  onlyAutoFixable = !onlyAutoFixable;
+  const btn = document.getElementById('btn-only-autofix');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(onlyAutoFixable));
+    btn.classList.toggle('btn-active', onlyAutoFixable);
   }
   renderIssues();
 });

@@ -9,9 +9,9 @@
   <body>
     <header class="hdr">
       <div>
-        <h1>WCAG Accessibility Auditor v12.0</h1>
+        <h1>WCAG Accessibility Auditor v13.0</h1>
         <p class="subtitle">
-          EN 301 549 4.2 · 349 regras · WCAG 2.2 A/AA/AAA · Usabilidade · Segurança (OWASP/LGPD)
+          EN 301 549 4.2 · 369 regras · WCAG 2.2 A/AA/AAA · Usabilidade · Segurança (OWASP/LGPD)
         </p>
       </div>
       <div id="hdr-controls-region" class="controls">
@@ -45,6 +45,16 @@
           <option value="content">Conteúdo</option>
           <option value="manager">Gestor</option>
         </select>
+        <button
+          id="btn-business-mode"
+          class="btn-sec"
+          type="button"
+          aria-pressed="false"
+          data-hint-title="Modo Linguagem de Negócio / Gestor"
+          data-hint="Oculta seletores técnicos e snippets brutos para focar no impacto ao usuário e exigência legal."
+        >
+          💼 Negócio
+        </button>
         <button
           id="btn-ui-mode"
           class="btn-sec"
@@ -452,6 +462,9 @@
           </label>
           <button id="btn-group-component" class="btn-sec" type="button" aria-pressed="false">
             🧩 Por componente
+          </button>
+          <button id="btn-only-autofix" class="btn-sec" type="button" aria-pressed="false">
+            ⚡ Só 1-clique
           </button>
           <button id="btn-hide-reviewed" class="btn-sec" type="button" aria-pressed="false">
             Ocultar revisados (0)

@@ -68,6 +68,7 @@ export interface IssueFilterBarCallbacks {
   onToggleGroupByRule: () => void;
   onToggleGroupByComponent?: () => void;
   onToggleHideReviewed?: () => void;
+  onToggleOnlyAutoFixable?: () => void;
   onResetFilters?: () => void;
   onRestoreMutedRules: () => void;
   onCopyIgnoreRulesFlag: () => void;
@@ -455,6 +456,18 @@ export function buildIssueFilterBar(
       'filter-group-component',
       callbacks.onToggleGroupByComponent,
       'filter-group-component',
+    );
+  }
+
+  if (callbacks.onToggleOnlyAutoFixable) {
+    appendFilterPill(
+      doc,
+      advBody,
+      '⚡ Só 1-clique',
+      Boolean(state.onlyAutoFixable),
+      'filter-only-autofix',
+      callbacks.onToggleOnlyAutoFixable,
+      'filter-only-autofix',
     );
   }
 

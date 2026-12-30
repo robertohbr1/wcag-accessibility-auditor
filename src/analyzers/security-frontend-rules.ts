@@ -12,6 +12,7 @@ import {
   redactSensitiveSnippet,
 } from '../utils/secret-masking';
 import { analyzeV12SecurityFrontendRules } from './security-frontend-v12-rules';
+import { analyzeV13SecurityFrontendRules } from './security-frontend-v13-rules';
 
 const SENSITIVE_FIELD_RE = /\b(password|senha|pwd|cpf|cnpj|cartao|card|cvv|email|token|secret)\b/i;
 const SENSITIVE_QUERY_PARAM_RE =
@@ -609,5 +610,6 @@ export function analyzeSecurityFrontendRules(
   checkInlineHandlersAndLinks(doc, win, auditableElements, sharedCounter, issues);
   checkSensitiveDataExposure(doc, win, pageInfo, sharedCounter, issues);
   issues.push(...analyzeV12SecurityFrontendRules(doc, win, pageInfo, sharedCounter));
+  issues.push(...analyzeV13SecurityFrontendRules(doc, win, pageInfo, sharedCounter));
   return issues;
 }

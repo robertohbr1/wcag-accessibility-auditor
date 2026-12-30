@@ -300,3 +300,55 @@ export function runAriaApgKeyboardAudit(
     passed: issues.length === 0,
   };
 }
+
+export interface ApgWidgetChecklistStep {
+  key: string;
+  label: string;
+  passed: boolean;
+}
+
+export interface ApgWidgetChecklistItem {
+  selector: string;
+  kind: AriaApgWidgetKind;
+  name: string;
+  steps: ApgWidgetChecklistStep[];
+}
+
+/**
+ * Converte o relatório de auditoria APG em um checklist passo a passo de teclas por widget
+ * para facilitar testes manuais e revisões de QA.
+ */
+export function buildApgStepChecklist(
+  report: AriaApgKeyboardAuditReport,
+): ApgWidgetChecklistItem[] {
+  return report.widgets.map((widget) => {
+    const steps: ApgWidgetChecklistStep[] = [];
+    if (widget.kind === 'combobox') {
+      steps.push(
+        { key: 'ArrowDown', label: 'Abre/navega opções com ArrowDown', passed: widget.passed },
+        { key: 'Escape', label: 'Fecha popup com Escape mantendo foco', passed: widget.passed },
+      );
+    } else if (widget.kind === 'slider') {
+      steps.push(
+        { key: 'ArrowRight/Up', label: 'Incrementa aria-valuenow', passed: widget.passed },
+        { key: 'ArrowLeft/Down', label: 'Decrementa aria-valuenow', passed: widget.passed },
+      );
+    } else {
+      steps.push(
+        { key: 'Arrow', label: 'Move foco/seleção com Setas', passed: widget.passed },
+        {
+          key: 'Home/End',
+          label: 'Alcança primeiro/último item (Home/End)',
+          passed: !/Home\/End/i.test(widget.note) || widget.passed,
+        },
+        { key: 'Enter/Space', label: 'Ativa item focado', passed: widget.passed },
+      );
+    }
+    return {
+      selector: widget.selector,
+      kind: widget.kind,
+      name: widget.label,
+      steps,
+    };
+  });
+}

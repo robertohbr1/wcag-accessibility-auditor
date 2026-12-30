@@ -2,6 +2,25 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [13.0.0] - 2026-12-29
+
+### Adicionado
+
+- **20 novas regras (`349` → `369` regras catalogadas)** com mapeamento EN 301 549 4.2 (`src/analyzers/disability-impact/v13-impact.ts`), exemplos Antes/Depois (`src/analyzers/remediation/v13-examples.ts`), catálogo (`src/analyzers/catalog/v13-rules.ts`) e confiança (`src/analyzers/rule-confidence.ts`):
+  - **8 regras DOM/CSS de usabilidade, acabamento e ARIA** (`src/analyzers/implementation-quality-v13-rules.ts`): `usability-details-missing-summary`, `usability-touch-action-blocks-scroll-or-zoom`, `usability-missing-color-scheme-for-dark-theme`, `usability-smooth-scroll-ignores-reduced-motion`, `usability-extreme-z-index-layering`, `usability-missing-charset-or-duplicate-viewport`, `usability-oversized-inline-svg-bloat` e `a11y-aria-roledescription-or-keyshortcuts-misuse`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-cookie-missing-host-prefix`, `security-header-csp-missing-hardening-directives` e `security-header-permissions-policy-wildcard`.
+  - **5 novas regras de segurança frontend e privacidade DOM** (`src/analyzers/security-frontend-v13-rules.ts`): `security-iframe-excessive-allow-permissions`, `security-mixed-passive-content`, `security-unsafe-file-upload-accept`, `security-otp-input-missing-safeguards` e `security-dangerous-data-or-blob-url`.
+  - **4 novas regras no linter estático (`audit:lint`)** (`src/analyzers/source-security-v13-linter.ts`): `src-postmessage-missing-origin-check`, `src-dynamic-script-or-iframe-injection`, `src-insecure-random-for-security-token` e `src-storage-or-cookie-sensitive-write`.
+- **Validação prática de acessibilidade**:
+  - **Reflow Before/After** em `src/ui/viewport-simulator.ts` (`vanishedControlsCount`, `overlapCount`, `reflowSummary`).
+  - **Contraste em `:hover`, `:active` e `::selection`** em `src/analyzers/focus-state-contrast-scanner.ts`.
+  - **Checklist passo a passo de teclado APG** (`buildApgStepChecklist` em `src/analyzers/aria-apg-keyboard-auditor.ts`) integrado ao `buildDynamicStateBanner`.
+  - **Simulador de sumário `H1–H6`** (`evaluateSimulatedHeadingOutline` e seletores inline na aba Estrutura em `src/ui/panel-structure-renderer.ts`).
+- **Simplicidade de uso (Painel, Portal e DevTools `13.0.0`)**:
+  - **Modo `💼 Negócio`**, **botão `📋 Evidência`** (`formatIssueEvidenceCardMarkdown`), **filtro `⚡ Só 1-clique`** (`onlyAutoFixable`) e **barra de progresso da sessão**.
+  - **Portal `dist/index.html`** (`scripts/portal-template.ts`): filtro por categoria e botão `📋 Copiar Diff (MD)` no comparador de 2 JSONs + **Conversor de Relatório JSON** 100% client-side (`#portal-convert-section`).
+  - **Extensão Chrome DevTools** (`extensions/chrome-devtools/` `13.0.0`): `#btn-business-mode`, `#btn-only-autofix` e botão `📋 Evidência` nos cards.
+
 ## [12.0.0] - 2026-12-29
 
 ### Adicionado

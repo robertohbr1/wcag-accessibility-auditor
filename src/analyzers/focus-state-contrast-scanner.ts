@@ -9,7 +9,7 @@ import { tryParseCssColor } from './color-parsers';
 
 export interface FocusStateContrastFinding {
   selector: string;
-  state: 'focus-visible' | 'hover' | 'aria-current';
+  state: 'focus-visible' | 'hover' | 'active' | 'selection' | 'aria-current';
   indicatorColor: string;
   backgroundColor: string;
   contrastRatio: number;
@@ -114,27 +114,67 @@ export function scanFocusAndStateContrast(
   }
 
   for (const rule of cssRules) {
-    if (!/:focus(?:-visible)?\b/i.test(rule.selector)) continue;
-    const outlineMatch = rule.body.match(/outline-color\s*:\s*([^;]+)/i);
-    if (!outlineMatch) continue;
-    const c = tryParseCssColor(outlineMatch[1].trim());
-    if (!c) continue;
-    const bg = doc.body
-      ? resolveEffectiveBackground(doc.body, win).color
-      : { r: 255, g: 255, b: 255, a: 1 };
+    if (/:focus(?:-visible)?\b/i.test(rule.selector)) {
+      const outlineMatch = rule.body.match(/outline-color\s*:\s*([^;]+)/i);
+      if (outlineMatch) {
+        const c = tryParseCssColor(outlineMatch[1].trim());
+        if (c) {
+          const bg = doc.body
+            ? resolveEffectiveBackground(doc.body, win).color
+            : { r: 255, g: 255, b: 255, a: 1 };
+          checkedCount += 1;
+          const ratio = computeContrastRatio(c, bg);
+          if (ratio < 3.0) {
+            failedCount += 1;
+            findings.push({
+              selector: rule.selector.slice(0, 80),
+              state: 'focus-visible',
+              indicatorColor: rgbToHex(c.r, c.g, c.b),
+              backgroundColor: rgbToHex(bg.r, bg.g, bg.b),
+              contrastRatio: Math.round(ratio * 100) / 100,
+              requiredRatio: 3.0,
+              passed: false,
+              detail: `Regra CSS ${rule.selector} usa outline com contraste ${ratio.toFixed(2)}:1 (< 3.0:1).`,
+            });
+          }
+        }
+      }
+    }
+
+    const stateKind: 'hover' | 'active' | 'selection' | null = /::selection\b/i.test(rule.selector)
+      ? 'selection'
+      : /:hover\b/i.test(rule.selector)
+        ? 'hover'
+        : /:active\b/i.test(rule.selector)
+          ? 'active'
+          : null;
+    if (!stateKind) continue;
+
+    const colorMatch = rule.body.match(/(?:^|;|\s)color\s*:\s*([^;!]+)/i);
+    if (!colorMatch) continue;
+    const fg = tryParseCssColor(colorMatch[1].trim());
+    if (!fg) continue;
+    const bgMatch = rule.body.match(/background(?:-color)?\s*:\s*([^;!]+)/i);
+    const parsedBg = bgMatch ? tryParseCssColor(bgMatch[1].trim()) : null;
+    const bg =
+      parsedBg && parsedBg.a >= 0.8
+        ? parsedBg
+        : doc.body
+          ? resolveEffectiveBackground(doc.body, win).color
+          : { r: 255, g: 255, b: 255, a: 1 };
     checkedCount += 1;
-    const ratio = computeContrastRatio(c, bg);
-    if (ratio < 3.0) {
+    const ratio = computeContrastRatio(fg, bg);
+    if (ratio < 4.5) {
       failedCount += 1;
       findings.push({
         selector: rule.selector.slice(0, 80),
-        state: 'focus-visible',
-        indicatorColor: rgbToHex(c.r, c.g, c.b),
+        state: stateKind,
+        indicatorColor: rgbToHex(fg.r, fg.g, fg.b),
         backgroundColor: rgbToHex(bg.r, bg.g, bg.b),
         contrastRatio: Math.round(ratio * 100) / 100,
-        requiredRatio: 3.0,
+        requiredRatio: 4.5,
         passed: false,
-        detail: `Regra CSS ${rule.selector} usa outline com contraste ${ratio.toFixed(2)}:1 (< 3.0:1).`,
+        detail: `Estado ${stateKind === 'selection' ? '::selection' : `:${stateKind}`} em "${rule.selector.slice(0, 60)}" tem contraste ${ratio.toFixed(2)}:1 (< 4.5:1).`,
       });
     }
   }

@@ -411,8 +411,8 @@ describe('v9.6.0 improvements', () => {
       'javascript:void(0)',
       100,
     );
-    expect(html).toContain('v12.0');
-    expect(html).toContain('349 regras');
+    expect(html).toContain('v13.0');
+    expect(html).toContain('369 regras');
     expect(html).toContain('Qual modo usar?');
     expect(html).toContain('id="cli-mode-select"');
     expect(html).toContain('id="html-sandbox-section"');

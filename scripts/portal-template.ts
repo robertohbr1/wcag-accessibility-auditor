@@ -43,7 +43,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade, Usabilidade e Segurança v12.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (349 regras)</title>
+  <title>Validador de Acessibilidade, Usabilidade e Segurança v13.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (369 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -114,10 +114,10 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v12.0</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v13.0</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>349 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>369 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -143,8 +143,8 @@ export function buildPortalHtml(
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="all" aria-selected="true">Visão completa</button>
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="start" aria-selected="false">Começar</button>
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="sandbox" aria-selected="false">Sandbox HTML/CSS</button>
-      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="compare" aria-selected="false">Comparar Relatórios</button>
-      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="explorer" aria-selected="false">Explorador (349)</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="compare" aria-selected="false">Comparar &amp; Converter</button>
+      <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="explorer" aria-selected="false">Explorador (369)</button>
       <button type="button" role="tab" class="portal-tab-btn" data-portal-tab="demo" aria-selected="false">Ambiente Demo</button>
     </div>
 
@@ -160,7 +160,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v12.0 no ambiente de demonstração logo abaixo para experimentar <strong>Checkup 1-Clique</strong>, <strong>Raio-X de Elemento</strong>, <strong>Atalhos SR (H/L/B/D/F/T/G)</strong>, <strong>Heatmap 2.5.8</strong>, <strong>Segurança Frontend</strong>, <strong>Modal Aberto</strong>, <strong>Galeria de Formulários</strong>, <strong>Raio-X de Tabelas</strong> e <strong>Contraste de Foco</strong>.</p>
+        <p>Execute o painel interativo v13.0 no ambiente de demonstração logo abaixo para experimentar <strong>Modo Negócio</strong>, <strong>Cartão de Evidência</strong>, <strong>Filtro Só 1-Clique</strong>, <strong>Checkup 1-Clique</strong>, <strong>Raio-X de Elemento</strong>, <strong>Atalhos SR (H/L/B/D/F/T/G)</strong>, <strong>Heatmap 2.5.8</strong>, <strong>Segurança Frontend</strong> e <strong>Contraste em :hover/:active/::selection</strong>.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -268,7 +268,14 @@ export function buildPortalHtml(
         </div>
       </div>
       <div class="demo-row">
+        <select id="portal-compare-category" aria-label="Filtrar categoria da comparação" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
+          <option value="all">Todas categorias</option>
+          <option value="wcag">WCAG (Teclado/Contraste/Leitor/Linguagem)</option>
+          <option value="usability">Usabilidade</option>
+          <option value="security">Segurança</option>
+        </select>
         <button id="portal-compare-btn" type="button" class="btn btn-primary">Comparar relatórios</button>
+        <button id="portal-compare-copy-md-btn" type="button" class="btn">📋 Copiar Diff (MD)</button>
         <button id="portal-compare-sample-btn" type="button" class="btn">Carregar exemplo</button>
         <button id="portal-compare-clear-btn" type="button" class="btn">Limpar</button>
         <span id="portal-compare-status" class="feedback" aria-live="polite"></span>
@@ -276,8 +283,27 @@ export function buildPortalHtml(
       <div id="portal-compare-results" class="shadow-demo-box" hidden aria-live="polite"></div>
     </section>
 
+    <section class="card" id="portal-convert-section" data-portal-panel="compare" style="margin-top: 20px;" aria-labelledby="portal-convert-title">
+      <h2 id="portal-convert-title">Conversor de Relatório JSON (100% no Navegador)</h2>
+      <p style="font-size: 13px; color: #475569; margin: 0 0 8px;">Transforme qualquer JSON exportado pelo auditor em Resumo Executivo, CSV para Jira/Azure, VPAT Markdown ou Plano de Ação Priorizado sem usar CLI.</p>
+      <div class="demo-row">
+        <input id="portal-convert-file" type="file" accept="application/json,.json" aria-label="Carregar JSON para converter" />
+        <select id="portal-convert-format" aria-label="Formato de saída da conversão" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
+          <option value="executive">Resumo Executivo (E-mail/SEI)</option>
+          <option value="jira-csv">CSV Jira / Azure DevOps</option>
+          <option value="vpat">VPAT Markdown</option>
+          <option value="action-plan">Plano de Ação Priorizado (MD)</option>
+        </select>
+        <button id="portal-convert-btn" type="button" class="btn btn-primary">Converter relatório</button>
+        <button id="portal-convert-copy-btn" type="button" class="btn">Copiar saída</button>
+        <span id="portal-convert-status" class="feedback" aria-live="polite"></span>
+      </div>
+      <textarea id="portal-convert-input" placeholder="Cole aqui o JSON do relatório..."></textarea>
+      <textarea id="portal-convert-output" readonly placeholder="A saída convertida aparecerá aqui..."></textarea>
+    </section>
+
     <section class="demo-zone" data-portal-panel="demo">
-      <h2>Ambiente de Demonstração (Intranet Simulada v12.0)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v13.0)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -460,7 +486,7 @@ export function buildPortalHtml(
     </section>
 
     <section class="card" id="rule-explorer-section" data-portal-panel="explorer" style="margin-top: 20px;" aria-labelledby="rule-explorer-title">
-      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (349 regras)</h2>
+      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (369 regras)</h2>
       <div class="demo-row">
         <input id="explorer-search" type="search" placeholder="Buscar por ruleId, critério WCAG ou título..." style="flex: 2; min-width: 220px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;" />
         <select id="explorer-category" aria-label="Filtrar categoria no explorador" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">
@@ -594,20 +620,37 @@ export function buildPortalHtml(
       const st = document.getElementById('portal-compare-status');
       if (st) st.textContent = '';
     });
+    let lastCompareMarkdown = '';
+    function matchCompareCategory(issue, catFilter) {
+      if (!catFilter || catFilter === 'all') return true;
+      const cat = String(issue.category || '');
+      if (catFilter === 'security') return cat === 'security';
+      if (catFilter === 'usability') return cat === 'usability';
+      return cat !== 'security' && cat !== 'usability';
+    }
     document.getElementById('portal-compare-btn')?.addEventListener('click', () => {
       const st = document.getElementById('portal-compare-status');
       const box = document.getElementById('portal-compare-results');
+      const catFilter = document.getElementById('portal-compare-category')?.value || 'all';
       if (!box) return;
       try {
         const base = JSON.parse(document.getElementById('compare-base-text')?.value || '');
         const curr = JSON.parse(document.getElementById('compare-curr-text')?.value || '');
-        const baseIssues = Array.isArray(base.issues) ? base.issues : [];
-        const currIssues = Array.isArray(curr.issues) ? curr.issues : [];
+        const baseIssues = (Array.isArray(base.issues) ? base.issues : []).filter((i) => matchCompareCategory(i, catFilter));
+        const currIssues = (Array.isArray(curr.issues) ? curr.issues : []).filter((i) => matchCompareCategory(i, catFilter));
         const baseMap = new Map(baseIssues.map((i) => [issueKeyForCompare(i), i]));
         const currMap = new Map(currIssues.map((i) => [issueKeyForCompare(i), i]));
         const resolved = baseIssues.filter((i) => !currMap.has(issueKeyForCompare(i)));
         const added = currIssues.filter((i) => !baseMap.has(issueKeyForCompare(i)));
         const persisting = currIssues.filter((i) => baseMap.has(issueKeyForCompare(i)));
+        lastCompareMarkdown = [
+          '## Comparação de Relatórios (' + catFilter + ')',
+          '- Resolvidos: ' + resolved.length,
+          '- Novas regressões: ' + added.length,
+          '- Persistentes: ' + persisting.length,
+          ...(added.length ? ['', '### Novas regressões', ...added.slice(0, 20).map((i) => '- \`' + (i.ruleId || '') + '\` (' + (i.selector || '') + ') — ' + (i.title || ''))] : []),
+          ...(resolved.length ? ['', '### Resolvidos', ...resolved.slice(0, 20).map((i) => '- \`' + (i.ruleId || '') + '\` (' + (i.selector || '') + ') — ' + (i.title || ''))] : []),
+        ].join('\\n');
         const fmtDelta = (label, a, b) => {
           if (typeof a !== 'number' || typeof b !== 'number') return '';
           const d = b - a;
@@ -633,6 +676,70 @@ export function buildPortalHtml(
       } catch {
         box.hidden = true;
         if (st) st.textContent = 'Cole ou carregue dois arquivos JSON válidos.';
+      }
+    });
+    document.getElementById('portal-compare-category')?.addEventListener('change', () => {
+      const box = document.getElementById('portal-compare-results');
+      if (box && !box.hidden) document.getElementById('portal-compare-btn')?.click();
+    });
+    document.getElementById('portal-compare-copy-md-btn')?.addEventListener('click', async () => {
+      const st = document.getElementById('portal-compare-status');
+      if (!lastCompareMarkdown) {
+        if (st) st.textContent = 'Execute a comparação antes de copiar o diff.';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(lastCompareMarkdown);
+        if (st) st.textContent = 'Diff Markdown copiado!';
+      } catch {
+        if (st) st.textContent = 'Não foi possível copiar automaticamente.';
+      }
+    });
+    bindCompareFile('portal-convert-file', 'portal-convert-input');
+    document.getElementById('portal-convert-btn')?.addEventListener('click', () => {
+      const st = document.getElementById('portal-convert-status');
+      const outEl = document.getElementById('portal-convert-output');
+      const fmt = document.getElementById('portal-convert-format')?.value || 'executive';
+      if (!outEl) return;
+      try {
+        const rep = JSON.parse(document.getElementById('portal-convert-input')?.value || '');
+        const issues = Array.isArray(rep.issues) ? rep.issues : [];
+        if (fmt === 'jira-csv') {
+          const esc = (v) => '"' + String(v || '').replace(/"/g, '""') + '"';
+          outEl.value = ['Summary,Priority,Labels,Description', ...issues.map((i) => [esc(i.title), esc(i.severity === 'error' ? 'High' : 'Medium'), esc(i.ruleId), esc((i.selector || '') + ' — ' + (i.recommendation || ''))].join(','))].join('\\n');
+        } else if (fmt === 'vpat') {
+          outEl.value = ['# VPAT Simplificado — ' + (rep.pageTitle || 'Portal'), '', '| Regra | Critério | Nível | Severidade | Seletor |', '| --- | --- | --- | --- | --- |', ...issues.map((i) => '| ' + (i.ruleId || '') + ' | ' + (i.wcagCriterion || '') + ' | ' + (i.wcagLevel || '') + ' | ' + (i.severity || '') + ' | ' + (i.selector || '') + ' |')].join('\\n');
+        } else if (fmt === 'action-plan') {
+          const ordered = [...issues].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1));
+          outEl.value = ['# Plano de Ação Priorizado', '', ...ordered.map((i, idx) => (idx + 1) + '. [' + String(i.severity || '').toUpperCase() + '] **' + (i.title || '') + '** (\`' + (i.ruleId || '') + '\` em \`' + (i.selector || '') + '\`) — ' + (i.recommendation || ''))].join('\\n');
+        } else {
+          const wcag = rep.summary?.accessibilityScore;
+          const ux = rep.summary?.usabilityScore;
+          const sec = rep.summary?.securityScore;
+          outEl.value = [
+            'Resumo Executivo — ' + (rep.pageTitle || 'Portal'),
+            'URL: ' + (rep.url || '-'),
+            'WCAG: ' + (wcag ? wcag.score + '/100 (' + wcag.grade + ')' : 'N/A') + ' | UX: ' + (ux ? ux.score + '/100 (' + ux.grade + ')' : 'N/A') + ' | SEG: ' + (sec ? sec.score + '/100 (' + sec.grade + ')' : 'N/A'),
+            'Total de ocorrências: ' + issues.length,
+            '',
+            ...issues.slice(0, 10).map((i) => '- [' + (i.wcagCriterion || i.category || '') + '] ' + (i.title || '') + ' (' + (i.selector || '') + ')'),
+          ].join('\\n');
+        }
+        if (st) st.textContent = 'Relatório convertido!';
+      } catch {
+        outEl.value = '';
+        if (st) st.textContent = 'Cole ou carregue um JSON válido.';
+      }
+    });
+    document.getElementById('portal-convert-copy-btn')?.addEventListener('click', async () => {
+      const st = document.getElementById('portal-convert-status');
+      const val = document.getElementById('portal-convert-output')?.value || '';
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        if (st) st.textContent = 'Saída copiada!';
+      } catch {
+        if (st) st.textContent = 'Não foi possível copiar automaticamente.';
       }
     });
     const demoFilterBtns = Array.from(document.querySelectorAll('[data-demo-filter]'));

@@ -137,7 +137,7 @@ describe('sarif-exporter, csv manualChecklist & audit-config', () => {
 
       await writeFile(
         htmlPath,
-        '<!DOCTYPE html><html lang="pt-BR"><head><title>Teste</title></head><body><main><h1>OK</h1><div class="ignored-widget"><img src="x.png"></div></main></body></html>',
+        '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Teste</title></head><body><main><h1>OK</h1><div class="ignored-widget"><img src="x.png"></div></main></body></html>',
         'utf8',
       );
       await writeFile(

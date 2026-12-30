@@ -321,6 +321,7 @@ export class AuditorPanelRenderer {
   private focusContrastResult: FocusStateContrastScanReport | null = null;
   private reducedMotionResult: ReducedMotionAuditReport | null = null;
   private executiveCheckupResult: ExecutiveCheckupReport | null = null;
+  private businessMode = false;
   private onboardingTourOpen = false;
   private onboardingStepIndex = 0;
   private minimizedPillEl: HTMLElement | null = null;
@@ -448,6 +449,14 @@ export class AuditorPanelRenderer {
         persona: this.persona,
         onPersonaChange: (nextPersona) => this.setPersona(nextPersona),
         onToggleUiMode: () => this.setUiMode(this.uiMode === 'simple' ? 'advanced' : 'simple'),
+        businessMode: this.businessMode,
+        onToggleBusinessMode: () => {
+          this.businessMode = !this.businessMode;
+          this.announce(
+            this.businessMode ? 'Modo Linguagem de Negócio ativado.' : 'Modo técnico restaurado.',
+          );
+          if (this.currentReport) this.render(this.currentReport);
+        },
         onCycleThemeMode: () => this.cycleThemeMode(),
         onToggleWidth: () =>
           this.setPanelWidth(
@@ -1856,6 +1865,33 @@ export class AuditorPanelRenderer {
         routeHistory,
       ),
     );
+    const totalIssuesCount = report.issues.length;
+    if (totalIssuesCount > 0) {
+      const reviewedKeys = this.sessionStore.getReviewedIssueIds();
+      let doneCount = 0;
+      for (const issue of report.issues) {
+        if (
+          passedLiveFixIds.has(issue.id) ||
+          reviewedKeys.has(computeResilientIssueFingerprint(issue))
+        ) {
+          doneCount += 1;
+        }
+      }
+      const pct = Math.min(100, Math.round((doneCount / totalIssuesCount) * 100));
+      const progWrap = createUiElement(this.doc, 'div', 'session-progress-wrap');
+      const progLabel = createUiElement(
+        this.doc,
+        'span',
+        '',
+        `Progresso: ${doneCount}/${totalIssuesCount} (${pct}%)`,
+      );
+      const progBar = createUiElement(this.doc, 'div', 'session-progress-bar');
+      const progFill = createUiElement(this.doc, 'div', 'session-progress-fill');
+      progFill.style.width = `${pct}%`;
+      progBar.appendChild(progFill);
+      progWrap.append(progLabel, progBar);
+      this.bodyEl.appendChild(progWrap);
+    }
     const detectedPageType = detectDominantPageType(this.doc);
     if (detectedPageType) {
       const preset = findPageTypePreset(detectedPageType);
@@ -2453,6 +2489,7 @@ export class AuditorPanelRenderer {
         );
         if (this.currentReport) this.render(this.currentReport);
       },
+      businessMode: this.businessMode,
       uiMode: this.uiMode,
       activeIssueId: this.activeIssueId,
       activeIssueStepIndex: this.activeIssueStepIndex,
@@ -2753,6 +2790,11 @@ export class AuditorPanelRenderer {
           onToggleHideReviewed: () => {
             this.updateIssueFilters({
               hideReviewed: !this.issueFilters.hideReviewed,
+            });
+          },
+          onToggleOnlyAutoFixable: () => {
+            this.updateIssueFilters({
+              onlyAutoFixable: !this.issueFilters.onlyAutoFixable,
             });
           },
           onToggleContentEditorOnly: () => {
