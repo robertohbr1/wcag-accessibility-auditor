@@ -105,6 +105,8 @@ export interface ToolbarCallbacks {
   onOpenFormGallery?: () => void;
   onOpenTableXray?: () => void;
   onScanFocusContrast?: () => void;
+  onRunReturnFocusTest?: () => void;
+  onOpenThirdPartyPrivacy?: () => void;
   onRunExecutiveCheckup?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onOpenMediaGallery?: () => void;
@@ -283,6 +285,22 @@ function buildSimulatorsToolbarGroup(
     applyControlHint(fcBtn, 'toolbar-focus-contrast');
     fcBtn.addEventListener('click', callbacks.onScanFocusContrast);
     rowActive.appendChild(fcBtn);
+  }
+
+  if (callbacks.onRunReturnFocusTest) {
+    const rfBtn = createUiElement(doc, 'button', 'secondary-btn', '🔄 Retorno Foco');
+    rfBtn.type = 'button';
+    rfBtn.setAttribute('data-focus-key', 'toolbar-return-focus');
+    rfBtn.addEventListener('click', callbacks.onRunReturnFocusTest);
+    rowActive.appendChild(rfBtn);
+  }
+
+  if (callbacks.onOpenThirdPartyPrivacy) {
+    const tpBtn = createUiElement(doc, 'button', 'secondary-btn', '🌐 Terceiros & LGPD');
+    tpBtn.type = 'button';
+    tpBtn.setAttribute('data-focus-key', 'toolbar-third-party-privacy');
+    tpBtn.addEventListener('click', callbacks.onOpenThirdPartyPrivacy);
+    rowActive.appendChild(tpBtn);
   }
 
   if (callbacks.onOpenFormGallery) {

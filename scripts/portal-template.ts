@@ -48,7 +48,7 @@ export function buildPortalHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validador de Acessibilidade, Usabilidade e Segurança v14.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (388 regras)</title>
+  <title>Validador de Acessibilidade, Usabilidade e Segurança v15.0 — WCAG 2.2 / APCA + eMAG 3.1 + OWASP (408 regras)</title>
   <style>
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; line-height: 1.6; }
     .skip-link { position: absolute; left: -9999px; top: 8px; background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 6px; font-weight: 700; z-index: 1000; }
@@ -127,10 +127,10 @@ export function buildPortalHtml(
   <header>
     <div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v14.0</h1>
+        <h1 style="margin:0;">Validador de Acessibilidade, Usabilidade e Segurança v15.0</h1>
         <button id="portal-theme-btn" type="button" class="btn" aria-pressed="false">🌙 Tema escuro</button>
       </div>
-      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>388 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
+      <p class="lead">Audite portais públicos e intranets 100% localmente (sem envio de dados externos) com <strong>408 regras</strong>, WCAG 2.2 A/AA/AAA, APCA, eMAG 3.1, EN 301 549 4.2, RGAA 4.1, heurísticas de usabilidade e segurança frontend (OWASP/ASVS/LGPD).</p>
       <div class="steps-grid" aria-label="Como usar em 3 passos">
         <div class="step-card">
           <span class="step-num">Passo 1</span>
@@ -173,7 +173,7 @@ export function buildPortalHtml(
       </section>
       <section class="card">
         <h2>Testar agora nesta página</h2>
-        <p>Execute o painel interativo v14.0 no ambiente de demonstração logo abaixo para experimentar <strong>Cards em Accordion Exclusivo</strong>, <strong>Trilha Visual de Foco (5 passos)</strong>, <strong>Ordem DOM × Visual</strong>, <strong>Gradientes Multi-Stop</strong>, <strong>Persona Gestor</strong>, <strong>Cartão de Evidência</strong>, <strong>Checkup 1-Clique</strong> e <strong>Resumo PR</strong>.</p>
+        <p>Execute o painel interativo v15.0 no ambiente de demonstração logo abaixo para experimentar <strong>Accordion Exclusivo com Badges e Navegação J/K</strong>, <strong>3 Semáforos Clicáveis</strong>, <strong>Baseline 1-Clique</strong>, <strong>Retorno de Foco</strong>, <strong>Mapa de Terceiros &amp; LGPD</strong> e detecção de <strong>Top Layer / Supply Chain / Vulnerabilidades Críticas</strong>.</p>
         <button id="run-demo-btn" type="button" class="btn btn-primary">Executar Validador Nesta Página</button>
       </section>
     </div>
@@ -323,7 +323,7 @@ export function buildPortalHtml(
     </section>
 
     <section class="demo-zone" data-portal-panel="demo">
-      <h2>Ambiente de Demonstração (Intranet Simulada v14.0)</h2>
+      <h2>Ambiente de Demonstração (Intranet Simulada v15.0)</h2>
       <p>Filtre por cenário para isolar rapidamente os exemplos de falha e boas práticas durante validações ou treinamentos:</p>
       <div class="demo-filters" role="group" aria-label="Filtrar cenários de demonstração">
         <button type="button" class="demo-filter-btn" data-demo-filter="all" aria-pressed="true">Todos</button>
@@ -506,7 +506,7 @@ export function buildPortalHtml(
     </section>
 
     <section class="card" id="rule-explorer-section" data-portal-panel="explorer" style="margin-top: 20px;" aria-labelledby="rule-explorer-title">
-      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (388 regras)</h2>
+      <h2 id="rule-explorer-title">Explorador Pesquisável de Regras (408 regras)</h2>
       <div class="demo-row">
         <input id="explorer-search" type="search" placeholder="Buscar por ruleId, critério WCAG ou título..." style="flex: 2; min-width: 220px; padding: 8px; border: 1px solid #64748b; border-radius: 6px;" />
         <select id="explorer-category" aria-label="Filtrar categoria no explorador" style="padding: 8px; border: 1px solid #64748b; border-radius: 6px;">

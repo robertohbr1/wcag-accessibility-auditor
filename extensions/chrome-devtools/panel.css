@@ -867,3 +867,18 @@ body.theme-dark code {
 .card-collapsible-body[hidden] {
   display: none !important;
 }
+
+.card-title-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+}

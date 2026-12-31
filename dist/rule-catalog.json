@@ -12580,5 +12580,607 @@
       "reading-assistant"
     ],
     "howItAffects": "Acesso indevido ao clipboard pode expor senhas ou dados pessoais copiados pelo usuário."
+  },
+  {
+    "ruleId": "a11y-popover-or-dialog-top-layer-misuse",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Uso incorreto de Popover, <dialog open> estático ou modal sem inert no fundo",
+    "recommendation": "Garanta alvo popover válido, abra diálogos modais com showModal() e aplique inert ao conteúdo de fundo.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      },
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "keyboard-only"
+    ],
+    "howItAffects": "Popovers quebrados ou modais sem inert permitem foco fora do diálogo e confundem leitores de tela."
+  },
+  {
+    "ruleId": "a11y-responsive-table-role-lost",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "warning",
+    "title": "Tabela de dados perdeu semântica nativa devido a display block/flex/grid/contents",
+    "recommendation": "Preserve display tabular ou restaure explicitamente role=\"table\", role=\"row\" e role=\"cell\".",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader"
+    ],
+    "howItAffects": "Alterar o display da tabela sem restaurar papéis ARIA quebra a navegação por linhas e colunas."
+  },
+  {
+    "ruleId": "usability-nested-form-or-button-missing-type",
+    "wcagCriterion": "4.1.2 Nome, Função, Valor",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Formulário aninhado (<form> dentro de <form>) ou botão secundário sem type=\"button\"",
+    "recommendation": "Evite aninhar formulários e declare type=\"button\" em ações que não enviam o formulário.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html",
+    "emagRecommendation": "1.1 Respeitar os padrões Web",
+    "en301549Clause": "EN 301 549 9.4.1.2 Name, role, value",
+    "rgaaCriterion": "RGAA 7.1 Compatibilité API d’accessibilité (Nom/Rôle/État)",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Submissões acidentais ou formulários ignorados pelo navegador causam perda de dados e retrabalho."
+  },
+  {
+    "ruleId": "usability-viewport-unit-font-lock",
+    "wcagCriterion": "1.4.4 Redimensionar Texto",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Tipografia travada em unidades de viewport (vw/vh) sem clamp() ou rem",
+    "recommendation": "Combine unidades relativas com clamp(1rem, 2vw, 2.25rem) para suportar zoom.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html",
+    "emagRecommendation": "4.3 Permitir redimensionamento sem perda de funcionalidade",
+    "en301549Clause": "EN 301 549 9.1.4.4 Resize text",
+    "rgaaCriterion": "RGAA 10.4 Agrandissement des caractères",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.2"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier"
+    ],
+    "howItAffects": "Textos travados apenas em vw/vh ignoram o zoom de 200% do navegador e dificultam a leitura."
+  },
+  {
+    "ruleId": "usability-placeholder-indistinguishable-from-value",
+    "wcagCriterion": "1.4.3 Contraste (Mínimo)",
+    "wcagLevel": "AA",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Placeholder indistinguível do texto preenchido ou controle disabled clicável",
+    "recommendation": "Diferencie visualmente ::placeholder (sem opacity: 1 igual ao texto) e ajuste cursor de disabled.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+    "emagRecommendation": "4.1 Oferecer contraste mínimo entre plano de fundo e primeiro plano",
+    "en301549Clause": "EN 301 549 9.1.4.3 Contrast (minimum)",
+    "rgaaCriterion": "RGAA 3.2 Contraste des textes",
+    "affectedUsers": [
+      {
+        "group": "low-vision",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.2"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-magnifier",
+      "reading-assistant"
+    ],
+    "howItAffects": "Placeholder idêntico ao texto real faz o usuário acreditar que o campo já está preenchido."
+  },
+  {
+    "ruleId": "usability-broken-internal-anchor-link",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "usability",
+    "severity": "warning",
+    "title": "Link interno (#âncora) aponta para um ID inexistente na página",
+    "recommendation": "Corrija o href para um id existente ou remova a âncora quebrada.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "keyboard-motor",
+        "intensity": "hinders",
+        "en301549Clause": "4.2.7"
+      },
+      {
+        "group": "blind-screen-reader",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "keyboard-only",
+      "screen-reader"
+    ],
+    "howItAffects": "Âncoras internas quebradas impedem navegar rapidamente entre seções de páginas extensas."
+  },
+  {
+    "ruleId": "a11y-aria-owns-invalid-or-circular",
+    "wcagCriterion": "1.3.1 Informações e Relações",
+    "wcagLevel": "A",
+    "category": "screen-reader",
+    "severity": "error",
+    "title": "Atributo aria-owns com ID inexistente, auto-referência ou ciclo",
+    "recommendation": "Aponte aria-owns apenas para IDs existentes sem formar ciclos na árvore ARIA.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+    "emagRecommendation": "1.2 Organizar o código HTML de forma lógica e semântica",
+    "en301549Clause": "EN 301 549 9.1.3.1 Info and relationships",
+    "rgaaCriterion": "RGAA 9.1 / 5.1 / 11.1 Structuration et relations",
+    "affectedUsers": [
+      {
+        "group": "blind-screen-reader",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.1"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader"
+    ],
+    "howItAffects": "Referências aria-owns inválidas ou cíclicas corrompem a árvore de acessibilidade."
+  },
+  {
+    "ruleId": "security-header-csp-script-bypass-allowlist",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "CSP script-src contém esquema/CDN sujeito a bypass (data:, http: ou JSONP público)",
+    "recommendation": "Adote nonce/hash com 'strict-dynamic' ou hospede scripts localmente com SRI.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Allowlists permissivas em script-src permitem contornar a CSP e executar scripts injetados."
+  },
+  {
+    "ruleId": "security-header-debug-or-internal-disclosure",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Cabeçalhos HTTP expõem informações de debug, runtime ou IP interno",
+    "recommendation": "Remova X-Debug-Token, X-Runtime, X-Generator e Server-Timing detalhados.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Expor cabeçalhos de debug ou IPs internos facilita o mapeamento de ataques ao serviço."
+  },
+  {
+    "ruleId": "security-header-clear-site-data-or-vary-origin",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Clear-Site-Data ausente em logout ou Vary: Origin ausente com CORS específico",
+    "recommendation": "Use Clear-Site-Data no logout e adicione Vary: Origin quando usar CORS.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem Clear-Site-Data ou Vary: Origin, sessões e dados podem permanecer em cache compartilhado."
+  },
+  {
+    "ruleId": "security-vulnerable-js-library-version",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Biblioteca JS/CSS desatualizada com vulnerabilidades conhecidas (OWASP A06)",
+    "recommendation": "Atualize jQuery, AngularJS, Bootstrap, Lodash ou DOMPurify para versão segura.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Bibliotecas front-end com CVEs conhecidas expõem usuários a XSS e execução de código malicioso."
+  },
+  {
+    "ruleId": "security-oauth-token-in-url-hash",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Token OAuth/JWT exposto no fragmento da URL (#hash)",
+    "recommendation": "Use Authorization Code + PKCE e limpe o hash via history.replaceState().",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Tokens OAuth expostos na URL ficam registrados no histórico e vulneráveis a vazamento."
+  },
+  {
+    "ruleId": "security-insecure-meta-refresh-redirect",
+    "wcagCriterion": "2.4.4 Finalidade do Link (Em Contexto)",
+    "wcagLevel": "A",
+    "category": "security",
+    "severity": "error",
+    "title": "Redirecionamento <meta http-equiv=\"refresh\"> para HTTP, scheme perigoso ou externo",
+    "recommendation": "Use redirecionamento HTTP seguro no servidor validando destino em allowlist.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html",
+    "emagRecommendation": "3.5 Descrever links clara e sucintamente",
+    "en301549Clause": "EN 301 549 9.2.4.4 Link purpose (in context)",
+    "rgaaCriterion": "RGAA 6.1 / 6.2 Intitulé de lien explicite",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Redirecionamentos inseguros facilitam phishing, interceptação e perda de confiança."
+  },
+  {
+    "ruleId": "security-weak-js-frame-busting",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Frame-busting legado via JavaScript sem cabeçalho CSP frame-ancestors",
+    "recommendation": "Adote X-Frame-Options: DENY e CSP frame-ancestors 'none'.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Sem CSP frame-ancestors, frame-busting JS não impede ataques eficazes de clickjacking."
+  },
+  {
+    "ruleId": "security-sensitive-field-autocomplete-misconfig",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "warning",
+    "title": "Campo de nova senha ou CVV sem atributo autocomplete adequado",
+    "recommendation": "Use autocomplete=\"new-password\" em nova senha e \"cc-csc\"/\"off\" em CVV.",
+    "confidence": "needs-review",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Autopreenchimento inadequado pode sobrescrever senhas ou reter códigos CVV sensíveis."
+  },
+  {
+    "ruleId": "src-ssrf-dynamic-fetch-url",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Possível SSRF: chamada HTTP com URL vinda de entrada do usuário sem allowlist",
+    "recommendation": "Valide protocolo e hostname contra allowlist bloqueando redes privadas.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "SSRF permite ao servidor acessar serviços internos ou metadados confidenciais indevidamente."
+  },
+  {
+    "ruleId": "src-path-traversal-fs-join",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Possível Path Traversal em operação de arquivo com entrada externa",
+    "recommendation": "Resolva o caminho absoluto e valide baseDir com startsWith() ou basename().",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Path Traversal permite leitura ou remoção arbitrária de arquivos fora da pasta permitida."
+  },
+  {
+    "ruleId": "src-command-injection-exec",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Possível Command Injection em exec/execSync com interpolação ou concatenação",
+    "recommendation": "Use execFile() ou spawn() com array de argumentos sem shell.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Command Injection pode levar à execução remota de comandos arbitrários no servidor."
+  },
+  {
+    "ruleId": "src-jwt-decode-without-verify",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "JWT decodificado sem verificação de assinatura ou com algoritmo \"none\"",
+    "recommendation": "Use jwt.verify() com allowlist explícita de algoritmos fortes.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Confiar em JWT sem validar assinatura permite forjar identidade e permissões administrativas."
+  },
+  {
+    "ruleId": "src-insecure-tls-reject-unauthorized",
+    "wcagCriterion": "3.3.4 Prevenção de Erros (Legal, Financeiro, Dados)",
+    "wcagLevel": "AA",
+    "category": "security",
+    "severity": "error",
+    "title": "Verificação TLS desabilitada (NODE_TLS_REJECT_UNAUTHORIZED=0 / rejectUnauthorized: false)",
+    "recommendation": "Mantenha validação TLS ativa e configure corretamente a cadeia de certificados.",
+    "confidence": "certain",
+    "wcagUrl": "https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html",
+    "emagRecommendation": "6.6 Identificar e descrever erros de entrada de dados e confirmar o envio das informações",
+    "en301549Clause": "EN 301 549 9.3.3.4 Error prevention",
+    "rgaaCriterion": "RGAA 11.12 Prévention des erreurs critiques",
+    "affectedUsers": [
+      {
+        "group": "privacy-assistive",
+        "intensity": "blocks",
+        "en301549Clause": "4.2.11"
+      },
+      {
+        "group": "cognitive-dyslexia",
+        "intensity": "inconveniences",
+        "en301549Clause": "4.2.10"
+      }
+    ],
+    "assistiveTechnologies": [
+      "screen-reader",
+      "reading-assistant"
+    ],
+    "howItAffects": "Desabilitar verificação TLS permite interceptação e adulteração silenciosa de tráfego (MITM)."
   }
 ]

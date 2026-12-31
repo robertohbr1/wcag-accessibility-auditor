@@ -401,5 +401,88 @@ export function analyzeSecurityHeaders(
     );
   }
 
+  // v15.0 — CSP script-src com allowlist sujeita a bypass (data:, http:, CDNs JSONP)
+  if (csp) {
+    const scriptSrcMatch = csp.match(/\bscript-src\s+([^;]+)/i);
+    const defaultSrcMatch = csp.match(/\bdefault-src\s+([^;]+)/i);
+    const effectiveSrc = (scriptSrcMatch?.[1] ?? defaultSrcMatch?.[1] ?? '').toLowerCase();
+    const bypassRe =
+      /(?:^|\s)(?:data:|http:|https?:\/\/(?:\*\.)?(?:googleapis\.com|cdnjs\.cloudflare\.com|unpkg\.com|cdn\.jsdelivr\.net|raw\.githubusercontent\.com|dropbox\.com))/i;
+    if (bypassRe.test(effectiveSrc)) {
+      pushHeaderIssue(
+        'security-header-csp-script-bypass-allowlist',
+        'warning',
+        'CSP script-src contém esquema ou CDN sujeito a bypass (JSONP/hospedagem aberta)',
+        'Allowlists amplas como data:, http: ou CDNs públicos permitem contornar a CSP carregando gadgets conhecidos.',
+        "Prefira nonces ou hashes SHA-256 com 'strict-dynamic' ou hospede scripts localmente com SRI.",
+        `script-src: ${effectiveSrc.slice(0, 140)}`,
+      );
+    }
+  }
+
+  // v15.0 — Cabeçalhos de debug, runtime ou IP privado vazados
+  const debugHits: string[] = [];
+  for (const hName of [
+    'x-debug-token',
+    'x-debug-token-link',
+    'x-runtime',
+    'x-aspnetmvc-version',
+    'x-generator',
+    'x-drupal-cache',
+    'x-powered-cms',
+  ]) {
+    const val = getFirstHeader(map, hName);
+    if (val) {
+      debugHits.push(`${hName}: ${val.slice(0, 48)}`);
+    }
+  }
+  const serverTiming = getFirstHeader(map, 'server-timing');
+  if (serverTiming && /\b(sql|db|stack|query|internal|debug)\b/i.test(serverTiming)) {
+    debugHits.push(`server-timing: ${serverTiming.slice(0, 60)}`);
+  }
+  const viaOrVarnish = `${getFirstHeader(map, 'via')} ${getFirstHeader(map, 'x-varnish')}`.trim();
+  if (
+    /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/.test(
+      viaOrVarnish,
+    )
+  ) {
+    debugHits.push('IP privado exposto em Via/X-Varnish');
+  }
+  if (debugHits.length > 0) {
+    pushHeaderIssue(
+      'security-header-debug-or-internal-disclosure',
+      'warning',
+      'Cabeçalhos HTTP expõem informações de debug, runtime ou rede interna',
+      `Diagnósticos detectados (${debugHits.join('; ')}) revelam detalhes internos da infraestrutura.`,
+      'Remova cabeçalhos de depuração e detalhes de timing/IP privado em respostas de produção.',
+      debugHits.join(' | ').slice(0, 160),
+    );
+  }
+
+  // v15.0 — Clear-Site-Data em rotas de logout ou Vary: Origin ausente com CORS específico
+  const isLogoutRoute = /\/(?:logout|sair|signout|logoff|desconectar)(?:\/|$|\?)/i.test(
+    pageUrl || '',
+  );
+  const clearSiteData = getFirstHeader(map, 'clear-site-data');
+  if (isLogoutRoute && !clearSiteData) {
+    pushHeaderIssue(
+      'security-header-clear-site-data-or-vary-origin',
+      'warning',
+      'Rota de logout sem cabeçalho Clear-Site-Data',
+      'Sem Clear-Site-Data, dados em cache, cookies ou storage podem permanecer no navegador compartilhado após sair.',
+      'Envie Clear-Site-Data: "cache", "cookies", "storage" na resposta de encerramento de sessão.',
+      'Clear-Site-Data: (ausente em rota de logout)',
+    );
+  } else if (acao && acao !== '*' && acac !== 'true' && !/\borigin\b/.test(vary)) {
+    pushHeaderIssue(
+      'security-header-clear-site-data-or-vary-origin',
+      'warning',
+      'CORS específico sem cabeçalho Vary: Origin (risco de cache poisoning)',
+      'Sem Vary: Origin, proxies e CDNs podem entregar uma resposta CORS de uma origem para outra.',
+      'Inclua Vary: Origin sempre que Access-Control-Allow-Origin variar conforme a origem.',
+      `Access-Control-Allow-Origin: ${acao}; Vary: ${vary || '(ausente)'}`,
+    );
+  }
+
   return issues;
 }

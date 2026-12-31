@@ -19,7 +19,7 @@ import type { AuditIssue } from '../src/types/audit';
 
 describe('v14.0 — 19 novas regras (388 total), Accordion Exclusivo, Trilha de Foco, DOM×Visual, Gradientes Multi-Stop e Portal', () => {
   it('catalogs exactly 388 rules with 100% explicit impact and Before/After examples', () => {
-    expect(RULE_CATALOG.length).toBe(388);
+    expect(RULE_CATALOG.length).toBe(408);
     const ids = new Set<string>();
     for (const entry of RULE_CATALOG) {
       expect(ids.has(entry.ruleId)).toBe(false);
@@ -286,8 +286,8 @@ describe('v14.0 — 19 novas regras (388 total), Accordion Exclusivo, Trilha de 
 
   it('publishes v14.0, 388 regras, interactive explorer and split sandbox in Portal and DevTools 14.0', () => {
     const portal = buildPortalHtml('console.log(1)', 'javascript:void(0)');
-    expect(portal).toContain('v14.0');
-    expect(portal).toContain('388 regras');
+    expect(portal).toContain('v15.0');
+    expect(portal).toContain('408 regras');
     expect(portal).toContain('explorer-rule-item');
     expect(portal).toContain('sandbox-split');
     expect(portal).toContain('sandbox-restore-btn');
@@ -295,9 +295,9 @@ describe('v14.0 — 19 novas regras (388 total), Accordion Exclusivo, Trilha de 
     const manifest = readFileSync(resolve('extensions/chrome-devtools/manifest.json'), 'utf8');
     const panelHtml = readFileSync(resolve('extensions/chrome-devtools/panel.html'), 'utf8');
     const panelJs = readFileSync(resolve('extensions/chrome-devtools/panel.js'), 'utf8');
-    expect(manifest).toContain('"version": "14.0.0"');
-    expect(panelHtml).toContain('v14.0');
-    expect(panelHtml).toContain('388 regras');
+    expect(manifest).toContain('"version": "15.0.0"');
+    expect(panelHtml).toContain('v15.0');
+    expect(panelHtml).toContain('408 regras');
     expect(panelJs).toContain('card-collapsible-body');
   });
 });

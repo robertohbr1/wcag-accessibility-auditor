@@ -21,7 +21,7 @@ import type { AuditIssue } from '../src/types/audit';
 
 describe('v13.0 — 20 novas regras (369 total), Modo Negócio, Evidência, Reflow Diff, Hover Contrast, APG e DevTools 13.0', () => {
   it('catalogs exactly 388 rules with 100% explicit impact and Before/After examples', () => {
-    expect(RULE_CATALOG.length).toBe(388);
+    expect(RULE_CATALOG.length).toBe(408);
     const ids = new Set<string>();
     for (const entry of RULE_CATALOG) {
       expect(ids.has(entry.ruleId)).toBe(false);
@@ -269,8 +269,8 @@ describe('v13.0 — 20 novas regras (369 total), Modo Negócio, Evidência, Refl
 
   it('publishes v13.0, 369 regras, converter/diff MD in Portal and parity in DevTools 13.0', () => {
     const portal = buildPortalHtml('console.log(1)', 'javascript:void(0)');
-    expect(portal).toContain('v14.0');
-    expect(portal).toContain('388 regras');
+    expect(portal).toContain('v15.0');
+    expect(portal).toContain('408 regras');
     expect(portal).toContain('portal-convert-section');
     expect(portal).toContain('portal-compare-category');
     expect(portal).toContain('portal-compare-copy-md-btn');
@@ -278,9 +278,9 @@ describe('v13.0 — 20 novas regras (369 total), Modo Negócio, Evidência, Refl
     const manifest = readFileSync(resolve('extensions/chrome-devtools/manifest.json'), 'utf8');
     const panelHtml = readFileSync(resolve('extensions/chrome-devtools/panel.html'), 'utf8');
     const panelJs = readFileSync(resolve('extensions/chrome-devtools/panel.js'), 'utf8');
-    expect(manifest).toContain('"version": "14.0.0"');
-    expect(panelHtml).toContain('v14.0');
-    expect(panelHtml).toContain('388 regras');
+    expect(manifest).toContain('"version": "15.0.0"');
+    expect(panelHtml).toContain('v15.0');
+    expect(panelHtml).toContain('408 regras');
     expect(panelHtml).not.toContain('btn-business-mode');
     expect(panelHtml).toContain('btn-only-autofix');
     expect(panelJs).toContain("classList.toggle('business-mode', isManager)");

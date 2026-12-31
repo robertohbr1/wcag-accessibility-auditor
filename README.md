@@ -1,6 +1,20 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v14.0)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v15.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v15.0 (408 Regras, Badges & Navegação J/K no Accordion, Semáforos Clicáveis, Baseline 1-Clique, Retorno de Foco, Mapa de Terceiros LGPD & Vulnerabilidades Críticas)
+
+- **20 novas regras (`388` → `408` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **7 regras DOM/CSS de acessibilidade, Top Layer e implementação** (`src/analyzers/implementation-quality-v15-rules.ts`): `a11y-popover-or-dialog-top-layer-misuse`, `a11y-responsive-table-role-lost`, `usability-nested-form-or-button-missing-type`, `usability-viewport-unit-font-lock`, `usability-placeholder-indistinguishable-from-value`, `usability-broken-internal-anchor-link` e `a11y-aria-owns-invalid-or-circular`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-csp-script-bypass-allowlist`, `security-header-debug-or-internal-disclosure` e `security-header-clear-site-data-or-vary-origin`.
+  - **5 novas regras de segurança frontend/runtime** (`src/analyzers/security-frontend-v15-rules.ts`): `security-vulnerable-js-library-version` (OWASP A06 offline), `security-oauth-token-in-url-hash`, `security-insecure-meta-refresh-redirect`, `security-weak-js-frame-busting` e `security-sensitive-field-autocomplete-misconfig`.
+  - **5 novas regras críticas no linter estático (`audit:lint`)** (`src/analyzers/source-security-v15-linter.ts`): `src-ssrf-dynamic-fetch-url`, `src-path-traversal-fs-join`, `src-command-injection-exec`, `src-jwt-decode-without-verify` e `src-insecure-tls-reject-unauthorized`.
+- **Validação prática e privacidade (LGPD)**:
+  - **Teste Ativo de Retorno de Foco (`🔄 Retorno Foco`)** em `src/analyzers/return-focus-auditor.ts` + banner `buildReturnFocusBanner`.
+  - **Modal Mapa de Terceiros & Privacidade (LGPD) (`🌐 Terceiros & LGPD`)** em `src/analyzers/third-party-privacy-analyzer.ts` e `src/ui/panel-privacy-modal.ts` (lista domínios externos, falta de SRI, pixels `≤2×2px` e somente nomes de cookies JS).
+- **Simplicidade de uso (Painel, DevTools `15.0.0` e Portal)**:
+  - **Mini-indicadores nos títulos fechados do Accordion** (`🔴`/`🟡` severidade, `⚡` correção 1-clique e `✓` revisado) + **navegação `J`/`K` e `↑`/`↓`** abrindo o próximo card, fechando o anterior e destacando no HTML.
+  - **3 Semáforos clicáveis (`WCAG` · `UX` · `SEC`)**, **pílula `👁️ Na tela (N)`**, **Baseline 1-clique (`📸 Baseline`)** e **`🤖 Prompt IA (grupo)`** na visão _Por componente_.
 
 ## O que há de novo na v14.0 (388 Regras, Cards em Accordion Exclusivo, Explorador Clicável com Antes/Depois, Sandbox Lado a Lado, Trilha de Foco, Ordem DOM × Visual & Gradientes Multi-Stop)
 

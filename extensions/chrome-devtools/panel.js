@@ -1281,7 +1281,15 @@ function renderReport() {
     title.type = 'button';
     title.className = 'card-title card-title-btn';
     title.setAttribute('aria-expanded', String(isExpanded));
-    title.textContent = `${isExpanded ? '▾' : '▸'} ${issue.title}`;
+    const titleLabel = document.createElement('span');
+    titleLabel.textContent = `${isExpanded ? '▾' : '▸'} ${issue.title}`;
+    const badges = document.createElement('span');
+    badges.className = 'card-title-badges';
+    const sevIcon = issue.severity === 'error' ? '🔴' : '🟡';
+    const hasFix = autoFixableIssueIds.has(issue.id);
+    const isRev = reviewedIssueKeys.has(getReviewedKey(issue));
+    badges.textContent = `${sevIcon}${hasFix ? ' ⚡' : ''}${isRev ? ' ✓' : ''}`;
+    title.append(titleLabel, badges);
     title.addEventListener('click', () => {
       activeStepIssueId = issue.id;
       expandedIssueKey = expandedIssueKey === issue.id ? null : issue.id;
@@ -2788,5 +2796,80 @@ document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
     openDevtoolsCommandPalette();
+    return;
   }
+  const tag = document.activeElement?.tagName?.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+    return;
+  }
+  const lower = event.key.toLowerCase();
+  if ((lower === 'j' || lower === 'k') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const cardBtns = Array.from(document.querySelectorAll('.card-title-btn'));
+    if (cardBtns.length > 0) {
+      event.preventDefault();
+      const delta = lower === 'j' ? 1 : -1;
+      const curIdx = cardBtns.findIndex((b) => b.getAttribute('aria-expanded') === 'true');
+      const nextIdx =
+        curIdx === -1
+          ? delta > 0
+            ? 0
+            : cardBtns.length - 1
+          : (curIdx + delta + cardBtns.length) % cardBtns.length;
+      cardBtns[nextIdx].click();
+      setTimeout(() => {
+        const refreshed = Array.from(document.querySelectorAll('.card-title-btn'));
+        refreshed[nextIdx]?.focus();
+      }, 0);
+    }
+  }
+});
+
+let sessionBaselineReport = null;
+document.getElementById('btn-quick-baseline')?.addEventListener('click', () => {
+  const btn = document.getElementById('btn-quick-baseline');
+  if (!latestReport) return;
+  if (sessionBaselineReport) {
+    sessionBaselineReport = null;
+    if (btn) btn.textContent = '📸 Baseline';
+    setStatus('Baseline da sessão removido.');
+    return;
+  }
+  sessionBaselineReport = latestReport;
+  if (btn) btn.textContent = '📸 Base ativa';
+  setStatus(
+    `Baseline salvo (${latestReport.summary.errorCount} erro(s), ${latestReport.summary.warningCount} aviso(s)). Reaudite após corrigir.`,
+  );
+});
+
+document.getElementById('btn-third-party-privacy')?.addEventListener('click', () => {
+  if (typeof chrome === 'undefined' || !chrome.devtools?.inspectedWindow) return;
+  const expr = `(function(){
+    var origin = location.origin;
+    var hosts = {};
+    var add = function(url, kind, noSri){
+      try {
+        var u = new URL(url, location.href);
+        if (u.origin === origin || (u.protocol !== 'http:' && u.protocol !== 'https:')) return;
+        var h = u.hostname;
+        if (!hosts[h]) hosts[h] = { s:0, c:0, i:0, ns:0 };
+        hosts[h][kind] += 1;
+        if (noSri) hosts[h].ns += 1;
+      } catch(e){}
+    };
+    document.querySelectorAll('script[src]').forEach(function(el){ add(el.getAttribute('src'), 's', !el.getAttribute('integrity')); });
+    document.querySelectorAll('link[rel="stylesheet"][href]').forEach(function(el){ add(el.getAttribute('href'), 'c', !el.getAttribute('integrity')); });
+    document.querySelectorAll('iframe[src]').forEach(function(el){ add(el.getAttribute('src'), 'i', false); });
+    var cookieNames = (document.cookie || '').split(';').map(function(p){ return p.split('=')[0].trim(); }).filter(Boolean);
+    var keys = Object.keys(hosts);
+    return { domains: keys.length, list: keys.slice(0, 8), cookies: cookieNames.length, missingSri: keys.reduce(function(a,k){ return a + hosts[k].ns; }, 0) };
+  })()`;
+  chrome.devtools.inspectedWindow.eval(expr, (res, err) => {
+    if (err || !res) {
+      setStatus('Não foi possível coletar o mapa de terceiros nesta aba.');
+      return;
+    }
+    setStatus(
+      `🌐 Terceiros: ${res.domains} domínio(s) (${(res.list || []).join(', ') || 'nenhum'}) · ${res.missingSri} sem SRI · ${res.cookies} cookie(s) JS (nomes).`,
+    );
+  });
 });

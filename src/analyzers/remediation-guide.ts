@@ -10,6 +10,7 @@ import { SECURITY_AND_V11_EXAMPLES } from './remediation/security-and-v11-exampl
 import { V12_EXAMPLES } from './remediation/v12-examples';
 import { V13_EXAMPLES } from './remediation/v13-examples';
 import { V14_EXAMPLES } from './remediation/v14-examples';
+import { V15_EXAMPLES } from './remediation/v15-examples';
 import { FixExampleBuilder, resolveWcagReferenceUrl } from './remediation/wcag-urls';
 import { resolveRuleConfidence } from './rule-confidence';
 
@@ -24,6 +25,7 @@ const FIX_EXAMPLE_BUILDERS: Readonly<Record<string, FixExampleBuilder>> = {
   ...V12_EXAMPLES,
   ...V13_EXAMPLES,
   ...V14_EXAMPLES,
+  ...V15_EXAMPLES,
 };
 
 /**

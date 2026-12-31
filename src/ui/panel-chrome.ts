@@ -33,6 +33,7 @@ import type { SessionTimerDetectorSnapshot } from './session-timer-detector';
 import type { ActiveModalAuditReport } from '../analyzers/active-modal-auditor';
 import type { FocusStateContrastScanReport } from '../analyzers/focus-state-contrast-scanner';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
+import type { ReturnFocusAuditReport } from '../analyzers/return-focus-auditor';
 import type { ExecutiveCheckupReport } from './executive-checkup-runner';
 import {
   buildMiniSparklineSvg,
@@ -55,6 +56,7 @@ import {
   buildPrintAuditBanner,
   buildQuickMatrixBanner,
   buildReducedMotionBanner,
+  buildReturnFocusBanner,
   buildRuntimeHealthBanner,
   buildScopeBanner,
   buildSessionTimersBanner,
@@ -199,7 +201,7 @@ export function buildPanelHeader(
       doc,
       'h2',
       'panel-title',
-      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v14.0',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v15.0',
     ),
   );
   titleGroup.appendChild(
@@ -207,7 +209,7 @@ export function buildPanelHeader(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 388 regras · A/AA/AAA · OWASP/LGPD · Runtime',
+      'EN 301 549 4.2 · 408 regras · A/AA/AAA · OWASP/LGPD · Runtime',
     ),
   );
 
@@ -313,6 +315,11 @@ export function buildPanelHeader(
   };
 }
 
+export interface StatusStripActions {
+  activeDomain?: 'wcag' | 'usability' | 'security' | null;
+  onFilterScoreDomain?: (domain: 'wcag' | 'usability' | 'security') => void;
+}
+
 /**
  * Constrói a barra de resumo superior de aprovação ou reprovação no painel.
  */
@@ -322,6 +329,7 @@ export function buildPanelStatusStrip(
   passedLiveFixCount: number = 0,
   passedLiveFixIds?: ReadonlySet<string>,
   routeHistory?: ReadonlyArray<RouteAuditHistoryEntry>,
+  statusActions?: StatusStripActions,
 ): HTMLElement {
   const { summary } = report;
   const passed = summary.meetsMinimumWcagAPlusContrast;
@@ -346,17 +354,38 @@ export function buildPanelStatusStrip(
   readinessBadge.title = readiness.reason;
   strip.appendChild(readinessBadge);
 
+  const makeScoreChip = (
+    domain: 'wcag' | 'usability' | 'security',
+    text: string,
+    extraClass: string,
+  ): HTMLElement => {
+    if (statusActions?.onFilterScoreDomain) {
+      const btn = createUiElement(
+        doc,
+        'button',
+        `score-badge score-filter-btn ${extraClass}${statusActions.activeDomain === domain ? ' active' : ''}`,
+        text,
+      );
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(statusActions.activeDomain === domain));
+      btn.setAttribute('data-score-domain', domain);
+      btn.title = 'Clique para filtrar esta frente';
+      btn.addEventListener('click', () => statusActions.onFilterScoreDomain?.(domain));
+      return btn;
+    }
+    return createUiElement(doc, 'span', `score-badge ${extraClass}`, text);
+  };
+
   if (summary.accessibilityScore) {
     const wcagText =
       projection && projection.wcagDelta !== 0
         ? `WCAG ${projection.baseWcagScore} → ${projection.projectedWcagScore} (${projection.wcagDelta > 0 ? `+${projection.wcagDelta}` : projection.wcagDelta})`
         : `WCAG ${summary.accessibilityScore.score}/100 (${summary.accessibilityScore.grade})`;
     strip.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        `score-badge ${projection && projection.wcagDelta > 0 ? 'score-projected-up' : ''}`,
+      makeScoreChip(
+        'wcag',
         wcagText,
+        projection && projection.wcagDelta > 0 ? 'score-projected-up' : '',
       ),
     );
   }
@@ -366,21 +395,19 @@ export function buildPanelStatusStrip(
         ? `UX ${projection.baseUxScore} → ${projection.projectedUxScore} (${projection.uxDelta > 0 ? `+${projection.uxDelta}` : projection.uxDelta})`
         : `UX ${summary.usabilityScore.score}/100 (${summary.usabilityScore.grade})`;
     strip.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        `score-badge usability-score-badge ${projection && projection.uxDelta > 0 ? 'score-projected-up' : ''}`,
+      makeScoreChip(
+        'usability',
         uxText,
+        `usability-score-badge ${projection && projection.uxDelta > 0 ? 'score-projected-up' : ''}`,
       ),
     );
   }
   if (summary.securityScore) {
     strip.appendChild(
-      createUiElement(
-        doc,
-        'span',
-        'score-badge security-score-badge',
+      makeScoreChip(
+        'security',
         `SEC ${summary.securityScore.score}/100 (${summary.securityScore.grade})`,
+        'security-score-badge',
       ),
     );
   }
@@ -433,6 +460,7 @@ export interface TopBannersContext {
   activeModalResult?: ActiveModalAuditReport | null;
   focusContrastResult?: FocusStateContrastScanReport | null;
   reducedMotionResult?: ReducedMotionAuditReport | null;
+  returnFocusResult?: ReturnFocusAuditReport | null;
   executiveCheckupResult?: ExecutiveCheckupReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
@@ -450,6 +478,8 @@ export interface TopBannersContext {
   onClearActiveModal?: () => void;
   onClearFocusContrast?: () => void;
   onClearReducedMotion?: () => void;
+  onClearReturnFocus?: () => void;
+  onFocusReturnFocusElement?: (element?: Element) => void;
   onClearExecutiveCheckup?: () => void;
   onFocusExecutiveBlocker?: (issueId: string) => void;
   onSpeakElement?: (element: Element) => void;
@@ -603,6 +633,16 @@ export function appendPanelTopBanners(
   if (ctx.reducedMotionResult && ctx.onClearReducedMotion) {
     priorityBanners.push(
       buildReducedMotionBanner(doc, ctx.reducedMotionResult, ctx.onClearReducedMotion),
+    );
+  }
+  if (ctx.returnFocusResult && ctx.onClearReturnFocus) {
+    priorityBanners.push(
+      buildReturnFocusBanner(
+        doc,
+        ctx.returnFocusResult,
+        ctx.onClearReturnFocus,
+        ctx.onFocusReturnFocusElement,
+      ),
     );
   }
 

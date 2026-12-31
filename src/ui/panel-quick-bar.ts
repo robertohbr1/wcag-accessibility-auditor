@@ -28,6 +28,11 @@ export interface QuickActionBarOptions {
   onApplyPageTypePreset?: (presetId: PageTypePresetId) => void;
   onResetSimulators: () => void;
   onOpenCommandPalette: () => void;
+  hasBaseline?: boolean;
+  onToggleBaseline?: () => void;
+  inViewportCount?: number;
+  onlyInViewportActive?: boolean;
+  onToggleOnlyInViewport?: () => void;
 }
 
 const PRIMARY_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string }> = [
@@ -315,6 +320,39 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
   paletteBtn.addEventListener('click', opts.onOpenCommandPalette);
 
   bar.append(revalBtn, pickerBtn, exportDetails, presetDetails, paletteBtn);
+
+  if (opts.onToggleBaseline) {
+    const baselineBtn = createUiElement(
+      doc,
+      'button',
+      `secondary-btn quick-action-btn ${opts.hasBaseline ? 'active-preview-btn' : ''}`,
+      opts.hasBaseline ? '📸 Base ativa' : '📸 Baseline',
+    );
+    baselineBtn.type = 'button';
+    baselineBtn.setAttribute('aria-pressed', String(Boolean(opts.hasBaseline)));
+    baselineBtn.setAttribute('data-focus-key', 'quick-baseline-toggle');
+    baselineBtn.title = opts.hasBaseline
+      ? 'Limpar baseline da sessão'
+      : 'Marcar estado atual como baseline para comparar correções';
+    baselineBtn.addEventListener('click', opts.onToggleBaseline);
+    bar.appendChild(baselineBtn);
+  }
+
+  if (opts.onToggleOnlyInViewport) {
+    const vpLabel =
+      opts.inViewportCount !== undefined ? `👁️ Na tela (${opts.inViewportCount})` : '👁️ Na tela';
+    const vpBtn = createUiElement(
+      doc,
+      'button',
+      `secondary-btn quick-action-btn viewport-quick-pill ${opts.onlyInViewportActive ? 'active-preview-btn' : ''}`,
+      vpLabel,
+    );
+    vpBtn.type = 'button';
+    vpBtn.setAttribute('aria-pressed', String(Boolean(opts.onlyInViewportActive)));
+    vpBtn.setAttribute('data-focus-key', 'quick-viewport-filter');
+    vpBtn.addEventListener('click', opts.onToggleOnlyInViewport);
+    bar.appendChild(vpBtn);
+  }
 
   if (opts.onSelectRegionScope && opts.regions && opts.regions.length > 0) {
     const scopeSelect = createUiElement(doc, 'select', 'region-scope-select');

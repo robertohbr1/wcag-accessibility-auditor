@@ -127,3 +127,35 @@ export function formatIssueEvidenceCardMarkdown(issue: AuditIssue, pageUrl?: str
   }
   return lines.join('\n');
 }
+
+/**
+ * Gera um único prompt consolidado para corrigir todos os problemas encontrados
+ * em um padrão estrutural de componente (visão "Por componente").
+ */
+export function formatComponentGroupAsAiFixPrompt(
+  componentPattern: string,
+  issues: ReadonlyArray<AuditIssue>,
+): string {
+  const uniqueRules = Array.from(new Set(issues.map((i) => i.ruleId)));
+  const lines = [
+    `Corrija de forma consolidada o componente "${componentPattern}" resolvendo as ${issues.length} ocorrência(s) listadas abaixo (${uniqueRules.length} regra(s)):`,
+    '',
+  ];
+  for (const issue of issues.slice(0, 15)) {
+    lines.push(
+      `- [${issue.severity.toUpperCase()}] ${issue.ruleId} (${issue.wcagCriterion}): ${issue.title}`,
+      `  Seletor: \`${issue.selector}\` | Ação: ${issue.recommendation}`,
+    );
+    if (issue.snippet?.trim()) {
+      lines.push(`  HTML: \`${issue.snippet.trim().slice(0, 140)}\``);
+    }
+  }
+  if (issues.length > 15) {
+    lines.push(`- (+${issues.length - 15} ocorrência(s) adicional(is) no mesmo componente)`);
+  }
+  lines.push(
+    '',
+    'Requisitos: aplique a correção na origem compartilhada do componente, preserve foco visível e semântica WAI-ARIA, sem introduzir `any`.',
+  );
+  return lines.join('\n');
+}

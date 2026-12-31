@@ -474,4 +474,15 @@ export const AUDITOR_SHADOW_STYLES =
   '.auditor-panel.panel-theme-dark .form-gallery-row.status-warning{background:#451a03;border-color:#f59e0b}' +
   '.auditor-panel.panel-theme-dark .xray-orphan{background:#450a0a!important;color:#fecaca!important;border-color:#ef4444!important}' +
   '.auditor-panel.panel-theme-dark .active-modal-check-row.ok{color:#86efac}' +
-  '.auditor-panel.panel-theme-dark .active-modal-check-row.fail{color:#fca5a5}';
+  '.auditor-panel.panel-theme-dark .active-modal-check-row.fail{color:#fca5a5}' +
+  '.card-title-badges{display:inline-flex;align-items:center;gap:4px;margin-left:auto;margin-right:4px;flex-shrink:0}' +
+  '.card-mini-badge{font-size:11px;line-height:1}' +
+  '.score-filter-btn{cursor:pointer;font-family:inherit;border-style:solid;transition:transform .12s ease,box-shadow .12s ease}' +
+  '.score-filter-btn:hover{filter:brightness(.95)}' +
+  '.score-filter-btn.active{outline:2px solid #2563eb;outline-offset:1px;font-weight:800}' +
+  '.viewport-quick-pill{white-space:nowrap}' +
+  '.privacy-modal-table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}' +
+  '.privacy-modal-table th,.privacy-modal-table td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left}' +
+  '.privacy-modal-table thead th{background:#f1f5f9;font-weight:700}' +
+  '.auditor-panel.panel-theme-dark .privacy-modal-table th,.auditor-panel.panel-theme-dark .privacy-modal-table td{border-color:#475569;color:#f8fafc}' +
+  '.auditor-panel.panel-theme-dark .privacy-modal-table thead th{background:#1e293b}';

@@ -18,6 +18,7 @@ import type { QuickMatrixReport } from './quick-matrix-runner';
 import { buildElementXrayReport } from '../analyzers/element-xray-inspector';
 import { buildApgStepChecklist } from '../analyzers/aria-apg-keyboard-auditor';
 import type { ExecutiveCheckupReport } from './executive-checkup-runner';
+import type { ReturnFocusAuditReport } from '../analyzers/return-focus-auditor';
 import {
   buildScreenReaderPreviewFromElement,
   inspectElementInteractiveStates,
@@ -1568,5 +1569,64 @@ export function buildExecutiveCheckupBanner(
     );
   }
 
+  return banner;
+}
+
+/**
+ * Exibe o resultado do teste ativo de retorno de foco ao pressionar Escape em disparadores de modal/popover.
+ */
+export function buildReturnFocusBanner(
+  doc: Document,
+  result: ReturnFocusAuditReport,
+  onClear: () => void,
+  onFocusElement?: (element?: Element) => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${result.failedCount > 0 ? 'comparison-warn' : ''}`,
+  );
+  const hdr = createUiElement(doc, 'div', 'comparison-header');
+  hdr.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `🔄 Retorno de Foco (WCAG 2.4.3): ${result.passedCount}/${result.testedCount} OK`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado de retorno de foco');
+  closeBtn.addEventListener('click', onClear);
+  hdr.appendChild(closeBtn);
+  banner.appendChild(hdr);
+
+  if (result.testedCount === 0) {
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        'Nenhum disparador de modal/popover/disclosure encontrado para testar.',
+      ),
+    );
+    return banner;
+  }
+
+  const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+  for (const check of result.checks) {
+    const li = createUiElement(doc, 'li', '');
+    const icon = check.returnedToTrigger ? '✓' : '✗';
+    const label = check.returnedToTrigger
+      ? `${icon} ${check.label} — foco retornou corretamente`
+      : `${icon} ${check.label} — foco foi para ${check.activeAfterEscapeSelector}`;
+    const btn = createUiElement(doc, 'button', 'copy-btn', label);
+    btn.type = 'button';
+    btn.addEventListener('click', () => onFocusElement?.(check.elementRef));
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
+  banner.appendChild(list);
   return banner;
 }

@@ -2,6 +2,23 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [15.0.0] - 2026-12-31
+
+### Adicionado
+
+- **20 novas regras (`388` → `408` regras catalogadas)** com mapeamento EN 301 549 4.2 (`src/analyzers/disability-impact/v15-impact.ts`), exemplos Antes/Depois (`src/analyzers/remediation/v15-examples.ts`), catálogo (`src/analyzers/catalog/v15-rules.ts`) e confiança (`src/analyzers/rule-confidence.ts`):
+  - **7 regras DOM/CSS de acessibilidade, Top Layer e implementação** (`src/analyzers/implementation-quality-v15-rules.ts`): `a11y-popover-or-dialog-top-layer-misuse`, `a11y-responsive-table-role-lost`, `usability-nested-form-or-button-missing-type`, `usability-viewport-unit-font-lock`, `usability-placeholder-indistinguishable-from-value`, `usability-broken-internal-anchor-link` e `a11y-aria-owns-invalid-or-circular`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-csp-script-bypass-allowlist`, `security-header-debug-or-internal-disclosure` e `security-header-clear-site-data-or-vary-origin`.
+  - **5 novas regras de segurança frontend e vulnerabilidades DOM/Runtime** (`src/analyzers/security-frontend-v15-rules.ts`): `security-vulnerable-js-library-version`, `security-oauth-token-in-url-hash`, `security-insecure-meta-refresh-redirect`, `security-weak-js-frame-busting` e `security-sensitive-field-autocomplete-misconfig`.
+  - **5 novas regras críticas no linter estático (`audit:lint`)** (`src/analyzers/source-security-v15-linter.ts`): `src-ssrf-dynamic-fetch-url`, `src-path-traversal-fs-join`, `src-command-injection-exec`, `src-jwt-decode-without-verify` e `src-insecure-tls-reject-unauthorized`.
+- **Ferramentas práticas de acessibilidade e privacidade (LGPD)**:
+  - **Teste Ativo de Retorno de Foco (`🔄 Retorno Foco`)** em `src/analyzers/return-focus-auditor.ts` e `buildReturnFocusBanner` em `src/ui/panel-banners.ts`.
+  - **Mapa de Terceiros & Privacidade (LGPD) (`🌐 Terceiros & LGPD`)** em `src/analyzers/third-party-privacy-analyzer.ts` e `src/ui/panel-privacy-modal.ts` (coleta passiva de domínios externos, falta de SRI, possíveis pixels `≤2×2px` e somente nomes de cookies JS).
+- **Simplicidade de uso (Painel Flutuante, DevTools `15.0.0` e Portal `dist/index.html`)**:
+  - **Mini-indicadores no título fechado do Accordion** (`🔴`/`🟡`, `⚡`, `✓`) e **navegação `J`/`K` / `↑`/`↓`** entre cards recolhidos.
+  - **3 Semáforos clicáveis (`WCAG` · `UX` · `SEC`)** na barra de status, **pílula `👁️ Na tela (N)`** e **Baseline 1-clique (`📸 Baseline`)** na barra rápida.
+  - **Prompt consolidado por componente (`🤖 Prompt IA (grupo)`)** (`formatComponentGroupAsAiFixPrompt` em `src/exporters/quick-share-exporter.ts`).
+
 ## [14.0.0] - 2026-12-30
 
 ### Adicionado

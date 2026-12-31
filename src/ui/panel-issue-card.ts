@@ -1,5 +1,6 @@
 import { formatIssueAsMarkdownTicket } from '../analyzers/action-plan-builder';
 import {
+  formatComponentGroupAsAiFixPrompt,
   formatIssueAsAiFixPrompt,
   formatIssueEvidenceCardMarkdown,
 } from '../exporters/quick-share-exporter';
@@ -455,6 +456,28 @@ export function renderDetailedIssuesList(
 
     const titleRow = createUiElement(doc, 'div', 'card-title-row');
     titleRow.appendChild(createUiElement(doc, 'div', 'card-title', issue.title));
+    const titleBadges = createUiElement(doc, 'span', 'card-title-badges');
+    const sevDot = createUiElement(
+      doc,
+      'span',
+      'card-mini-badge',
+      issue.severity === 'error' ? '🔴' : '🟡',
+    );
+    sevDot.setAttribute('aria-hidden', 'true');
+    titleBadges.appendChild(sevDot);
+    if (hasAutoFixCandidate(issue)) {
+      const fixBadge = createUiElement(doc, 'span', 'card-mini-badge', '⚡');
+      fixBadge.title = 'Correção automática 1-clique disponível';
+      fixBadge.setAttribute('aria-label', 'Correção rápida disponível');
+      titleBadges.appendChild(fixBadge);
+    }
+    if (callbacks.isIssueReviewed?.(issue)) {
+      const revBadge = createUiElement(doc, 'span', 'card-mini-badge', '✓');
+      revBadge.title = 'Marcado como revisado';
+      revBadge.setAttribute('aria-label', 'Revisado');
+      titleBadges.appendChild(revBadge);
+    }
+    titleRow.appendChild(titleBadges);
     titleRow.appendChild(createUiElement(doc, 'span', 'card-chevron', isExpanded ? '▾' : '▸'));
     focusBtn.appendChild(titleRow);
     card.appendChild(focusBtn);
@@ -959,11 +982,25 @@ export function renderComponentGroupedIssuesList(
     );
     meta.appendChild(leftGroup);
 
+    const rightGroup = createUiElement(doc, 'div', 'card-meta-right');
+    const groupAiBtn = createUiElement(doc, 'button', 'copy-btn', '🤖 Prompt IA (grupo)');
+    groupAiBtn.type = 'button';
+    groupAiBtn.addEventListener('click', () =>
+      copyTextWithFeedback(
+        doc,
+        groupAiBtn,
+        formatComponentGroupAsAiFixPrompt(bucket.pattern, bucket.issues),
+        '🤖 Prompt IA (grupo)',
+        `Prompt consolidado do componente "${bucket.pattern}" copiado.`,
+        callbacks.onAnnounce,
+      ),
+    );
+    rightGroup.appendChild(groupAiBtn);
+
     const fixable = bucket.issues.filter(
       (item) => hasAutoFixCandidate(item) && !callbacks.isHtmlEditActive?.(item.id),
     );
     if (fixable.length > 0 && callbacks.onApplyBatchFixes) {
-      const rightGroup = createUiElement(doc, 'div', 'card-meta-right');
       const batchBtn = createUiElement(
         doc,
         'button',
@@ -973,8 +1010,8 @@ export function renderComponentGroupedIssuesList(
       batchBtn.type = 'button';
       batchBtn.addEventListener('click', () => callbacks.onApplyBatchFixes?.(fixable));
       rightGroup.appendChild(batchBtn);
-      meta.appendChild(rightGroup);
     }
+    meta.appendChild(rightGroup);
 
     const sampleIssue = bucket.issues[0];
     const titleBtn = createUiElement(doc, 'button', 'card-focus-btn');

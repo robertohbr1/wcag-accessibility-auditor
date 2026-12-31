@@ -118,10 +118,16 @@ import {
   scanFocusAndStateContrast,
   type FocusStateContrastScanReport,
 } from '../analyzers/focus-state-contrast-scanner';
+import {
+  auditReturnFocusOnClose,
+  type ReturnFocusAuditReport,
+} from '../analyzers/return-focus-auditor';
+import { analyzeThirdPartyPrivacy } from '../analyzers/third-party-privacy-analyzer';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import { runExecutiveCheckup, type ExecutiveCheckupReport } from './executive-checkup-runner';
 import { buildFormGalleryModal } from './panel-form-gallery';
 import { buildTableXrayModal } from './panel-table-xray';
+import { buildThirdPartyPrivacyModal } from './panel-privacy-modal';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
 import { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
 import {
@@ -324,6 +330,7 @@ export class AuditorPanelRenderer {
   private activeModalResult: ActiveModalAuditReport | null = null;
   private focusContrastResult: FocusStateContrastScanReport | null = null;
   private reducedMotionResult: ReducedMotionAuditReport | null = null;
+  private returnFocusResult: ReturnFocusAuditReport | null = null;
   private executiveCheckupResult: ExecutiveCheckupReport | null = null;
   private expandedCardKey: string | null = null;
   private onboardingTourOpen = false;
@@ -1438,6 +1445,96 @@ export class AuditorPanelRenderer {
     if (this.currentReport) this.render(this.currentReport);
   }
 
+  public setReturnFocusResult(result: ReturnFocusAuditReport | null): void {
+    this.returnFocusResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public runReturnFocusTest(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const res = auditReturnFocusOnClose(this.doc, win);
+    this.setReturnFocusResult(res);
+    this.announce(
+      `Retorno de foco testado: ${res.passedCount}/${res.testedCount} disparador(es) retornaram o foco ao pressionar Escape.`,
+    );
+  }
+
+  public openThirdPartyPrivacyModal(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const report = analyzeThirdPartyPrivacy(this.doc, win);
+    const modal = buildThirdPartyPrivacyModal(
+      this.doc,
+      report,
+      () => this.closeActiveModal(),
+      (msg) => this.announce(msg),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('button') as HTMLButtonElement | null)?.focus();
+    this.announce(
+      `Mapa de terceiros aberto: ${report.totalExternalDomains} domínio(s) externo(s), ${report.totalMissingSri} recurso(s) sem SRI.`,
+    );
+  }
+
+  public captureSessionBaselineNow(): void {
+    if (!this.currentReport) return;
+    if (this.baselineReport) {
+      this.baselineReport = null;
+      this.comparisonResult = null;
+      this.announce('Baseline da sessão removido.');
+    } else {
+      this.baselineReport = this.currentReport;
+      this.comparisonResult = compareAuditReports(this.baselineReport, this.currentReport);
+      this.announce('Estado atual marcado como baseline. Revalide após corrigir para ver o delta.');
+    }
+    this.render(this.currentReport);
+  }
+
+  private getActiveScoreDomain(): 'wcag' | 'usability' | 'security' | null {
+    if (this.issueFilters.category === 'usability') return 'usability';
+    if (this.issueFilters.category === 'security') return 'security';
+    if (this.issueFilters.category === 'all' && this.issueFilters.severity === 'error') {
+      return 'wcag';
+    }
+    return null;
+  }
+
+  private handleFilterScoreDomain(domain: 'wcag' | 'usability' | 'security'): void {
+    this.activeTab = 'issues';
+    if (domain === 'usability') {
+      const nextCat = this.issueFilters.category === 'usability' ? 'all' : 'usability';
+      this.updateIssueFilters({ category: nextCat, severity: 'all' });
+      this.announce(
+        nextCat === 'usability' ? 'Filtrando problemas de Usabilidade.' : 'Filtro de frente limpo.',
+      );
+      return;
+    }
+    if (domain === 'security') {
+      const nextCat = this.issueFilters.category === 'security' ? 'all' : 'security';
+      this.updateIssueFilters({ category: nextCat, severity: 'all' });
+      this.announce(
+        nextCat === 'security' ? 'Filtrando alertas de Segurança.' : 'Filtro de frente limpo.',
+      );
+      return;
+    }
+    const isAlreadyWcagErrors =
+      this.issueFilters.category === 'all' && this.issueFilters.severity === 'error';
+    this.updateIssueFilters({
+      category: 'all',
+      severity: isAlreadyWcagErrors ? 'all' : 'error',
+    });
+    this.announce(
+      isAlreadyWcagErrors
+        ? 'Exibindo todas as severidades.'
+        : 'Filtrando erros prioritários de WCAG.',
+    );
+  }
+
   public startOnboardingTour(): void {
     this.onboardingTourOpen = true;
     this.onboardingStepIndex = 0;
@@ -1763,6 +1860,8 @@ export class AuditorPanelRenderer {
       onOpenFormGallery: () => this.openFormGallery(),
       onOpenTableXray: () => this.openTableXray(),
       onScanFocusContrast: () => this.runFocusContrastScan(),
+      onRunReturnFocusTest: () => this.runReturnFocusTest(),
+      onOpenThirdPartyPrivacy: () => this.openThirdPartyPrivacyModal(),
       onRunExecutiveCheckup: () => this.runExecutiveCheckupAction(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
@@ -1860,6 +1959,10 @@ export class AuditorPanelRenderer {
         passedLiveFixIds.size,
         passedLiveFixIds,
         routeHistory,
+        {
+          activeDomain: this.getActiveScoreDomain(),
+          onFilterScoreDomain: (domain) => this.handleFilterScoreDomain(domain),
+        },
       ),
     );
     const totalIssuesCount = report.issues.length;
@@ -2005,6 +2108,12 @@ export class AuditorPanelRenderer {
         onApplyPreset: (presetId) => this.handleApplyPreset(presetId),
         onResetSimulators: () => this.handleResetAllSimulators(),
         onOpenCommandPalette: () => this.openCommandPalette(),
+        hasBaseline: Boolean(this.baselineReport),
+        onToggleBaseline: () => this.captureSessionBaselineNow(),
+        inViewportCount: this.countIssuesInViewport(report),
+        onlyInViewportActive: Boolean(this.issueFilters.onlyInViewport),
+        onToggleOnlyInViewport: () =>
+          this.updateIssueFilters({ onlyInViewport: !Boolean(this.issueFilters.onlyInViewport) }),
       }),
     );
     const activeSimsBar = buildActiveSimulatorsBar(this.doc, this.toolbarState, {
@@ -2165,6 +2274,7 @@ export class AuditorPanelRenderer {
       activeModalResult: this.activeModalResult,
       focusContrastResult: this.focusContrastResult,
       reducedMotionResult: this.reducedMotionResult,
+      returnFocusResult: this.returnFocusResult,
       executiveCheckupResult: this.executiveCheckupResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
@@ -2187,6 +2297,10 @@ export class AuditorPanelRenderer {
       onClearActiveModal: () => this.setActiveModalResult(null),
       onClearFocusContrast: () => this.setFocusContrastResult(null),
       onClearReducedMotion: () => this.setReducedMotionResult(null),
+      onClearReturnFocus: () => this.setReturnFocusResult(null),
+      onFocusReturnFocusElement: (el) => {
+        if (el) this.overlay.focusElement(el);
+      },
       onClearExecutiveCheckup: () => this.setExecutiveCheckupResult(null),
       onFocusExecutiveBlocker: (issueId: string) => {
         const issue = this.currentReport?.issues.find((i) => i.id === issueId);
@@ -2459,7 +2573,7 @@ export class AuditorPanelRenderer {
       this.activeTab === 'structure' && this.doc.defaultView
         ? detectVisualVsDomOrderMismatches(this.doc, this.doc.defaultView)
         : [];
-    this.overlay.renderVisualOrderMismatches(
+    this.overlay.renderVisualOrderMismatches?.(
       this.activeTab === 'structure' && this.structureFilter === 'visual-order'
         ? visualOrderMismatches
         : [],
@@ -3101,6 +3215,47 @@ export class AuditorPanelRenderer {
     }
 
     if (!event.altKey) {
+      // Navegação rápida J/K (e ↑/↓ nos títulos) nos cards em accordion exclusivo
+      if (
+        this.activeTab === 'issues' &&
+        !this.focusModeActive &&
+        !isTypingField &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !this.activeModalEl
+      ) {
+        const lower = event.key.toLowerCase();
+        const activeEl = this.shadowRoot.activeElement as HTMLElement | null;
+        const isArrowOnCard =
+          (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+          Boolean(activeEl?.classList.contains('card-focus-btn'));
+        if (lower === 'j' || lower === 'k' || isArrowOnCard) {
+          const cardBtns = Array.from(
+            this.bodyEl.querySelectorAll('.list-scroll .card-focus-btn'),
+          ) as HTMLButtonElement[];
+          if (cardBtns.length > 0) {
+            event.preventDefault();
+            const delta = lower === 'j' || event.key === 'ArrowDown' ? 1 : -1;
+            const currentIdx = cardBtns.findIndex(
+              (btn) => btn === activeEl || btn.getAttribute('aria-expanded') === 'true',
+            );
+            const nextIdx =
+              currentIdx === -1
+                ? delta > 0
+                  ? 0
+                  : cardBtns.length - 1
+                : (currentIdx + delta + cardBtns.length) % cardBtns.length;
+            const targetBtn = cardBtns[nextIdx];
+            targetBtn.click();
+            const refreshedBtns = Array.from(
+              this.bodyEl.querySelectorAll('.list-scroll .card-focus-btn'),
+            ) as HTMLButtonElement[];
+            refreshedBtns[nextIdx]?.focus();
+            return;
+          }
+        }
+      }
+
       // Atalhos rápidos no Modo Foco de Triagem (1 card por vez)
       if (
         this.activeTab === 'issues' &&
@@ -3264,6 +3419,21 @@ export class AuditorPanelRenderer {
         appliedCode: rec.kind === 'style' ? (rec.appliedCss ?? rec.appliedHtml) : rec.appliedHtml,
       };
     });
+  }
+
+  private countIssuesInViewport(report: AuditReport): number {
+    const win = this.doc.defaultView;
+    const vh = win?.innerHeight || this.doc.documentElement?.clientHeight || 800;
+    const vw = win?.innerWidth || this.doc.documentElement?.clientWidth || 1280;
+    let count = 0;
+    for (const issue of report.issues) {
+      const rect = issue.elementRef?.getBoundingClientRect?.();
+      if (!rect) continue;
+      if (rect.bottom >= 0 && rect.right >= 0 && rect.top <= vh && rect.left <= vw) {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   private buildActiveLiveFixesMarkdown(): string {
