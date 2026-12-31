@@ -64,12 +64,42 @@
             ⚡ Pacotes ▾
           </summary>
           <div class="exports exports-menu">
-            <button id="preset-keyboard" class="btn-sec" type="button">⌨️ Teclado</button>
-            <button id="preset-low-vision" class="btn-sec" type="button">🔍 Baixa Visão</button>
-            <button id="preset-screen-reader" class="btn-sec" type="button">
+            <button
+              id="preset-keyboard"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Pacote: Teste de Teclado"
+              data-hint="Ativa filtros e visão focados em navegação por teclado, ordem Tab e armadilhas de foco."
+            >
+              ⌨️ Teclado
+            </button>
+            <button
+              id="preset-low-vision"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Pacote: Baixa Visão"
+              data-hint="Prioriza contraste, ampliação de texto e legibilidade visual."
+            >
+              🔍 Baixa Visão
+            </button>
+            <button
+              id="preset-screen-reader"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Pacote: Leitor de Tela"
+              data-hint="Filtra falhas semânticas e ARIA que afetam leitores de tela."
+            >
               🔊 Leitor de Tela
             </button>
-            <button id="preset-content" class="btn-sec" type="button">✍️ Conteúdo</button>
+            <button
+              id="preset-content"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Pacote: Revisão de Conteúdo"
+              data-hint="Filtra problemas editoriais como texto alternativo, títulos, links genéricos e linguagem simples."
+            >
+              ✍️ Conteúdo
+            </button>
           </div>
         </details>
         <button
@@ -116,47 +146,198 @@
               <option value="auto-3s">Hints (3s)</option>
               <option value="sticky">Hints Fixos</option>
             </select>
-            <button id="btn-states-apg" class="btn-sec" type="button">Estados + APG</button>
-            <button id="btn-test-form-validation" class="btn-sec" type="button">
+            <button
+              id="btn-states-apg"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Testar Estados Dinâmicos e APG"
+              data-hint="Abre modais, abas e menus seguros para validar aria-expanded, Escape, foco e padrões WAI-ARIA APG."
+            >
+              Estados + APG
+            </button>
+            <button
+              id="btn-test-form-validation"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Testar validação de formulários"
+              data-hint="Simula envio vazio e formatos inválidos sem enviar dados reais ao servidor."
+            >
               🧪 Testar Form
             </button>
-            <button id="btn-print-audit" class="btn-sec" type="button">🖨️ Impressão</button>
-            <button id="btn-skip-link-check" class="btn-sec" type="button">⏭ Skip-Link</button>
-            <button id="btn-palette-matrix" class="btn-sec" type="button">🎨 Paleta</button>
-            <button id="btn-tolerant-formats" class="btn-sec" type="button">🧪 Formatos</button>
-            <button id="btn-executive-checkup" class="btn-sec" type="button">
+            <button
+              id="btn-print-audit"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Auditoria de impressão"
+              data-hint="Verifica se a página gera conteúdo legível ao imprimir ou salvar em PDF."
+            >
+              🖨️ Impressão
+            </button>
+            <button
+              id="btn-skip-link-check"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Verificar Skip-Link"
+              data-hint="Testa se o link 'Ir para o conteúdo' realmente move o foco para o destino principal."
+            >
+              ⏭ Skip-Link
+            </button>
+            <button
+              id="btn-palette-matrix"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Matriz de Paleta e Contraste"
+              data-hint="Calcula o contraste WCAG/APCA entre as cores principais usadas na página."
+            >
+              🎨 Paleta
+            </button>
+            <button
+              id="btn-tolerant-formats"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Testar Formatos Tolerantes"
+              data-hint="Verifica se campos de CPF, CEP, telefone e e-mail aceitam máscara e espaços sem erro."
+            >
+              🧪 Formatos
+            </button>
+            <button
+              id="btn-executive-checkup"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Checkup Executivo 1-Clique"
+              data-hint="Consolida notas WCAG, UX e Segurança, skip-links, foco, forms e Top 3 bloqueadores."
+            >
               🚀 Checkup 1-Clique
             </button>
-            <button id="btn-quick-baseline" class="btn-sec" type="button">📸 Baseline</button>
-            <button id="btn-third-party-privacy" class="btn-sec" type="button">
+            <button
+              id="btn-quick-baseline"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Baseline da Sessão"
+              data-hint="Salva ou limpa o estado atual como referência para comparar regressões e correções."
+            >
+              📸 Baseline
+            </button>
+            <button
+              id="btn-third-party-privacy"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Mapa de Terceiros & LGPD"
+              data-hint="Lista domínios externos, recursos sem SRI e apenas a contagem/nomes de cookies JS."
+            >
               🌐 Terceiros & LGPD
             </button>
-            <button id="btn-headers-recipe" class="btn-sec" type="button">
+            <button
+              id="btn-headers-recipe"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Receita de Cabeçalhos HTTP"
+              data-hint="Copia configuração segura de cabeçalhos HTTP pronta para Nginx."
+            >
               🔧 Receita Headers
             </button>
-            <button id="btn-export-signoff" class="btn-sec" type="button">
+            <button
+              id="btn-export-signoff"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Termo de Homologação (Markdown)"
+              data-hint="Copia resumo executivo de 1 página com notas WCAG/UX/SEG para colar em SEI ou PR."
+            >
               📋 Termo Homologação
             </button>
-            <button id="btn-active-modal" class="btn-sec" type="button">🪟 Modal Aberto</button>
-            <button id="btn-form-gallery" class="btn-sec" type="button">📝 Forms</button>
-            <button id="btn-table-xray" class="btn-sec" type="button">📊 Raio-X Tabelas</button>
-            <button id="btn-focus-contrast" class="btn-sec" type="button">🎯 Contraste Foco</button>
-            <button id="btn-copy-short-summary" class="btn-sec" type="button">
+            <button
+              id="btn-active-modal"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Auditar Modal Aberto"
+              data-hint="Verifica role, título, aria-modal, foco interno e inert do modal aberto na aba."
+            >
+              🪟 Modal Aberto
+            </button>
+            <button
+              id="btn-form-gallery"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Galeria de Formulários"
+              data-hint="Lista campos de formulário, rótulos, autocomplete e possíveis falhas."
+            >
+              📝 Forms
+            </button>
+            <button
+              id="btn-table-xray"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Raio-X de Tabelas"
+              data-hint="Verifica associação entre células <td> e cabeçalhos <th>, destacando células órfãs."
+            >
+              📊 Raio-X Tabelas
+            </button>
+            <button
+              id="btn-focus-contrast"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Varredura de Contraste de Foco"
+              data-hint="Mede contraste de indicadores de foco e estados ativos contra o fundo real."
+            >
+              🎯 Contraste Foco
+            </button>
+            <button
+              id="btn-copy-short-summary"
+              class="btn-sec"
+              type="button"
+              data-hint-title="Copiar resumo curto"
+              data-hint="Copia 6–8 linhas com status e principais pontos para Teams, Slack ou WhatsApp."
+            >
               📤 Resumo curto
             </button>
-            <button id="btn-theme-toggle" class="btn-sec" type="button" aria-pressed="false">
+            <button
+              id="btn-theme-toggle"
+              class="btn-sec"
+              type="button"
+              aria-pressed="false"
+              data-hint-title="Alternar tema Claro/Escuro"
+              data-hint="Muda as cores do painel DevTools entre modo claro e escuro."
+            >
               🌓 Tema
             </button>
-            <button id="btn-win-narrator" class="btn-sec" type="button" aria-pressed="false">
+            <button
+              id="btn-win-narrator"
+              class="btn-sec"
+              type="button"
+              aria-pressed="false"
+              data-hint-title="Integrar Narrador do Windows"
+              data-hint="Conecta com o host nativo opcional para acionar o Narrador do Windows."
+            >
               🔊 Narrador Windows
             </button>
-            <button id="btn-record-keyboard" class="btn-sec" type="button" aria-pressed="false">
+            <button
+              id="btn-record-keyboard"
+              class="btn-sec"
+              type="button"
+              aria-pressed="false"
+              data-hint-title="Gravar jornada de teclado"
+              data-hint="Registra sequências de Tab/Enter/Escape para gerar teste Playwright."
+            >
               ⏺ Gravar Teclado
             </button>
-            <button id="btn-toggle-journey" class="btn-sec" type="button" aria-pressed="false">
+            <button
+              id="btn-toggle-journey"
+              class="btn-sec"
+              type="button"
+              aria-pressed="false"
+              data-hint-title="Acumular jornada multi-tela"
+              data-hint="Soma resultados de várias páginas auditadas em um relatório consolidado."
+            >
               🧭 + Acumular Jornada
             </button>
-            <button id="btn-toggle-attachments" class="btn-sec" type="button" disabled>
+            <button
+              id="btn-toggle-attachments"
+              class="btn-sec"
+              type="button"
+              disabled
+              data-hint-title="Auditar anexos da página"
+              data-hint="Analisa links de PDF, Office e legendas detectados após a auditoria."
+            >
               📎 Anexos
             </button>
           </div>
@@ -177,17 +358,54 @@
     >
       <strong id="live-fixes-summary"></strong>
       <div class="card-actions">
-        <button id="btn-apply-all-fixes" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-apply-all-fixes"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Aplicar correções automáticas"
+          data-hint="Aplica todas as correções seguras de 1 clique na aba inspecionada."
+        >
           ⚡ Aplicar automáticas
         </button>
-        <button id="btn-copy-live-fixes" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-copy-live-fixes"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Copiar alterações (Markdown)"
+          data-hint="Copia o antes/depois das edições ao vivo para colar no PR ou chamado."
+        >
           Copiar alterações
         </button>
-        <button id="btn-copy-live-diff" class="btn-sec" type="button" hidden>Copiar .diff</button>
-        <button id="btn-download-live-json" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-copy-live-diff"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Copiar patch .diff"
+          data-hint="Copia as correções ao vivo em formato unified diff."
+        >
+          Copiar .diff
+        </button>
+        <button
+          id="btn-download-live-json"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Baixar alterações em JSON"
+          data-hint="Salva todas as correções ao vivo em um arquivo JSON estruturado."
+        >
           Baixar .json
         </button>
-        <button id="btn-hold-original-fixes" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-hold-original-fixes"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Comparar com original"
+          data-hint="Mantenha pressionado para ver temporariamente a página sem as correções."
+        >
           👁️ Segurar p/ original
         </button>
         <button
@@ -196,10 +414,19 @@
           type="button"
           aria-pressed="false"
           hidden
+          data-hint-title="Ver página limpa"
+          data-hint="Oculta temporariamente os destaques sobre a página inspecionada."
         >
           👁️ Ver página limpa
         </button>
-        <button id="btn-restore-all-fixes" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-restore-all-fixes"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Restaurar página original"
+          data-hint="Desfaz todas as correções temporárias aplicadas ao vivo nesta aba."
+        >
           Restaurar tudo
         </button>
       </div>
@@ -212,15 +439,47 @@
       aria-label="Saúde de runtime e rede da aba"
     >
       <strong id="runtime-health-summary"></strong>
-      <button id="btn-clear-runtime-health" class="btn-sec" type="button">Limpar</button>
+      <button
+        id="btn-clear-runtime-health"
+        class="btn-sec"
+        type="button"
+        data-hint-title="Limpar alertas de runtime"
+        data-hint="Limpa o registro atual de erros JS e falhas de rede capturados."
+      >
+        Limpar
+      </button>
     </section>
 
     <section id="journey-bar" class="journey-bar" hidden aria-label="Jornada multi-tela acumulada">
       <strong id="journey-summary"></strong>
       <div class="card-actions">
-        <button id="btn-export-journey-html" class="btn-sec" type="button">HTML da Jornada</button>
-        <button id="btn-export-journey-json" class="btn-sec" type="button">JSON da Jornada</button>
-        <button id="btn-clear-journey" class="btn-sec" type="button">Limpar</button>
+        <button
+          id="btn-export-journey-html"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Exportar HTML da jornada"
+          data-hint="Baixa relatório HTML consolidado com todas as páginas acumuladas."
+        >
+          HTML da Jornada
+        </button>
+        <button
+          id="btn-export-journey-json"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Exportar JSON da jornada"
+          data-hint="Baixa os dados consolidados da jornada multi-tela em JSON."
+        >
+          JSON da Jornada
+        </button>
+        <button
+          id="btn-clear-journey"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Limpar jornada"
+          data-hint="Remove todas as páginas acumuladas na jornada atual."
+        >
+          Limpar
+        </button>
       </div>
     </section>
 
@@ -232,14 +491,45 @@
     >
       <strong id="recorder-summary"></strong>
       <div class="card-actions">
-        <button id="btn-recorder-stop" class="btn-sec" type="button">⏹ Parar</button>
-        <button id="btn-recorder-copy-spec" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-recorder-stop"
+          class="btn-sec"
+          type="button"
+          data-hint-title="Parar gravação"
+          data-hint="Encerra a captura de teclas na aba inspecionada."
+        >
+          ⏹ Parar
+        </button>
+        <button
+          id="btn-recorder-copy-spec"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Copiar teste Playwright"
+          data-hint="Copia o código .spec.ts gerado a partir das teclas gravadas."
+        >
           Copiar .spec.ts
         </button>
-        <button id="btn-recorder-dl-spec" class="btn-sec" type="button" hidden>
+        <button
+          id="btn-recorder-dl-spec"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Baixar teste Playwright"
+          data-hint="Faz download do arquivo .spec.ts com a sequência gravada."
+        >
           Baixar .spec.ts
         </button>
-        <button id="btn-recorder-clear" class="btn-sec" type="button" hidden>Limpar</button>
+        <button
+          id="btn-recorder-clear"
+          class="btn-sec"
+          type="button"
+          hidden
+          data-hint-title="Limpar gravação"
+          data-hint="Descarta os passos de teclado gravados."
+        >
+          Limpar
+        </button>
       </div>
     </section>
 
@@ -395,20 +685,70 @@
       >
         ⭐ Salvar filtro
       </button>
-      <button id="btn-toggle-coverage" class="btn-sec" type="button" disabled>📊 Cobertura</button>
-      <button id="btn-toggle-structure" class="btn-sec" type="button" disabled>🌳 Estrutura</button>
+      <button
+        id="btn-toggle-coverage"
+        class="btn-sec"
+        type="button"
+        disabled
+        data-hint-title="Matriz de Cobertura"
+        data-hint="Exibe quais critérios WCAG 2.2 foram avaliados, passaram ou falharam."
+      >
+        📊 Cobertura
+      </button>
+      <button
+        id="btn-toggle-structure"
+        class="btn-sec"
+        type="button"
+        disabled
+        data-hint-title="Árvore de Estrutura"
+        data-hint="Mostra títulos H1–H6, landmarks, links, imagens e ordem visual × DOM."
+      >
+        🌳 Estrutura
+      </button>
       <div id="search-operator-chips" class="search-operator-chips" aria-label="Operadores rápidos">
-        <button type="button" class="search-op-chip" data-search-chip="autofix:sim">
+        <button
+          type="button"
+          class="search-op-chip"
+          data-search-chip="autofix:sim"
+          data-hint-title="Operador autofix:sim"
+          data-hint="Filtra apenas ocorrências com correção rápida automática."
+        >
           autofix:sim
         </button>
-        <button type="button" class="search-op-chip" data-search-chip="tipo:erro">tipo:erro</button>
-        <button type="button" class="search-op-chip" data-search-chip="regiao:cabecalho">
+        <button
+          type="button"
+          class="search-op-chip"
+          data-search-chip="tipo:erro"
+          data-hint-title="Operador tipo:erro"
+          data-hint="Filtra apenas violações de severidade Erro."
+        >
+          tipo:erro
+        </button>
+        <button
+          type="button"
+          class="search-op-chip"
+          data-search-chip="regiao:cabecalho"
+          data-hint-title="Operador regiao:cabecalho"
+          data-hint="Mostra falhas localizadas no cabeçalho/topo da página."
+        >
           regiao:cabecalho
         </button>
-        <button type="button" class="search-op-chip" data-search-chip="impacto:bloqueia">
+        <button
+          type="button"
+          class="search-op-chip"
+          data-search-chip="impacto:bloqueia"
+          data-hint-title="Operador impacto:bloqueia"
+          data-hint="Filtra itens que bloqueiam o acesso para algum grupo de usuários."
+        >
           impacto:bloqueia
         </button>
-        <button type="button" class="search-op-chip" data-search-chip="-regiao:rodape">
+        <button
+          type="button"
+          class="search-op-chip"
+          data-search-chip="-regiao:rodape"
+          data-hint-title="Operador -regiao:rodape"
+          data-hint="Exclui da busca problemas localizados no rodapé."
+        >
           -regiao:rodape
         </button>
       </div>
@@ -460,13 +800,34 @@
             <input id="opt-group-rule" type="checkbox" />
             Agrupar por regra
           </label>
-          <button id="btn-group-component" class="btn-sec" type="button" aria-pressed="false">
+          <button
+            id="btn-group-component"
+            class="btn-sec"
+            type="button"
+            aria-pressed="false"
+            data-hint-title="Agrupar por componente"
+            data-hint="Agrupa ocorrências pelo mesmo padrão de seletor para corrigir na origem compartilhada."
+          >
             🧩 Por componente
           </button>
-          <button id="btn-only-autofix" class="btn-sec" type="button" aria-pressed="false">
+          <button
+            id="btn-only-autofix"
+            class="btn-sec"
+            type="button"
+            aria-pressed="false"
+            data-hint-title="Só corrigíveis em 1 clique"
+            data-hint="Filtra apenas itens com correção automática disponível."
+          >
             ⚡ Só 1-clique
           </button>
-          <button id="btn-hide-reviewed" class="btn-sec" type="button" aria-pressed="false">
+          <button
+            id="btn-hide-reviewed"
+            class="btn-sec"
+            type="button"
+            aria-pressed="false"
+            data-hint-title="Ocultar revisados"
+            data-hint="Esconde itens já marcados como Revisados nesta sessão."
+          >
             Ocultar revisados (0)
           </button>
           <label class="chk">
@@ -477,10 +838,24 @@
             <input id="opt-show-suppressed" type="checkbox" />
             Mostrar suprimidos
           </label>
-          <button id="btn-pin-baseline" class="btn-sec" type="button" disabled>
+          <button
+            id="btn-pin-baseline"
+            class="btn-sec"
+            type="button"
+            disabled
+            data-hint-title="Fixar base da rota"
+            data-hint="Grava o estado atual como referência para comparar em próximas visitas."
+          >
             📌 Fixar base
           </button>
-          <button id="btn-copy-suppressions-rc" class="btn-sec" type="button" hidden>
+          <button
+            id="btn-copy-suppressions-rc"
+            class="btn-sec"
+            type="button"
+            hidden
+            data-hint-title="Copiar .a11yrc.json"
+            data-hint="Copia o bloco JSON de supressões para colar na configuração do projeto."
+          >
             Copiar .a11yrc.json
           </button>
         </div>

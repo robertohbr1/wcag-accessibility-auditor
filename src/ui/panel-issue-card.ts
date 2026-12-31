@@ -282,8 +282,14 @@ function buildInlineSuppressionForm(
   const btnRow = createUiElement(doc, 'div', 'card-footer-actions');
   const confirmBtn = createUiElement(doc, 'button', 'action-btn', 'Confirmar supressão');
   confirmBtn.type = 'submit';
+  applyRawHint(
+    confirmBtn,
+    'Salva a marcação de falso positivo localmente para esta rota.',
+    'Confirmar supressão',
+  );
   const cancelBtn = createUiElement(doc, 'button', 'copy-btn', 'Cancelar');
   cancelBtn.type = 'button';
+  applyRawHint(cancelBtn, 'Fecha este formulário sem suprimir o item.', 'Cancelar');
   cancelBtn.addEventListener('click', onCancel);
   btnRow.append(confirmBtn, cancelBtn);
 
@@ -385,6 +391,7 @@ export function renderDetailedIssuesList(
 
     const focusBtn = createUiElement(doc, 'button', 'card-focus-btn');
     focusBtn.type = 'button';
+    applyControlHint(focusBtn, 'card-toggle-accordion');
     focusBtn.setAttribute('aria-expanded', String(isExpanded));
     focusBtn.addEventListener('click', () => {
       callbacks.onFocusTarget(issue.elementRef, issue.box);
@@ -625,6 +632,11 @@ export function renderDetailedIssuesList(
     if (matchedSuppression && callbacks.onRemoveSuppression) {
       const unSuppressBtn = createUiElement(doc, 'button', 'copy-btn', 'Remover supressão');
       unSuppressBtn.type = 'button';
+      applyRawHint(
+        unSuppressBtn,
+        'Remove a marcação de falso positivo para que o problema volte a contar na lista.',
+        'Remover supressão',
+      );
       unSuppressBtn.addEventListener('click', () =>
         callbacks.onRemoveSuppression?.(matchedSuppression.id),
       );
@@ -985,6 +997,7 @@ export function renderComponentGroupedIssuesList(
     const rightGroup = createUiElement(doc, 'div', 'card-meta-right');
     const groupAiBtn = createUiElement(doc, 'button', 'copy-btn', '🤖 Prompt IA (grupo)');
     groupAiBtn.type = 'button';
+    applyControlHint(groupAiBtn, 'card-group-ai-prompt');
     groupAiBtn.addEventListener('click', () =>
       copyTextWithFeedback(
         doc,
@@ -1008,6 +1021,7 @@ export function renderComponentGroupedIssuesList(
         `⚡ Corrigir todas (${fixable.length}×)`,
       );
       batchBtn.type = 'button';
+      applyControlHint(batchBtn, 'group-fix-rule');
       batchBtn.addEventListener('click', () => callbacks.onApplyBatchFixes?.(fixable));
       rightGroup.appendChild(batchBtn);
     }

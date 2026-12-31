@@ -1,6 +1,6 @@
 import type { ReportExportFormat } from './panel-chrome';
 import { createUiElement } from './panel-filter-bar';
-import { applyControlHint } from './panel-hints';
+import { applyControlHint, applyRawHint, type PanelHintKey } from './panel-hints';
 import type { ValidationPresetId } from './panel-layout-preferences';
 import type { AuditableRegionOption } from './panel-region-scope';
 import type { ToolbarState } from './panel-toolbar-builder';
@@ -35,32 +35,65 @@ export interface QuickActionBarOptions {
   onToggleOnlyInViewport?: () => void;
 }
 
-const PRIMARY_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string }> = [
-  { format: 'html', label: 'Relatório HTML' },
-  { format: 'evidence-zip', label: 'ZIP Evidências' },
-  { format: 'csv', label: 'Planilha CSV' },
-  { format: 'json', label: 'Dados JSON' },
+const PRIMARY_EXPORTS: ReadonlyArray<{
+  format: ReportExportFormat;
+  label: string;
+  hintKey: PanelHintKey;
+}> = [
+  { format: 'html', label: 'Relatório HTML', hintKey: 'toolbar-export-html' },
+  { format: 'evidence-zip', label: 'ZIP Evidências', hintKey: 'toolbar-export-evidence-zip' },
+  { format: 'csv', label: 'Planilha CSV', hintKey: 'toolbar-export-csv' },
+  { format: 'json', label: 'Dados JSON', hintKey: 'toolbar-export-json' },
 ];
 
-const ADVANCED_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string }> = [
-  { format: 'sarif', label: 'SARIF (CI/CD)' },
-  { format: 'vpat', label: 'VPAT / ACR (MD)' },
-  { format: 'signoff', label: '📋 Termo de Homologação (MD)' },
-  { format: 'earl', label: 'W3C EARL (JSON-LD)' },
-  { format: 'statement', label: 'Declaração (MD)' },
-  { format: 'jira-csv', label: 'Jira CSV' },
-  { format: 'azure-csv', label: 'Azure DevOps CSV' },
+const ADVANCED_EXPORTS: ReadonlyArray<{
+  format: ReportExportFormat;
+  label: string;
+  hintKey: PanelHintKey;
+}> = [
+  { format: 'sarif', label: 'SARIF (CI/CD)', hintKey: 'toolbar-export-sarif' },
+  { format: 'vpat', label: 'VPAT / ACR (MD)', hintKey: 'toolbar-export-vpat' },
+  {
+    format: 'signoff',
+    label: '📋 Termo de Homologação (MD)',
+    hintKey: 'toolbar-export-signoff',
+  },
+  { format: 'earl', label: 'W3C EARL (JSON-LD)', hintKey: 'toolbar-export-earl' },
+  { format: 'statement', label: 'Declaração (MD)', hintKey: 'toolbar-export-statement' },
+  { format: 'jira-csv', label: 'Jira CSV', hintKey: 'toolbar-export-jira' },
+  { format: 'azure-csv', label: 'Azure DevOps CSV', hintKey: 'toolbar-export-azure' },
 ];
 
 const PRESET_ENTRIES: ReadonlyArray<{
   id: ValidationPresetId;
   label: string;
   focusKey: string;
+  hintKey: PanelHintKey;
 }> = [
-  { id: 'keyboard', label: '⌨️ Teste de Teclado', focusKey: 'preset-keyboard' },
-  { id: 'low-vision', label: '🔍 Teste de Baixa Visão', focusKey: 'preset-low-vision' },
-  { id: 'screen-reader', label: '🔊 Teste de Leitor de Tela', focusKey: 'preset-screen-reader' },
-  { id: 'content', label: '✍️ Revisão de Conteúdo', focusKey: 'preset-content' },
+  {
+    id: 'keyboard',
+    label: '⌨️ Teste de Teclado',
+    focusKey: 'preset-keyboard',
+    hintKey: 'preset-keyboard',
+  },
+  {
+    id: 'low-vision',
+    label: '🔍 Teste de Baixa Visão',
+    focusKey: 'preset-low-vision',
+    hintKey: 'preset-low-vision',
+  },
+  {
+    id: 'screen-reader',
+    label: '🔊 Teste de Leitor de Tela',
+    focusKey: 'preset-screen-reader',
+    hintKey: 'preset-screen-reader',
+  },
+  {
+    id: 'content',
+    label: '✍️ Revisão de Conteúdo',
+    focusKey: 'preset-content',
+    hintKey: 'preset-content',
+  },
 ];
 
 /**
@@ -103,6 +136,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     const btn = createUiElement(doc, 'button', 'quick-dropdown-item', item.label);
     btn.type = 'button';
     btn.setAttribute('data-export-format', item.format);
+    applyControlHint(btn, item.hintKey);
     btn.addEventListener('click', () => {
       exportDetails.open = false;
       opts.onExport(item.format);
@@ -131,6 +165,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     const btn = createUiElement(doc, 'button', 'quick-dropdown-item', item.label);
     btn.type = 'button';
     btn.setAttribute('data-export-format', item.format);
+    applyControlHint(btn, item.hintKey);
     btn.addEventListener('click', () => {
       exportDetails.open = false;
       opts.onExport(item.format);
@@ -141,6 +176,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     const mapBtn = createUiElement(doc, 'button', 'quick-dropdown-item', '🗺️ Mapa Anotado (PNG)');
     mapBtn.type = 'button';
     mapBtn.setAttribute('data-focus-key', 'quick-export-annotated-map');
+    applyControlHint(mapBtn, 'quick-export-annotated-map');
     mapBtn.addEventListener('click', () => {
       exportDetails.open = false;
       opts.onExportAnnotatedMap?.();
@@ -156,6 +192,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     );
     calBtn.type = 'button';
     calBtn.setAttribute('data-focus-key', 'quick-open-calibrator');
+    applyControlHint(calBtn, 'quick-open-calibrator');
     calBtn.addEventListener('click', () => {
       exportDetails.open = false;
       opts.onOpenSuppressionCalibrator?.();
@@ -174,6 +211,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     );
     expCfg.type = 'button';
     expCfg.setAttribute('data-focus-key', 'quick-export-team-config');
+    applyControlHint(expCfg, 'quick-export-team-config');
     expCfg.addEventListener('click', () => {
       exportDetails.open = false;
       opts.onExportTeamConfig?.();
@@ -200,6 +238,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     );
     impCfg.type = 'button';
     impCfg.setAttribute('data-focus-key', 'quick-import-team-config');
+    applyControlHint(impCfg, 'quick-import-team-config');
     impCfg.addEventListener('click', () => {
       exportDetails.open = false;
       fileInput.click();
@@ -240,6 +279,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     const btn = createUiElement(doc, 'button', 'quick-dropdown-item', preset.label);
     btn.type = 'button';
     btn.setAttribute('data-focus-key', preset.focusKey);
+    applyControlHint(btn, preset.hintKey);
     btn.addEventListener('click', () => {
       presetDetails.open = false;
       opts.onApplyPreset(preset.id);
@@ -251,7 +291,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     for (const pt of PAGE_TYPE_PRESETS) {
       const btn = createUiElement(doc, 'button', 'quick-dropdown-item', pt.label);
       btn.type = 'button';
-      btn.title = pt.shortDescription;
+      applyRawHint(btn, pt.shortDescription, pt.label);
       btn.setAttribute('data-focus-key', `page-preset-${pt.id}`);
       btn.addEventListener('click', () => {
         presetDetails.open = false;
@@ -270,6 +310,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     );
     tourBtn.type = 'button';
     tourBtn.setAttribute('data-focus-key', 'preset-onboarding-tour');
+    applyControlHint(tourBtn, 'preset-onboarding-tour');
     tourBtn.addEventListener('click', () => {
       presetDetails.open = false;
       opts.onStartOnboardingTour?.();
@@ -280,6 +321,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
   const resetBtn = createUiElement(doc, 'button', 'quick-dropdown-item', '✕ Limpar simulações');
   resetBtn.type = 'button';
   resetBtn.setAttribute('data-focus-key', 'preset-reset');
+  applyControlHint(resetBtn, 'preset-reset');
   resetBtn.addEventListener('click', () => {
     presetDetails.open = false;
     opts.onResetSimulators();
@@ -332,9 +374,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     baselineBtn.type = 'button';
     baselineBtn.setAttribute('aria-pressed', String(Boolean(opts.hasBaseline)));
     baselineBtn.setAttribute('data-focus-key', 'quick-baseline-toggle');
-    baselineBtn.title = opts.hasBaseline
-      ? 'Limpar baseline da sessão'
-      : 'Marcar estado atual como baseline para comparar correções';
+    applyControlHint(baselineBtn, 'quick-baseline-toggle');
     baselineBtn.addEventListener('click', opts.onToggleBaseline);
     bar.appendChild(baselineBtn);
   }
@@ -351,6 +391,7 @@ export function buildQuickActionBar(doc: Document, opts: QuickActionBarOptions):
     vpBtn.type = 'button';
     vpBtn.setAttribute('aria-pressed', String(Boolean(opts.onlyInViewportActive)));
     vpBtn.setAttribute('data-focus-key', 'quick-viewport-filter');
+    applyControlHint(vpBtn, 'quick-viewport-filter');
     vpBtn.addEventListener('click', opts.onToggleOnlyInViewport);
     bar.appendChild(vpBtn);
   }
@@ -575,6 +616,7 @@ export function buildActiveSimulatorsBar(
   for (const chip of chips) {
     const btn = createUiElement(doc, 'button', 'active-sim-chip', `${chip.label} ×`);
     btn.type = 'button';
+    applyRawHint(btn, 'Clique para desativar esta simulação.', chip.label);
     btn.setAttribute('aria-label', `Desativar ${chip.label}`);
     btn.setAttribute('data-active-sim', chip.key);
     btn.addEventListener('click', chip.onRemove);

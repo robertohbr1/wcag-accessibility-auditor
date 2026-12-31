@@ -188,6 +188,34 @@ export type PanelHintKey =
   | 'toolbar-active-modal'
   | 'toolbar-form-gallery'
   | 'toolbar-table-xray'
+  | 'toolbar-return-focus'
+  | 'toolbar-third-party-privacy'
+  | 'toolbar-hover-content'
+  | 'toolbar-headers-recipe'
+  | 'toolbar-export-signoff'
+  | 'quick-baseline-toggle'
+  | 'quick-viewport-filter'
+  | 'quick-export-annotated-map'
+  | 'quick-open-calibrator'
+  | 'quick-export-team-config'
+  | 'quick-import-team-config'
+  | 'preset-keyboard'
+  | 'preset-low-vision'
+  | 'preset-screen-reader'
+  | 'preset-content'
+  | 'preset-onboarding-tour'
+  | 'preset-reset'
+  | 'status-score-wcag'
+  | 'status-score-usability'
+  | 'status-score-security'
+  | 'status-session-diff'
+  | 'banner-copy-pr-summary'
+  | 'card-group-ai-prompt'
+  | 'card-toggle-accordion'
+  | 'filter-clear-search'
+  | 'filter-clear-suppressions'
+  | 'page-type-suggest'
+  | 'minimized-pill-expand'
   | 'toolbar-focus-contrast'
   | 'filter-group-component'
   | 'filter-hide-reviewed'
@@ -1127,5 +1155,137 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
   'card-copy-evidence': {
     title: 'Copiar Cartão de Evidência',
     description: 'Copia um bloco Markdown completo pronto para Jira, GitHub Issues, GLPI ou SEI.',
+  },
+  'toolbar-return-focus': {
+    title: 'Testar Retorno de Foco (WCAG 2.4.3)',
+    description:
+      'Abre até 5 disparadores de modal/popover/disclosure, envia Escape e verifica se o foco volta ao botão de origem.',
+  },
+  'toolbar-third-party-privacy': {
+    title: 'Mapa de Terceiros & Privacidade (LGPD)',
+    description:
+      'Lista domínios externos, scripts/CSS sem SRI, possíveis pixels de rastreio e apenas os nomes de cookies acessíveis via JS.',
+  },
+  'toolbar-hover-content': {
+    title: 'Testar Hover Persistente & Escape (WCAG 1.4.13)',
+    description:
+      'Simula hover/foco em até 6 gatilhos de tooltip e valida se o conteúdo aparece e fecha ao pressionar Escape.',
+  },
+  'toolbar-headers-recipe': {
+    title: 'Receita de Cabeçalhos HTTP',
+    description:
+      'Gera configuração pronta de cabeçalhos de segurança para Nginx, Apache, Express ou Next.js.',
+  },
+  'toolbar-export-signoff': {
+    title: 'Exportar Termo de Homologação (MD)',
+    description:
+      'Gera um resumo executivo de 1 página em Markdown com notas WCAG/UX/SEG, bloqueadores e checklist manual para SEI/PR.',
+  },
+  'quick-baseline-toggle': {
+    title: 'Baseline da Sessão',
+    description:
+      'Marca ou remove o estado atual como referência para ver quantos problemas foram corrigidos ou surgiram na próxima revalidação.',
+  },
+  'quick-viewport-filter': {
+    title: 'Filtrar só na tela atual',
+    description:
+      'Mostra apenas problemas cujos elementos estão visíveis dentro da área rolada neste momento.',
+  },
+  'quick-export-annotated-map': {
+    title: 'Mapa Anotado da Página (PNG)',
+    description:
+      'Gera uma imagem anotada com marcadores numerados correspondentes aos problemas filtrados.',
+  },
+  'quick-open-calibrator': {
+    title: 'Calibrar Falsos Positivos',
+    description:
+      'Agrupa supressões locais recorrentes e gera regras sugeridas para o arquivo .a11yrc.json.',
+  },
+  'quick-export-team-config': {
+    title: 'Exportar Config da Equipe',
+    description:
+      'Baixa um arquivo JSON com filtros salvos, persona e supressões para compartilhar com o time.',
+  },
+  'quick-import-team-config': {
+    title: 'Importar Config da Equipe',
+    description:
+      'Carrega um arquivo JSON de configuração compartilhada (filtros, persona e supressões).',
+  },
+  'preset-keyboard': {
+    title: 'Pacote: Teste de Teclado',
+    description:
+      'Ativa rastreamento de foco, modo só teclado, ordem Tab e destaca problemas de navegação por teclado.',
+  },
+  'preset-low-vision': {
+    title: 'Pacote: Baixa Visão',
+    description:
+      'Ativa espaçamento 1.4.12, zoom de texto 200%, tela 320px e foca em contraste e legibilidade.',
+  },
+  'preset-screen-reader': {
+    title: 'Pacote: Leitor de Tela',
+    description:
+      'Ativa narrador simulado, monitor aria-live, badges semânticos e filtra falhas para leitores de tela.',
+  },
+  'preset-content': {
+    title: 'Pacote: Revisão de Conteúdo',
+    description:
+      'Filtra problemas voltados a editores de conteúdo (alt, títulos, links genéricos e linguagem simples).',
+  },
+  'preset-onboarding-tour': {
+    title: 'Tour da Interface (5 passos)',
+    description:
+      'Guia rápido apresentando os principais botões, filtros e fluxos de validação do painel.',
+  },
+  'preset-reset': {
+    title: 'Limpar Simulações',
+    description: 'Desativa todos os simuladores, overlays e modos de teste ativos na página.',
+  },
+  'status-score-wcag': {
+    title: 'Frente Acessibilidade (WCAG)',
+    description: 'Clique para alternar o filtro nos erros prioritários que impactam a nota WCAG.',
+  },
+  'status-score-usability': {
+    title: 'Frente Usabilidade (UX)',
+    description: 'Clique para filtrar apenas problemas de usabilidade e acabamento.',
+  },
+  'status-score-security': {
+    title: 'Frente Segurança Frontend',
+    description: 'Clique para filtrar apenas alertas de segurança, headers HTTP e privacidade.',
+  },
+  'status-session-diff': {
+    title: 'Comparação desde a última visita',
+    description: 'Clique para filtrar apenas os problemas novos encontrados nesta rota.',
+  },
+  'banner-copy-pr-summary': {
+    title: 'Copiar Resumo para PR',
+    description:
+      'Copia um resumo conciso em Markdown das correções aplicadas ao vivo, pronto para colar na descrição do Pull Request.',
+  },
+  'card-group-ai-prompt': {
+    title: 'Copiar Prompt IA do Componente',
+    description:
+      'Gera um único prompt consolidado para corrigir todas as ocorrências agrupadas neste componente.',
+  },
+  'card-toggle-accordion': {
+    title: 'Abrir ou recolher problema',
+    description:
+      'Clique para expandir os detalhes deste problema, fechando os outros cards, e destacar o elemento na página.',
+  },
+  'filter-clear-search': {
+    title: 'Limpar busca',
+    description: 'Apaga o texto digitado no campo de busca mantendo os demais filtros.',
+  },
+  'filter-clear-suppressions': {
+    title: 'Limpar supressões locais',
+    description: 'Remove todas as marcações locais de falso positivo salvas para esta rota.',
+  },
+  'page-type-suggest': {
+    title: 'Aplicar pacote sugerido',
+    description:
+      'Configura automaticamente os filtros e verificações mais relevantes para o tipo de página detectado.',
+  },
+  'minimized-pill-expand': {
+    title: 'Expandir painel',
+    description: 'Reabre o painel completo do validador mantendo o estado atual da auditoria.',
   },
 };

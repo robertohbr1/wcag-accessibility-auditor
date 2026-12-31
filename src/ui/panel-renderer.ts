@@ -2071,6 +2071,12 @@ export class AuditorPanelRenderer {
         );
         const clearBtn = createUiElement(this.doc, 'button', 'copy-btn', '✕ Limpar filtros');
         clearBtn.type = 'button';
+        clearBtn.setAttribute('data-focus-key', 'pillar-reset-filters');
+        clearBtn.setAttribute('data-hint-title', 'Limpar todos os filtros');
+        clearBtn.setAttribute(
+          'data-hint',
+          'Restaura busca, severidade, categoria e nível WCAG para exibir todos os itens.',
+        );
         clearBtn.addEventListener('click', () => {
           this.issueFilters = createDefaultIssueFilters();
           this.announce('Todos os filtros foram limpos.');
@@ -2088,6 +2094,12 @@ export class AuditorPanelRenderer {
         const suggestChip = createUiElement(this.doc, 'button', 'copy-btn page-type-suggest-chip');
         suggestChip.type = 'button';
         suggestChip.textContent = `💡 ${preset.label} detectado · Aplicar pacote?`;
+        suggestChip.setAttribute('data-focus-key', 'page-type-suggest');
+        suggestChip.setAttribute('data-hint-title', 'Aplicar pacote sugerido');
+        suggestChip.setAttribute(
+          'data-hint',
+          'Configura automaticamente os filtros e verificações mais relevantes para o tipo de página detectado.',
+        );
         suggestChip.addEventListener('click', () => this.applyPageTypePreset(detectedPageType));
         this.bodyEl.appendChild(suggestChip);
       }

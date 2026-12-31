@@ -293,6 +293,7 @@ export function buildIssueFilterBar(
       const clearSearchBtn = createUiElement(doc, 'button', 'copy-btn', '✕ Limpar busca');
       clearSearchBtn.type = 'button';
       clearSearchBtn.setAttribute('data-focus-key', 'clear-issue-search');
+      applyControlHint(clearSearchBtn, 'filter-clear-search');
       clearSearchBtn.addEventListener('click', () => callbacks.onQueryChange(''));
       searchMeta.appendChild(clearSearchBtn);
     }
@@ -618,6 +619,7 @@ export function buildIssueFilterBar(
       const clearSupBtn = createUiElement(doc, 'button', 'copy-btn', 'Limpar');
       clearSupBtn.type = 'button';
       clearSupBtn.setAttribute('data-focus-key', 'clear-local-suppressions');
+      applyControlHint(clearSupBtn, 'filter-clear-suppressions');
       clearSupBtn.addEventListener('click', () => callbacks.onClearLocalSuppressions?.());
       supRow.appendChild(clearSupBtn);
     }

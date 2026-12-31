@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildManualChecklistStorageKey,
@@ -387,7 +389,14 @@ describe('panel-accessibility & persistence', () => {
     ) as HTMLButtonElement;
     toggleToolbarBtn.focus();
     toggleToolbarBtn.click();
-    expect((shadow.getElementById('wcag-toolbar-region') as HTMLElement).hidden).toBe(false);
+    const toolbarRegion = shadow.getElementById('wcag-toolbar-region') as HTMLElement;
+    expect(toolbarRegion.hidden).toBe(false);
+    expect(toolbarRegion.getAttribute('role')).toBe('region');
+    expect(toolbarRegion.getAttribute('aria-label')).toBe('Ferramentas e simuladores');
+    expect(toolbarRegion.tabIndex).toBe(0);
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.toolbar\{[^}]*overflow-y:auto[^}]*\}/);
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.toolbar\{[^}]*max-height:46vh[^}]*\}/);
+    expect(AUDITOR_SHADOW_STYLES).toContain('.auditor-panel.dock-bottom .toolbar{max-height:28vh}');
     expect(
       shadow
         .querySelector('[data-focus-key="toggle-toolbar-section"]')
@@ -744,5 +753,58 @@ describe('panel-accessibility & persistence', () => {
     );
     expect(AUDITOR_SHADOW_STYLES).toContain('overflow-wrap:anywhere;word-break:break-word');
     expect(AUDITOR_SHADOW_STYLES).not.toContain('word-break:break-all;flex:1');
+  });
+
+  it('guarantees data-hint on 100% of main Panel controls and DevTools panel.html buttons', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    document.body.appendChild(host);
+    const overlay = new VisualOverlayRenderer(document, window, shadow);
+    const panel = new AuditorPanelRenderer(
+      document,
+      shadow,
+      overlay,
+      DEFAULT_OVERLAY_VISIBILITY,
+      {
+        onRevalidate: vi.fn(),
+        onClose: vi.fn(),
+        onVisibilityChange: vi.fn(),
+        onVisionModeChange: vi.fn(),
+        onToggleNoCss: vi.fn(),
+        onRunSkipLinkCheck: vi.fn(),
+        onRunTolerantFormatTest: vi.fn(),
+        onRunFormValidationTest: vi.fn(),
+        onRunQuickMatrix: vi.fn(),
+        onRunPrintAudit: vi.fn(),
+      },
+      createMemoryStorage(),
+    );
+    panel.render(createSamplePanelReport());
+    panel.setToolbarCollapsed(false);
+
+    const regions = shadow.querySelectorAll(
+      '.panel-header button, .status-strip button, .quick-action-bar button, #wcag-toolbar-region button',
+    );
+    expect(regions.length).toBeGreaterThan(20);
+    const missingPanel: string[] = [];
+    for (const btn of Array.from(regions)) {
+      const hint = btn.getAttribute('data-hint')?.trim();
+      if (!hint) {
+        missingPanel.push((btn.textContent || btn.getAttribute('aria-label') || '').trim());
+      }
+    }
+    expect(missingPanel).toEqual([]);
+
+    const devToolsHtml = readFileSync(
+      resolve(process.cwd(), 'extensions/chrome-devtools/panel.html'),
+      'utf8',
+    );
+    const parsedDoc = new window.DOMParser().parseFromString(devToolsHtml, 'text/html');
+    const dtButtons = Array.from(parsedDoc.querySelectorAll('button'));
+    expect(dtButtons.length).toBeGreaterThan(30);
+    const missingDt = dtButtons
+      .filter((btn) => !btn.getAttribute('data-hint')?.trim())
+      .map((btn) => btn.id || (btn.textContent || '').trim());
+    expect(missingDt).toEqual([]);
   });
 });

@@ -503,6 +503,7 @@ export function buildLiveFixesBanner(
     const prBtn = createUiElement(doc, 'button', 'copy-btn', '📋 Resumo PR');
     prBtn.type = 'button';
     prBtn.setAttribute('data-focus-key', 'copy-live-fixes-pr');
+    applyControlHint(prBtn, 'banner-copy-pr-summary');
     prBtn.addEventListener('click', () =>
       copyTextWithFeedback(
         doc,

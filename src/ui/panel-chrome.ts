@@ -381,7 +381,14 @@ export function buildPanelStatusStrip(
       btn.type = 'button';
       btn.setAttribute('aria-pressed', String(statusActions.activeDomain === domain));
       btn.setAttribute('data-score-domain', domain);
-      btn.title = 'Clique para filtrar esta frente';
+      applyControlHint(
+        btn,
+        domain === 'wcag'
+          ? 'status-score-wcag'
+          : domain === 'usability'
+            ? 'status-score-usability'
+            : 'status-score-security',
+      );
       btn.addEventListener('click', () => statusActions.onFilterScoreDomain?.(domain));
       return btn;
     }
@@ -448,7 +455,7 @@ export function buildPanelStatusStrip(
     diffBtn.type = 'button';
     diffBtn.setAttribute('aria-pressed', String(Boolean(statusActions.onlyNewActive)));
     diffBtn.setAttribute('data-session-diff-pill', 'true');
-    diffBtn.title = 'Clique para filtrar apenas problemas novos desde a última visita';
+    applyControlHint(diffBtn, 'status-session-diff');
     diffBtn.addEventListener('click', () => statusActions.onToggleOnlyNew?.());
     strip.appendChild(diffBtn);
   }
@@ -803,6 +810,7 @@ export function buildMinimizedPillBar(
     pickBtn.title = pickerActive ? 'Cancelar inspetor' : 'Inspecionar elemento';
     pickBtn.setAttribute('aria-label', pickBtn.title);
     pickBtn.setAttribute('data-focus-key', 'pill-picker');
+    applyControlHint(pickBtn, 'quick-picker');
     pickBtn.addEventListener('click', callbacks.onTogglePicker);
     actions.appendChild(pickBtn);
   }
@@ -811,11 +819,13 @@ export function buildMinimizedPillBar(
   revalBtn.title = 'Revalidar página';
   revalBtn.setAttribute('aria-label', 'Revalidar página');
   revalBtn.setAttribute('data-focus-key', 'pill-revalidate');
+  applyControlHint(revalBtn, 'quick-revalidate');
   revalBtn.addEventListener('click', callbacks.onRevalidate);
 
   const expandBtn = createUiElement(doc, 'button', 'copy-btn', 'Expandir');
   expandBtn.type = 'button';
   expandBtn.setAttribute('data-focus-key', 'pill-expand');
+  applyControlHint(expandBtn, 'minimized-pill-expand');
   expandBtn.addEventListener('click', callbacks.onExpand);
 
   actions.append(revalBtn, expandBtn);

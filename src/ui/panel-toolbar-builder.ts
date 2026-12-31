@@ -15,7 +15,7 @@ import {
   type InspectorBannerCallbacks,
 } from './panel-banners';
 import { createUiElement } from './panel-filter-bar';
-import { applyControlHint } from './panel-hints';
+import { applyControlHint, applyRawHint } from './panel-hints';
 import {
   buildAuditToolbarGroup,
   buildLayersAndExportGroups,
@@ -293,6 +293,7 @@ function buildSimulatorsToolbarGroup(
     const rfBtn = createUiElement(doc, 'button', 'secondary-btn', '🔄 Retorno Foco');
     rfBtn.type = 'button';
     rfBtn.setAttribute('data-focus-key', 'toolbar-return-focus');
+    applyControlHint(rfBtn, 'toolbar-return-focus');
     rfBtn.addEventListener('click', callbacks.onRunReturnFocusTest);
     rowActive.appendChild(rfBtn);
   }
@@ -301,6 +302,7 @@ function buildSimulatorsToolbarGroup(
     const tpBtn = createUiElement(doc, 'button', 'secondary-btn', '🌐 Terceiros & LGPD');
     tpBtn.type = 'button';
     tpBtn.setAttribute('data-focus-key', 'toolbar-third-party-privacy');
+    applyControlHint(tpBtn, 'toolbar-third-party-privacy');
     tpBtn.addEventListener('click', callbacks.onOpenThirdPartyPrivacy);
     rowActive.appendChild(tpBtn);
   }
@@ -309,6 +311,7 @@ function buildSimulatorsToolbarGroup(
     const hvBtn = createUiElement(doc, 'button', 'secondary-btn', '💬 Hover 1.4.13');
     hvBtn.type = 'button';
     hvBtn.setAttribute('data-focus-key', 'toolbar-hover-content');
+    applyControlHint(hvBtn, 'toolbar-hover-content');
     hvBtn.addEventListener('click', callbacks.onRunHoverContentTest);
     rowActive.appendChild(hvBtn);
   }
@@ -317,6 +320,7 @@ function buildSimulatorsToolbarGroup(
     const hrBtn = createUiElement(doc, 'button', 'secondary-btn', '🔧 Receita Headers');
     hrBtn.type = 'button';
     hrBtn.setAttribute('data-focus-key', 'toolbar-headers-recipe');
+    applyControlHint(hrBtn, 'toolbar-headers-recipe');
     hrBtn.addEventListener('click', callbacks.onOpenHeadersRecipe);
     rowActive.appendChild(hrBtn);
   }
@@ -603,6 +607,13 @@ function buildSimulatorsToolbarGroup(
     const quickBtn = createUiElement(doc, 'button', 'copy-btn', match.textContent || key);
     quickBtn.type = 'button';
     quickBtn.setAttribute('data-fav-tool-key', key);
+    const srcHint = match.getAttribute('data-hint');
+    const srcHintTitle = match.getAttribute('data-hint-title') || undefined;
+    applyRawHint(
+      quickBtn,
+      srcHint || `Atalho rápido para ${match.textContent || key}.`,
+      srcHintTitle || 'Ferramenta mais usada',
+    );
     quickBtn.addEventListener('click', () => match.click());
     favButtons.push(quickBtn);
   }
@@ -628,6 +639,9 @@ export function buildPanelToolbar(
   callbacks: ToolbarCallbacks,
 ): HTMLElement {
   const toolbar = createUiElement(doc, 'div', 'toolbar');
+  toolbar.setAttribute('role', 'region');
+  toolbar.setAttribute('aria-label', 'Ferramentas e simuladores');
+  toolbar.tabIndex = 0;
   const currentVisibility: OverlayVisibilityState = { ...state.visibilityState };
 
   const auditEl = buildAuditToolbarGroup(doc, state, callbacks);
