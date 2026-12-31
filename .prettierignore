@@ -1,3 +1,4 @@
 dist/
 node_modules/
 extensions/chrome-devtools/lib/
+docs/manual-interface.html

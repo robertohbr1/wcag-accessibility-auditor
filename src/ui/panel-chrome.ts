@@ -177,6 +177,7 @@ export interface PanelHeaderElements {
   uiModeBtn: HTMLButtonElement;
   themeBtn?: HTMLButtonElement;
   widthBtn: HTMLButtonElement;
+  manualGuideBtn?: HTMLButtonElement;
   shortcutsBtn: HTMLButtonElement;
   personaSelect?: HTMLSelectElement;
 }
@@ -190,6 +191,7 @@ export interface PanelHeaderOptions {
   onToggleUiMode: () => void;
   onCycleThemeMode?: () => void;
   onToggleWidth: () => void;
+  onToggleManualGuide?: () => void;
   onToggleShortcuts: () => void;
 }
 
@@ -210,7 +212,7 @@ export function buildPanelHeader(
       doc,
       'h2',
       'panel-title',
-      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v16.0',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v17.0',
     ),
   );
   titleGroup.appendChild(
@@ -218,7 +220,7 @@ export function buildPanelHeader(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 429 regras · A/AA/AAA · OWASP/LGPD · Runtime',
+      'EN 301 549 4.2 · 449 regras · A/AA/AAA · OWASP/LGPD · Runtime',
     ),
   );
 
@@ -267,6 +269,16 @@ export function buildPanelHeader(
   applyControlHint(widthBtn, 'panel-width-toggle');
   widthBtn.addEventListener('click', () => options?.onToggleWidth());
 
+  let manualGuideBtn: HTMLButtonElement | undefined;
+  if (options?.onToggleManualGuide) {
+    manualGuideBtn = createUiElement(doc, 'button', 'icon-btn', '📖 Guia');
+    manualGuideBtn.type = 'button';
+    manualGuideBtn.setAttribute('aria-label', 'Abrir guia rápido de todos os botões');
+    manualGuideBtn.setAttribute('data-focus-key', 'panel-manual-guide');
+    applyControlHint(manualGuideBtn, 'panel-manual-guide');
+    manualGuideBtn.addEventListener('click', () => options.onToggleManualGuide?.());
+  }
+
   const shortcutsBtn = createUiElement(doc, 'button', 'icon-btn', '?');
   shortcutsBtn.type = 'button';
   shortcutsBtn.setAttribute('aria-label', 'Mostrar atalhos de teclado');
@@ -310,6 +322,9 @@ export function buildPanelHeader(
   if (themeBtn) {
     actions.append(themeBtn);
   }
+  if (manualGuideBtn) {
+    actions.append(manualGuideBtn);
+  }
   actions.append(widthBtn, shortcutsBtn, dockBtn, minimizeBtn, closeBtn);
   headerEl.append(titleGroup, actions);
   return {
@@ -319,6 +334,7 @@ export function buildPanelHeader(
     uiModeBtn,
     themeBtn,
     widthBtn,
+    manualGuideBtn,
     shortcutsBtn,
     personaSelect,
   };

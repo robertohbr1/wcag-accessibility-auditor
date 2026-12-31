@@ -1,10 +1,12 @@
-# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v11.1
+# Extensão Chrome / Edge DevTools — WCAG Accessibility Auditor v17.0
 
 Extensão Manifest V3 100% local (sem envio de dados para servidores externos).
 
+> **Manual completo da interface (HTML/PDF):** abra [`docs/manual-interface.html`](../../docs/manual-interface.html) para consultar todos os botões do Painel e do DevTools (o que fazem, objetivo e resultado). Regras permanentes de hints e atualização do manual em [`AGENTS.md`](../../AGENTS.md).
+
 ## Recursos principais
 
-- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, **Segurança Frontend (OWASP/ASVS/LGPD)** com nota separada `SEC` e captura automática de headers HTTP da resposta principal, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`327` regras catalogadas).
+- Auditoria WCAG 2.2 (A/AA/AAA), **Usabilidade (Heurísticas de Nielsen / ISO 9241-110)** com nota separada `UX`, **Segurança Frontend (OWASP/ASVS/LGPD)** com nota separada `SEC` e captura automática de headers HTTP da resposta principal, eMAG 3.1 (incluindo barra de acessibilidade), EN 301 549 e RGAA 4.1 (`449` regras catalogadas).
 - **Novidades v11.0**: filtro **`Segurança`**, exibição de nota **`SEC`**, captura de cabeçalhos HTTP via `chrome.devtools.network`, botão **`🪟 Modal Aberto`**, botão **`📝 Forms`** e suporte às **40 novas regras v11.0**.
 - **Novidades v10.0**: **Teste de Formatos Tolerantes (`🧪 Formatos`)**, **Detector de Timers de Sessão em runtime (WCAG 2.2.1)**, **Idioma Real vs `<html lang>`**, **Pacotes por Tipo de Página**, **"Como reproduzir em 30s" nos cards**, **Mapa Anotado da Página (PNG/SVG)**, **Calibração de Falsos Positivos (`.a11yrc.json`)**, **Tour de Primeiro Uso (5 passos)** e **9 novas regras v10.0** (`usability-ambiguous-repeated-button-names`, `css-hover-only-reveal-no-focus`, `usability-placeholder-lorem-ipsum-content`, `usability-generic-document-title`, `usability-restrictive-maxlength`, `usability-text-selection-or-copy-blocked`, `usability-scroll-jacking`, `usability-oversized-image-asset`, `usability-empty-table-without-message`).
 - **Novidades v9.9**: **Verificador real de Skip-Link (`⏭ Skip-Link`)**, **Matriz Visual da Paleta (`🎨 Paleta`, WCAG + APCA)**, **Galeria Visual de Mídias & Alt Texts**, **Pílula Flutuante Minimizada**, **Atalhos `J/K/H/F/X/C` no Modo Foco**, **Exportar/Importar Preset da Equipe**, **Simulador +35% Texto / RTL**, **Laboratório interativo de `aria-live`**, **WCAG 1.4.1 em controles de UI** e **paridade estática (+6 regras `src-*`)** + 9 novas regras DOM v9.9.

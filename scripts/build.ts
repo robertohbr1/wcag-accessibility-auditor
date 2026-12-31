@@ -7,6 +7,7 @@ import {
   RULE_CATALOG,
   serializeRuleCatalogJson,
 } from '../src/analyzers/rule-catalog';
+import { buildInterfaceManualHtml } from '../src/docs/manual-html-builder';
 import { buildPortalHtml } from './portal-template';
 
 function encodeBookmarklet(bundleCode: string): string {
@@ -170,6 +171,11 @@ async function main(): Promise<void> {
     'utf8',
   );
 
+  const docsDir = resolve(rootDir, 'docs');
+  await mkdir(docsDir, { recursive: true });
+  const manualHtml = buildInterfaceManualHtml();
+  await writeFile(resolve(docsDir, 'manual-interface.html'), manualHtml, 'utf8');
+
   console.log(`Bundle UI Completo: ${uiOutput.length} bytes (dist/a11y-auditor.bundle.js)`);
   console.log(`Bookmarklet Completo: ${bookmarkletHref.length} bytes (dist/bookmarklet.txt)`);
   console.log(`Bundle UI Lite: ${liteOutput.length} bytes (dist/a11y-auditor.lite.js)`);
@@ -184,6 +190,9 @@ async function main(): Promise<void> {
   console.log(`ESM Code-Split salvo em dist/esm/`);
   console.log(`Catálogo de Regras salvo em dist/rule-catalog.md e dist/rule-catalog.json`);
   console.log(`Portal HTML salvo em dist/index.html (${portalHtml.length} bytes)`);
+  console.log(
+    `Manual da Interface salvo em docs/manual-interface.html (${manualHtml.length} bytes)`,
+  );
 }
 
 main().catch((err: unknown) => {

@@ -2,6 +2,27 @@
 
 Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
+## [17.0.0] - 2026-12-31
+
+### Adicionado
+
+- **20 novas regras (`429` → `449` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois (`src/analyzers/remediation/v17-examples.ts`) e catálogo (`src/analyzers/catalog/v17-rules.ts`):
+  - **8 regras DOM/CSS/ARIA de acessibilidade, usabilidade e implementação** (`src/analyzers/implementation-quality-v17-rules.ts`): `a11y-dialog-missing-close-control`, `a11y-aria-current-multiple-in-nav`, `a11y-aria-describedby-excessive-length`, `a11y-tabindex-negative-on-interactive-visible`, `usability-time-element-missing-datetime`, `usability-input-number-for-identifier`, `usability-sticky-chrome-excessive-height` e `usability-fieldset-missing-legend`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-cookie-broad-domain`, `security-header-csp-missing-form-action` e `security-header-cors-allow-methods-or-headers-wildcard`.
+  - **4 novas regras DOM de segurança frontend** (`src/analyzers/security-frontend-v17-rules.ts`): `security-inline-svg-script-or-event-handler`, `security-unbounded-post-text-input`, `security-unprompted-notification-or-insecure-sw` e `security-inline-credentials-in-data-attributes` (com mascaramento estrito).
+  - **5 novas regras OWASP no linter estático (`audit:lint`)** (`src/analyzers/source-security-v17-linter.ts`): `src-hardcoded-jwt-or-session-secret`, `src-express-or-cors-unrestricted-middleware`, `src-cookie-insecure-flags-in-source`, `src-sql-query-concat-or-format` e `src-dangerously-set-html-or-vhtml-unsanitized`.
+- **Novos modais e simplicidade de uso no Painel Flutuante**:
+  - **Modal `🛡️ Raio-X Segurança`** (`src/ui/panel-security-xray-modal.ts`): resumo HTTPS, formulários sensíveis, scripts sem SRI, iframes sem sandbox, atributos `data-*` sensíveis, contagem de cookies JS, botão **Filtrar Segurança** e cópia do **Checklist OWASP** em Markdown.
+  - **Modal `📖 Guia` (Guia Rápido dos Botões)** (`src/ui/panel-manual-guide-modal.ts`): lista pesquisável com nome, localização, o que faz, objetivo e apresentação do resultado.
+- **Manual Completo da Interface (`docs/manual-interface.html`) e Regra Permanente (`AGENTS.md`)**:
+  - Gerador determinístico em `src/docs/` + script `npm run docs:manual` (`scripts/generate-manual.ts`) integrado ao `npm run build`, cobrindo 100% dos controles do Painel e do DevTools + tabela de atalhos + modo de impressão/PDF (`@media print`).
+  - Regras obrigatórias documentadas em `AGENTS.md`: **Hints em 100% dos botões** e **atualização obrigatória do manual** a cada novo recurso ou alteração.
+  - Teste de guarda permanente em `tests/manual-interface-docs.test.ts`.
+
+### Corrigido
+
+- Escapados `<td`/`<th` no atributo `data-hint` do botão `btn-table-xray` em `extensions/chrome-devtools/panel.html`.
+
 ## [16.0.0] - 2026-12-31
 
 ### Adicionado

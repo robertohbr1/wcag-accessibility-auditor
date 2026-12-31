@@ -133,6 +133,8 @@ import { buildFormGalleryModal } from './panel-form-gallery';
 import { buildTableXrayModal } from './panel-table-xray';
 import { buildThirdPartyPrivacyModal } from './panel-privacy-modal';
 import { buildSecurityHeadersRecipeModal } from './panel-headers-recipe-modal';
+import { buildManualGuideModal } from './panel-manual-guide-modal';
+import { buildSecurityXrayModal, buildSecurityXraySummary } from './panel-security-xray-modal';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
 import { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
 import {
@@ -473,6 +475,7 @@ export class AuditorPanelRenderer {
               ? DEFAULT_PANEL_WIDTH_PX
               : WIDE_PANEL_WIDTH_PX,
           ),
+        onToggleManualGuide: () => this.openManualGuideModal(),
         onToggleShortcuts: () => this.toggleShortcutsHelp(),
       },
     );
@@ -1487,6 +1490,39 @@ export class AuditorPanelRenderer {
     this.announce('Receita de cabeçalhos HTTP aberta.');
   }
 
+  public openSecurityXrayModal(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const summary = buildSecurityXraySummary(this.doc, win, this.currentReport?.issues ?? []);
+    const modal = buildSecurityXrayModal(
+      this.doc,
+      summary,
+      () => this.closeActiveModal(),
+      () => this.handleFilterScoreDomain('security'),
+      (msg) => this.announce(msg),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('button') as HTMLButtonElement | null)?.focus();
+    this.announce(
+      `Raio-X de Segurança aberto: ${summary.securityErrors} erro(s), ${summary.securityWarnings} aviso(s).`,
+    );
+  }
+
+  public openManualGuideModal(): void {
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const modal = buildManualGuideModal(this.doc, () => this.closeActiveModal());
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('input[type="search"]') as HTMLInputElement | null)?.focus();
+    this.announce('Guia rápido dos botões aberto.');
+  }
+
   public runReturnFocusTest(): void {
     const win = this.doc.defaultView;
     if (!win) return;
@@ -1901,6 +1937,7 @@ export class AuditorPanelRenderer {
       onOpenThirdPartyPrivacy: () => this.openThirdPartyPrivacyModal(),
       onRunHoverContentTest: () => this.runHoverContentTest(),
       onOpenHeadersRecipe: () => this.openSecurityHeadersRecipeModal(),
+      onOpenSecurityXray: () => this.openSecurityXrayModal(),
       onRunExecutiveCheckup: () => this.runExecutiveCheckupAction(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),

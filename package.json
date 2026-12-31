@@ -1,13 +1,14 @@
 {
   "name": "wcag-accessibility-auditor",
-  "version": "16.0.0",
-  "description": "Validador completo de acessibilidade web, usabilidade e segurança frontend para Portais Públicos e Intranets (429 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Segurança Frontend OWASP/ASVS/LGPD + Headers HTTP + OWASP Top 10, Auto-Diff Persistido Clicável, Barra por Frente, Termo de Homologação, Receita de Headers, Hover 1.4.13, EN 301 549 4.2, eMAG 3.1, RGAA 4.1 e Extensão Chrome DevTools)",
+  "version": "17.0.0",
+  "description": "Validador completo de acessibilidade web, usabilidade e segurança frontend para Portais Públicos e Intranets (449 regras, WCAG 2.1/2.2/3.0 APCA A/AA/AAA, Usabilidade Nielsen/ISO, Segurança Frontend OWASP/ASVS/LGPD + Headers HTTP + OWASP Top 10, Raio-X Segurança, Guia Rápido dos Botões, Manual Completo HTML/PDF, Auto-Diff Persistido Clicável, Termo de Homologação, Receita de Headers, Hover 1.4.13, EN 301 549 4.2, eMAG 3.1, RGAA 4.1 e Extensão Chrome DevTools)",
   "private": true,
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsx scripts/build.ts",
+    "docs:manual": "tsx scripts/generate-manual.ts",
     "audit:file": "tsx scripts/audit-cli.ts audit",
     "audit:compare": "tsx scripts/audit-cli.ts compare",
     "audit:crawl": "tsx scripts/audit-cli.ts crawl",

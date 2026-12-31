@@ -1,4 +1,5 @@
 import type { SourceLintEmitFn } from './source-security-and-v11-linter';
+import { lintV17SecuritySourceRules } from './source-security-v17-linter';
 
 /**
  * Executa as 5 novas verificações estáticas OWASP Top 10 (v16.0) em código-fonte:
@@ -104,4 +105,6 @@ export function lintV16SecuritySourceRules(
       match[0],
     );
   }
+
+  lintV17SecuritySourceRules(sourceCode, filePath, pushIssue);
 }

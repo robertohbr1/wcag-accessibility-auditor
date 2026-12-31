@@ -18,7 +18,7 @@ import type { AuditReport } from '../src/types/audit';
 
 describe('v16.0 — 21 novas regras (429 total), Auto-Diff Clicável, Hover 1.4.13, Receita Headers, Termo de Homologação e OWASP Top 10', () => {
   it('catalogs exactly 429 unique rules with 100% EN 301 549 4.2 impact and Before/After examples', () => {
-    expect(RULE_CATALOG.length).toBe(429);
+    expect(RULE_CATALOG.length).toBe(449);
     const ids = new Set<string>();
     for (const entry of RULE_CATALOG) {
       expect(ids.has(entry.ruleId)).toBe(false);
@@ -274,15 +274,15 @@ describe('v16.0 — 21 novas regras (429 total), Auto-Diff Clicável, Hover 1.4.
 
   it('publishes v16.0, 429 regras, symptom search in Portal and parity in DevTools 16.0.0', () => {
     const portal = buildPortalHtml('console.log(1)', 'javascript:void(0)');
-    expect(portal).toContain('v16.0');
-    expect(portal).toContain('429 regras');
+    expect(portal).toContain('v17.0');
+    expect(portal).toContain('449 regras');
     expect(portal).toContain('symptomAliases');
 
     const manifest = readFileSync(resolve('extensions/chrome-devtools/manifest.json'), 'utf8');
     const panelHtml = readFileSync(resolve('extensions/chrome-devtools/panel.html'), 'utf8');
-    expect(manifest).toContain('"version": "16.0.0"');
-    expect(panelHtml).toContain('v16.0');
-    expect(panelHtml).toContain('429 regras');
+    expect(manifest).toContain('"version": "17.0.0"');
+    expect(panelHtml).toContain('v17.0');
+    expect(panelHtml).toContain('449 regras');
     expect(panelHtml).toContain('btn-headers-recipe');
     expect(panelHtml).toContain('btn-export-signoff');
   });

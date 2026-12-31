@@ -24,6 +24,7 @@ import { V13_IMPACT_MAP } from './disability-impact/v13-impact';
 import { V14_IMPACT_MAP } from './disability-impact/v14-impact';
 import { V15_IMPACT_MAP } from './disability-impact/v15-impact';
 import { V16_IMPACT_MAP } from './disability-impact/v16-impact';
+import { V17_IMPACT_MAP } from './disability-impact/v17-impact';
 
 /**
  * Registro central unificado com o mapeamento explícito de deficiências (EN 301 549 4.2),
@@ -42,6 +43,7 @@ export const RULE_DISABILITY_IMPACT_MAP: Readonly<Record<string, RuleUserImpactP
   ...V14_IMPACT_MAP,
   ...V15_IMPACT_MAP,
   ...V16_IMPACT_MAP,
+  ...V17_IMPACT_MAP,
 };
 
 /**

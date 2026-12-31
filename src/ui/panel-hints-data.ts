@@ -192,7 +192,9 @@ export type PanelHintKey =
   | 'toolbar-third-party-privacy'
   | 'toolbar-hover-content'
   | 'toolbar-headers-recipe'
+  | 'toolbar-security-xray'
   | 'toolbar-export-signoff'
+  | 'panel-manual-guide'
   | 'quick-baseline-toggle'
   | 'quick-viewport-filter'
   | 'quick-export-annotated-map'
@@ -1175,6 +1177,16 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Receita de Cabeçalhos HTTP',
     description:
       'Gera configuração pronta de cabeçalhos de segurança para Nginx, Apache, Express ou Next.js.',
+  },
+  'toolbar-security-xray': {
+    title: 'Raio-X de Segurança (OWASP / LGPD)',
+    description:
+      'Abre um resumo instantâneo de HTTPS, formulários sensíveis, scripts sem SRI, iframes sem sandbox, cookies JS e atalho para filtrar alertas.',
+  },
+  'panel-manual-guide': {
+    title: 'Guia rápido dos botões',
+    description:
+      'Abre o guia pesquisável explicando o que cada botão faz, seu objetivo e como o resultado é apresentado.',
   },
   'toolbar-export-signoff': {
     title: 'Exportar Termo de Homologação (MD)',

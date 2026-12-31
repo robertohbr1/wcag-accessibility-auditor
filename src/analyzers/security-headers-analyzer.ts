@@ -536,5 +536,62 @@ export function analyzeSecurityHeaders(
     );
   }
 
+  // v17.0 — Cookie de sessão com Domain amplo (exposto a subdomínios)
+  for (const rawCookie of setCookies) {
+    const nameMatch = rawCookie.match(/^([^=;\s]+)=/);
+    const cookieName = nameMatch?.[1] || '';
+    const isSessionLike = /(session|sess|sid|auth|token|jwt|phpsessid|jsessionid|aspnet)/i.test(
+      cookieName,
+    );
+    if (!isSessionLike) {
+      continue;
+    }
+    const domainMatch = rawCookie.match(/;\s*domain\s*=\s*([^;\s]+)/i);
+    if (domainMatch) {
+      const domainVal = domainMatch[1].trim();
+      pushHeaderIssue(
+        'security-header-cookie-broad-domain',
+        'warning',
+        `Cookie de sessão "${cookieName}" usa Domain amplo (${domainVal})`,
+        'O atributo Domain compartilha o cookie com subdomínios, ampliando o raio de ataque em caso de subdomínio comprometido.',
+        'Remova o atributo Domain para tornar o cookie exclusivo do host atual (preferencialmente com prefixo __Host-).',
+        `Set-Cookie: ${redactSetCookieHeader(rawCookie)}`,
+      );
+    }
+  }
+
+  // v17.0 — CSP em página com formulário sensível sem form-action
+  if (csp && context?.hasSensitiveForm && !/\bform-action\b/i.test(csp)) {
+    pushHeaderIssue(
+      'security-header-csp-missing-form-action',
+      'warning',
+      'CSP em página com formulário sensível sem diretiva form-action',
+      'Sem form-action, um script ou injeção HTML pode redirecionar o envio de dados sensíveis para um domínio externo.',
+      "Adicione form-action 'self' à diretiva Content-Security-Policy.",
+      `Content-Security-Policy: ${csp.slice(0, 120)}`,
+    );
+  }
+
+  // v17.0 — CORS com curinga (*) em Allow-Methods ou Allow-Headers
+  const acam = getFirstHeader(map, 'access-control-allow-methods').trim();
+  const acah = getFirstHeader(map, 'access-control-allow-headers').trim();
+  if (acam === '*' || acah === '*') {
+    const hits: string[] = [];
+    if (acam === '*') {
+      hits.push('Access-Control-Allow-Methods: *');
+    }
+    if (acah === '*') {
+      hits.push('Access-Control-Allow-Headers: *');
+    }
+    pushHeaderIssue(
+      'security-header-cors-allow-methods-or-headers-wildcard',
+      'warning',
+      `CORS permissivo com curinga (${hits.join(' | ')})`,
+      'Permitir todos os métodos ou cabeçalhos via curinga amplia desnecessariamente a superfície de ataque cross-origin.',
+      'Declare explicitamente apenas os métodos (ex.: GET, POST) e cabeçalhos necessários.',
+      hits.join(' | '),
+    );
+  }
+
   return issues;
 }

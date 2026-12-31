@@ -1,6 +1,24 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v16.0)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v17.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+> **📖 Manual Completo da Interface (HTML / PDF):** abra [`docs/manual-interface.html`](docs/manual-interface.html) para consultar todos os botões do Painel Flutuante e da Extensão Chrome DevTools (o que fazem, objetivo, como o resultado é apresentado, busca instantânea, filtros por pilar/superfície e botão **Imprimir / Salvar como PDF**). Regenere com `npm run docs:manual`.
+>
+> **📌 Regras Permanentes do Projeto (`AGENTS.md`):** todo botão criado ou alterado **deve** ter hint (`PANEL_HINTS` / `data-hint`) e o manual `docs/manual-interface.html` **deve** ser atualizado (`src/docs/*` + `npm run docs:manual`). Ambos possuem testes de guarda automatizados (`tests/panel-accessibility.test.ts` e `tests/manual-interface-docs.test.ts`).
+
+## O que há de novo na v17.0 (449 Regras, Raio-X Segurança, Guia Rápido dos Botões, Manual Completo HTML/PDF & Regras Permanentes)
+
+- **20 novas regras (`429` → `449` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **8 regras DOM/CSS/ARIA de acessibilidade, usabilidade e implementação** (`src/analyzers/implementation-quality-v17-rules.ts`): `a11y-dialog-missing-close-control`, `a11y-aria-current-multiple-in-nav`, `a11y-aria-describedby-excessive-length`, `a11y-tabindex-negative-on-interactive-visible`, `usability-time-element-missing-datetime`, `usability-input-number-for-identifier`, `usability-sticky-chrome-excessive-height` e `usability-fieldset-missing-legend`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-cookie-broad-domain`, `security-header-csp-missing-form-action` e `security-header-cors-allow-methods-or-headers-wildcard`.
+  - **4 novas regras DOM de segurança frontend** (`src/analyzers/security-frontend-v17-rules.ts`): `security-inline-svg-script-or-event-handler`, `security-unbounded-post-text-input`, `security-unprompted-notification-or-insecure-sw` e `security-inline-credentials-in-data-attributes` (com mascaramento estrito de segredos).
+  - **5 novas regras OWASP no linter estático (`audit:lint`)** (`src/analyzers/source-security-v17-linter.ts`): `src-hardcoded-jwt-or-session-secret`, `src-express-or-cors-unrestricted-middleware`, `src-cookie-insecure-flags-in-source`, `src-sql-query-concat-or-format` e `src-dangerously-set-html-or-vhtml-unsanitized`.
+- **Simplicidade de uso & segurança no Painel Flutuante**:
+  - **Modal `🛡️ Raio-X Segurança`** (`src/ui/panel-security-xray-modal.ts`): resumo instantâneo de HTTPS, formulários sensíveis, scripts externos sem SRI, iframes sem sandbox, atributos `data-*` sensíveis, contagem de cookies JS, botão **Filtrar Segurança** e cópia do **Checklist OWASP** em Markdown.
+  - **Modal `📖 Guia`** (`src/ui/panel-manual-guide-modal.ts`): guia rápido pesquisável dentro do próprio painel listando todos os controles e seus objetivos.
+- **Manual Completo da Interface (`docs/manual-interface.html`) & `AGENTS.md`**:
+  - Gerador determinístico (`src/docs/manual-panel-entries.ts`, `src/docs/manual-devtools-entries.ts`, `src/docs/manual-html-builder.ts`, `scripts/generate-manual.ts`) integrado ao `npm run build` e ao script `npm run docs:manual`.
+  - Regras obrigatórias de Hints 100% e atualização do manual registradas em [`AGENTS.md`](AGENTS.md) e protegidas por `tests/manual-interface-docs.test.ts`.
 
 ## O que há de novo na v16.0 (429 Regras, Auto-Diff Persistido Clicável, Barra por Frente, Termo de Homologação, Receita de Headers, Hover 1.4.13 & OWASP Top 10)
 

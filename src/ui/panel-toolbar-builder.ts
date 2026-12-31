@@ -109,6 +109,7 @@ export interface ToolbarCallbacks {
   onOpenThirdPartyPrivacy?: () => void;
   onRunHoverContentTest?: () => void;
   onOpenHeadersRecipe?: () => void;
+  onOpenSecurityXray?: () => void;
   onRunExecutiveCheckup?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onOpenMediaGallery?: () => void;
@@ -323,6 +324,15 @@ function buildSimulatorsToolbarGroup(
     applyControlHint(hrBtn, 'toolbar-headers-recipe');
     hrBtn.addEventListener('click', callbacks.onOpenHeadersRecipe);
     rowActive.appendChild(hrBtn);
+  }
+
+  if (callbacks.onOpenSecurityXray) {
+    const sxBtn = createUiElement(doc, 'button', 'secondary-btn', '🛡️ Raio-X Segurança');
+    sxBtn.type = 'button';
+    sxBtn.setAttribute('data-focus-key', 'toolbar-security-xray');
+    applyControlHint(sxBtn, 'toolbar-security-xray');
+    sxBtn.addEventListener('click', callbacks.onOpenSecurityXray);
+    rowActive.appendChild(sxBtn);
   }
 
   if (callbacks.onOpenFormGallery) {

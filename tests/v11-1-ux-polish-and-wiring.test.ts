@@ -200,7 +200,7 @@ describe('v11.1 — Banners visuais, agrupamento por componente, revisado, favor
 
   it('publishes v11.1 and real sandbox scoping hooks in Portal template', () => {
     const portal = buildPortalHtml('/*b*/', 'javascript:void(0)');
-    expect(portal).toContain('v16.0');
+    expect(portal).toContain('v17.0');
     expect(portal).toContain('setScopeElement');
     expect(portal).toContain('__wcagInitialScopeElement');
   });

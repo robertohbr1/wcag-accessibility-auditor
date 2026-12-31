@@ -23,7 +23,7 @@ import type { AuditIssue, AuditReport } from '../src/types/audit';
 
 describe('v15.0 — 20 novas regras (408 total), Badges/J-K no Accordion, Semáforos Clicáveis, Baseline 1-Clique, Retorno de Foco, LGPD e Supply Chain', () => {
   it('catalogs exactly 408 rules with unique IDs, explicit EN 301 549 4.2 impact and Before/After examples', () => {
-    expect(RULE_CATALOG.length).toBe(429);
+    expect(RULE_CATALOG.length).toBe(449);
     const ids = new Set<string>();
     for (const entry of RULE_CATALOG) {
       expect(ids.has(entry.ruleId)).toBe(false);
@@ -327,15 +327,15 @@ describe('v15.0 — 20 novas regras (408 total), Badges/J-K no Accordion, Semáf
 
   it('publishes v15.0 and 408 regras across Portal and DevTools 15.0.0', () => {
     const portal = buildPortalHtml('console.log(1)', 'javascript:void(0)');
-    expect(portal).toContain('v16.0');
-    expect(portal).toContain('429 regras');
+    expect(portal).toContain('v17.0');
+    expect(portal).toContain('449 regras');
 
     const manifest = readFileSync(resolve('extensions/chrome-devtools/manifest.json'), 'utf8');
     const panelHtml = readFileSync(resolve('extensions/chrome-devtools/panel.html'), 'utf8');
     const panelJs = readFileSync(resolve('extensions/chrome-devtools/panel.js'), 'utf8');
-    expect(manifest).toContain('"version": "16.0.0"');
-    expect(panelHtml).toContain('v16.0');
-    expect(panelHtml).toContain('429 regras');
+    expect(manifest).toContain('"version": "17.0.0"');
+    expect(panelHtml).toContain('v17.0');
+    expect(panelHtml).toContain('449 regras');
     expect(panelHtml).toContain('btn-quick-baseline');
     expect(panelHtml).toContain('btn-third-party-privacy');
     expect(panelJs).toContain('card-title-badges');
