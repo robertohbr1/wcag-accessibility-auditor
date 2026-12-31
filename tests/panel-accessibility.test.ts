@@ -394,9 +394,14 @@ describe('panel-accessibility & persistence', () => {
     expect(toolbarRegion.getAttribute('role')).toBe('region');
     expect(toolbarRegion.getAttribute('aria-label')).toBe('Ferramentas e simuladores');
     expect(toolbarRegion.tabIndex).toBe(0);
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.panel-body\{[^}]*overflow-y:auto[^}]*\}/);
     expect(AUDITOR_SHADOW_STYLES).toMatch(/\.toolbar\{[^}]*overflow-y:auto[^}]*\}/);
-    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.toolbar\{[^}]*max-height:46vh[^}]*\}/);
-    expect(AUDITOR_SHADOW_STYLES).toContain('.auditor-panel.dock-bottom .toolbar{max-height:28vh}');
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.toolbar\{[^}]*max-height:55vh[^}]*\}/);
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.toolbar\{[^}]*flex:0 0 auto[^}]*\}/);
+    expect(AUDITOR_SHADOW_STYLES).not.toMatch(/\.toolbar\{[^}]*flex-shrink:1[^}]*\}/);
+    expect(AUDITOR_SHADOW_STYLES).toContain('.auditor-panel.dock-bottom .toolbar{max-height:36vh}');
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.filter-bar\{[^}]*flex:0 0 auto[^}]*\}/);
+    expect(AUDITOR_SHADOW_STYLES).toMatch(/\.filter-bar\{[^}]*overflow-y:auto[^}]*\}/);
     expect(
       shadow
         .querySelector('[data-focus-key="toggle-toolbar-section"]')
