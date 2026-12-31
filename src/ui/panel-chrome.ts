@@ -1,4 +1,5 @@
 import { generateAccessibilityStatementMarkdown } from '../exporters/accessibility-statement-exporter';
+import { formatHomologationSignoffMarkdown } from '../exporters/signoff-report-exporter';
 import { serializeReportToCsv } from '../exporters/csv-exporter';
 import { serializeReportToEarlJsonLd } from '../exporters/earl-exporter';
 import { buildAuditEvidenceZip } from '../exporters/evidence-bundle-exporter';
@@ -34,6 +35,7 @@ import type { ActiveModalAuditReport } from '../analyzers/active-modal-auditor';
 import type { FocusStateContrastScanReport } from '../analyzers/focus-state-contrast-scanner';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import type { ReturnFocusAuditReport } from '../analyzers/return-focus-auditor';
+import type { HoverContentTestReport } from '../analyzers/hover-content-tester';
 import type { ExecutiveCheckupReport } from './executive-checkup-runner';
 import {
   buildMiniSparklineSvg,
@@ -49,6 +51,7 @@ import {
   buildExecutiveCheckupBanner,
   buildFocusContrastBanner,
   buildFormValidationBanner,
+  buildHoverContentBanner,
   buildInspectorBanner,
   buildJourneyAccumulatorBanner,
   buildKeyboardRecorderBanner,
@@ -88,6 +91,7 @@ export type ReportExportFormat =
   | 'earl'
   | 'evidence-zip'
   | 'statement'
+  | 'signoff'
   | 'jira-csv'
   | 'azure-csv';
 
@@ -99,6 +103,7 @@ const EXPORT_MIME_TYPES: Record<Exclude<ReportExportFormat, 'evidence-zip'>, str
   vpat: 'text/markdown;charset=utf-8',
   earl: 'application/ld+json;charset=utf-8',
   statement: 'text/markdown;charset=utf-8',
+  signoff: 'text/markdown;charset=utf-8',
   'jira-csv': 'text/csv;charset=utf-8',
   'azure-csv': 'text/csv;charset=utf-8',
 };
@@ -130,11 +135,13 @@ export function exportPanelReportArtifact(
         ? 'earl.jsonld'
         : format === 'statement'
           ? 'declaracao.md'
-          : format === 'jira-csv'
-            ? 'jira.csv'
-            : format === 'azure-csv'
-              ? 'azure-devops.csv'
-              : format;
+          : format === 'signoff'
+            ? 'termo-homologacao.md'
+            : format === 'jira-csv'
+              ? 'jira.csv'
+              : format === 'azure-csv'
+                ? 'azure-devops.csv'
+                : format;
   const filename = `acessibilidade-wcag-${stamp}.${ext}`;
   const content =
     format === 'html'
@@ -153,11 +160,13 @@ export function exportPanelReportArtifact(
                     productName: report.pageTitle,
                     locale: exportOptions?.locale,
                   })
-                : format === 'jira-csv'
-                  ? serializeTicketsToJiraCsv(buildActionableTickets(report))
-                  : format === 'azure-csv'
-                    ? serializeTicketsToAzureDevOpsCsv(buildActionableTickets(report))
-                    : serializeReportToJson(report);
+                : format === 'signoff'
+                  ? formatHomologationSignoffMarkdown(report, report.manualChecklist)
+                  : format === 'jira-csv'
+                    ? serializeTicketsToJiraCsv(buildActionableTickets(report))
+                    : format === 'azure-csv'
+                      ? serializeTicketsToAzureDevOpsCsv(buildActionableTickets(report))
+                      : serializeReportToJson(report);
   triggerReportDownload(filename, content, EXPORT_MIME_TYPES[format], doc);
 }
 
@@ -201,7 +210,7 @@ export function buildPanelHeader(
       doc,
       'h2',
       'panel-title',
-      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v15.0',
+      'Validador WCAG 2.2 + eMAG + Usabilidade + Segurança v16.0',
     ),
   );
   titleGroup.appendChild(
@@ -209,7 +218,7 @@ export function buildPanelHeader(
       doc,
       'span',
       'panel-subtitle',
-      'EN 301 549 4.2 · 408 regras · A/AA/AAA · OWASP/LGPD · Runtime',
+      'EN 301 549 4.2 · 429 regras · A/AA/AAA · OWASP/LGPD · Runtime',
     ),
   );
 
@@ -318,6 +327,9 @@ export function buildPanelHeader(
 export interface StatusStripActions {
   activeDomain?: 'wcag' | 'usability' | 'security' | null;
   onFilterScoreDomain?: (domain: 'wcag' | 'usability' | 'security') => void;
+  sessionDiff?: import('../types/audit').SessionBaselineDiff | null;
+  onlyNewActive?: boolean;
+  onToggleOnlyNew?: () => void;
 }
 
 /**
@@ -421,6 +433,25 @@ export function buildPanelStatusStrip(
       ),
     );
   }
+  const sDiff = statusActions?.sessionDiff;
+  if (
+    sDiff?.hasBaseline &&
+    (sDiff.newIssueIds.length > 0 || sDiff.resolvedCount > 0) &&
+    statusActions?.onToggleOnlyNew
+  ) {
+    const diffBtn = createUiElement(
+      doc,
+      'button',
+      `score-badge score-filter-btn session-diff-pill${statusActions.onlyNewActive ? ' active' : ''}`,
+      `🆕 ${sDiff.newIssueIds.length} novo(s) · ✅ ${sDiff.resolvedCount} corrigido(s)`,
+    );
+    diffBtn.type = 'button';
+    diffBtn.setAttribute('aria-pressed', String(Boolean(statusActions.onlyNewActive)));
+    diffBtn.setAttribute('data-session-diff-pill', 'true');
+    diffBtn.title = 'Clique para filtrar apenas problemas novos desde a última visita';
+    diffBtn.addEventListener('click', () => statusActions.onToggleOnlyNew?.());
+    strip.appendChild(diffBtn);
+  }
   if (routeHistory && routeHistory.length >= 2) {
     const delta = computeRouteHistoryDelta(routeHistory);
     if (delta) {
@@ -461,6 +492,7 @@ export interface TopBannersContext {
   focusContrastResult?: FocusStateContrastScanReport | null;
   reducedMotionResult?: ReducedMotionAuditReport | null;
   returnFocusResult?: ReturnFocusAuditReport | null;
+  hoverContentResult?: HoverContentTestReport | null;
   executiveCheckupResult?: ExecutiveCheckupReport | null;
   onClearScope: () => void;
   onScopeToInspected: (element: Element) => void;
@@ -480,6 +512,8 @@ export interface TopBannersContext {
   onClearReducedMotion?: () => void;
   onClearReturnFocus?: () => void;
   onFocusReturnFocusElement?: (element?: Element) => void;
+  onClearHoverContent?: () => void;
+  onFocusHoverContentElement?: (element?: Element) => void;
   onClearExecutiveCheckup?: () => void;
   onFocusExecutiveBlocker?: (issueId: string) => void;
   onSpeakElement?: (element: Element) => void;
@@ -642,6 +676,16 @@ export function appendPanelTopBanners(
         ctx.returnFocusResult,
         ctx.onClearReturnFocus,
         ctx.onFocusReturnFocusElement,
+      ),
+    );
+  }
+  if (ctx.hoverContentResult && ctx.onClearHoverContent) {
+    priorityBanners.push(
+      buildHoverContentBanner(
+        doc,
+        ctx.hoverContentResult,
+        ctx.onClearHoverContent,
+        ctx.onFocusHoverContentElement,
       ),
     );
   }

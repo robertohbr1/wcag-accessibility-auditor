@@ -19,6 +19,7 @@ import { buildElementXrayReport } from '../analyzers/element-xray-inspector';
 import { buildApgStepChecklist } from '../analyzers/aria-apg-keyboard-auditor';
 import type { ExecutiveCheckupReport } from './executive-checkup-runner';
 import type { ReturnFocusAuditReport } from '../analyzers/return-focus-auditor';
+import type { HoverContentTestReport } from '../analyzers/hover-content-tester';
 import {
   buildScreenReaderPreviewFromElement,
   inspectElementInteractiveStates,
@@ -1622,6 +1623,72 @@ export function buildReturnFocusBanner(
       ? `${icon} ${check.label} — foco retornou corretamente`
       : `${icon} ${check.label} — foco foi para ${check.activeAfterEscapeSelector}`;
     const btn = createUiElement(doc, 'button', 'copy-btn', label);
+    btn.type = 'button';
+    btn.addEventListener('click', () => onFocusElement?.(check.elementRef));
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
+  banner.appendChild(list);
+  return banner;
+}
+
+/**
+ * Exibe o resultado do teste ativo de conteúdo sob hover/foco (WCAG 1.4.13).
+ */
+export function buildHoverContentBanner(
+  doc: Document,
+  result: HoverContentTestReport,
+  onClear: () => void,
+  onFocusElement?: (element?: Element) => void,
+): HTMLElement {
+  const banner = createUiElement(
+    doc,
+    'div',
+    `comparison-banner ${result.failedCount > 0 ? 'comparison-warn' : ''}`,
+  );
+  const hdr = createUiElement(doc, 'div', 'comparison-header');
+  hdr.appendChild(
+    createUiElement(
+      doc,
+      'strong',
+      '',
+      `💬 Hover & Escape (WCAG 1.4.13): ${result.passedCount}/${result.testedCount} OK`,
+    ),
+  );
+  const closeBtn = createUiElement(doc, 'button', 'copy-btn', '×');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Fechar resultado de teste hover');
+  closeBtn.addEventListener('click', onClear);
+  hdr.appendChild(closeBtn);
+  banner.appendChild(hdr);
+
+  if (result.testedCount === 0) {
+    banner.appendChild(
+      createUiElement(
+        doc,
+        'div',
+        'card-desc',
+        'Nenhum gatilho de tooltip/popover encontrado para testar.',
+      ),
+    );
+    return banner;
+  }
+
+  const list = createUiElement(doc, 'ul', 'iframe-warning-list');
+  for (const check of result.checks) {
+    const ok = check.shownOnHover && check.dismissedOnEscape;
+    const statusText = !check.shownOnHover
+      ? 'não exibiu conteúdo'
+      : check.dismissedOnEscape
+        ? 'abriu e fechou com Escape'
+        : 'não fechou com Escape';
+    const li = createUiElement(doc, 'li', '');
+    const btn = createUiElement(
+      doc,
+      'button',
+      'copy-btn',
+      `${ok ? '✓' : '✗'} ${check.label} — ${statusText}`,
+    );
     btn.type = 'button';
     btn.addEventListener('click', () => onFocusElement?.(check.elementRef));
     li.appendChild(btn);

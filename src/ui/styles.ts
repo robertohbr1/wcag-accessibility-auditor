@@ -485,4 +485,11 @@ export const AUDITOR_SHADOW_STYLES =
   '.privacy-modal-table th,.privacy-modal-table td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left}' +
   '.privacy-modal-table thead th{background:#f1f5f9;font-weight:700}' +
   '.auditor-panel.panel-theme-dark .privacy-modal-table th,.auditor-panel.panel-theme-dark .privacy-modal-table td{border-color:#475569;color:#f8fafc}' +
-  '.auditor-panel.panel-theme-dark .privacy-modal-table thead th{background:#1e293b}';
+  '.auditor-panel.panel-theme-dark .privacy-modal-table thead th{background:#1e293b}' +
+  '.session-diff-pill{background:#eff6ff;color:#1d4ed8;border-color:#93c5fd}' +
+  '.session-diff-pill.active{outline:2px solid #1d4ed8;font-weight:800}' +
+  '.pillar-progress-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 10px;font-size:11px;border-bottom:1px solid #e2e8f0;background:#f8fafc}' +
+  '.active-filter-reset-bar{margin-left:auto;display:inline-flex;align-items:center;gap:6px}' +
+  '.headers-recipe-pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;font-size:11px;overflow:auto;max-height:260px;margin:8px 0 0;white-space:pre-wrap}' +
+  '.auditor-panel.panel-theme-dark .pillar-progress-strip{background:#0f172a;border-color:#334155;color:#cbd5e1}' +
+  '.auditor-panel.panel-theme-dark .session-diff-pill{background:#1e3a8a;color:#dbeafe;border-color:#3b82f6}';

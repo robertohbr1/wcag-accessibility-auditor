@@ -2873,3 +2873,44 @@ document.getElementById('btn-third-party-privacy')?.addEventListener('click', ()
     );
   });
 });
+
+document.getElementById('btn-headers-recipe')?.addEventListener('click', () => {
+  const recipe = [
+    '# Nginx — Cabeçalhos de Segurança recomendados (v16.0)',
+    "add_header Content-Security-Policy \"default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests\" always;",
+    'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;',
+    'add_header X-Frame-Options "DENY" always;',
+    'add_header X-Content-Type-Options "nosniff" always;',
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+    'add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;',
+    'add_header Cross-Origin-Opener-Policy "same-origin" always;',
+    'add_header Cross-Origin-Resource-Policy "same-origin" always;',
+    'add_header X-Permitted-Cross-Domain-Policies "none" always;',
+    'add_header X-XSS-Protection "0" always;',
+    'server_tokens off;',
+  ].join('\n');
+  copyTextToClipboard(recipe, document.getElementById('btn-headers-recipe'), '🔧 Receita Headers');
+  setStatus('Receita Nginx de cabeçalhos de segurança copiada para a área de transferência.');
+});
+
+document.getElementById('btn-export-signoff')?.addEventListener('click', () => {
+  if (!latestReport) {
+    setStatus('Execute a auditoria primeiro para gerar o Termo de Homologação.');
+    return;
+  }
+  const s = latestReport.summary;
+  const wcag = s.accessibilityScore
+    ? `${s.accessibilityScore.score}/100 (${s.accessibilityScore.grade})`
+    : 'N/A';
+  const ux = s.usabilityScore ? `${s.usabilityScore.score}/100 (${s.usabilityScore.grade})` : 'N/A';
+  const sec = s.securityScore ? `${s.securityScore.score}/100 (${s.securityScore.grade})` : 'N/A';
+  const md = [
+    '# Termo de Homologação — Acessibilidade, Usabilidade e Segurança',
+    `- Página: ${latestReport.pageTitle || '(sem título)'}`,
+    `- URL: ${latestReport.url || ''}`,
+    `- Notas: WCAG ${wcag} | UX ${ux} | SEC ${sec}`,
+    `- Erros: ${s.errorCount} | Avisos: ${s.warningCount}`,
+  ].join('\n');
+  copyTextToClipboard(md, document.getElementById('btn-export-signoff'), '📋 Termo Homologação');
+  setStatus('Termo de Homologação (Markdown) copiado para a área de transferência.');
+});

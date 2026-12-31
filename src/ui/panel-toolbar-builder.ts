@@ -107,6 +107,8 @@ export interface ToolbarCallbacks {
   onScanFocusContrast?: () => void;
   onRunReturnFocusTest?: () => void;
   onOpenThirdPartyPrivacy?: () => void;
+  onRunHoverContentTest?: () => void;
+  onOpenHeadersRecipe?: () => void;
   onRunExecutiveCheckup?: () => void;
   onCycleTextExpansionRtl?: () => void;
   onOpenMediaGallery?: () => void;
@@ -301,6 +303,22 @@ function buildSimulatorsToolbarGroup(
     tpBtn.setAttribute('data-focus-key', 'toolbar-third-party-privacy');
     tpBtn.addEventListener('click', callbacks.onOpenThirdPartyPrivacy);
     rowActive.appendChild(tpBtn);
+  }
+
+  if (callbacks.onRunHoverContentTest) {
+    const hvBtn = createUiElement(doc, 'button', 'secondary-btn', '💬 Hover 1.4.13');
+    hvBtn.type = 'button';
+    hvBtn.setAttribute('data-focus-key', 'toolbar-hover-content');
+    hvBtn.addEventListener('click', callbacks.onRunHoverContentTest);
+    rowActive.appendChild(hvBtn);
+  }
+
+  if (callbacks.onOpenHeadersRecipe) {
+    const hrBtn = createUiElement(doc, 'button', 'secondary-btn', '🔧 Receita Headers');
+    hrBtn.type = 'button';
+    hrBtn.setAttribute('data-focus-key', 'toolbar-headers-recipe');
+    hrBtn.addEventListener('click', callbacks.onOpenHeadersRecipe);
+    rowActive.appendChild(hrBtn);
   }
 
   if (callbacks.onOpenFormGallery) {

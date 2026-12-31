@@ -45,6 +45,7 @@ const PRIMARY_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string
 const ADVANCED_EXPORTS: ReadonlyArray<{ format: ReportExportFormat; label: string }> = [
   { format: 'sarif', label: 'SARIF (CI/CD)' },
   { format: 'vpat', label: 'VPAT / ACR (MD)' },
+  { format: 'signoff', label: '📋 Termo de Homologação (MD)' },
   { format: 'earl', label: 'W3C EARL (JSON-LD)' },
   { format: 'statement', label: 'Declaração (MD)' },
   { format: 'jira-csv', label: 'Jira CSV' },

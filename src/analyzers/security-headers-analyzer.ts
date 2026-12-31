@@ -484,5 +484,57 @@ export function analyzeSecurityHeaders(
     );
   }
 
+  // v16.0 — CSP em HTTPS sem upgrade-insecure-requests
+  if (
+    isHttps &&
+    csp &&
+    !/\bupgrade-insecure-requests\b/i.test(csp) &&
+    !/\bblock-all-mixed-content\b/i.test(csp)
+  ) {
+    pushHeaderIssue(
+      'security-header-csp-missing-upgrade-insecure-requests',
+      'warning',
+      'CSP ativa em HTTPS sem upgrade-insecure-requests',
+      'Sem upgrade-insecure-requests, sub-recursos HTTP legados podem ser carregados ou bloqueados como conteúdo misto.',
+      'Inclua a diretiva upgrade-insecure-requests na política Content-Security-Policy.',
+      `Content-Security-Policy: ${csp.slice(0, 120)}`,
+    );
+  }
+
+  // v16.0 — CORS Access-Control-Allow-Origin: null (sem credenciais, para não duplicar)
+  if (acao.toLowerCase() === 'null' && acac !== 'true') {
+    pushHeaderIssue(
+      'security-header-cors-null-origin',
+      'error',
+      'CORS permite origem "null" (Access-Control-Allow-Origin: null)',
+      'Qualquer iframe sandboxed envia Origin: null e pode ler a resposta CORS indevidamente.',
+      'Substitua "null" por uma allowlist explícita de origens HTTPS confiáveis.',
+      'Access-Control-Allow-Origin: null',
+    );
+  }
+
+  // v16.0 — X-XSS-Protection inseguro ou Public-Key-Pins (HPKP) obsoleto
+  const xxss = getFirstHeader(map, 'x-xss-protection');
+  const hpkp =
+    getFirstHeader(map, 'public-key-pins') || getFirstHeader(map, 'public-key-pins-report-only');
+  const weakXxss = Boolean(xxss && /^1\b/.test(xxss) && !/mode\s*=\s*block/i.test(xxss));
+  if (weakXxss || hpkp) {
+    const reasons: string[] = [];
+    if (weakXxss) {
+      reasons.push(`X-XSS-Protection: ${xxss}`);
+    }
+    if (hpkp) {
+      reasons.push('Public-Key-Pins obsoleto');
+    }
+    pushHeaderIssue(
+      'security-header-deprecated-xss-protection-or-hpkp',
+      'warning',
+      `Cabeçalho de segurança obsoleto ou inseguro (${reasons.join(' | ')})`,
+      'X-XSS-Protection em modo 1 sem block permite XS-Leaks e HPKP foi depreciado pelos navegadores.',
+      'Configure X-XSS-Protection: 0 (confiando em CSP estrita) e remova Public-Key-Pins.',
+      reasons.join(' | '),
+    );
+  }
+
   return issues;
 }

@@ -122,12 +122,17 @@ import {
   auditReturnFocusOnClose,
   type ReturnFocusAuditReport,
 } from '../analyzers/return-focus-auditor';
+import {
+  testHoverDismissibleContent,
+  type HoverContentTestReport,
+} from '../analyzers/hover-content-tester';
 import { analyzeThirdPartyPrivacy } from '../analyzers/third-party-privacy-analyzer';
 import type { ReducedMotionAuditReport } from './reduced-motion-verifier';
 import { runExecutiveCheckup, type ExecutiveCheckupReport } from './executive-checkup-runner';
 import { buildFormGalleryModal } from './panel-form-gallery';
 import { buildTableXrayModal } from './panel-table-xray';
 import { buildThirdPartyPrivacyModal } from './panel-privacy-modal';
+import { buildSecurityHeadersRecipeModal } from './panel-headers-recipe-modal';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
 import { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
 import {
@@ -331,6 +336,7 @@ export class AuditorPanelRenderer {
   private focusContrastResult: FocusStateContrastScanReport | null = null;
   private reducedMotionResult: ReducedMotionAuditReport | null = null;
   private returnFocusResult: ReturnFocusAuditReport | null = null;
+  private hoverContentResult: HoverContentTestReport | null = null;
   private executiveCheckupResult: ExecutiveCheckupReport | null = null;
   private expandedCardKey: string | null = null;
   private onboardingTourOpen = false;
@@ -1450,6 +1456,37 @@ export class AuditorPanelRenderer {
     if (this.currentReport) this.render(this.currentReport);
   }
 
+  public setHoverContentResult(result: HoverContentTestReport | null): void {
+    this.hoverContentResult = result;
+    if (this.currentReport) this.render(this.currentReport);
+  }
+
+  public runHoverContentTest(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const res = testHoverDismissibleContent(this.doc, win);
+    this.setHoverContentResult(res);
+    this.announce(
+      `Teste hover 1.4.13 concluído: ${res.passedCount}/${res.testedCount} gatilho(s) abriram e fecharam com Escape.`,
+    );
+  }
+
+  public openSecurityHeadersRecipeModal(): void {
+    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
+    this.closeActiveModal();
+    this.lastFocusedBeforeModal = previousFocus;
+    const modal = buildSecurityHeadersRecipeModal(
+      this.doc,
+      this.currentReport?.issues ?? [],
+      () => this.closeActiveModal(),
+      (msg) => this.announce(msg),
+    );
+    this.activeModalEl = modal;
+    this.panelEl.appendChild(modal);
+    (modal.querySelector('button') as HTMLButtonElement | null)?.focus();
+    this.announce('Receita de cabeçalhos HTTP aberta.');
+  }
+
   public runReturnFocusTest(): void {
     const win = this.doc.defaultView;
     if (!win) return;
@@ -1862,6 +1899,8 @@ export class AuditorPanelRenderer {
       onScanFocusContrast: () => this.runFocusContrastScan(),
       onRunReturnFocusTest: () => this.runReturnFocusTest(),
       onOpenThirdPartyPrivacy: () => this.openThirdPartyPrivacyModal(),
+      onRunHoverContentTest: () => this.runHoverContentTest(),
+      onOpenHeadersRecipe: () => this.openSecurityHeadersRecipeModal(),
       onRunExecutiveCheckup: () => this.runExecutiveCheckupAction(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),
       onToggleTextSpacing: () => this.callbacks.onToggleTextSpacing?.(),
@@ -1962,6 +2001,12 @@ export class AuditorPanelRenderer {
         {
           activeDomain: this.getActiveScoreDomain(),
           onFilterScoreDomain: (domain) => this.handleFilterScoreDomain(domain),
+          sessionDiff: this.sessionDiff,
+          onlyNewActive: Boolean(this.issueFilters.onlyNew),
+          onToggleOnlyNew: () => {
+            this.activeTab = 'issues';
+            this.updateIssueFilters({ onlyNew: !Boolean(this.issueFilters.onlyNew) });
+          },
         },
       ),
     );
@@ -1991,6 +2036,50 @@ export class AuditorPanelRenderer {
       progBar.appendChild(progFill);
       progWrap.append(progLabel, progBar);
       this.bodyEl.appendChild(progWrap);
+
+      let wcagTotal = 0;
+      let wcagDone = 0;
+      let uxTotal = 0;
+      let uxDone = 0;
+      let secTotal = 0;
+      let secDone = 0;
+      for (const issue of report.issues) {
+        const isDone =
+          passedLiveFixIds.has(issue.id) ||
+          reviewedKeys.has(computeResilientIssueFingerprint(issue));
+        if (issue.category === 'usability') {
+          uxTotal += 1;
+          if (isDone) uxDone += 1;
+        } else if (issue.category === 'security') {
+          secTotal += 1;
+          if (isDone) secDone += 1;
+        } else {
+          wcagTotal += 1;
+          if (isDone) wcagDone += 1;
+        }
+      }
+      const pillarStrip = createUiElement(this.doc, 'div', 'pillar-progress-strip');
+      pillarStrip.appendChild(createUiElement(this.doc, 'span', '', `♿ ${wcagDone}/${wcagTotal}`));
+      pillarStrip.appendChild(createUiElement(this.doc, 'span', '', `✨ ${uxDone}/${uxTotal}`));
+      pillarStrip.appendChild(createUiElement(this.doc, 'span', '', `🛡️ ${secDone}/${secTotal}`));
+      const activeFiltersCount = countActiveIssueFilters(this.issueFilters);
+      if (activeFiltersCount > 0) {
+        const filteredNow = this.getCurrentFilteredIssues(report, buildActionPlan(report)).length;
+        const resetWrap = createUiElement(this.doc, 'span', 'active-filter-reset-bar');
+        resetWrap.appendChild(
+          createUiElement(this.doc, 'span', '', `Mostrando ${filteredNow} de ${totalIssuesCount}`),
+        );
+        const clearBtn = createUiElement(this.doc, 'button', 'copy-btn', '✕ Limpar filtros');
+        clearBtn.type = 'button';
+        clearBtn.addEventListener('click', () => {
+          this.issueFilters = createDefaultIssueFilters();
+          this.announce('Todos os filtros foram limpos.');
+          if (this.currentReport) this.render(this.currentReport);
+        });
+        resetWrap.appendChild(clearBtn);
+        pillarStrip.appendChild(resetWrap);
+      }
+      this.bodyEl.appendChild(pillarStrip);
     }
     const detectedPageType = detectDominantPageType(this.doc);
     if (detectedPageType) {
@@ -2275,6 +2364,7 @@ export class AuditorPanelRenderer {
       focusContrastResult: this.focusContrastResult,
       reducedMotionResult: this.reducedMotionResult,
       returnFocusResult: this.returnFocusResult,
+      hoverContentResult: this.hoverContentResult,
       executiveCheckupResult: this.executiveCheckupResult,
       onClearScope: () => this.callbacks.onScopeChange?.(null),
       onScopeToInspected: (el) => this.callbacks.onScopeChange?.(el),
@@ -2299,6 +2389,10 @@ export class AuditorPanelRenderer {
       onClearReducedMotion: () => this.setReducedMotionResult(null),
       onClearReturnFocus: () => this.setReturnFocusResult(null),
       onFocusReturnFocusElement: (el) => {
+        if (el) this.overlay.focusElement(el);
+      },
+      onClearHoverContent: () => this.setHoverContentResult(null),
+      onFocusHoverContentElement: (el) => {
         if (el) this.overlay.focusElement(el);
       },
       onClearExecutiveCheckup: () => this.setExecutiveCheckupResult(null),

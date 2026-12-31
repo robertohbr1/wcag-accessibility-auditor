@@ -11,6 +11,7 @@ import { V12_CATALOG } from './catalog/v12-rules';
 import { V13_CATALOG } from './catalog/v13-rules';
 import { V14_CATALOG } from './catalog/v14-rules';
 import { V15_CATALOG } from './catalog/v15-rules';
+import { V16_CATALOG } from './catalog/v16-rules';
 import { RawRuleCatalogEntry } from './catalog/types';
 import { resolveComplianceReferences } from './compliance-profiles';
 import {
@@ -34,6 +35,7 @@ const RAW_RULE_CATALOG: ReadonlyArray<RawRuleCatalogEntry> = [
   ...V13_CATALOG,
   ...V14_CATALOG,
   ...V15_CATALOG,
+  ...V16_CATALOG,
 ];
 
 /**

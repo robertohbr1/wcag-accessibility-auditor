@@ -125,6 +125,16 @@ export const NEEDS_REVIEW_RULE_IDS: ReadonlySet<string> = new Set([
   'security-header-clear-site-data-or-vary-origin',
   'security-weak-js-frame-busting',
   'security-sensitive-field-autocomplete-misconfig',
+  'a11y-aria-live-assertive-abuse',
+  'a11y-accessible-name-polluted-by-badge',
+  'a11y-math-or-abbr-missing-description',
+  'usability-focus-ring-clipped-by-overflow',
+  'usability-skeleton-or-spinner-not-announced',
+  'usability-debug-artifacts-in-production',
+  'security-exposed-html-comments-internals',
+  'security-webrtc-or-geolocation-auto-invoke',
+  'security-external-module-script-without-crossorigin',
+  'security-header-csp-missing-upgrade-insecure-requests',
 ]);
 
 /**

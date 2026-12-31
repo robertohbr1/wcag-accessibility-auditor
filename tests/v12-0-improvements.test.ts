@@ -67,7 +67,7 @@ function createBaseReport(issues: AuditReport['issues'] = []): AuditReport {
 
 describe('v12.0 — 22 novas regras (349 total), UX, Segurança, Atalhos SR, Heatmap 2.5.8 e Portal/DevTools', () => {
   it('catalogs exactly 388 rules with 100% explicit impact and Before/After examples', () => {
-    expect(RULE_CATALOG.length).toBe(408);
+    expect(RULE_CATALOG.length).toBe(429);
     const ids = new Set<string>();
     for (const entry of RULE_CATALOG) {
       expect(ids.has(entry.ruleId)).toBe(false);
@@ -457,8 +457,8 @@ describe('v12.0 — 22 novas regras (349 total), UX, Segurança, Atalhos SR, Hea
 
   it('publishes v12.0, 349 regras, tabs, JSON comparator and sandbox share link in Portal and parity in DevTools', () => {
     const portal = buildPortalHtml('console.log(1)', 'javascript:void(0)');
-    expect(portal).toContain('v15.0');
-    expect(portal).toContain('408 regras');
+    expect(portal).toContain('v16.0');
+    expect(portal).toContain('429 regras');
     expect(portal).toContain('role="tablist"');
     expect(portal).toContain('portal-compare-section');
     expect(portal).toContain('sandbox-share-btn');
@@ -466,9 +466,9 @@ describe('v12.0 — 22 novas regras (349 total), UX, Segurança, Atalhos SR, Hea
     const manifest = readFileSync(resolve('extensions/chrome-devtools/manifest.json'), 'utf8');
     const panelHtml = readFileSync(resolve('extensions/chrome-devtools/panel.html'), 'utf8');
     const panelJs = readFileSync(resolve('extensions/chrome-devtools/panel.js'), 'utf8');
-    expect(manifest).toContain('"version": "15.0.0"');
-    expect(panelHtml).toContain('v15.0');
-    expect(panelHtml).toContain('408 regras');
+    expect(manifest).toContain('"version": "16.0.0"');
+    expect(panelHtml).toContain('v16.0');
+    expect(panelHtml).toContain('429 regras');
     expect(panelHtml).toContain('btn-executive-checkup');
     expect(panelHtml).toContain('btn-table-xray');
     expect(panelHtml).toContain('btn-focus-contrast');

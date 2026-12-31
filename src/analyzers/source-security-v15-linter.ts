@@ -1,4 +1,5 @@
 import type { SourceLintEmitFn } from './source-security-and-v11-linter';
+import { lintV16SecuritySourceRules } from './source-security-v16-linter';
 
 /**
  * Executa as 5 novas verificações estáticas de vulnerabilidades críticas (v15.0)
@@ -131,4 +132,6 @@ export function lintV15SecuritySourceRules(
       match[0],
     );
   }
+
+  lintV16SecuritySourceRules(sourceCode, filePath, pushIssue);
 }

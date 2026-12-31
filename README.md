@@ -1,6 +1,21 @@
-# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v15.0)
+# Validador de Acessibilidade Web, Usabilidade e Segurança Frontend (WCAG 2.1 / 2.2 / 3.0 APCA Níveis A, AA e AAA Seletivo + Usabilidade Nielsen/ISO + Segurança OWASP/ASVS/LGPD + EN 301 549 4.2 + eMAG 3.1 + RGAA 4.1 — v16.0)
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
+
+## O que há de novo na v16.0 (429 Regras, Auto-Diff Persistido Clicável, Barra por Frente, Termo de Homologação, Receita de Headers, Hover 1.4.13 & OWASP Top 10)
+
+- **21 novas regras (`408` → `429` regras catalogadas)** com mapeamento EN 301 549 4.2, exemplos Antes/Depois e confiança:
+  - **8 regras DOM/CSS de acessibilidade, usabilidade e implementação** (`src/analyzers/implementation-quality-v16-rules.ts`): `a11y-captcha-missing-accessible-alternative`, `a11y-aria-live-assertive-abuse`, `a11y-accessible-name-polluted-by-badge`, `a11y-math-or-abbr-missing-description`, `usability-focus-ring-clipped-by-overflow`, `usability-skeleton-or-spinner-not-announced`, `usability-duplicate-select-options-or-broken-datalist` e `usability-debug-artifacts-in-production`.
+  - **3 novas regras de cabeçalhos HTTP** (`src/analyzers/security-headers-analyzer.ts`): `security-header-csp-missing-upgrade-insecure-requests`, `security-header-cors-null-origin` e `security-header-deprecated-xss-protection-or-hpkp`.
+  - **5 novas regras de segurança frontend/supply chain** (`src/analyzers/security-frontend-v16-rules.ts`): `security-unpinned-cdn-latest-version`, `security-jsonp-callback-injection-risk`, `security-exposed-html-comments-internals`, `security-webrtc-or-geolocation-auto-invoke` e `security-external-module-script-without-crossorigin`.
+  - **5 novas regras OWASP Top 10 no linter estático (`audit:lint`)** (`src/analyzers/source-security-v16-linter.ts`): `src-nosql-operator-injection`, `src-xxe-xml-parser-unsafe`, `src-ssti-template-injection`, `src-insecure-deserialization-or-vm-run` e `src-weak-crypto-hash-or-cipher`.
+- **Ferramentas práticas e exportação executiva**:
+  - **Teste Ativo de Hover Persistente & `Escape` (`💬 Hover 1.4.13`)** (`src/analyzers/hover-content-tester.ts`, `buildHoverContentBanner`).
+  - **Gerador de Receita de Cabeçalhos HTTP (`🔧 Receita Headers`)** para Nginx, Apache, Express e Next.js (`src/exporters/security-headers-recipe.ts`, `src/ui/panel-headers-recipe-modal.ts`).
+  - **Termo de Homologação / Aceite (`📋 Termo de Homologação (MD)`)** de 1 página para SEI/PR/chamado (`src/exporters/signoff-report-exporter.ts`).
+- **Simplicidade de uso (Painel, DevTools `16.0.0` e Portal `dist/index.html`)**:
+  - **Pílula clicável de Auto-Diff persistido** (`🆕 N novo(s) · ✅ M corrigido(s)`), **mini-contadores por frente** (`♿ WCAG`, `✨ UX`, `🛡️ Seg`) e chip **`Mostrando X de Y · ✕ Limpar filtros`**.
+  - **Busca por sintomas leigos** no Explorador de Regras do Portal (`429 regras`).
 
 ## O que há de novo na v15.0 (408 Regras, Badges & Navegação J/K no Accordion, Semáforos Clicáveis, Baseline 1-Clique, Retorno de Foco, Mapa de Terceiros LGPD & Vulnerabilidades Críticas)
 
