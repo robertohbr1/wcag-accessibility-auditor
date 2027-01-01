@@ -21,7 +21,10 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
 
 ### Refatoração, Qualidade e Observabilidade
 
-- Consolidados 6 helpers duplicados em `src/utils/shared-helpers.ts` (`roundMs`, `extractWcagCriterionCode`, `isLocalHostname`, `hasDirectReadableText`, `getAssociatedFormLabelText`, `buildSimpleIssueKey`) e removidos 6 `export` internos sem uso externo.
+- Consolidados 6 helpers duplicados em `src/utils/shared-helpers.ts` (`roundMs`, `extractWcagCriterionCode`, `isLocalHostname`, `hasDirectReadableText`, `getAssociatedFormLabelText`, `buildSimpleIssueKey`), removidos 5 wrappers redundantes de 1 linha e removidos 6 `export` internos sem uso externo.
+- Removidas 3 chaves órfãs de hint/manual (`toggle-expand-errors`, `toolbar-revalidate`, `toolbar-picker`), 2 callbacks mortos de `ToolbarCallbacks` (`onRevalidate`, `onTogglePicker`) e classes CSS mortas (`.expand-errors-btn`).
+- Corrigido seletor de tema escuro do modo Gestor em `src/ui/styles.ts` (`.panel-dark` → `.auditor-panel.panel-theme-dark`).
+- Consolidados `buildAuditSummary` (`src/analyzers/audit-score.ts`), `enrichIssueBaseMetadata` (`src/analyzers/issue-metadata-enricher.ts`) e `bindExclusiveAccordionToggle` (`src/ui/panel-issue-card.ts` reutilizado nos 4 modos de lista de problemas).
 - Extraído `src/ui/panel-modal-host.ts` (`mountPanelModal`) eliminando boilerplate repetido de foco/fechamento/anúncio nos modais de `src/ui/panel-renderer.ts`.
 - Adicionado modal **`📈 Histórico` (Histórico e Tendência da Rota)** (`src/ui/panel-route-history-modal.ts`) com gráfico SVG ampliado (`buildRouteHistoryChartSvg`), tabela cronológica, cópia Markdown e `clearRouteAuditHistory`, com hint e entrada no manual (`toolbar-route-history`).
 - Adicionado suporte opcional `--pdf` em `scripts/generate-manual.ts` (`npm run docs:manual:pdf`).

@@ -1841,8 +1841,6 @@ export class AuditorPanelRenderer {
 
   private buildToolbarCallbacks(report: AuditReport): ToolbarCallbacks {
     return {
-      onRevalidate: () => this.callbacks.onRevalidate(),
-      onTogglePicker: () => this.callbacks.onTogglePicker?.(),
       onExportHtml: () => this.triggerExport(report, 'html'),
       onExportCsv: () => this.triggerExport(report, 'csv'),
       onExportJson: () => this.triggerExport(report, 'json'),

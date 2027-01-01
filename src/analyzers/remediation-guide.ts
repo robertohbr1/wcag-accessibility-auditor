@@ -1,7 +1,5 @@
 import { AuditIssue, IssueFixExample } from '../types/audit';
-import { resolveComplianceReferences } from './compliance-profiles';
-import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
-import { resolveEmagRecommendation } from './emag-mapping';
+import { enrichIssueBaseMetadata } from './issue-metadata-enricher';
 import { KEYBOARD_INTERACTION_EXAMPLES } from './remediation/keyboard-and-interaction-examples';
 import { MEDIA_PORTAL_AND_DOCS_EXAMPLES } from './remediation/media-portal-and-docs-examples';
 import { SEMANTICS_AND_FORMS_EXAMPLES } from './remediation/semantics-and-forms-examples';
@@ -14,7 +12,6 @@ import { V15_EXAMPLES } from './remediation/v15-examples';
 import { V16_EXAMPLES } from './remediation/v16-examples';
 import { V17_EXAMPLES } from './remediation/v17-examples';
 import { FixExampleBuilder, resolveWcagReferenceUrl } from './remediation/wcag-urls';
-import { resolveRuleConfidence } from './rule-confidence';
 
 export { resolveWcagReferenceUrl };
 
@@ -49,18 +46,9 @@ export function buildIssueFixExample(issue: AuditIssue): IssueFixExample | undef
 export function enrichIssueWithRemediation(issue: AuditIssue): AuditIssue {
   const wcagUrl = issue.wcagUrl ?? resolveWcagReferenceUrl(issue.wcagCriterion);
   const fixExample = issue.fixExample ?? buildIssueFixExample(issue);
-  const emagRecommendation =
-    issue.emagRecommendation ?? resolveEmagRecommendation(issue.wcagCriterion, issue.ruleId);
-  const compliance = resolveComplianceReferences(issue.wcagCriterion, issue.ruleId);
-  const en301549Clause = issue.en301549Clause ?? compliance.en301549Clause;
-  const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
-  return enrichIssueWithDisabilityImpact({
+  return enrichIssueBaseMetadata({
     ...issue,
-    confidence: issue.confidence ?? resolveRuleConfidence(issue.ruleId),
     wcagUrl,
     fixExample,
-    ...(emagRecommendation ? { emagRecommendation } : {}),
-    ...(en301549Clause ? { en301549Clause } : {}),
-    ...(rgaaCriterion ? { rgaaCriterion } : {}),
   });
 }

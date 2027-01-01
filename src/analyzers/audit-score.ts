@@ -2,6 +2,7 @@ import {
   AccessibilityScoreSummary,
   AuditIssue,
   AuditReport,
+  AuditSummary,
   AuditTrendPoint,
   AuditTrendSummary,
   SecurityScoreSummary,
@@ -203,5 +204,72 @@ export function computeAuditTrend(reports: AuditReport[]): AuditTrendSummary {
     errorDelta,
     warningDelta,
     direction,
+  };
+}
+
+/**
+ * Consolida contagens por severidade/categoria e notas WCAG, UX e Segurança em um `AuditSummary`.
+ */
+export function buildAuditSummary(
+  issues: AuditIssue[],
+  totalFocusableElements: number,
+  contrastPassed: number,
+  contrastTotal: number,
+  totalScreenReaderItems: number,
+  totalPlainLanguageFindings: number = 0,
+): AuditSummary {
+  let errorCount = 0;
+  let warningCount = 0;
+  let keyboardIssuesCount = 0;
+  let contrastIssuesCount = 0;
+  let screenReaderIssuesCount = 0;
+  let plainLanguageIssuesCount = 0;
+  let usabilityIssuesCount = 0;
+  let securityIssuesCount = 0;
+
+  for (const issue of issues) {
+    if (issue.category === 'usability') {
+      usabilityIssuesCount += 1;
+      continue;
+    }
+    if (issue.category === 'security') {
+      securityIssuesCount += 1;
+      continue;
+    }
+    if (issue.severity === 'error') {
+      errorCount += 1;
+    } else {
+      warningCount += 1;
+    }
+    if (issue.category === 'keyboard') {
+      keyboardIssuesCount += 1;
+    } else if (issue.category === 'contrast') {
+      contrastIssuesCount += 1;
+    } else if (issue.category === 'screen-reader') {
+      screenReaderIssuesCount += 1;
+    } else {
+      plainLanguageIssuesCount += 1;
+    }
+  }
+
+  return {
+    totalIssues: issues.length,
+    errorCount,
+    warningCount,
+    keyboardIssuesCount,
+    contrastIssuesCount,
+    screenReaderIssuesCount,
+    plainLanguageIssuesCount,
+    usabilityIssuesCount,
+    securityIssuesCount,
+    totalFocusableElements,
+    totalContrastChecks: contrastTotal,
+    passedContrastChecks: contrastPassed,
+    totalScreenReaderItems,
+    totalPlainLanguageFindings,
+    meetsMinimumWcagAPlusContrast: errorCount === 0,
+    accessibilityScore: calculateAccessibilityScore(issues),
+    usabilityScore: calculateUsabilityScore(issues),
+    securityScore: calculateSecurityScore(issues),
   };
 }

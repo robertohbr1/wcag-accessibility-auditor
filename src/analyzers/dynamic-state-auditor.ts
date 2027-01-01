@@ -29,10 +29,6 @@ interface InteractiveTriggerCandidate {
   targetDialog?: Element | null;
 }
 
-function issueFingerprint(issue: AuditIssue): string {
-  return buildSimpleIssueKey(issue);
-}
-
 function resolveModalTarget(trigger: Element, doc: Document): Element | null {
   const modalAttr =
     trigger.getAttribute('data-modal-target') || trigger.getAttribute('aria-controls') || '';
@@ -247,7 +243,7 @@ function collectDeltaIssues(
   });
   const delta: AuditIssue[] = [];
   for (const issue of report.issues) {
-    const fp = issueFingerprint(issue);
+    const fp = buildSimpleIssueKey(issue);
     if (!baselineFingerprints.has(fp) && !seenNewFingerprints.has(fp)) {
       seenNewFingerprints.add(fp);
       delta.push(enrichIssueWithRemediation(issue));
@@ -292,7 +288,7 @@ export function runDynamicStateAudit(
     profile: options.profile,
     includePlainLanguage: false,
   });
-  const baselineFingerprints = new Set(baselineReport.issues.map(issueFingerprint));
+  const baselineFingerprints = new Set(baselineReport.issues.map(buildSimpleIssueKey));
   const seenNewFingerprints = new Set<string>();
 
   const triggers = discoverInteractiveTriggers(doc, win, maxStates);

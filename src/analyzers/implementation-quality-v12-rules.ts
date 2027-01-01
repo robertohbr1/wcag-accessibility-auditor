@@ -381,10 +381,6 @@ function checkNestedScrollContainerTrap(
   return issues;
 }
 
-function getAssociatedLabelText(doc: Document, el: Element): string {
-  return getAssociatedFormLabelText(doc, el, { includeAriaLabel: true });
-}
-
 function checkAmbiguousDateOrCurrencyFormat(
   doc: Document,
   win: Window,
@@ -407,7 +403,7 @@ function checkAmbiguousDateOrCurrencyFormat(
       if (type !== 'text') {
         continue;
       }
-      const labelText = getAssociatedLabelText(doc, el);
+      const labelText = getAssociatedFormLabelText(doc, el, { includeAriaLabel: true });
       const sig = `${el.getAttribute('name') || ''} ${el.getAttribute('id') || ''} ${labelText}`;
       if (!DATE_OR_CURRENCY_HINT_RE.test(sig)) {
         continue;

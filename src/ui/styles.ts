@@ -148,9 +148,9 @@ export const AUDITOR_SHADOW_STYLES =
   '.business-mode-banner{padding:7px 10px;margin-bottom:8px;border-left:4px solid #2563eb;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-size:11px;font-weight:600}' +
   '.business-impact-box{margin:6px 0;padding:7px 9px;border-radius:6px;background:#f0f9ff;border:1px solid #bae6fd;font-size:11px;color:#0c4a6e;line-height:1.45}' +
   '.business-impact-box strong{color:#075985}' +
-  '.panel-dark .business-mode-banner{background:#1e293b;border-left-color:#60a5fa;color:#dbeafe}' +
-  '.panel-dark .business-impact-box{background:#0f172a;border-color:#1e40af;color:#e0f2fe}' +
-  '.panel-dark .business-impact-box strong{color:#93c5fd}' +
+  '.auditor-panel.panel-theme-dark .business-mode-banner{background:#1e293b;border-left-color:#60a5fa;color:#dbeafe}' +
+  '.auditor-panel.panel-theme-dark .business-impact-box{background:#0f172a;border-color:#1e40af;color:#e0f2fe}' +
+  '.auditor-panel.panel-theme-dark .business-impact-box strong{color:#93c5fd}' +
   '.session-progress-wrap{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #e2e8f0;font-size:11px;color:#334155;flex-shrink:0}' +
   '.session-progress-bar{flex:1;height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}' +
   '.session-progress-fill{height:100%;background:#16a34a;border-radius:999px;transition:width .2s ease}' +
@@ -191,8 +191,6 @@ export const AUDITOR_SHADOW_STYLES =
   '.section-toggle-btn{min-height:24px;padding:2px 8px;font-size:11px;font-weight:700;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:5px;cursor:pointer}' +
   '.section-toggle-btn:hover{background:#e2e8f0}' +
   '.section-toggle-summary{font-size:11px;color:#475569;font-weight:600;display:inline-flex;align-items:center;gap:6px}' +
-  '.expand-errors-btn{min-height:24px;padding:2px 8px;font-size:11px;font-weight:700;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:5px;cursor:pointer}' +
-  '.expand-errors-btn.active{background:#0f172a;color:#fff;border-color:#0f172a}' +
   '.hint-tooltip{position:absolute;z-index:30;max-width:280px;padding:8px 10px;border-radius:8px;background:#0f172a;color:#f8fafc;border:1px solid #334155;box-shadow:0 10px 24px rgba(15,23,42,.35);font-size:11px;line-height:1.45;pointer-events:auto}' +
   '.hint-tooltip[hidden]{display:none!important}' +
   '.hint-tooltip-title{font-weight:700;color:#93c5fd;margin-bottom:3px;font-size:11px}' +

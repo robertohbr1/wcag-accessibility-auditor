@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
-  AuditIssue,
   AuditReport,
   BrowserMatrixEntry,
   BrowserMatrixPreset,
@@ -66,10 +65,6 @@ export const DEFAULT_BROWSER_MATRIX_PRESETS: ReadonlyArray<BrowserMatrixPreset> 
   },
 ];
 
-function issueFingerprint(issue: AuditIssue): string {
-  return buildSimpleIssueKey(issue);
-}
-
 /**
  * Executa a auditoria em navegador real através de uma matriz de preferências do usuário
  * (`dark-mode`, `forced-colors`, `reduced-motion`, `prefers-contrast: more`, `320px` e `375px`),
@@ -116,16 +111,18 @@ export async function runBrowserPreferenceMatrix(
 
   const baselineEntry = rawResults[0];
   const baselinePresetId = baselineEntry?.preset.id ?? 'desktop-default';
-  const baselineFingerprints = new Set((baselineEntry?.report.issues || []).map(issueFingerprint));
+  const baselineFingerprints = new Set(
+    (baselineEntry?.report.issues || []).map(buildSimpleIssueKey),
+  );
   const exclusiveFingerprints = new Set<string>();
 
   const entries: BrowserMatrixEntry[] = rawResults.map(({ preset, report }, idx) => {
     const onlyInPresetIssues =
       idx === 0
         ? []
-        : report.issues.filter((issue) => !baselineFingerprints.has(issueFingerprint(issue)));
+        : report.issues.filter((issue) => !baselineFingerprints.has(buildSimpleIssueKey(issue)));
     for (const item of onlyInPresetIssues) {
-      exclusiveFingerprints.add(issueFingerprint(item));
+      exclusiveFingerprints.add(buildSimpleIssueKey(item));
     }
     const scoreSummary = report.summary.accessibilityScore;
     return {

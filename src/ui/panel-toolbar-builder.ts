@@ -79,8 +79,6 @@ export interface ToolbarState {
 }
 
 export interface ToolbarCallbacks {
-  onRevalidate: () => void;
-  onTogglePicker: () => void;
   onExportHtml: () => void;
   onExportCsv: () => void;
   onExportJson: () => void;

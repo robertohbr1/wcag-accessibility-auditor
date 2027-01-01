@@ -307,29 +307,8 @@ const PANEL_MANUAL_META: Record<PanelHintKey, PanelManualMeta> = {
     resultPresentation:
       'Recolhe ou expande o quadro "Por onde começar" exibindo nota e urgências no resumo.',
   },
-  'toggle-expand-errors': {
-    section: 'Controle de Seções Retráteis',
-    pillar: 'Interface',
-    objective: 'Maximizar imediatamente a área dedicada à lista de erros em telas menores.',
-    resultPresentation:
-      'Recolhe simultaneamente ferramentas, filtros e triagem deixando quase toda a altura para a lista.',
-  },
 
   // Grupo Auditoria
-  'toolbar-revalidate': {
-    section: 'Ferramentas · Grupo Auditoria',
-    pillar: 'Acessibilidade',
-    objective: 'Reexecutar todas as 449 regras após interações ou correções na página.',
-    resultPresentation: 'Atualiza contadores, notas WCAG/UX/SEG, lista de cards e camada visual.',
-  },
-  'toolbar-picker': {
-    section: 'Ferramentas · Grupo Auditoria',
-    pillar: 'Implementação',
-    objective:
-      'Selecionar diretamente um elemento na tela para inspecionar falhas e atributos reais.',
-    resultPresentation:
-      'Exibe HUD ao passar o mouse e, ao clicar, abre o banner Raio-X com atalho para filtrar.',
-  },
   'toolbar-compare-json': {
     section: 'Ferramentas · Grupo Auditoria',
     pillar: 'Governança',

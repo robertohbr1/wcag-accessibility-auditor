@@ -10,9 +10,6 @@ export type PanelHintKey =
   | 'toggle-toolbar-section'
   | 'toggle-filter-section'
   | 'toggle-triage-section'
-  | 'toggle-expand-errors'
-  | 'toolbar-revalidate'
-  | 'toolbar-picker'
   | 'toolbar-export-html'
   | 'toolbar-export-csv'
   | 'toolbar-export-json'
@@ -257,21 +254,6 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Recolher faixa "Por onde começar"',
     description:
       'Oculta os atalhos de triagem rápida e ordenação para liberar mais altura vertical para a lista de ocorrências.',
-  },
-  'toggle-expand-errors': {
-    title: 'Ampliar área de erros',
-    description:
-      'Recolhe ou restaura simultaneamente a barra de ferramentas, os filtros e a faixa "Por onde começar" para focar só nos problemas detectados.',
-  },
-  'toolbar-revalidate': {
-    title: 'Revalidar página',
-    description:
-      'Executa novamente toda a auditoria WCAG/eMAG no estado atual do DOM, incluindo elementos recém-renderizados.',
-  },
-  'toolbar-picker': {
-    title: 'Inspetor de acessibilidade',
-    description:
-      'Permite clicar em qualquer elemento da página para ver role ARIA, nome acessível, contraste WCAG/APCA e escopo isolado.',
   },
   'toolbar-export-html': {
     title: 'Relatório HTML completo',

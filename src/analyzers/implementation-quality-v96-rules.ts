@@ -75,10 +75,6 @@ function makeV96Issue(
   });
 }
 
-function getAssociatedLabelText(el: Element, doc: Document): string {
-  return getAssociatedFormLabelText(doc, el);
-}
-
 /**
  * Infere um atributo `type` HTML mais semântico (`email`, `tel`, `url`, `search`, `date`)
  * para um `<input>` genérico com base em nome, id, placeholder, aria-label e rótulo associado.
@@ -95,7 +91,7 @@ export function inferSemanticInputType(
     return null;
   }
 
-  const labelText = getAssociatedLabelText(el, doc);
+  const labelText = getAssociatedFormLabelText(doc, el);
   const nameAttr = el.getAttribute('name') || '';
   const idAttr = el.getAttribute('id') || '';
   const placeholder = el.getAttribute('placeholder') || '';

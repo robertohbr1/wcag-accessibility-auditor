@@ -13,7 +13,7 @@ import {
   PriorityFocusFilter,
 } from './panel-filter-bar';
 import { applyControlHint } from './panel-hints';
-import { IssueCardActionCallbacks } from './panel-issue-card';
+import { bindExclusiveAccordionToggle, IssueCardActionCallbacks } from './panel-issue-card';
 import { buildRegionHeatmapBuckets, renderRegionHeatmapStrip } from './panel-region-heatmap';
 
 export interface TriageStripCallbacks {
@@ -341,31 +341,16 @@ export function renderActionPlanView(
     titleBtn.type = 'button';
     titleBtn.setAttribute('aria-expanded', String(isExpanded));
     titleBtn.setAttribute('aria-label', `Abrir ou fechar: ${item.title}`);
-    titleBtn.addEventListener('click', () => {
-      if (sampleOcc) {
-        callbacks.onFocusTarget(sampleOcc.elementRef, sampleOcc.box);
-      }
-      if (callbacks.onToggleExpandedCard) {
-        callbacks.onToggleExpandedCard(cardKey);
-      } else {
-        const openNow = card.classList.contains('card-collapsed');
-        for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
-          sib.classList.add('card-collapsed');
-          const b = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
-          if (b) b.hidden = true;
-          const btn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
-          if (btn) btn.setAttribute('aria-expanded', 'false');
-          const c = sib.querySelector('.card-chevron');
-          if (c) c.textContent = '▸';
-        }
-        if (openNow) {
-          card.classList.remove('card-collapsed');
-          collapsibleBody.hidden = false;
-          titleBtn.setAttribute('aria-expanded', 'true');
-          const c = card.querySelector('.card-chevron');
-          if (c) c.textContent = '▾';
-        }
-      }
+    bindExclusiveAccordionToggle({
+      container,
+      card,
+      titleBtn,
+      collapsibleBody,
+      cardKey,
+      onFocus: sampleOcc
+        ? () => callbacks.onFocusTarget(sampleOcc.elementRef, sampleOcc.box)
+        : undefined,
+      onToggleExpandedCard: callbacks.onToggleExpandedCard,
     });
     const titleRow = createUiElement(doc, 'div', 'card-title-row');
     titleRow.appendChild(createUiElement(doc, 'div', 'card-title', item.title));

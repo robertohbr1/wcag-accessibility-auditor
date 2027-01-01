@@ -6,7 +6,6 @@ import {
   AuditIssue,
   AuditReport,
   AuditRunOptions,
-  AuditSummary,
   ContrastMeasurement,
   KeyboardStopItem,
   LinearReadingNode,
@@ -22,21 +21,14 @@ import {
   measureDurationMs,
   PRIMARY_ANALYZER_RULE_IDS,
 } from './analyzer-registry';
-import {
-  calculateAccessibilityScore,
-  calculateSecurityScore,
-  calculateUsabilityScore,
-} from './audit-score';
+import { buildAuditSummary } from './audit-score';
 import { roundMs } from '../utils/shared-helpers';
 import { BackgroundImageLookup } from './background-image-sampler';
-import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
-import { enrichIssueWithDisabilityImpact } from './disability-impact-registry';
-import { resolveEmagRecommendation } from './emag-mapping';
 import { analyzeInteractionCost } from './interaction-cost-analyzer';
+import { enrichIssueBaseMetadata } from './issue-metadata-enricher';
 import { analyzeKeyboardNavigation } from './keyboard-analyzer';
 import { buildMatrixDrivenManualChecklist } from './manual-checklist';
-import { resolveRuleConfidence } from './rule-confidence';
 import { analyzeScreenReaderSupport } from './screen-reader-analyzer';
 import { buildWcagCoverageMatrix } from './wcag-coverage-matrix';
 
@@ -58,87 +50,6 @@ function sortIssuesBySeverity(issues: AuditIssue[]): AuditIssue[] {
     }
     return a.severity === 'error' ? -1 : 1;
   });
-}
-
-function defaultLiteIssueEnricher(issue: AuditIssue): AuditIssue {
-  const emagRecommendation =
-    issue.emagRecommendation ?? resolveEmagRecommendation(issue.wcagCriterion, issue.ruleId);
-  const compliance = resolveComplianceReferences(issue.wcagCriterion, issue.ruleId);
-  const en301549Clause = issue.en301549Clause ?? compliance.en301549Clause;
-  const rgaaCriterion = issue.rgaaCriterion ?? compliance.rgaaCriterion;
-  return enrichIssueWithDisabilityImpact({
-    ...issue,
-    confidence: issue.confidence ?? resolveRuleConfidence(issue.ruleId),
-    ...(emagRecommendation ? { emagRecommendation } : {}),
-    ...(en301549Clause ? { en301549Clause } : {}),
-    ...(rgaaCriterion ? { rgaaCriterion } : {}),
-  });
-}
-
-function buildCoreSummary(
-  issues: AuditIssue[],
-  totalFocusableElements: number,
-  contrastPassed: number,
-  contrastTotal: number,
-  totalScreenReaderItems: number,
-  totalPlainLanguageFindings: number,
-): AuditSummary {
-  let errorCount = 0;
-  let warningCount = 0;
-  let keyboardIssuesCount = 0;
-  let contrastIssuesCount = 0;
-  let screenReaderIssuesCount = 0;
-  let plainLanguageIssuesCount = 0;
-  let usabilityIssuesCount = 0;
-  let securityIssuesCount = 0;
-
-  for (const issue of issues) {
-    if (issue.category === 'usability') {
-      usabilityIssuesCount += 1;
-      continue;
-    }
-    if (issue.category === 'security') {
-      securityIssuesCount += 1;
-      continue;
-    }
-
-    if (issue.severity === 'error') {
-      errorCount += 1;
-    } else {
-      warningCount += 1;
-    }
-
-    if (issue.category === 'keyboard') {
-      keyboardIssuesCount += 1;
-    } else if (issue.category === 'contrast') {
-      contrastIssuesCount += 1;
-    } else if (issue.category === 'screen-reader') {
-      screenReaderIssuesCount += 1;
-    } else {
-      plainLanguageIssuesCount += 1;
-    }
-  }
-
-  return {
-    totalIssues: issues.length,
-    errorCount,
-    warningCount,
-    keyboardIssuesCount,
-    contrastIssuesCount,
-    screenReaderIssuesCount,
-    plainLanguageIssuesCount,
-    usabilityIssuesCount,
-    securityIssuesCount,
-    totalFocusableElements,
-    totalContrastChecks: contrastTotal,
-    passedContrastChecks: contrastPassed,
-    totalScreenReaderItems,
-    totalPlainLanguageFindings,
-    meetsMinimumWcagAPlusContrast: errorCount === 0,
-    accessibilityScore: calculateAccessibilityScore(issues),
-    usabilityScore: calculateUsabilityScore(issues),
-    securityScore: calculateSecurityScore(issues),
-  };
 }
 
 /**
@@ -326,7 +237,7 @@ export function runCoreAccessibilityAudit(
       analyzerTimings.push(...extras.extraTimings);
     }
 
-    const enrich = extras?.enrichIssue ?? defaultLiteIssueEnricher;
+    const enrich = extras?.enrichIssue ?? enrichIssueBaseMetadata;
     const isIssueAllowed = (issue: AuditIssue): boolean => {
       if (ignoredRules.has(issue.ruleId)) {
         return false;
@@ -365,7 +276,7 @@ export function runCoreAccessibilityAudit(
 
     const passedContrastChecks = contrastMeasurements.filter((m) => m.passed).length;
 
-    const summary = buildCoreSummary(
+    const summary = buildAuditSummary(
       combinedIssues,
       keyboardStops.length,
       passedContrastChecks,

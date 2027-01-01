@@ -76,7 +76,7 @@
       <h1>Manual Completo da Interface — WCAG Accessibility Auditor v17.0</h1>
       <p class="subtitle">Guia oficial com 100% dos botões, abas, filtros, simuladores, modais e exportadores do <strong>Painel Flutuante</strong> e da <strong>Extensão Chrome DevTools</strong>: o que cada opção faz, qual seu objetivo e como o resultado é apresentado.</p>
       <div class="hero-stats">
-        <span class="stat-chip">222 controles no Painel</span>
+        <span class="stat-chip">219 controles no Painel</span>
         <span class="stat-chip">70 controles no DevTools</span>
         <span class="stat-chip">24 seções</span>
         <span class="stat-chip">449 regras catalogadas</span>
@@ -113,15 +113,15 @@
       </div>
     </section>
 
-    <p id="manual-status" class="status-line" aria-live="polite">Exibindo todos os 292 controles disponíveis.</p>
+    <p id="manual-status" class="status-line" aria-live="polite">Exibindo todos os 289 controles disponíveis.</p>
 
     <nav class="toc-box" aria-label="Sumário das seções">
       <h2>Sumário por Seção</h2>
       <ul class="toc-list">
           <li><a href="#sec-cabecalho-do-painel">Cabeçalho do Painel</a> <span class="count-pill">10</span></li>
-          <li><a href="#sec-controle-de-secoes-retrateis">Controle de Seções Retráteis</a> <span class="count-pill">4</span></li>
-          <li><a href="#sec-ferramentas-grupo-auditoria">Ferramentas · Grupo Auditoria</a> <span class="count-pill">9</span></li>
+          <li><a href="#sec-controle-de-secoes-retrateis">Controle de Seções Retráteis</a> <span class="count-pill">3</span></li>
           <li><a href="#sec-exportacao-relatorios">Exportação &amp; Relatórios</a> <span class="count-pill">11</span></li>
+          <li><a href="#sec-ferramentas-grupo-auditoria">Ferramentas · Grupo Auditoria</a> <span class="count-pill">7</span></li>
           <li><a href="#sec-camadas-visuais-overlays">Camadas Visuais (Overlays)</a> <span class="count-pill">5</span></li>
           <li><a href="#sec-simuladores-visao-layout">Simuladores · Visão &amp; Layout</a> <span class="count-pill">12</span></li>
           <li><a href="#sec-simuladores-assistivas-jornada">Simuladores · Assistivas &amp; Jornada</a> <span class="count-pill">10</span></li>
@@ -314,7 +314,7 @@
       </section>
 
       <section id="sec-controle-de-secoes-retrateis" class="manual-section" data-section-surface="panel">
-        <h2>Controle de Seções Retráteis <span class="section-count">(4)</span></h2>
+        <h2>Controle de Seções Retráteis <span class="section-count">(3)</span></h2>
         <div class="cards-grid">
         <article class="control-card" data-surface="panel" data-pillar="Interface" data-search="recolher ferramentas e simuladores toggle-toolbar-section controle de seções retráteis interface  oculta exportadores, overlays e simuladores para liberar mais altura vertical para a lista de ocorrências. alternar entre acesso completo às ferramentas e mais altura livre para ler os problemas. expande ou recolhe a área rolável &quot;ferramentas e simuladores&quot; atualizando aria-expanded.">
           <div class="card-head">
@@ -362,172 +362,6 @@
             <div><dt>O que faz</dt><dd>Oculta os atalhos de triagem rápida e ordenação para liberar mais altura vertical para a lista de ocorrências.</dd></div>
             <div><dt>Objetivo</dt><dd>Abrir ou fechar o resumo de priorização conforme a necessidade de espaço na tela.</dd></div>
             <div><dt>Como o resultado é apresentado</dt><dd>Recolhe ou expande o quadro &quot;Por onde começar&quot; exibindo nota e urgências no resumo.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Interface" data-search="ampliar área de erros toggle-expand-errors controle de seções retráteis interface  recolhe ou restaura simultaneamente a barra de ferramentas, os filtros e a faixa &quot;por onde começar&quot; para focar só nos problemas detectados. maximizar imediatamente a área dedicada à lista de erros em telas menores. recolhe simultaneamente ferramentas, filtros e triagem deixando quase toda a altura para a lista.">
-          <div class="card-head">
-            <h3>Ampliar área de erros</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Interface</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toggle-expand-errors</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Recolhe ou restaura simultaneamente a barra de ferramentas, os filtros e a faixa &quot;Por onde começar&quot; para focar só nos problemas detectados.</dd></div>
-            <div><dt>Objetivo</dt><dd>Maximizar imediatamente a área dedicada à lista de erros em telas menores.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Recolhe simultaneamente ferramentas, filtros e triagem deixando quase toda a altura para a lista.</dd></div>
-          </dl>
-        </article>
-        </div>
-      </section>
-
-      <section id="sec-ferramentas-grupo-auditoria" class="manual-section" data-section-surface="panel">
-        <h2>Ferramentas · Grupo Auditoria <span class="section-count">(9)</span></h2>
-        <div class="cards-grid">
-        <article class="control-card" data-surface="panel" data-pillar="Acessibilidade" data-search="revalidar página toolbar-revalidate ferramentas · grupo auditoria acessibilidade  executa novamente toda a auditoria wcag/emag no estado atual do dom, incluindo elementos recém-renderizados. reexecutar todas as 449 regras após interações ou correções na página. atualiza contadores, notas wcag/ux/seg, lista de cards e camada visual.">
-          <div class="card-head">
-            <h3>Revalidar página</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Acessibilidade</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-revalidate</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Executa novamente toda a auditoria WCAG/eMAG no estado atual do DOM, incluindo elementos recém-renderizados.</dd></div>
-            <div><dt>Objetivo</dt><dd>Reexecutar todas as 449 regras após interações ou correções na página.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Atualiza contadores, notas WCAG/UX/SEG, lista de cards e camada visual.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Implementação" data-search="inspetor de acessibilidade toolbar-picker ferramentas · grupo auditoria implementação  permite clicar em qualquer elemento da página para ver role aria, nome acessível, contraste wcag/apca e escopo isolado. selecionar diretamente um elemento na tela para inspecionar falhas e atributos reais. exibe hud ao passar o mouse e, ao clicar, abre o banner raio-x com atalho para filtrar.">
-          <div class="card-head">
-            <h3>Inspetor de acessibilidade</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Implementação</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-picker</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Permite clicar em qualquer elemento da página para ver role ARIA, nome acessível, contraste WCAG/APCA e escopo isolado.</dd></div>
-            <div><dt>Objetivo</dt><dd>Selecionar diretamente um elemento na tela para inspecionar falhas e atributos reais.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Exibe HUD ao passar o mouse e, ao clicar, abre o banner Raio-X com atalho para filtrar.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="comparar com auditoria anterior toolbar-compare-json ferramentas · grupo auditoria governança  carrega um json salvo anteriormente para destacar erros resolvidos, novos problemas e variação líquida entre versões. comparar a auditoria atual contra um relatório json salvo anteriormente (ex.: pré-deploy). exibe banner comparativo listando problemas novos, resolvidos e persistentes.">
-          <div class="card-head">
-            <h3>Comparar com auditoria anterior</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Governança</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-compare-json</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Carrega um JSON salvo anteriormente para destacar erros resolvidos, novos problemas e variação líquida entre versões.</dd></div>
-            <div><dt>Objetivo</dt><dd>Comparar a auditoria atual contra um relatório JSON salvo anteriormente (ex.: pré-deploy).</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner comparativo listando problemas novos, resolvidos e persistentes.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="histórico e tendência da rota toolbar-route-history ferramentas · grupo auditoria governança  exibe gráfico svg de evolução da nota wcag, tabela cronológica com deltas e opção de copiar ou limpar o histórico local. acompanhar a evolução histórica das notas wcag/ux e erros desta rota ao longo do tempo. abre modal com gráfico svg de tendência, tabela cronológica com deltas, cópia em markdown e limpeza do histórico.">
-          <div class="card-head">
-            <h3>Histórico e tendência da rota</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Governança</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-route-history</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Exibe gráfico SVG de evolução da nota WCAG, tabela cronológica com deltas e opção de copiar ou limpar o histórico local.</dd></div>
-            <div><dt>Objetivo</dt><dd>Acompanhar a evolução histórica das notas WCAG/UX e erros desta rota ao longo do tempo.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Abre modal com gráfico SVG de tendência, tabela cronológica com deltas, cópia em Markdown e limpeza do histórico.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="idioma dos relatórios exportados toolbar-locale-select ferramentas · grupo auditoria governança  define o idioma (pt-br, en ou es) usado ao gerar relatórios html, sarif e vpat para equipes e clientes internacionais. emitir relatórios formais em português, inglês ou espanhol para times internacionais. define o idioma usado nos arquivos html, vpat, earl, declaração e csv exportados.">
-          <div class="card-head">
-            <h3>Idioma dos relatórios exportados</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Governança</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-locale-select</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Define o idioma (PT-BR, EN ou ES) usado ao gerar relatórios HTML, SARIF e VPAT para equipes e clientes internacionais.</dd></div>
-            <div><dt>Objetivo</dt><dd>Emitir relatórios formais em português, inglês ou espanhol para times internacionais.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Define o idioma usado nos arquivos HTML, VPAT, EARL, Declaração e CSV exportados.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="perfil de conformidade normativa toolbar-profile-select ferramentas · grupo auditoria governança  seleciona o referencial legal exibido nos cards e exportações: emag 3.1 (brasil), en 301 549 (ue), rgaa 4.1 (frança) ou wcag 2.2 aa/aaa. alinhar a auditoria à norma exigida (emag 3.1, en 301 549, rgaa 4.1 ou wcag 2.2 aa/aaa). ajusta critérios, referências normativas e status de conformidade no painel e nos relatórios.">
-          <div class="card-head">
-            <h3>Perfil de conformidade normativa</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Governança</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-profile-select</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Seleciona o referencial legal exibido nos cards e exportações: eMAG 3.1 (Brasil), EN 301 549 (UE), RGAA 4.1 (França) ou WCAG 2.2 AA/AAA.</dd></div>
-            <div><dt>Objetivo</dt><dd>Alinhar a auditoria à norma exigida (eMAG 3.1, EN 301 549, RGAA 4.1 ou WCAG 2.2 AA/AAA).</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Ajusta critérios, referências normativas e status de conformidade no painel e nos relatórios.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Acessibilidade" data-search="auditar anexos e mídia da página toolbar-audit-attachments ferramentas · grupo auditoria acessibilidade  descobre links pdf/office/legendas e elementos de vídeo/áudio e verifica acessibilidade em 1 clique. identificar anexos (pdf, docx, xlsx, pptx, legendas vtt/srt) e checar metadados acessíveis. exibe banner listando links encontrados, alertas de formato e status da checagem.">
-          <div class="card-head">
-            <h3>Auditar anexos e mídia da página</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Acessibilidade</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-audit-attachments</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Descobre links PDF/Office/legendas e elementos de vídeo/áudio e verifica acessibilidade em 1 clique.</dd></div>
-            <div><dt>Objetivo</dt><dd>Identificar anexos (PDF, DOCX, XLSX, PPTX, legendas VTT/SRT) e checar metadados acessíveis.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner listando links encontrados, alertas de formato e status da checagem.</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Interface" data-search="exibição dos hints (dicas) toolbar-hints-select ferramentas · grupo auditoria interface  define se as dicas flutuantes ficam desativadas (sem hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle. escolher como as dicas explicativas (hints) aparecem sobre os botões e filtros. alterna entre sem hints, hints (3s) e hints fixos (salvo em armazenamento local).">
-          <div class="card-head">
-            <h3>Exibição dos hints (dicas)</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Interface</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-hints-select</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Define se as dicas flutuantes ficam desativadas (Sem Hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle.</dd></div>
-            <div><dt>Objetivo</dt><dd>Escolher como as dicas explicativas (hints) aparecem sobre os botões e filtros.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Alterna entre Sem Hints, Hints (3s) e Hints Fixos (salvo em armazenamento local).</dd></div>
-          </dl>
-        </article>
-        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="checkup executivo 1-clique toolbar-executive-checkup ferramentas · grupo auditoria governança  consolida notas wcag, ux e segurança, skip-links, contraste de foco, formulários, modal aberto e top 3 bloqueadores em um só cartão. obter uma fotografia consolidada da página em um único clique antes de uma reunião ou pr. exibe banner executivo com notas wcag/ux/seg, skip-link, foco, forms e top 3 bloqueadores.">
-          <div class="card-head">
-            <h3>Checkup Executivo 1-Clique</h3>
-            <div class="badges">
-              <span class="badge surface-panel">Painel Flutuante</span>
-              <span class="badge pillar">Governança</span>
-              
-            </div>
-          </div>
-          <p class="meta-id">Identificador: <code>toolbar-executive-checkup</code></p>
-          <dl class="detail-grid">
-            <div><dt>O que faz</dt><dd>Consolida notas WCAG, UX e Segurança, Skip-Links, Contraste de Foco, Formulários, Modal Aberto e Top 3 bloqueadores em um só cartão.</dd></div>
-            <div><dt>Objetivo</dt><dd>Obter uma fotografia consolidada da página em um único clique antes de uma reunião ou PR.</dd></div>
-            <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner executivo com notas WCAG/UX/SEG, skip-link, foco, forms e Top 3 bloqueadores.</dd></div>
           </dl>
         </article>
         </div>
@@ -710,6 +544,124 @@
             <div><dt>O que faz</dt><dd>Gera um resumo executivo de 1 página em Markdown com notas WCAG/UX/SEG, bloqueadores e checklist manual para SEI/PR.</dd></div>
             <div><dt>Objetivo</dt><dd>Formalizar aceite ou pendências de entrega em apenas 1 página.</dd></div>
             <div><dt>Como o resultado é apresentado</dt><dd>Baixa Termo de Homologação em Markdown com notas WCAG/UX/SEG pronto para SEI/PR.</dd></div>
+          </dl>
+        </article>
+        </div>
+      </section>
+
+      <section id="sec-ferramentas-grupo-auditoria" class="manual-section" data-section-surface="panel">
+        <h2>Ferramentas · Grupo Auditoria <span class="section-count">(7)</span></h2>
+        <div class="cards-grid">
+        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="comparar com auditoria anterior toolbar-compare-json ferramentas · grupo auditoria governança  carrega um json salvo anteriormente para destacar erros resolvidos, novos problemas e variação líquida entre versões. comparar a auditoria atual contra um relatório json salvo anteriormente (ex.: pré-deploy). exibe banner comparativo listando problemas novos, resolvidos e persistentes.">
+          <div class="card-head">
+            <h3>Comparar com auditoria anterior</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Governança</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-compare-json</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Carrega um JSON salvo anteriormente para destacar erros resolvidos, novos problemas e variação líquida entre versões.</dd></div>
+            <div><dt>Objetivo</dt><dd>Comparar a auditoria atual contra um relatório JSON salvo anteriormente (ex.: pré-deploy).</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner comparativo listando problemas novos, resolvidos e persistentes.</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="histórico e tendência da rota toolbar-route-history ferramentas · grupo auditoria governança  exibe gráfico svg de evolução da nota wcag, tabela cronológica com deltas e opção de copiar ou limpar o histórico local. acompanhar a evolução histórica das notas wcag/ux e erros desta rota ao longo do tempo. abre modal com gráfico svg de tendência, tabela cronológica com deltas, cópia em markdown e limpeza do histórico.">
+          <div class="card-head">
+            <h3>Histórico e tendência da rota</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Governança</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-route-history</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Exibe gráfico SVG de evolução da nota WCAG, tabela cronológica com deltas e opção de copiar ou limpar o histórico local.</dd></div>
+            <div><dt>Objetivo</dt><dd>Acompanhar a evolução histórica das notas WCAG/UX e erros desta rota ao longo do tempo.</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Abre modal com gráfico SVG de tendência, tabela cronológica com deltas, cópia em Markdown e limpeza do histórico.</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="idioma dos relatórios exportados toolbar-locale-select ferramentas · grupo auditoria governança  define o idioma (pt-br, en ou es) usado ao gerar relatórios html, sarif e vpat para equipes e clientes internacionais. emitir relatórios formais em português, inglês ou espanhol para times internacionais. define o idioma usado nos arquivos html, vpat, earl, declaração e csv exportados.">
+          <div class="card-head">
+            <h3>Idioma dos relatórios exportados</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Governança</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-locale-select</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Define o idioma (PT-BR, EN ou ES) usado ao gerar relatórios HTML, SARIF e VPAT para equipes e clientes internacionais.</dd></div>
+            <div><dt>Objetivo</dt><dd>Emitir relatórios formais em português, inglês ou espanhol para times internacionais.</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Define o idioma usado nos arquivos HTML, VPAT, EARL, Declaração e CSV exportados.</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="perfil de conformidade normativa toolbar-profile-select ferramentas · grupo auditoria governança  seleciona o referencial legal exibido nos cards e exportações: emag 3.1 (brasil), en 301 549 (ue), rgaa 4.1 (frança) ou wcag 2.2 aa/aaa. alinhar a auditoria à norma exigida (emag 3.1, en 301 549, rgaa 4.1 ou wcag 2.2 aa/aaa). ajusta critérios, referências normativas e status de conformidade no painel e nos relatórios.">
+          <div class="card-head">
+            <h3>Perfil de conformidade normativa</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Governança</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-profile-select</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Seleciona o referencial legal exibido nos cards e exportações: eMAG 3.1 (Brasil), EN 301 549 (UE), RGAA 4.1 (França) ou WCAG 2.2 AA/AAA.</dd></div>
+            <div><dt>Objetivo</dt><dd>Alinhar a auditoria à norma exigida (eMAG 3.1, EN 301 549, RGAA 4.1 ou WCAG 2.2 AA/AAA).</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Ajusta critérios, referências normativas e status de conformidade no painel e nos relatórios.</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Acessibilidade" data-search="auditar anexos e mídia da página toolbar-audit-attachments ferramentas · grupo auditoria acessibilidade  descobre links pdf/office/legendas e elementos de vídeo/áudio e verifica acessibilidade em 1 clique. identificar anexos (pdf, docx, xlsx, pptx, legendas vtt/srt) e checar metadados acessíveis. exibe banner listando links encontrados, alertas de formato e status da checagem.">
+          <div class="card-head">
+            <h3>Auditar anexos e mídia da página</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Acessibilidade</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-audit-attachments</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Descobre links PDF/Office/legendas e elementos de vídeo/áudio e verifica acessibilidade em 1 clique.</dd></div>
+            <div><dt>Objetivo</dt><dd>Identificar anexos (PDF, DOCX, XLSX, PPTX, legendas VTT/SRT) e checar metadados acessíveis.</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner listando links encontrados, alertas de formato e status da checagem.</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Interface" data-search="exibição dos hints (dicas) toolbar-hints-select ferramentas · grupo auditoria interface  define se as dicas flutuantes ficam desativadas (sem hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle. escolher como as dicas explicativas (hints) aparecem sobre os botões e filtros. alterna entre sem hints, hints (3s) e hints fixos (salvo em armazenamento local).">
+          <div class="card-head">
+            <h3>Exibição dos hints (dicas)</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Interface</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-hints-select</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Define se as dicas flutuantes ficam desativadas (Sem Hints, padrão), aparecem por 3 segundos ou ficam fixas até sair do controle.</dd></div>
+            <div><dt>Objetivo</dt><dd>Escolher como as dicas explicativas (hints) aparecem sobre os botões e filtros.</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Alterna entre Sem Hints, Hints (3s) e Hints Fixos (salvo em armazenamento local).</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="checkup executivo 1-clique toolbar-executive-checkup ferramentas · grupo auditoria governança  consolida notas wcag, ux e segurança, skip-links, contraste de foco, formulários, modal aberto e top 3 bloqueadores em um só cartão. obter uma fotografia consolidada da página em um único clique antes de uma reunião ou pr. exibe banner executivo com notas wcag/ux/seg, skip-link, foco, forms e top 3 bloqueadores.">
+          <div class="card-head">
+            <h3>Checkup Executivo 1-Clique</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Governança</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-executive-checkup</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Consolida notas WCAG, UX e Segurança, Skip-Links, Contraste de Foco, Formulários, Modal Aberto e Top 3 bloqueadores em um só cartão.</dd></div>
+            <div><dt>Objetivo</dt><dd>Obter uma fotografia consolidada da página em um único clique antes de uma reunião ou PR.</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner executivo com notas WCAG/UX/SEG, skip-link, foco, forms e Top 3 bloqueadores.</dd></div>
           </dl>
         </article>
         </div>

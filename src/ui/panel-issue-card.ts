@@ -107,6 +107,49 @@ export interface IssueCardActionCallbacks {
   onAnnounce?: (message: string) => void;
 }
 
+export interface ExclusiveAccordionToggleParams {
+  container: HTMLElement;
+  card: HTMLElement;
+  titleBtn: HTMLButtonElement;
+  collapsibleBody: HTMLElement;
+  cardKey: string;
+  onFocus?: () => void;
+  onToggleExpandedCard?: (cardKey: string) => void;
+}
+
+/**
+ * Conecta clique de título ao comportamento de accordion exclusivo:
+ * foca o elemento alvo, fecha os demais cards e abre/recolhe o card clicado.
+ */
+export function bindExclusiveAccordionToggle(params: ExclusiveAccordionToggleParams): void {
+  const { container, card, titleBtn, collapsibleBody, cardKey, onFocus, onToggleExpandedCard } =
+    params;
+  titleBtn.addEventListener('click', () => {
+    onFocus?.();
+    if (onToggleExpandedCard) {
+      onToggleExpandedCard(cardKey);
+      return;
+    }
+    const openNow = card.classList.contains('card-collapsed');
+    for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
+      sib.classList.add('card-collapsed');
+      const sibBody = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
+      if (sibBody) sibBody.hidden = true;
+      const sibBtn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
+      if (sibBtn) sibBtn.setAttribute('aria-expanded', 'false');
+      const sibChev = sib.querySelector('.card-chevron');
+      if (sibChev) sibChev.textContent = '▸';
+    }
+    if (openNow) {
+      card.classList.remove('card-collapsed');
+      collapsibleBody.hidden = false;
+      titleBtn.setAttribute('aria-expanded', 'true');
+      const chev = card.querySelector('.card-chevron');
+      if (chev) chev.textContent = '▾';
+    }
+  });
+}
+
 function createWcagAnchor(doc: Document, url: string): HTMLAnchorElement {
   const link = createUiElement(doc, 'a', 'wcag-link', 'WCAG ↗');
   link.href = url;
@@ -329,30 +372,6 @@ export function renderDetailedIssuesList(
   const localSuppressions = callbacks.localSuppressions ?? [];
   const checklist = callbacks.manualChecklist ?? [];
 
-  const toggleStandaloneAccordion = (
-    targetCard: HTMLElement,
-    triggerBtn: HTMLButtonElement,
-  ): void => {
-    const currentlyCollapsed = targetCard.classList.contains('card-collapsed');
-    for (const sibling of Array.from(container.querySelectorAll('.item-card'))) {
-      sibling.classList.add('card-collapsed');
-      const sibBody = sibling.querySelector('.card-collapsible-body') as HTMLElement | null;
-      if (sibBody) sibBody.hidden = true;
-      const sibBtn = sibling.querySelector('.card-focus-btn') as HTMLButtonElement | null;
-      if (sibBtn) sibBtn.setAttribute('aria-expanded', 'false');
-      const sibChev = sibling.querySelector('.card-chevron');
-      if (sibChev) sibChev.textContent = '▸';
-    }
-    if (currentlyCollapsed) {
-      targetCard.classList.remove('card-collapsed');
-      const body = targetCard.querySelector('.card-collapsible-body') as HTMLElement | null;
-      if (body) body.hidden = false;
-      triggerBtn.setAttribute('aria-expanded', 'true');
-      const chev = targetCard.querySelector('.card-chevron');
-      if (chev) chev.textContent = '▾';
-    }
-  };
-
   for (const issue of filtered) {
     const isActiveStep = Boolean(callbacks.activeIssueId && callbacks.activeIssueId === issue.id);
     const isBiz = Boolean(callbacks.businessMode);
@@ -393,17 +412,18 @@ export function renderDetailedIssuesList(
     focusBtn.type = 'button';
     applyControlHint(focusBtn, 'card-toggle-accordion');
     focusBtn.setAttribute('aria-expanded', String(isExpanded));
-    focusBtn.addEventListener('click', () => {
-      callbacks.onFocusTarget(issue.elementRef, issue.box);
-      if (callbacks.onToggleExpandedCard) {
-        callbacks.onToggleExpandedCard(issue.id);
-      } else {
-        toggleStandaloneAccordion(card, focusBtn);
-      }
-    });
 
     const collapsibleBody = createUiElement(doc, 'div', 'card-collapsible-body');
     collapsibleBody.hidden = !isExpanded;
+    bindExclusiveAccordionToggle({
+      container,
+      card,
+      titleBtn: focusBtn,
+      collapsibleBody,
+      cardKey: issue.id,
+      onFocus: () => callbacks.onFocusTarget(issue.elementRef, issue.box),
+      onToggleExpandedCard: callbacks.onToggleExpandedCard,
+    });
 
     const meta = createUiElement(doc, 'div', 'card-meta');
     const leftMeta = createUiElement(doc, 'div', 'card-meta-badges');
@@ -885,31 +905,16 @@ export function renderGroupedIssuesList(
     titleBtn.type = 'button';
     titleBtn.setAttribute('aria-expanded', String(isExpanded));
     titleBtn.setAttribute('aria-label', `Abrir ou fechar: ${bucket.title}`);
-    titleBtn.addEventListener('click', () => {
-      if (sampleIssue) {
-        callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box);
-      }
-      if (callbacks.onToggleExpandedCard) {
-        callbacks.onToggleExpandedCard(cardKey);
-      } else {
-        const openNow = card.classList.contains('card-collapsed');
-        for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
-          sib.classList.add('card-collapsed');
-          const b = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
-          if (b) b.hidden = true;
-          const btn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
-          if (btn) btn.setAttribute('aria-expanded', 'false');
-          const c = sib.querySelector('.card-chevron');
-          if (c) c.textContent = '▸';
-        }
-        if (openNow) {
-          card.classList.remove('card-collapsed');
-          collapsibleBody.hidden = false;
-          titleBtn.setAttribute('aria-expanded', 'true');
-          const c = card.querySelector('.card-chevron');
-          if (c) c.textContent = '▾';
-        }
-      }
+    bindExclusiveAccordionToggle({
+      container,
+      card,
+      titleBtn,
+      collapsibleBody,
+      cardKey,
+      onFocus: sampleIssue
+        ? () => callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box)
+        : undefined,
+      onToggleExpandedCard: callbacks.onToggleExpandedCard,
     });
     const titleRow = createUiElement(doc, 'div', 'card-title-row');
     titleRow.appendChild(
@@ -1032,31 +1037,16 @@ export function renderComponentGroupedIssuesList(
     titleBtn.type = 'button';
     titleBtn.setAttribute('aria-expanded', String(isExpanded));
     titleBtn.setAttribute('aria-label', `Abrir ou fechar: ${bucket.pattern}`);
-    titleBtn.addEventListener('click', () => {
-      if (sampleIssue) {
-        callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box);
-      }
-      if (callbacks.onToggleExpandedCard) {
-        callbacks.onToggleExpandedCard(cardKey);
-      } else {
-        const openNow = card.classList.contains('card-collapsed');
-        for (const sib of Array.from(container.querySelectorAll('.item-card'))) {
-          sib.classList.add('card-collapsed');
-          const b = sib.querySelector('.card-collapsible-body') as HTMLElement | null;
-          if (b) b.hidden = true;
-          const btn = sib.querySelector('.card-focus-btn') as HTMLButtonElement | null;
-          if (btn) btn.setAttribute('aria-expanded', 'false');
-          const c = sib.querySelector('.card-chevron');
-          if (c) c.textContent = '▸';
-        }
-        if (openNow) {
-          card.classList.remove('card-collapsed');
-          collapsibleBody.hidden = false;
-          titleBtn.setAttribute('aria-expanded', 'true');
-          const c = card.querySelector('.card-chevron');
-          if (c) c.textContent = '▾';
-        }
-      }
+    bindExclusiveAccordionToggle({
+      container,
+      card,
+      titleBtn,
+      collapsibleBody,
+      cardKey,
+      onFocus: sampleIssue
+        ? () => callbacks.onFocusTarget(sampleIssue.elementRef, sampleIssue.box)
+        : undefined,
+      onToggleExpandedCard: callbacks.onToggleExpandedCard,
     });
     const titleRow = createUiElement(doc, 'div', 'card-title-row');
     titleRow.appendChild(createUiElement(doc, 'div', 'card-title', `🧩 ${bucket.pattern}`));

@@ -1,17 +1,7 @@
 import { collectAuditableElementsWithMeta } from '../dom/dom-traverser';
 import { withLayoutSnapshotCache } from '../dom/layout-snapshot-cache';
-import {
-  AnalyzerTimingEntry,
-  AuditIssue,
-  AuditReport,
-  AuditRunOptions,
-  AuditSummary,
-} from '../types/audit';
-import {
-  calculateAccessibilityScore,
-  calculateSecurityScore,
-  calculateUsabilityScore,
-} from './audit-score';
+import { AnalyzerTimingEntry, AuditReport, AuditRunOptions } from '../types/audit';
+import { buildAuditSummary } from './audit-score';
 import { roundMs } from '../utils/shared-helpers';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { analyzePageContrast } from './contrast-analyzer';
@@ -29,69 +19,6 @@ function nowMs(): number {
     return performance.now();
   }
   return Date.now();
-}
-
-function buildLiteSummary(
-  issues: AuditIssue[],
-  totalFocusableElements: number,
-  contrastPassed: number,
-  contrastTotal: number,
-  totalScreenReaderItems: number,
-): AuditSummary {
-  let errorCount = 0;
-  let warningCount = 0;
-  let keyboardIssuesCount = 0;
-  let contrastIssuesCount = 0;
-  let screenReaderIssuesCount = 0;
-  let plainLanguageIssuesCount = 0;
-  let usabilityIssuesCount = 0;
-  let securityIssuesCount = 0;
-
-  for (const issue of issues) {
-    if (issue.category === 'usability') {
-      usabilityIssuesCount += 1;
-      continue;
-    }
-    if (issue.category === 'security') {
-      securityIssuesCount += 1;
-      continue;
-    }
-    if (issue.severity === 'error') {
-      errorCount += 1;
-    } else {
-      warningCount += 1;
-    }
-    if (issue.category === 'keyboard') {
-      keyboardIssuesCount += 1;
-    } else if (issue.category === 'contrast') {
-      contrastIssuesCount += 1;
-    } else if (issue.category === 'screen-reader') {
-      screenReaderIssuesCount += 1;
-    } else {
-      plainLanguageIssuesCount += 1;
-    }
-  }
-
-  return {
-    totalIssues: issues.length,
-    errorCount,
-    warningCount,
-    keyboardIssuesCount,
-    contrastIssuesCount,
-    screenReaderIssuesCount,
-    plainLanguageIssuesCount,
-    usabilityIssuesCount,
-    securityIssuesCount,
-    totalFocusableElements,
-    totalContrastChecks: contrastTotal,
-    passedContrastChecks: contrastPassed,
-    totalScreenReaderItems,
-    totalPlainLanguageFindings: 0,
-    meetsMinimumWcagAPlusContrast: errorCount === 0,
-    accessibilityScore: calculateAccessibilityScore(issues),
-    usabilityScore: calculateUsabilityScore(issues),
-    securityScore: calculateSecurityScore(issues),
-  };
 }
 
 /**
@@ -221,7 +148,7 @@ export function runLiteAccessibilityAudit(
       pageTitle: doc.title || '(sem título)',
       documentLang: doc.documentElement.getAttribute('lang') || '(não definido)',
       auditedAtIso: new Date().toISOString(),
-      summary: buildLiteSummary(
+      summary: buildAuditSummary(
         allIssues,
         keyboard.stops.length,
         passedContrast,
