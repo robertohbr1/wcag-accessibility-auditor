@@ -8,6 +8,7 @@ import {
   BrowserMatrixPreset,
   BrowserPreferenceMatrixReport,
 } from '../src/types/audit';
+import { buildSimpleIssueKey } from '../src/utils/shared-helpers';
 import {
   RealBrowserAuditOptions,
   resolveBrowserAdapter,
@@ -66,7 +67,7 @@ export const DEFAULT_BROWSER_MATRIX_PRESETS: ReadonlyArray<BrowserMatrixPreset> 
 ];
 
 function issueFingerprint(issue: AuditIssue): string {
-  return `${issue.ruleId}::${issue.selector}`;
+  return buildSimpleIssueKey(issue);
 }
 
 /**

@@ -88,6 +88,15 @@ export function buildAuditToolbarGroup(
   compareJsonBtn.addEventListener('click', () => compareFileInput.click());
   rowAudit.append(compareJsonBtn, compareFileInput);
 
+  if (callbacks.onOpenRouteHistory) {
+    const historyBtn = createUiElement(doc, 'button', 'secondary-btn', '📈 Histórico');
+    historyBtn.type = 'button';
+    historyBtn.setAttribute('data-focus-key', 'toolbar-route-history');
+    applyControlHint(historyBtn, 'toolbar-route-history');
+    historyBtn.addEventListener('click', callbacks.onOpenRouteHistory);
+    rowAudit.appendChild(historyBtn);
+  }
+
   if (callbacks.onAuditAttachments) {
     const attachAuditBtn = createUiElement(doc, 'button', 'secondary-btn', '📎 Anexos');
     attachAuditBtn.type = 'button';

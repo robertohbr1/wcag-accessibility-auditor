@@ -2,9 +2,16 @@
 
 Ferramenta autocontida (Bookmarklet Completo, Bookmarklet Lite, Loader por URL Interna, Extensão Chrome/Edge DevTools, Script de Console/Snippets, Matchers Vitest/Jest, Fixture Playwright E2E, Diagnósticos LSP/IDE e CLI/Navegador Real/Crawler Autenticado/Portfólio/CI) para auditar portais públicos, intranets, DataGrids corporativos, Web Components/Shadow DOM, SPAs, gráficos/mapas, estados interativos dinâmicos, widgets WAI-ARIA APG, tokens de design, anexos PDF/Office/VTT/SRT, e-mails HTML e código-fonte (JSX/TSX/Vue/Svelte/CSS), deixando claro **qual tipo de deficiência e tecnologia assistiva cada problema atinge**, **o que corrigir primeiro ("Por onde começar")**, **métricas de usabilidade e segurança frontend separadas da nota WCAG (`usabilityScore` / `securityScore`)** e empacotando evidências em **ZIP auditável**, sem envio de dados para servidores externos.
 
-> **📖 Manual Completo da Interface (HTML / PDF):** abra [`docs/manual-interface.html`](docs/manual-interface.html) para consultar todos os botões do Painel Flutuante e da Extensão Chrome DevTools (o que fazem, objetivo, como o resultado é apresentado, busca instantânea, filtros por pilar/superfície e botão **Imprimir / Salvar como PDF**). Regenere com `npm run docs:manual`.
+> **📖 Manual Completo da Interface (HTML / PDF):** abra [`docs/manual-interface.html`](docs/manual-interface.html) para consultar todos os botões do Painel Flutuante e da Extensão Chrome DevTools (o que fazem, objetivo, como o resultado é apresentado, busca instantânea, filtros por pilar/superfície e botão **Imprimir / Salvar como PDF**). Regenere com `npm run docs:manual` (ou `npm run docs:manual:pdf` para gerar `docs/manual-interface.pdf` quando Playwright/Chromium estiver instalado).
 >
 > **📌 Regras Permanentes do Projeto (`AGENTS.md`):** todo botão criado ou alterado **deve** ter hint (`PANEL_HINTS` / `data-hint`) e o manual `docs/manual-interface.html` **deve** ser atualizado (`src/docs/*` + `npm run docs:manual`). Ambos possuem testes de guarda automatizados (`tests/panel-accessibility.test.ts` e `tests/manual-interface-docs.test.ts`).
+
+## Refatoração, Qualidade e Observabilidade (v17.0)
+
+- **Helpers consolidados e limpeza de exports**: helpers duplicados centralizados em `src/utils/shared-helpers.ts`, remoção de 6 `export` internos sem uso externo e montagem padronizada de modais via `src/ui/panel-modal-host.ts`.
+- **Modal `📈 Histórico` (Tendência por Rota)**: gráfico SVG ampliado (`320×84`), tabela cronológica com deltas, cópia em Markdown e limpeza do histórico local (`src/ui/panel-route-history-modal.ts`, `clearRouteAuditHistory` e `buildRouteHistoryChartSvg` em `src/analyzers/route-audit-history.ts`).
+- **Calibração anti-falsos-positivos**: fixtures acessíveis de referência em `tests/fixtures/` validadas com **0 erros falsos positivos** em `tests/false-positive-calibration.test.ts`.
+- **CI e higiene do repositório**: `.github/workflows/a11y-audit.yml` agora executa `npm run format:check` e compila (`npm run build`) antes dos testes, publicando `docs/manual-interface.html`; chunks com hash de `dist/esm/` deixaram de ser versionados no Git (`.gitignore`).
 
 ## O que há de novo na v17.0 (449 Regras, Raio-X Segurança, Guia Rápido dos Botões, Manual Completo HTML/PDF & Regras Permanentes)
 

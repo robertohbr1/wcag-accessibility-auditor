@@ -1,4 +1,5 @@
 node_modules/
+dist/esm/
 *.log
 .DS_Store
 Thumbs.db

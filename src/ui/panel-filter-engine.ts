@@ -229,7 +229,7 @@ const LAY_SEARCH_SYNONYMS: Readonly<Record<string, string[]>> = {
  * Normaliza um seletor CSS para o padrão estrutural do componente (removendo índices e IDs numéricos),
  * permitindo agrupar ocorrências repetidas da mesma causa-raiz.
  */
-export function normalizeComponentPattern(selector: string): string {
+function normalizeComponentPattern(selector: string): string {
   return selector
     .replace(/:nth-(?:of-type|child)\(\d+\)/g, '')
     .replace(/#[a-zA-Z_-]*\d+[a-zA-Z0-9_-]*/g, '')

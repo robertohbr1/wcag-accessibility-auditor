@@ -11,7 +11,7 @@ export function fallbackSnippet(issue: AuditIssue, fallback: string): string {
 
 const WCAG_UNDERSTANDING_BASE = 'https://www.w3.org/WAI/WCAG22/Understanding';
 
-export const WCAG_CRITERION_URLS: Readonly<Record<string, string>> = {
+const WCAG_CRITERION_URLS: Readonly<Record<string, string>> = {
   '1.1.1': 'non-text-content',
   '1.2.1': 'audio-only-and-video-only-prerecorded',
   '1.2.2': 'captions-prerecorded',

@@ -13,6 +13,7 @@ import {
   PlainLanguageFinding,
   PlainLanguageFindingKind,
 } from '../types/audit';
+import { hasDirectReadableText } from '../utils/shared-helpers';
 import { analyzeAmbiguousText } from './ambiguous-text-rules';
 import { analyzeGenderNeutralText } from './gender-neutral-rules';
 import { analyzeSensoryCharacteristics } from './sensory-characteristics-rule';
@@ -87,12 +88,6 @@ const SAFE_SENTENCE_BREAK_PATTERN =
 export interface PlainLanguageAuditResult {
   issues: AuditIssue[];
   findings: PlainLanguageFinding[];
-}
-
-function hasDirectReadableText(element: Element): boolean {
-  return Array.from(element.childNodes).some(
-    (node) => node.nodeType === 3 && Boolean((node.textContent || '').trim()),
-  );
 }
 
 function hasProseBlockDescendant(element: Element): boolean {

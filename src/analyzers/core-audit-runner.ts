@@ -27,6 +27,7 @@ import {
   calculateSecurityScore,
   calculateUsabilityScore,
 } from './audit-score';
+import { roundMs } from '../utils/shared-helpers';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { resolveComplianceReferences } from './compliance-profiles';
 import { analyzePageContrast } from './contrast-analyzer';
@@ -138,10 +139,6 @@ function buildCoreSummary(
     usabilityScore: calculateUsabilityScore(issues),
     securityScore: calculateSecurityScore(issues),
   };
-}
-
-function roundMs(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 /**

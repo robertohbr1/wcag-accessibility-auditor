@@ -9,6 +9,7 @@ import {
   NormalizedEngineFinding,
   Pa11yIssueLike,
 } from '../types/audit';
+import { extractWcagCriterionCode } from '../utils/shared-helpers';
 
 const LIGHTHOUSE_AUDIT_TO_WCAG: Readonly<Record<string, string>> = {
   'color-contrast': '1.4.3',
@@ -41,7 +42,7 @@ const LIGHTHOUSE_AUDIT_TO_WCAG: Readonly<Record<string, string>> = {
 };
 
 function extractWcagCode(raw: string): string {
-  return raw.match(/\b(\d+\.\d+\.\d+)\b/)?.[1] || 'Sem critério WCAG';
+  return extractWcagCriterionCode(raw) || 'Sem critério WCAG';
 }
 
 function extractWcagFromAxeTags(tags: string[] | undefined): string {

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    />
+    <title>Solicitação de Atendimento — Formulário Acessível</title>
+    <style>
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #ffffff;
+        color: #0f172a;
+        line-height: 1.5;
+      }
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 8px;
+        background: #0f172a;
+        color: #ffffff;
+        padding: 8px 14px;
+      }
+      .skip-link:focus {
+        left: 12px;
+      }
+      header,
+      main,
+      footer {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 16px 20px;
+      }
+      fieldset {
+        border: 1px solid #64748b;
+        border-radius: 8px;
+        padding: 16px;
+        margin: 0 0 18px;
+      }
+      legend {
+        font-weight: 700;
+        padding: 0 6px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        margin-top: 10px;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        color: #0f172a;
+        background: #ffffff;
+        font-size: 14px;
+        margin-top: 4px;
+        box-sizing: border-box;
+      }
+      button {
+        padding: 10px 18px;
+        background: #1d4ed8;
+        color: #ffffff;
+        border: 1px solid #1e40af;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 12px;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #1d4ed8;
+        outline-offset: 2px;
+      }
+      .hint {
+        font-size: 13px;
+        color: #334155;
+        margin: 2px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#formulario-principal">Ir para o formulário</a>
+    <header>
+      <nav aria-label="Caminho de navegação">
+        <a href="/inicio">Início</a> / <span aria-current="page">Nova Solicitação</span>
+      </nav>
+    </header>
+
+    <main id="formulario-principal" tabindex="-1">
+      <h1>Nova Solicitação de Atendimento</h1>
+      <p>
+        Preencha seus dados abaixo. Última revisão do formulário em
+        <time datetime="2027-01-01">01/01/2027</time>.
+      </p>
+
+      <form action="/api/solicitacoes" method="post">
+        <input type="hidden" name="csrf_token" value="placeholder-build" />
+        <fieldset>
+          <legend>Identificação do solicitante</legend>
+
+          <label for="nome-completo">Nome completo</label>
+          <input
+            id="nome-completo"
+            name="nome"
+            type="text"
+            autocomplete="name"
+            maxlength="120"
+            required
+          />
+
+          <label for="email-contato">E-mail de contato</label>
+          <input
+            id="email-contato"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="120"
+            required
+          />
+
+          <label for="cep-solicitante">CEP</label>
+          <input
+            id="cep-solicitante"
+            name="cep"
+            type="text"
+            inputmode="numeric"
+            autocomplete="postal-code"
+            maxlength="9"
+            aria-describedby="dica-cep"
+          />
+          <p id="dica-cep" class="hint">Informe 8 dígitos, com ou sem hífen.</p>
+
+          <label for="tipo-demanda">Tipo de demanda</label>
+          <select id="tipo-demanda" name="tipo">
+            <option value="duvida">Dúvida geral</option>
+            <option value="elogio">Elogio</option>
+            <option value="reclamacao">Reclamação</option>
+          </select>
+
+          <label for="descricao-demanda">Descrição</label>
+          <textarea
+            id="descricao-demanda"
+            name="descricao"
+            rows="4"
+            maxlength="1000"
+            required
+          ></textarea>
+        </fieldset>
+
+        <button type="submit">Enviar solicitação</button>
+      </form>
+
+      <div id="status-envio" role="status" aria-live="polite"></div>
+
+      <dialog id="ajuda-dialog" aria-labelledby="ajuda-titulo">
+        <h2 id="ajuda-titulo">Ajuda rápida</h2>
+        <p>Use o protocolo recebido por e-mail para acompanhar seu pedido.</p>
+        <button type="button" aria-label="Fechar ajuda">× Fechar</button>
+      </dialog>
+    </main>
+
+    <footer>
+      <p>Central de Atendimento ao Cidadão — Canal oficial seguro.</p>
+    </footer>
+  </body>
+</html>

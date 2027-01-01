@@ -13,6 +13,7 @@ import {
   isVisuallyClippedSrOnly,
 } from '../dom/element-inspector';
 import { AuditIssue, AuditRunOptions, KeyboardStopItem } from '../types/audit';
+import { hasDirectReadableText } from '../utils/shared-helpers';
 
 interface ViewportRect {
   left: number;
@@ -215,12 +216,6 @@ function checkHorizontalReflowOverflow(
       elementRef: root,
     },
   ];
-}
-
-function hasDirectReadableText(element: Element): boolean {
-  return Array.from(element.childNodes).some(
-    (node) => node.nodeType === 3 && Boolean((node.textContent || '').trim()),
-  );
 }
 
 function checkClippedTextContainers(

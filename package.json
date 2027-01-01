@@ -9,6 +9,7 @@
     "test": "vitest run",
     "build": "tsx scripts/build.ts",
     "docs:manual": "tsx scripts/generate-manual.ts",
+    "docs:manual:pdf": "tsx scripts/generate-manual.ts --pdf",
     "audit:file": "tsx scripts/audit-cli.ts audit",
     "audit:compare": "tsx scripts/audit-cli.ts compare",
     "audit:crawl": "tsx scripts/audit-cli.ts crawl",

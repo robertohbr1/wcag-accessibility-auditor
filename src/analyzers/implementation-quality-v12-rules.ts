@@ -6,6 +6,7 @@ import {
   isInsideAuditorHost,
 } from '../dom/element-inspector';
 import { AuditCategory, AuditIssue } from '../types/audit';
+import { getAssociatedFormLabelText } from '../utils/shared-helpers';
 import { createImplementationQualityIssue } from './implementation-quality-shared';
 
 const DATE_OR_CURRENCY_HINT_RE =
@@ -381,18 +382,7 @@ function checkNestedScrollContainerTrap(
 }
 
 function getAssociatedLabelText(doc: Document, el: Element): string {
-  const id = el.getAttribute('id');
-  if (id) {
-    const label = doc.querySelector(`label[for="${id.replace(/"/g, '\\"')}"]`);
-    if (label?.textContent) {
-      return label.textContent.trim();
-    }
-  }
-  const wrappingLabel = el.closest('label');
-  if (wrappingLabel?.textContent) {
-    return wrappingLabel.textContent.trim();
-  }
-  return el.getAttribute('aria-label') || '';
+  return getAssociatedFormLabelText(doc, el, { includeAriaLabel: true });
 }
 
 function checkAmbiguousDateOrCurrencyFormat(

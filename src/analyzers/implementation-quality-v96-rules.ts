@@ -7,6 +7,7 @@ import {
 } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditIssue } from '../types/audit';
+import { getAssociatedFormLabelText } from '../utils/shared-helpers';
 import { createImplementationQualityIssue } from './implementation-quality-shared';
 
 const IGNORED_DUP_NAME_TYPES = new Set([
@@ -75,21 +76,7 @@ function makeV96Issue(
 }
 
 function getAssociatedLabelText(el: Element, doc: Document): string {
-  const id = (el.getAttribute('id') || '').trim();
-  const parts: string[] = [];
-  if (id) {
-    const escaped =
-      typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(id) : id;
-    const lbl = doc.querySelector(`label[for="${escaped}"]`);
-    if (lbl?.textContent) {
-      parts.push(lbl.textContent);
-    }
-  }
-  const wrappingLabel = el.closest('label');
-  if (wrappingLabel?.textContent) {
-    parts.push(wrappingLabel.textContent);
-  }
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+  return getAssociatedFormLabelText(doc, el);
 }
 
 /**

@@ -92,6 +92,7 @@ export interface ToolbarCallbacks {
   onExportJiraCsv?: () => void;
   onExportAzureCsv?: () => void;
   onCompareFile: (file: File) => void;
+  onOpenRouteHistory?: () => void;
   onVisibilityChange: (nextState: OverlayVisibilityState) => void;
   onVisionModeChange: (mode: VisionSimulationMode) => void;
   onViewportModeChange: (mode: ViewportSimulationMode) => void;

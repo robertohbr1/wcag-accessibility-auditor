@@ -19,6 +19,15 @@ Todas as evoluções relevantes deste projeto estão documentadas abaixo.
   - Regras obrigatórias documentadas em `AGENTS.md`: **Hints em 100% dos botões** e **atualização obrigatória do manual** a cada novo recurso ou alteração.
   - Teste de guarda permanente em `tests/manual-interface-docs.test.ts`.
 
+### Refatoração, Qualidade e Observabilidade
+
+- Consolidados 6 helpers duplicados em `src/utils/shared-helpers.ts` (`roundMs`, `extractWcagCriterionCode`, `isLocalHostname`, `hasDirectReadableText`, `getAssociatedFormLabelText`, `buildSimpleIssueKey`) e removidos 6 `export` internos sem uso externo.
+- Extraído `src/ui/panel-modal-host.ts` (`mountPanelModal`) eliminando boilerplate repetido de foco/fechamento/anúncio nos modais de `src/ui/panel-renderer.ts`.
+- Adicionado modal **`📈 Histórico` (Histórico e Tendência da Rota)** (`src/ui/panel-route-history-modal.ts`) com gráfico SVG ampliado (`buildRouteHistoryChartSvg`), tabela cronológica, cópia Markdown e `clearRouteAuditHistory`, com hint e entrada no manual (`toolbar-route-history`).
+- Adicionado suporte opcional `--pdf` em `scripts/generate-manual.ts` (`npm run docs:manual:pdf`).
+- Adicionada suíte de calibração anti-falsos-positivos (`tests/fixtures/clean-accessible-portal.html`, `tests/fixtures/accessible-spa-form.html` e `tests/false-positive-calibration.test.ts`).
+- Endurecido `.github/workflows/a11y-audit.yml` (`npm run format:check`, `npm run build` antes de `npm test` e upload de `docs/manual-interface.html`) e adicionado `dist/esm/` ao `.gitignore` para eliminar ruído de chunks com hash no Git.
+
 ### Corrigido
 
 - Escapados `<td`/`<th` no atributo `data-hint` do botão `btn-table-xray` em `extensions/chrome-devtools/panel.html`.

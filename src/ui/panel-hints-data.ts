@@ -21,6 +21,7 @@ export type PanelHintKey =
   | 'toolbar-export-earl'
   | 'toolbar-export-evidence-zip'
   | 'toolbar-compare-json'
+  | 'toolbar-route-history'
   | 'overlay-tab'
   | 'overlay-issues'
   | 'overlay-sr'
@@ -311,6 +312,11 @@ export const PANEL_HINTS: Record<PanelHintKey, PanelHintEntry> = {
     title: 'Comparar com auditoria anterior',
     description:
       'Carrega um JSON salvo anteriormente para destacar erros resolvidos, novos problemas e variação líquida entre versões.',
+  },
+  'toolbar-route-history': {
+    title: 'Histórico e tendência da rota',
+    description:
+      'Exibe gráfico SVG de evolução da nota WCAG, tabela cronológica com deltas e opção de copiar ou limpar o histórico local.',
   },
   'overlay-tab': {
     title: 'Overlay Ordem do Tab (Alt+1)',

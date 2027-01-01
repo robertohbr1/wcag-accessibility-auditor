@@ -159,7 +159,7 @@ export function extractGradientBackgroundColor(backgroundImage: string): RgbaCol
 /**
  * Extrai todas as cores sólidas/translúcidas válidas (stops) de um gradiente CSS.
  */
-export function extractAllGradientStopColors(backgroundImage: string): RgbaColor[] {
+function extractAllGradientStopColors(backgroundImage: string): RgbaColor[] {
   if (!backgroundImage || backgroundImage === 'none' || !backgroundImage.includes('gradient(')) {
     return [];
   }

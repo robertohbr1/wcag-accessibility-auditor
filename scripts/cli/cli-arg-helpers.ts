@@ -22,7 +22,7 @@ export const VALID_PROFILES = new Set<ComplianceProfileId>([
   'rgaa-4.1',
 ]);
 
-export const VALID_AUDIT_CATEGORIES = new Set<AuditCategory>([
+const VALID_AUDIT_CATEGORIES = new Set<AuditCategory>([
   'keyboard',
   'contrast',
   'screen-reader',

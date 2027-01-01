@@ -76,7 +76,7 @@
       <h1>Manual Completo da Interface — WCAG Accessibility Auditor v17.0</h1>
       <p class="subtitle">Guia oficial com 100% dos botões, abas, filtros, simuladores, modais e exportadores do <strong>Painel Flutuante</strong> e da <strong>Extensão Chrome DevTools</strong>: o que cada opção faz, qual seu objetivo e como o resultado é apresentado.</p>
       <div class="hero-stats">
-        <span class="stat-chip">221 controles no Painel</span>
+        <span class="stat-chip">222 controles no Painel</span>
         <span class="stat-chip">70 controles no DevTools</span>
         <span class="stat-chip">24 seções</span>
         <span class="stat-chip">449 regras catalogadas</span>
@@ -113,14 +113,14 @@
       </div>
     </section>
 
-    <p id="manual-status" class="status-line" aria-live="polite">Exibindo todos os 291 controles disponíveis.</p>
+    <p id="manual-status" class="status-line" aria-live="polite">Exibindo todos os 292 controles disponíveis.</p>
 
     <nav class="toc-box" aria-label="Sumário das seções">
       <h2>Sumário por Seção</h2>
       <ul class="toc-list">
           <li><a href="#sec-cabecalho-do-painel">Cabeçalho do Painel</a> <span class="count-pill">10</span></li>
           <li><a href="#sec-controle-de-secoes-retrateis">Controle de Seções Retráteis</a> <span class="count-pill">4</span></li>
-          <li><a href="#sec-ferramentas-grupo-auditoria">Ferramentas · Grupo Auditoria</a> <span class="count-pill">8</span></li>
+          <li><a href="#sec-ferramentas-grupo-auditoria">Ferramentas · Grupo Auditoria</a> <span class="count-pill">9</span></li>
           <li><a href="#sec-exportacao-relatorios">Exportação &amp; Relatórios</a> <span class="count-pill">11</span></li>
           <li><a href="#sec-camadas-visuais-overlays">Camadas Visuais (Overlays)</a> <span class="count-pill">5</span></li>
           <li><a href="#sec-simuladores-visao-layout">Simuladores · Visão &amp; Layout</a> <span class="count-pill">12</span></li>
@@ -384,7 +384,7 @@
       </section>
 
       <section id="sec-ferramentas-grupo-auditoria" class="manual-section" data-section-surface="panel">
-        <h2>Ferramentas · Grupo Auditoria <span class="section-count">(8)</span></h2>
+        <h2>Ferramentas · Grupo Auditoria <span class="section-count">(9)</span></h2>
         <div class="cards-grid">
         <article class="control-card" data-surface="panel" data-pillar="Acessibilidade" data-search="revalidar página toolbar-revalidate ferramentas · grupo auditoria acessibilidade  executa novamente toda a auditoria wcag/emag no estado atual do dom, incluindo elementos recém-renderizados. reexecutar todas as 449 regras após interações ou correções na página. atualiza contadores, notas wcag/ux/seg, lista de cards e camada visual.">
           <div class="card-head">
@@ -432,6 +432,22 @@
             <div><dt>O que faz</dt><dd>Carrega um JSON salvo anteriormente para destacar erros resolvidos, novos problemas e variação líquida entre versões.</dd></div>
             <div><dt>Objetivo</dt><dd>Comparar a auditoria atual contra um relatório JSON salvo anteriormente (ex.: pré-deploy).</dd></div>
             <div><dt>Como o resultado é apresentado</dt><dd>Exibe banner comparativo listando problemas novos, resolvidos e persistentes.</dd></div>
+          </dl>
+        </article>
+        <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="histórico e tendência da rota toolbar-route-history ferramentas · grupo auditoria governança  exibe gráfico svg de evolução da nota wcag, tabela cronológica com deltas e opção de copiar ou limpar o histórico local. acompanhar a evolução histórica das notas wcag/ux e erros desta rota ao longo do tempo. abre modal com gráfico svg de tendência, tabela cronológica com deltas, cópia em markdown e limpeza do histórico.">
+          <div class="card-head">
+            <h3>Histórico e tendência da rota</h3>
+            <div class="badges">
+              <span class="badge surface-panel">Painel Flutuante</span>
+              <span class="badge pillar">Governança</span>
+              
+            </div>
+          </div>
+          <p class="meta-id">Identificador: <code>toolbar-route-history</code></p>
+          <dl class="detail-grid">
+            <div><dt>O que faz</dt><dd>Exibe gráfico SVG de evolução da nota WCAG, tabela cronológica com deltas e opção de copiar ou limpar o histórico local.</dd></div>
+            <div><dt>Objetivo</dt><dd>Acompanhar a evolução histórica das notas WCAG/UX e erros desta rota ao longo do tempo.</dd></div>
+            <div><dt>Como o resultado é apresentado</dt><dd>Abre modal com gráfico SVG de tendência, tabela cronológica com deltas, cópia em Markdown e limpeza do histórico.</dd></div>
           </dl>
         </article>
         <article class="control-card" data-surface="panel" data-pillar="Governança" data-search="idioma dos relatórios exportados toolbar-locale-select ferramentas · grupo auditoria governança  define o idioma (pt-br, en ou es) usado ao gerar relatórios html, sarif e vpat para equipes e clientes internacionais. emitir relatórios formais em português, inglês ou espanhol para times internacionais. define o idioma usado nos arquivos html, vpat, earl, declaração e csv exportados.">

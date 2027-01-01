@@ -15,6 +15,7 @@ import {
   saveSessionBaseline,
 } from '../analyzers/session-baseline';
 import {
+  clearRouteAuditHistory,
   loadRouteAuditHistory,
   recordRouteAuditHistory,
   type RouteAuditHistoryEntry,
@@ -131,6 +132,11 @@ export class PanelSessionStore {
   public recordRouteHistory(report: AuditReport): RouteAuditHistoryEntry[] {
     this.routeHistory = recordRouteAuditHistory(report, this.storage);
     return [...this.routeHistory];
+  }
+
+  public clearRouteHistory(url?: string): void {
+    clearRouteAuditHistory(url || this.pageUrl, this.storage);
+    this.routeHistory = [];
   }
 
   public getManualChecklist(): ManualCheckItem[] {

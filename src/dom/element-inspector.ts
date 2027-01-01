@@ -27,7 +27,7 @@ export function isInsideAuditorHost(node: Node | null): boolean {
 /**
  * Escapa identificadores para uso seguro em seletores CSS, inclusive em ambientes sem CSS.escape (ex.: jsdom).
  */
-export function escapeCssIdentifier(identifier: string): string {
+function escapeCssIdentifier(identifier: string): string {
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
     return CSS.escape(identifier);
   }

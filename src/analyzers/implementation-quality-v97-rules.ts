@@ -6,6 +6,7 @@ import {
 } from '../dom/element-inspector';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { AuditIssue, IssueSeverity } from '../types/audit';
+import { isLocalHostname } from '../utils/shared-helpers';
 import {
   createImplementationQualityIssue,
   getDirectTextContent,
@@ -439,11 +440,6 @@ function checkNumberInputForIdentifier(
     );
   }
   return issues;
-}
-
-function isLocalHostname(hostname: string, protocol: string): boolean {
-  const h = hostname.toLowerCase();
-  return !h || h === 'localhost' || h === '127.0.0.1' || protocol === 'file:';
 }
 
 function checkMalformedLinkHref(

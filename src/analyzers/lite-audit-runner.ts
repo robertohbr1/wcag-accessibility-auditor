@@ -12,6 +12,7 @@ import {
   calculateSecurityScore,
   calculateUsabilityScore,
 } from './audit-score';
+import { roundMs } from '../utils/shared-helpers';
 import { BackgroundImageLookup } from './background-image-sampler';
 import { analyzePageContrast } from './contrast-analyzer';
 import { analyzeInteractionCost } from './interaction-cost-analyzer';
@@ -28,10 +29,6 @@ function nowMs(): number {
     return performance.now();
   }
   return Date.now();
-}
-
-function roundMs(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 function buildLiteSummary(

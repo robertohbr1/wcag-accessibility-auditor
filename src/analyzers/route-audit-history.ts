@@ -22,7 +22,7 @@ export interface RouteAuditHistoryDelta {
 const HISTORY_KEY_PREFIX = 'wcag-a11y-route-history::';
 const MAX_HISTORY_ENTRIES = 10;
 
-export function buildRouteHistoryStorageKey(url: string): string {
+function buildRouteHistoryStorageKey(url: string): string {
   return buildRouteStorageKey(HISTORY_KEY_PREFIX, url);
 }
 
@@ -148,4 +148,57 @@ export function buildMiniSparklineSvg(entries: ReadonlyArray<RouteAuditHistoryEn
   const first = entries[0];
   const stroke = last.wcagScore >= first.wcagScore ? '#16a34a' : '#dc2626';
   return `<svg class="history-sparkline" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${points}"/></svg>`;
+}
+
+/**
+ * Remove todo o histórico local salvo para a rota informada.
+ */
+export function clearRouteAuditHistory(url: string, storage?: Storage): void {
+  const target = resolveDefaultStorage(storage);
+  if (!target) {
+    return;
+  }
+  try {
+    target.removeItem(buildRouteHistoryStorageKey(url));
+  } catch {
+    // Silencioso se localStorage estiver bloqueado
+  }
+}
+
+/**
+ * Gera um gráfico SVG ampliado (`320×84`) com a curva da nota WCAG, pontos por execução
+ * e linha de referência em 80/100 para exibição no modal "Histórico e Tendência da Rota".
+ */
+export function buildRouteHistoryChartSvg(entries: ReadonlyArray<RouteAuditHistoryEntry>): string {
+  if (entries.length < 2) {
+    return '';
+  }
+  const w = 320;
+  const h = 84;
+  const padX = 14;
+  const padY = 10;
+  const innerW = w - padX * 2;
+  const innerH = h - padY * 2;
+  const stepX = innerW / Math.max(1, entries.length - 1);
+  const toY = (score: number): number => {
+    const clamped = Math.max(0, Math.min(100, score));
+    return padY + innerH - (clamped / 100) * innerH;
+  };
+  const coords = entries.map((e, i) => ({
+    x: Number((padX + i * stepX).toFixed(1)),
+    y: Number(toY(e.wcagScore).toFixed(1)),
+    score: e.wcagScore,
+  }));
+  const poly = coords.map((c) => `${c.x},${c.y}`).join(' ');
+  const last = entries[entries.length - 1];
+  const first = entries[0];
+  const stroke = last.wcagScore >= first.wcagScore ? '#16a34a' : '#dc2626';
+  const refY = toY(80).toFixed(1);
+  const dots = coords
+    .map(
+      (c) =>
+        `<circle cx="${c.x}" cy="${c.y}" r="3.2" fill="${stroke}"><title>Nota WCAG: ${c.score}/100</title></circle>`,
+    )
+    .join('');
+  return `<svg class="history-trend-chart" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução da nota WCAG de ${first.wcagScore} para ${last.wcagScore} em ${entries.length} execuções"><line x1="${padX}" y1="${refY}" x2="${w - padX}" y2="${refY}" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1"/><polyline fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>${dots}</svg>`;
 }

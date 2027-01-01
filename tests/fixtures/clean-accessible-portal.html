@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    />
+    <title>Portal Institucional Acessível — Referência WCAG 2.2 AA</title>
+    <style>
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #ffffff;
+        color: #0f172a;
+        line-height: 1.5;
+      }
+      .skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 8px;
+        background: #0f172a;
+        color: #ffffff;
+        padding: 8px 14px;
+      }
+      .skip-link:focus {
+        left: 12px;
+      }
+      header,
+      main,
+      footer {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 16px 20px;
+      }
+      nav ul {
+        list-style: none;
+        display: flex;
+        gap: 16px;
+        padding: 0;
+        margin: 0;
+      }
+      a {
+        color: #1d4ed8;
+        text-decoration: underline;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid #1d4ed8;
+        outline-offset: 2px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #cbd5e1;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo-principal">Ir para o conteúdo principal</a>
+    <header>
+      <p><strong>Secretaria de Serviços Digitais</strong></p>
+      <nav aria-label="Navegação principal">
+        <ul>
+          <li><a href="/servicos" aria-current="page">Catálogo de Serviços</a></li>
+          <li><a href="/transparencia">Transparência Pública</a></li>
+          <li><a href="/acessibilidade">Declaração de Acessibilidade</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="conteudo-principal" tabindex="-1">
+      <h1>Catálogo de Serviços ao Cidadão</h1>
+      <p>
+        Consulte os atendimentos disponíveis e acompanhe prazos atualizados em
+        <time datetime="2027-01-01">01/01/2027</time>.
+      </p>
+
+      <section aria-labelledby="titulo-prazos">
+        <h2 id="titulo-prazos">Prazos médios por atendimento</h2>
+        <table>
+          <caption>
+            Tempo estimado de resposta dos serviços digitais
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Serviço</th>
+              <th scope="col">Canal</th>
+              <th scope="col">Prazo médio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Certidão Negativa</th>
+              <td>Internet</td>
+              <td>Imediato</td>
+            </tr>
+            <tr>
+              <th scope="row">Protocolo Geral</th>
+              <td>Internet</td>
+              <td>2 dias úteis</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="titulo-ajuda">
+        <h2 id="titulo-ajuda">Atendimento e suporte</h2>
+        <p>
+          Precisa de auxílio? Acesse nossa <a href="/ouvidoria">página de Ouvidoria e Suporte</a>.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Governo Digital — Conteúdo público atualizado continuamente.</p>
+    </footer>
+  </body>
+</html>

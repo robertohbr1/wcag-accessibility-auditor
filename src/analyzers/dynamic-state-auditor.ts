@@ -1,3 +1,4 @@
+import { buildSimpleIssueKey } from '../utils/shared-helpers';
 import { computeAccessibleName } from '../dom/accessible-name';
 import { findElementByIdInRoot } from '../dom/dom-traverser';
 import {
@@ -29,7 +30,7 @@ interface InteractiveTriggerCandidate {
 }
 
 function issueFingerprint(issue: AuditIssue): string {
-  return `${issue.ruleId}::${issue.selector}`;
+  return buildSimpleIssueKey(issue);
 }
 
 function resolveModalTarget(trigger: Element, doc: Document): Element | null {

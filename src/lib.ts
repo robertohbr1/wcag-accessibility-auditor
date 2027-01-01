@@ -87,6 +87,8 @@ export {
 } from './analyzers/print-media-auditor';
 export {
   buildMiniSparklineSvg,
+  buildRouteHistoryChartSvg,
+  clearRouteAuditHistory,
   computeRouteHistoryDelta,
   loadRouteAuditHistory,
   recordRouteAuditHistory,

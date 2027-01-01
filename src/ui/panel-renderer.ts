@@ -134,6 +134,8 @@ import { buildTableXrayModal } from './panel-table-xray';
 import { buildThirdPartyPrivacyModal } from './panel-privacy-modal';
 import { buildSecurityHeadersRecipeModal } from './panel-headers-recipe-modal';
 import { buildManualGuideModal } from './panel-manual-guide-modal';
+import { mountPanelModal } from './panel-modal-host';
+import { buildRouteHistoryModal } from './panel-route-history-modal';
 import { buildSecurityXrayModal, buildSecurityXraySummary } from './panel-security-xray-modal';
 import { parseTeamConfigPreset, serializeTeamConfigPreset } from './team-config-preset';
 import { analyzeSuppressionCalibration } from '../analyzers/suppression-calibrator';
@@ -1474,28 +1476,54 @@ export class AuditorPanelRenderer {
     );
   }
 
+  private mountModal(modalEl: HTMLElement, focusSelector?: string, announcement?: string): void {
+    mountPanelModal({
+      shadowRoot: this.shadowRoot,
+      panelEl: this.panelEl,
+      closeExisting: () => this.closeActiveModal(),
+      onMounted: (el, prevFocus) => {
+        this.lastFocusedBeforeModal = prevFocus;
+        this.activeModalEl = el;
+      },
+      modalEl,
+      focusSelector,
+      announcement,
+      onAnnounce: (msg) => this.announce(msg),
+    });
+  }
+
+  public openRouteHistoryModal(): void {
+    const pageUrl = this.currentReport?.url || '';
+    const modal = buildRouteHistoryModal(
+      this.doc,
+      pageUrl,
+      this.sessionStore.getRouteHistory(),
+      () => this.closeActiveModal(),
+      () => {
+        this.sessionStore.clearRouteHistory(pageUrl);
+        const spark = this.shadowRoot.querySelector('.history-sparkline-wrap');
+        if (spark) {
+          spark.innerHTML = '';
+        }
+      },
+      (msg) => this.announce(msg),
+    );
+    this.mountModal(modal, '[data-focus-key="route-history-close"]', 'Histórico da rota aberto.');
+  }
+
   public openSecurityHeadersRecipeModal(): void {
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const modal = buildSecurityHeadersRecipeModal(
       this.doc,
       this.currentReport?.issues ?? [],
       () => this.closeActiveModal(),
       (msg) => this.announce(msg),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('button') as HTMLButtonElement | null)?.focus();
-    this.announce('Receita de cabeçalhos HTTP aberta.');
+    this.mountModal(modal, 'button', 'Receita de cabeçalhos HTTP aberta.');
   }
 
   public openSecurityXrayModal(): void {
     const win = this.doc.defaultView;
     if (!win) return;
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const summary = buildSecurityXraySummary(this.doc, win, this.currentReport?.issues ?? []);
     const modal = buildSecurityXrayModal(
       this.doc,
@@ -1504,23 +1532,16 @@ export class AuditorPanelRenderer {
       () => this.handleFilterScoreDomain('security'),
       (msg) => this.announce(msg),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('button') as HTMLButtonElement | null)?.focus();
-    this.announce(
+    this.mountModal(
+      modal,
+      'button',
       `Raio-X de Segurança aberto: ${summary.securityErrors} erro(s), ${summary.securityWarnings} aviso(s).`,
     );
   }
 
   public openManualGuideModal(): void {
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const modal = buildManualGuideModal(this.doc, () => this.closeActiveModal());
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('input[type="search"]') as HTMLInputElement | null)?.focus();
-    this.announce('Guia rápido dos botões aberto.');
+    this.mountModal(modal, 'input[type="search"]', 'Guia rápido dos botões aberto.');
   }
 
   public runReturnFocusTest(): void {
@@ -1536,9 +1557,6 @@ export class AuditorPanelRenderer {
   public openThirdPartyPrivacyModal(): void {
     const win = this.doc.defaultView;
     if (!win) return;
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const report = analyzeThirdPartyPrivacy(this.doc, win);
     const modal = buildThirdPartyPrivacyModal(
       this.doc,
@@ -1546,10 +1564,9 @@ export class AuditorPanelRenderer {
       () => this.closeActiveModal(),
       (msg) => this.announce(msg),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('button') as HTMLButtonElement | null)?.focus();
-    this.announce(
+    this.mountModal(
+      modal,
+      'button',
       `Mapa de terceiros aberto: ${report.totalExternalDomains} domínio(s) externo(s), ${report.totalMissingSri} recurso(s) sem SRI.`,
     );
   }
@@ -1616,9 +1633,6 @@ export class AuditorPanelRenderer {
   }
 
   public openSuppressionCalibrator(): void {
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const calibration = analyzeSuppressionCalibration(this.sessionStore.getLocalSuppressions());
     const modal = buildSuppressionCalibratorModal(
       this.doc,
@@ -1626,9 +1640,7 @@ export class AuditorPanelRenderer {
       () => this.closeActiveModal(),
       (msg) => this.announce(msg),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('[data-focus-key="calibrator-close"]') as HTMLElement | null)?.focus();
+    this.mountModal(modal, '[data-focus-key="calibrator-close"]');
   }
 
   public applyPageTypePreset(presetId: PageTypePresetId): void {
@@ -1647,9 +1659,6 @@ export class AuditorPanelRenderer {
   public openMediaGallery(): void {
     const win = this.doc.defaultView;
     if (!win) return;
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const items = collectPageMediaItems(this.doc, win);
     const modal = buildMediaGalleryModal(
       this.doc,
@@ -1663,30 +1672,20 @@ export class AuditorPanelRenderer {
       },
       () => this.closeActiveModal(),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('[data-focus-key="media-gallery-close"]') as HTMLElement | null)?.focus();
+    this.mountModal(modal, '[data-focus-key="media-gallery-close"]');
   }
 
   public openPaletteMatrix(): void {
     const win = this.doc.defaultView;
     if (!win) return;
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const matrix = buildPagePaletteMatrix(this.doc, win);
     const modal = buildPaletteMatrixModal(this.doc, matrix, () => this.closeActiveModal());
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
-    (modal.querySelector('[data-focus-key="palette-matrix-close"]') as HTMLElement | null)?.focus();
+    this.mountModal(modal, '[data-focus-key="palette-matrix-close"]');
   }
 
   public openFormGallery(): void {
     const win = this.doc.defaultView;
     if (!win) return;
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const modal = buildFormGalleryModal(
       this.doc,
       win,
@@ -1694,21 +1693,16 @@ export class AuditorPanelRenderer {
       (el) => this.overlay.focusElement(el),
       () => this.announce('Campo de formulário atualizado.'),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
+    this.mountModal(modal);
   }
 
   public openTableXray(): void {
-    const previousFocus = this.shadowRoot.activeElement as HTMLElement | null;
-    this.closeActiveModal();
-    this.lastFocusedBeforeModal = previousFocus;
     const modal = buildTableXrayModal(
       this.doc,
       () => this.closeActiveModal(),
       (cellEl) => this.overlay.focusElement(cellEl),
     );
-    this.activeModalEl = modal;
-    this.panelEl.appendChild(modal);
+    this.mountModal(modal);
   }
 
   public runActiveModalAudit(): void {
@@ -1937,6 +1931,7 @@ export class AuditorPanelRenderer {
       onOpenThirdPartyPrivacy: () => this.openThirdPartyPrivacyModal(),
       onRunHoverContentTest: () => this.runHoverContentTest(),
       onOpenHeadersRecipe: () => this.openSecurityHeadersRecipeModal(),
+      onOpenRouteHistory: () => this.openRouteHistoryModal(),
       onOpenSecurityXray: () => this.openSecurityXrayModal(),
       onRunExecutiveCheckup: () => this.runExecutiveCheckupAction(),
       onToggleFocusTracker: () => this.callbacks.onToggleFocusTracker?.(),

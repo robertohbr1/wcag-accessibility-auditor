@@ -2,6 +2,7 @@ import { getOwnerWindow } from '../dom/dom-traverser';
 import { getCachedComputedStyle } from '../dom/layout-snapshot-cache';
 import { isElementVisible, isInsideAuditorHost } from '../dom/element-inspector';
 import { AuditIssue } from '../types/audit';
+import { isLocalHostname as isSharedLocalHostname } from '../utils/shared-helpers';
 import { createImplementationQualityIssue } from './implementation-quality-shared';
 
 const PASTE_SENSITIVE_FIELD_RE =
@@ -13,8 +14,7 @@ const DEV_ASSET_URL_RE =
   /^(?:file:\/\/|https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?(?:\/|$)|[a-zA-Z]:\\|\/src\/)/i;
 
 function isLocalHostname(doc: Document, win: Window): boolean {
-  const host = (win.location?.hostname || doc.location?.hostname || '').toLowerCase();
-  return !host || host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
+  return isSharedLocalHostname(win.location?.hostname || doc.location?.hostname || '');
 }
 
 function checkPasteBlockedOnInput(

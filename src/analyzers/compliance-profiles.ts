@@ -1,4 +1,5 @@
 import { AuditIssue, ComplianceProfileId } from '../types/audit';
+import { extractWcagCriterionCode } from '../utils/shared-helpers';
 
 export const COMPLIANCE_PROFILE_LABELS: Readonly<Record<ComplianceProfileId, string>> = {
   'wcag22-aa': 'WCAG 2.2 (Níveis A e AA)',
@@ -210,10 +211,6 @@ const RULE_ID_RGAA_OVERRIDES: Readonly<Record<string, string>> = {
   'multiple-main-landmarks': 'RGAA 12.6 Zone principale unique',
 };
 
-function extractWcagCode(wcagCriterion: string): string | undefined {
-  return wcagCriterion.match(/\b(\d+\.\d+\.\d+)\b/)?.[1];
-}
-
 /**
  * Resolve a cláusula europeia EN 301 549 v3.2.1 correspondente a um critério WCAG ou `ruleId`.
  */
@@ -221,7 +218,7 @@ export function resolveEn301549Clause(wcagCriterion: string, ruleId?: string): s
   if (ruleId && PDF_RULE_TO_EN301549[ruleId]) {
     return PDF_RULE_TO_EN301549[ruleId];
   }
-  const code = extractWcagCode(wcagCriterion);
+  const code = extractWcagCriterionCode(wcagCriterion);
   return code ? WCAG_TO_EN301549_MAP[code] : undefined;
 }
 
@@ -232,7 +229,7 @@ export function resolveRgaaCriterion(wcagCriterion: string, ruleId?: string): st
   if (ruleId && RULE_ID_RGAA_OVERRIDES[ruleId]) {
     return RULE_ID_RGAA_OVERRIDES[ruleId];
   }
-  const code = extractWcagCode(wcagCriterion);
+  const code = extractWcagCriterionCode(wcagCriterion);
   return code ? WCAG_TO_RGAA_MAP[code] : undefined;
 }
 

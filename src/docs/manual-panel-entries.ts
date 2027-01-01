@@ -338,6 +338,14 @@ const PANEL_MANUAL_META: Record<PanelHintKey, PanelManualMeta> = {
     resultPresentation:
       'Exibe banner comparativo listando problemas novos, resolvidos e persistentes.',
   },
+  'toolbar-route-history': {
+    section: 'Ferramentas · Grupo Auditoria',
+    pillar: 'Governança',
+    objective:
+      'Acompanhar a evolução histórica das notas WCAG/UX e erros desta rota ao longo do tempo.',
+    resultPresentation:
+      'Abre modal com gráfico SVG de tendência, tabela cronológica com deltas, cópia em Markdown e limpeza do histórico.',
+  },
   'toolbar-audit-attachments': {
     section: 'Ferramentas · Grupo Auditoria',
     pillar: 'Acessibilidade',
